@@ -469,12 +469,22 @@ jobs:
         with:
           svs: ON
   linux-riscv64-DD-cmake:
-    name: Linux riscv64 Dynamic Dispatch cross-compile (cmake)
+    name: Linux riscv64 Dynamic Dispatch cross-compile (cmake, ${{ matrix.march }})
     needs: [linux-x86_64-cmake, changes]
     if: ${{ needs.changes.outputs.has_cpu_changes == 'true' || github.event_name != 'pull_request' }}
     # Ubuntu 26.04 has no qemu-user-static, and its Ubuntu Ports riscv64
     # packages do not match the amd64 Multi-Arch: same versions on the runner.
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - march: rv64gc
+            cpu: rv64,v=false
+          - march: rv64gcv_zvfhmin
+            cpu: rv64,v=true,x-zvfhmin=true
+    env:
+      QEMU_CPU: ${{ matrix.cpu }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -537,12 +547,14 @@ jobs:
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1
         with:
-          key: linux-riscv64-dd
+          key: linux-riscv64-dd-${{ matrix.march }}
           max-size: 2G
           save: ${{ github.ref == 'refs/heads/main' }}
           update-package-index: true
 
       - name: Configure (cmake)
+        env:
+          CXXFLAGS: -march=${{ matrix.march }}
         run: |
           cmake -B build \
             -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/riscv64-linux-gnu.cmake \
@@ -588,20 +600,25 @@ jobs:
             --gtest_filter="SIMDConfig.*:SIMDLevel.*:CompileOptions.*"
 
       - name: Run test_sq_rvv_tail_and_semantics (via QEMU)
+        if: matrix.march == 'rv64gcv_zvfhmin'
+        shell: bash
         run: |
           qemu-riscv64-static -L /usr/riscv64-linux-gnu \
             build/tests/faiss_test \
-            --gtest_filter="*SQRVV*:*D5Overflow*:*D5bLargeDim*:*D10FloatQuery*"
+            --gtest_filter="*SQRVV*:*D5Overflow*:*D5bLargeDim*:*D10FloatQuery*" |
+            tee rvv-tests.log
+          # GoogleTest exits successfully even when the filter matches no tests.
+          grep -Eq '^\[ +OK +\] .*SQRVV' rvv-tests.log
 
       - name: Run scalar quantizer RVV parity tests (via QEMU)
+        if: matrix.march == 'rv64gcv_zvfhmin'
         run: |
-          qemu-riscv64-static \
-            -cpu rv64,v=true,x-zvfhmin=true \
-            -L /usr/riscv64-linux-gnu \
+          qemu-riscv64-static -L /usr/riscv64-linux-gnu \
             build/tests/faiss_test \
             --gtest_filter="ScalarQuantizer.*DistancePathParity*"
 
       - name: Run scalar quantizer RVV parity tests (VLEN=1024, via QEMU)
+        if: matrix.march == 'rv64gcv_zvfhmin'
         run: |
           qemu-riscv64-static \
             -cpu rv64,v=true,vlen=1024,x-zvfhmin=true \
