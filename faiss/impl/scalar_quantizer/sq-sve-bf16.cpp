@@ -32,11 +32,6 @@ FAISS_ALWAYS_INLINE svbfloat16_t load_bf16(svbool_t pg, const uint16_t* p) {
     return svreinterpret_bf16_u16(svld1_u16(pg, p));
 }
 
-FAISS_ALWAYS_INLINE float sum2(svfloat32_t a, svfloat32_t b) {
-    const svbool_t pg = svptrue_b32();
-    return svaddv_f32(pg, svadd_f32_x(pg, a, b));
-}
-
 FAISS_ALWAYS_INLINE float sum4(
         svfloat32_t a,
         svfloat32_t b,
@@ -134,15 +129,22 @@ FAISS_ALWAYS_INLINE void l2_block(
     }
 }
 
-// <q, c[n]> and ||c[n]||^2. Block b of a code goes to accumulator b % 2 of
-// each sum, and the blocks after the last pair go to accumulator 0.
+// <q, c[n]> and ||c[n]||^2 as vectors, for svaddv_f32 to finish. Block b of a
+// code goes to accumulator b % 2 of each sum, and the blocks after the last
+// pair go to accumulator 0.
 template <size_t N>
 FAISS_ALWAYS_INLINE void bf16_l2_sums(
         const uint16_t* q,
         const uint16_t* const (&c)[N],
         size_t d,
-        float (&qc)[N],
-        float (&cc)[N]) {
+        svfloat32_t& qc0,
+        svfloat32_t& cc0,
+        svfloat32_t& qc1,
+        svfloat32_t& cc1,
+        svfloat32_t& qc2,
+        svfloat32_t& cc2,
+        svfloat32_t& qc3,
+        svfloat32_t& cc3) {
     static_assert(N == 1 || N == 4);
     const size_t step = svcnth();
     const svbool_t pt = svptrue_b16();
@@ -161,28 +163,40 @@ FAISS_ALWAYS_INLINE void bf16_l2_sums(
         const svbool_t pg = svwhilelt_b16_u64(i, d);
         l2_block<N>(pg, q, c, i, a00, b00, a01, b01, a02, b02, a03, b03);
     }
-    qc[0] = sum2(a00, a10);
-    cc[0] = sum2(b00, b10);
+    const svbool_t pa = svptrue_b32();
+    qc0 = svadd_f32_x(pa, a00, a10);
+    cc0 = svadd_f32_x(pa, b00, b10);
     if constexpr (N == 4) {
-        qc[1] = sum2(a01, a11);
-        cc[1] = sum2(b01, b11);
-        qc[2] = sum2(a02, a12);
-        cc[2] = sum2(b02, b12);
-        qc[3] = sum2(a03, a13);
-        cc[3] = sum2(b03, b13);
+        qc1 = svadd_f32_x(pa, a01, a11);
+        cc1 = svadd_f32_x(pa, b01, b11);
+        qc2 = svadd_f32_x(pa, a02, a12);
+        cc2 = svadd_f32_x(pa, b02, b12);
+        qc3 = svadd_f32_x(pa, a03, a13);
+        cc3 = svadd_f32_x(pa, b03, b13);
     }
+}
+
+FAISS_ALWAYS_INLINE float sum(svfloat32_t s) {
+    return svaddv_f32(svptrue_b32(), s);
 }
 
 // ||x||^2, summed like ||c||^2 in bf16_l2_sums, so that the L2 distance
 // between a query and a code with the same bf16 values is exactly 0.
 FAISS_ALWAYS_INLINE float bf16_norm_sq(const uint16_t* x, size_t d) {
-    float qc[1], cc[1];
-    bf16_l2_sums<1>(x, {x}, d, qc, cc);
-    return cc[0];
+    svfloat32_t qc0, cc0, qc1, cc1, qc2, cc2, qc3, cc3;
+    bf16_l2_sums<1>(x, {x}, d, qc0, cc0, qc1, cc1, qc2, cc2, qc3, cc3);
+    return sum(cc0);
 }
 
-// ||q - c[n]||^2 = ||q||^2 + ||c[n]||^2 - 2 <q, c[n]>, clamped at 0, because
-// the expansion can round below 0 for near-duplicates.
+// ||q - c||^2 = ||q||^2 + ||c||^2 - 2 <q, c>, clamped at 0, because the
+// expansion can round below 0 for near-duplicates.
+FAISS_ALWAYS_INLINE float l2_finish(float q_norm_sq, float cc, float qc) {
+    return std::max(q_norm_sq + cc - 2.0f * qc, 0.0f);
+}
+
+// Each code is finished straight from its vector sums. Collecting them in
+// small local arrays first is slower: GCC 11 moves them through general
+// registers.
 template <size_t N>
 FAISS_ALWAYS_INLINE void bf16_l2(
         const uint16_t* q,
@@ -190,10 +204,13 @@ FAISS_ALWAYS_INLINE void bf16_l2(
         float q_norm_sq,
         size_t d,
         float (&dis)[N]) {
-    float qc[N], cc[N];
-    bf16_l2_sums<N>(q, c, d, qc, cc);
-    for (size_t n = 0; n < N; n++) {
-        dis[n] = std::max(q_norm_sq + cc[n] - 2.0f * qc[n], 0.0f);
+    svfloat32_t qc0, cc0, qc1, cc1, qc2, cc2, qc3, cc3;
+    bf16_l2_sums<N>(q, c, d, qc0, cc0, qc1, cc1, qc2, cc2, qc3, cc3);
+    dis[0] = l2_finish(q_norm_sq, sum(cc0), sum(qc0));
+    if constexpr (N == 4) {
+        dis[1] = l2_finish(q_norm_sq, sum(cc1), sum(qc1));
+        dis[2] = l2_finish(q_norm_sq, sum(cc2), sum(qc2));
+        dis[3] = l2_finish(q_norm_sq, sum(cc3), sum(qc3));
     }
 }
 
