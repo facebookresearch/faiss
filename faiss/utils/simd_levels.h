@@ -36,6 +36,8 @@ enum class SIMDLevel {
     // AVX-512 core features plus AVX512_VPOPCNTDQ and AVX512_BITALG
     // (Ice Lake, Zen 4, etc.).
     AVX512_VPOPCNT,
+    // ARM_SVE plus the SVE BF16 instructions (BFDOT).
+    ARM_SVE_BF16,
 
     COUNT
 };
@@ -89,6 +91,12 @@ enum class SIMDLevel {
 #define FAISS_SIMD_TU_ARM_SVE 0
 #endif
 
+#if defined(COMPILE_SIMD_ARM_SVE_BF16) && defined(__ARM_FEATURE_SVE_BF16)
+#define FAISS_SIMD_TU_ARM_SVE_BF16 1
+#else
+#define FAISS_SIMD_TU_ARM_SVE_BF16 0
+#endif
+
 #if defined(COMPILE_SIMD_RISCV_RVV) && defined(__riscv_vector)
 #define FAISS_SIMD_TU_RISCV_RVV 1
 #else
@@ -126,6 +134,8 @@ inline constexpr SIMDLevel SINGLE_SIMD_LEVEL = SIMDLevel::AVX512_VPOPCNT;
 inline constexpr SIMDLevel SINGLE_SIMD_LEVEL = SIMDLevel::AVX512;
 #elif defined(COMPILE_SIMD_AVX2)
 inline constexpr SIMDLevel SINGLE_SIMD_LEVEL = SIMDLevel::AVX2;
+#elif defined(COMPILE_SIMD_ARM_SVE_BF16)
+inline constexpr SIMDLevel SINGLE_SIMD_LEVEL = SIMDLevel::ARM_SVE_BF16;
 #elif defined(COMPILE_SIMD_ARM_SVE)
 inline constexpr SIMDLevel SINGLE_SIMD_LEVEL = SIMDLevel::ARM_SVE;
 #elif defined(COMPILE_SIMD_ARM_NEON)
@@ -143,7 +153,7 @@ inline constexpr SIMDLevel SINGLE_SIMD_LEVEL = SIMDLevel::NONE;
  * For 256-bit SIMD types (simd16uint16, simd32uint8, etc.), maps:
  *   AVX512/AVX512_VPOPCNT/AVX512_SPR → AVX2
  *   AVX2 → AVX2
- *   ARM_NEON/ARM_SVE → ARM_NEON
+ *   ARM_NEON/ARM_SVE/ARM_SVE_BF16 → ARM_NEON
  *   NONE → NONE
  ***************************************************************/
 template <SIMDLevel SL>
@@ -152,9 +162,10 @@ struct simd256_level_selector {
             (SL == SIMDLevel::AVX512 || SL == SIMDLevel::AVX512_VPOPCNT ||
              SL == SIMDLevel::AVX512_SPR)
             ? SIMDLevel::AVX2
-            : (SL == SIMDLevel::ARM_SVE             ? SIMDLevel::ARM_NEON
-                       : SL == SIMDLevel::RISCV_RVV ? SIMDLevel::NONE
-                                                    : SL);
+            : (SL == SIMDLevel::ARM_SVE || SL == SIMDLevel::ARM_SVE_BF16)
+            ? SIMDLevel::ARM_NEON
+            : SL == SIMDLevel::RISCV_RVV ? SIMDLevel::NONE
+                                         : SL;
 };
 
 /// SINGLE_SIMD_LEVEL mapped to 256-bit: use this for 256-bit simd types
@@ -191,7 +202,7 @@ inline constexpr SIMDLevel SINGLE_SIMD_LEVEL_512 =
 template <SIMDLevel SL>
 constexpr int simd_width() {
     static_assert(
-            SL != SIMDLevel::ARM_SVE,
+            SL != SIMDLevel::ARM_SVE && SL != SIMDLevel::ARM_SVE_BF16,
             "simd_width<ARM_SVE> is not supported: SVE is variable-width");
     static_assert(
             SL != SIMDLevel::RISCV_RVV,
