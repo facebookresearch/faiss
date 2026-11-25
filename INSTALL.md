@@ -126,7 +126,7 @@ The optional requirements are:
 - for the python bindings:
   - python 3.10 or later,
   - numpy 2,
-  - and swig 4.
+  - and SWIG 4.0 or newer.
 
 On Linux, CI installs the dependencies with conda from the conda-forge channel:
 
