@@ -17,12 +17,13 @@ from faiss.contrib.e_means import DistributedEmeans
 from faiss.contrib.e_means.e_means_quantized import QuantizedEmeans
 from faiss.contrib.e_means.quantizer import CastQuantizer
 from faiss.contrib.e_means.quantizer_int8 import Int8Quantizer
+from faiss.contrib.e_means.device_capability import nvidia_capability
 
 # The GPU contracts use the automatic BF16 representation and the Triton,
 # CuTe and FP8 paths, so they need NVIDIA SM80 or later.
 NCCL_SM80 = (dist.is_available() and dist.is_nccl_available()
              and torch.version.hip is None and torch.cuda.is_available()
-             and torch.cuda.get_device_capability() >= (8, 0))
+             and (nvidia_capability() or (0, 0)) >= (8, 0))
 
 
 def _replicas(value, group):
@@ -38,7 +39,7 @@ def _nvidia_sm80_triton():
     return (torch.cuda.is_available()
             and getattr(torch.version, "hip", None) is None
             and importlib.util.find_spec("triton") is not None
-            and torch.cuda.get_device_capability() >= (8, 0))
+            and (nvidia_capability() or (0, 0)) >= (8, 0))
 
 
 def _detached(model):
@@ -573,7 +574,7 @@ def _all_gather_contracts(group, device):
     generator = torch.Generator(device=device).manual_seed(37)
     # INT8 assignment needs an NVIDIA SM80, SM90 or SM100 GPU.
     modes = ["float", "ivf", "spherical"]
-    if torch.cuda.get_device_capability(device) in ((8, 0), (9, 0), (10, 0)):
+    if nvidia_capability(device) in ((8, 0), (9, 0), (10, 0)):
         modes += ["int8", "uint8"]
     for mode in modes:
         data = torch.randn((34, 8), device=device, generator=generator)
@@ -839,7 +840,7 @@ def _shared_codec_route(check, device, name, backend, capabilities, rows, initia
 
     if all(admitted(cap) for cap in capabilities):
         return True
-    if not admitted(torch.cuda.get_device_capability(device)):
+    if not admitted(nvidia_capability(device)):
         # Use a local model here: an unsupported peer must not strand a
         # supported peer inside owner collectives. Both omit the same arm.
         model = QuantizedEmeans(1, 4, quantizer=codec, assignment_backend=backend,
@@ -862,7 +863,7 @@ def _shared_codec_contracts(group, device):
     check, rank = unittest.TestCase(), dist.get_rank(group)
     base = torch.tensor([1+2**-10, 1+2**-9, 3+2**-10, 3+2**-9], device=device)[:, None].repeat(3, 1)
     anchors = torch.tensor([1., 3., 4., 8.], device=device)[:, None]
-    capability = torch.tensor(torch.cuda.get_device_capability(device), dtype=torch.int64, device=device)
+    capability = torch.tensor(nvidia_capability(device) or (0, 0), dtype=torch.int64, device=device)
     peers = [torch.empty_like(capability) for _ in range(dist.get_world_size(group))]
     dist.all_gather(peers, capability, group=group)
     capabilities = [tuple(peer.cpu().tolist()) for peer in peers]
@@ -1079,7 +1080,7 @@ def _nccl_worker(rank, world_size, rendezvous, subgroup_only, sharder_only=False
                 for transport in ("dense", "sparse"):
                     _global_totals(subgroup, transport, device)
                     _training(subgroup, transport, device)
-                if torch.cuda.get_device_capability(device) in ((8, 0), (9, 0), (10, 0)):
+                if nvidia_capability(device) in ((8, 0), (9, 0), (10, 0)):
                     _training(subgroup, "sparse", device, backend="triton", byte_dtype=torch.uint8)
             else:
                 with unittest.TestCase().assertRaisesRegex(ValueError, "group must contain the caller"):
@@ -1098,7 +1099,7 @@ def _nccl_worker(rank, world_size, rendezvous, subgroup_only, sharder_only=False
                 _training(dist.group.WORLD, transport, device,
                           quantizer=CastQuantizer(2, torch.bfloat16))
                 _training(dist.group.WORLD, transport, device, backend="triton")
-                if torch.cuda.get_device_capability(device) in ((8, 0), (9, 0), (10, 0)):
+                if nvidia_capability(device) in ((8, 0), (9, 0), (10, 0)):
                     _integer_external_totals(dist.group.WORLD, transport, device)
                     for dtype in (torch.int8, torch.uint8):
                         _training(dist.group.WORLD, transport, device,

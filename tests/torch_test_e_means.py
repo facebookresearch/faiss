@@ -26,16 +26,17 @@ from faiss.contrib.e_means.quantizer import CastQuantizer
 from faiss.contrib.e_means.quantizer_fp8 import Fp8Quantizer
 from faiss.contrib.e_means.quantizer_int8 import Int8Quantizer
 from faiss.contrib.e_means import e_means_torch as e_means
+from faiss.contrib.e_means.device_capability import nvidia_capability
 from e_means_test_utils import (
     EmeansReferenceContracts, backend_class, native_options, highest_fp32, known_torch_centroids,
 )
 
 TRITON_CUDA = (torch.cuda.is_available() and not torch.version.hip
-               and torch.cuda.get_device_capability() >= (8, 0)
+               and (nvidia_capability() or (0, 0)) >= (8, 0)
                and importlib.util.find_spec("triton") is not None)
-FP8_CUDA = (TRITON_CUDA and torch.cuda.get_device_capability()
+FP8_CUDA = (TRITON_CUDA and nvidia_capability()
             in ((9, 0), (10, 0), (10, 3)))
-INT8_CUDA = (TRITON_CUDA and torch.cuda.get_device_capability()
+INT8_CUDA = (TRITON_CUDA and nvidia_capability()
              in ((8, 0), (9, 0), (10, 0)))
 
 
@@ -596,7 +597,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
 
     @unittest.skipUnless(
         TRITON_CUDA
-        and torch.cuda.get_device_capability() in ((8, 0), (9, 0), (10, 0)),
+        and nvidia_capability() in ((8, 0), (9, 0), (10, 0)),
         "qualified INT8 CUDA required",
     )
     def test_native_byte_exact_distance_output(self):
@@ -674,7 +675,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
     @unittest.skipUnless(
         torch.cuda.is_available()
         and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() in ((8, 0), (9, 0), (10, 0))
+        and nvidia_capability() in ((8, 0), (9, 0), (10, 0))
         and importlib.util.find_spec("triton") is not None,
         "qualified INT8 CUDA required",
     )
@@ -716,7 +717,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
     @unittest.skipUnless(
         torch.cuda.is_available()
         and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() in ((8, 0), (9, 0), (10, 0))
+        and nvidia_capability() in ((8, 0), (9, 0), (10, 0))
         and importlib.util.find_spec("triton") is not None,
         "qualified INT8 CUDA required",
     )
@@ -1246,7 +1247,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
     @unittest.skipUnless(
         torch.cuda.is_available()
         and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() in ((8, 0), (9, 0), (10, 0))
+        and nvidia_capability() in ((8, 0), (9, 0), (10, 0))
         and importlib.util.find_spec("triton") is not None,
         "qualified INT8 CUDA required",
     )
@@ -1363,7 +1364,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
     @unittest.skipUnless(
         torch.cuda.is_available()
         and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() in ((8, 0), (9, 0), (10, 0))
+        and nvidia_capability() in ((8, 0), (9, 0), (10, 0))
         and importlib.util.find_spec("triton") is not None,
         "qualified INT8 CUDA required",
     )
@@ -1582,7 +1583,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
     @unittest.skipUnless(
         torch.cuda.is_available()
         and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() in ((9, 0), (10, 0), (10, 3))
+        and nvidia_capability() in ((9, 0), (10, 0), (10, 3))
         and importlib.util.find_spec("triton") is not None,
         "qualified FP8 CUDA required",
     )
@@ -1643,7 +1644,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
     @unittest.skipUnless(
         torch.cuda.is_available()
         and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() in ((9, 0), (10, 0), (10, 3))
+        and nvidia_capability() in ((9, 0), (10, 0), (10, 3))
         and importlib.util.find_spec("triton") is not None,
         "qualified FP8 CUDA required",
     )
@@ -2335,7 +2336,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
 
 
     @unittest.skipUnless(torch.cuda.is_available() and not torch.version.hip
-                         and torch.cuda.get_device_capability() >= (8, 0), "NVIDIA SM80 BF16 required")
+                         and (nvidia_capability() or (0, 0)) >= (8, 0), "NVIDIA SM80 BF16 required")
     def test_bf16_default_and_native_opt_out_query_law(self):
         rows = torch.ones((17, 3), dtype=torch.bfloat16, device='cuda')
         initial = torch.tensor([[1., 1., 1.], [0., 0., 0.]], device='cuda')
@@ -2402,7 +2403,7 @@ class NoTriton(importlib.abc.MetaPathFinder):
             raise ImportError("test blocks optional Triton")
 available = importlib.util.find_spec("triton") is not None
 cuda_supported = (torch.cuda.is_available() and not torch.version.hip
-                  and torch.cuda.get_device_capability() >= (8, 0))
+                  and (nvidia_capability() or (0, 0)) >= (8, 0))
 sys.meta_path.insert(0, NoTriton())
 assert "triton" not in sys.modules
 model = Emeans(1, 1, nepochs=1, batch_size=2, alpha0=0.5)
@@ -2434,7 +2435,9 @@ if cuda_supported:
         rows = torch.empty((8192, 256), dtype=torch.bfloat16)
         centroids = torch.empty((128, 256), dtype=torch.bfloat16)
         kernel = mock.MagicMock()
+        # NVIDIA SM90 path; pin a non-ROCm build so it also runs under ROCm PyTorch.
         with mock.patch.object(torch.cuda, 'get_device_capability', return_value=(9, 0)), \
+             mock.patch.object(torch.version, 'hip', None), \
              mock.patch.object(backend, '_assign_kernel', kernel):
             for api in (None, SimpleNamespace(from_tensor=None)):
                 with mock.patch.object(backend, 'TensorDescriptor', api), self.assertRaises(ImportError):
@@ -2481,7 +2484,7 @@ if cuda_supported:
                     centroids, usage, [0], [1], torch.float8_e4m3fn))
             self.assertEqual(kernel.__getitem__.return_value.call_count, 1)
 
-    @unittest.skipUnless(INT8_CUDA and torch.cuda.get_device_capability() == (9, 0),
+    @unittest.skipUnless(INT8_CUDA and nvidia_capability() == (9, 0),
                          'INT8 descriptor execution requires SM90')
     def test_int8_descriptor_requires_api_before_staging(self):
         from faiss.contrib.e_means import triton_assignment as backend
@@ -2938,7 +2941,7 @@ if cuda_supported:
     @unittest.skipUnless(
         torch.cuda.is_available()
         and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() >= (8, 0)
+        and (nvidia_capability() or (0, 0)) >= (8, 0)
         and importlib.util.find_spec("triton") is not None,
         "Triton CUDA required",
     )
@@ -3017,7 +3020,7 @@ if cuda_supported:
     @unittest.skipUnless(
         torch.cuda.is_available()
         and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() >= (8, 0),
+        and (nvidia_capability() or (0, 0)) >= (8, 0),
         "NVIDIA SM80 required",
     )
     def test_represented_assignment_norms_ties_and_high_finite(self):
@@ -3078,7 +3081,7 @@ if cuda_supported:
     @unittest.skipUnless(
         torch.cuda.is_available()
         and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() >= (8, 0),
+        and (nvidia_capability() or (0, 0)) >= (8, 0),
         "NVIDIA SM80 required",
     )
     def test_represented_empty_metadata_split_and_range(self):
@@ -3166,7 +3169,7 @@ if cuda_supported:
     @unittest.skipUnless(
         torch.cuda.is_available()
         and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() >= (8, 0),
+        and (nvidia_capability() or (0, 0)) >= (8, 0),
         "NVIDIA SM80 required",
     )
     def test_native_and_cast_represented_means(self):

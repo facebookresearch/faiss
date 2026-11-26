@@ -20,6 +20,7 @@ from faiss.contrib.e_means.e_means_quantized import QuantizedEmeans
 from faiss.contrib.e_means.quantizer import CastQuantizer
 from faiss.contrib.e_means.quantizer_int8 import Int8Quantizer
 from faiss.contrib.e_means import e_means_distributed as replica
+from faiss.contrib.e_means.device_capability import nvidia_capability
 
 
 def _host(value):
@@ -363,7 +364,7 @@ def _worker(rank, world, rendezvous, cuda=False, subgroup=False):
                     _caller_case(group, device, 'sparse', dtype=dtype)
                 _caller_case(group, device, 'dense', dtype=torch.bfloat16, centered=True)
                 _caller_case(group, device, 'dense', dtype=torch.bfloat16, custom_decode=True)
-                if torch.cuda.get_device_capability(device) in ((8, 0), (9, 0), (10, 0)):
+                if nvidia_capability(device) in ((8, 0), (9, 0), (10, 0)):
                     _caller_case(group, device, 'sparse', calibrated=True, epochs=2.5)
         dist.barrier()
     finally:
@@ -388,7 +389,7 @@ class TestReplicatedFloating(unittest.TestCase):
         self.spawn(subgroup=True)
 
     @unittest.skipUnless(torch.cuda.is_available() and not torch.version.hip and dist.is_nccl_available()
-                         and torch.cuda.device_count() >= 2 and torch.cuda.get_device_capability() >= (8, 0),
+                         and torch.cuda.device_count() >= 2 and (nvidia_capability() or (0, 0)) >= (8, 0),
                          'two NVIDIA SM80+ GPUs/NCCL required for BF16 arms')
     def test_two_gpu_nccl_native_cast_and_centered_cost(self):
         self.spawn(cuda=True)
@@ -430,7 +431,7 @@ class TestReplicatedFloating(unittest.TestCase):
         torch.testing.assert_close(tensor._split_rng.get_state(), generator.get_state(), rtol=0, atol=0)
 
     @unittest.skipUnless(torch.cuda.is_available() and not torch.version.hip
-                         and torch.cuda.get_device_capability() >= (8, 0), 'Triton NVIDIA SM80+ required')
+                         and (nvidia_capability() or (0, 0)) >= (8, 0), 'Triton NVIDIA SM80+ required')
     def test_custom_apply_keeps_gpu_choice_and_parent_fp32_keys(self):
         class Hooked(QuantizedEmeans):
             def _apply_splits(self, source, target):

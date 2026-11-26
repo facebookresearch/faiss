@@ -26,6 +26,7 @@ from faiss.contrib.e_means import QuantizedEmeans, DistributedEmeans
 from faiss.contrib.e_means.base import _resolve_recipe
 from faiss.contrib.e_means.torch_backend import _separate_splits
 from faiss.contrib.e_means.quantizer import CastQuantizer
+from faiss.contrib.e_means.device_capability import nvidia_capability
 from e_means_test_utils import known_torch_centroids
 
 _DISTRIBUTED_EVIDENCE = []
@@ -33,11 +34,11 @@ _DISTRIBUTED_EVIDENCE = []
 
 def _cuda_ready():
     return (torch.cuda.is_available() and not torch.version.hip
-            and torch.cuda.get_device_capability() >= (8, 0))
+            and (nvidia_capability() or (0, 0)) >= (8, 0))
 
 
 def _cute_ready():
-    if not _cuda_ready() or torch.cuda.get_device_capability() != (9, 0):
+    if not _cuda_ready() or nvidia_capability() != (9, 0):
         return False
     try:
         return (importlib.metadata.version("quack-kernels") == "0.6.5"
