@@ -13,6 +13,8 @@ import math
 
 import torch
 
+from .device_capability import nvidia_capability
+
 
 def _check_torch_abs_bound(name, bound, *tensors):
     extrema = torch.stack(
@@ -425,7 +427,7 @@ class TritonBackend(TorchBackend):
                 return
         # Sorted segments beat copy + index_add on SM90 GPUs, and from d = 128 on on newer ones.
         if (rows.is_cuda and rows.dtype in (torch.float32, torch.bfloat16)
-                and (rows.shape[1] >= 128 or torch.cuda.get_device_capability(rows.device)[0] == 9)):
+                and (rows.shape[1] >= 128 or (nvidia_capability(rows.device) or (0, 0))[0] == 9)):
             from .triton_assignment import accumulate_segments
 
             if accumulate_segments(rows, labels, statistics):
@@ -619,7 +621,7 @@ def select_backend(x, dtype, k, d, requested="auto"):
         raise ValueError("assignment_backend must be auto, native, triton or cute")
     if x.device.type == "cpu":
         return TorchBackend
-    capability = torch.cuda.get_device_capability(x.device) if torch.version.hip is None else (0, 0)
+    capability = nvidia_capability(x.device) or (0, 0)
     cuda = capability >= (8, 0)
     if dtype in (torch.int8, torch.uint8):
         from .quantizer_int8 import _check_int8_support
