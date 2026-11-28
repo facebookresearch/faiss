@@ -92,7 +92,7 @@ size_t IndexRaBitQFastScan::remove_ids(const IDSelector& sel) {
         if (last_pos > 0) {
             const size_t last_block = ntotal / bbs;
             std::vector<uint8_t> zero_code(code_size, 0);
-            for (size_t pos = last_pos; pos < bbs; pos++) {
+            for (size_t pos = last_pos; pos < static_cast<size_t>(bbs); pos++) {
                 packer->pack_1(
                         zero_code.data(), last_block * bbs + pos, codes.data());
             }
@@ -512,8 +512,8 @@ void IndexRaBitQFastScan::search(
         float* distances,
         idx_t* labels,
         const SearchParameters* params) const {
-    FAISS_THROW_IF_NOT_MSG(
-            !params, "search params not supported for this index");
+    // The kernel applies the selector after each SIMD block.
+    const IDSelector* rabitq_sel = params ? params->sel : nullptr;
 
     // Create query factors array on stack - memory managed by caller
     std::vector<rabitq_utils::QueryFactorsData> query_factors_storage(n);
@@ -524,9 +524,11 @@ void IndexRaBitQFastScan::search(
     FastScanDistancePostProcessing context;
     context.query_factors = query_factors_storage.data();
     if (metric_type == METRIC_L2) {
-        search_dispatch_implem<true>(n, x, k, distances, labels, context);
+        search_dispatch_implem<true>(
+                n, x, k, distances, labels, context, rabitq_sel);
     } else {
-        search_dispatch_implem<false>(n, x, k, distances, labels, context);
+        search_dispatch_implem<false>(
+                n, x, k, distances, labels, context, rabitq_sel);
     }
 }
 

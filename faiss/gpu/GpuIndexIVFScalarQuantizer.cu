@@ -13,7 +13,7 @@
 #include <faiss/gpu/impl/IVFFlat.cuh>
 #include <faiss/gpu/utils/CopyUtils.cuh>
 
-#if defined(USE_NVIDIA_CUVS) && !defined(FAISS_CUVS_NO_IVFSQ)
+#if defined USE_NVIDIA_CUVS
 #include <cuvs/neighbors/ivf_sq.hpp>
 #include <faiss/gpu/utils/CuvsUtils.h>
 #include <faiss/gpu/impl/CuvsIVFSQ.cuh>
@@ -124,15 +124,9 @@ void GpuIndexIVFScalarQuantizer::verifySQSettings_() const {
 }
 
 bool GpuIndexIVFScalarQuantizer::shouldUseCuvs_() const {
-#if defined(FAISS_CUVS_NO_IVFSQ)
-    // cuVS IVF-SQ backend compiled out (e.g. against cuVS 26.02, which has no
-    // ivf_sq); fall back to the classic (non-cuVS) GPU scalar-quantizer impl.
-    return false;
-#else
     return should_use_cuvs(config_) &&
             sq.qtype == faiss::ScalarQuantizer::QT_8bit && by_residual &&
             ivfSQConfig_.indicesOptions == INDICES_64_BIT;
-#endif
 }
 
 void GpuIndexIVFScalarQuantizer::setIndex_(
@@ -147,7 +141,7 @@ void GpuIndexIVFScalarQuantizer::setIndex_(
         IndicesOptions indicesOptions,
         MemorySpace space) {
     if (shouldUseCuvs_()) {
-#if defined(USE_NVIDIA_CUVS) && !defined(FAISS_CUVS_NO_IVFSQ)
+#if defined USE_NVIDIA_CUVS
         if (!ivfSQConfig_.interleavedLayout) {
             fprintf(stderr,
                     "WARN: interleavedLayout is set to False with cuVS enabled. This will be ignored.\n");
@@ -244,14 +238,14 @@ void GpuIndexIVFScalarQuantizer::copyTo(
     DeviceScope scope(config_.device);
 
     // We must have the indices in order to copy to ourselves
-    FAISS_THROW_IF_NOT_MSG(
-            ivfSQConfig_.indicesOptions != INDICES_IVF,
+    FAISS_THROW_IF_MSG(
+            ivfSQConfig_.indicesOptions == INDICES_IVF,
             "Cannot copy to CPU as GPU index doesn't retain "
             "indices (INDICES_IVF)");
 
     GpuIndexIVF::copyTo(index);
     auto sqCopy = sq;
-#if defined(USE_NVIDIA_CUVS) && !defined(FAISS_CUVS_NO_IVFSQ)
+#if defined USE_NVIDIA_CUVS
     if (index_) {
         auto cuvsIndex = dynamic_cast<const CuvsIVFSQ*>(index_.get());
         if (cuvsIndex) {
@@ -334,7 +328,7 @@ void GpuIndexIVFScalarQuantizer::train(idx_t n, const float* x) {
 
     if (shouldUseCuvs_() &&
         !(quantizer->is_trained && quantizer->ntotal == nlist)) {
-#if defined(USE_NVIDIA_CUVS) && !defined(FAISS_CUVS_NO_IVFSQ)
+#if defined USE_NVIDIA_CUVS
         setIndex_(
                 resources_.get(),
                 this->d,
@@ -379,7 +373,7 @@ void GpuIndexIVFScalarQuantizer::train(idx_t n, const float* x) {
         } else {
             auto host_centroids = toHost<float, 2>(
                     cuvs_ivfsq_index.value().centers().data_handle(),
-                    raft_handle.get_stream(),
+                    raft_handle.get_stream().get(),
                     {idx_t(nlist), this->d});
             quantizer->train(nlist, host_centroids.data());
             quantizer->add(nlist, host_centroids.data());

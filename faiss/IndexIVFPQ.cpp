@@ -30,6 +30,7 @@
 #include <faiss/impl/IDSelector.h>
 #include <faiss/impl/ProductQuantizer.h>
 #include <faiss/impl/ResultHandler.h>
+// NOLINTNEXTLINE(facebook-hte-InlineHeader,facebook-unused-include-check)
 #include <faiss/impl/pq_code_distance/pq_code_distance-generic.h>
 #include <faiss/impl/simd_dispatch.h>
 
@@ -525,9 +526,17 @@ InvertedListScanner* IndexIVFPQ::get_InvertedListScanner(
         bool store_pairs,
         const IDSelector* sel,
         const IVFSearchParameters*) const {
+    return get_InvertedListScanner(
+            store_pairs, sel, IndexIVFPQ::ScannerMode::Precomputed);
+}
+
+InvertedListScanner* IndexIVFPQ::get_InvertedListScanner(
+        bool store_pairs,
+        const IDSelector* sel,
+        IndexIVFPQ::ScannerMode mode) const {
     return with_simd_level([&]<SIMDLevel SL>() -> InvertedListScanner* {
         return pq_code_distance::make_IVFPQInvertedListScanner<SL>(
-                *this, store_pairs, sel);
+                *this, store_pairs, sel, mode);
     });
 }
 

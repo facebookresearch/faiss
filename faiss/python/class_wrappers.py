@@ -53,7 +53,8 @@ def _numeric_to_str(numeric_type):
         return "int8"
     else:
         raise ValueError(
-            "numeric type must be either faiss.Float32, faiss.Float16, or faiss.Int8"
+            "numeric type must be either faiss.Float32, faiss.Float16, "
+            "or faiss.Int8"
         )
 
 
@@ -73,20 +74,210 @@ def replace_method(the_class, name, replacement, ignore_missing=False):
     setattr(the_class, name, replacement)
 
 
+def handle_Dataset(the_class):
+    """NumPy adapters for the existing Dataset storage operations."""
+    numeric_types = {
+        np.dtype("float32"): faiss.Float32,
+        np.dtype("float16"): faiss.Float16,
+        np.dtype("int8"): faiss.Int8,
+        np.dtype("uint8"): faiss.UInt8,
+    }
+    dtypes = {value: key for key, value in numeric_types.items()}
+
+    def replacement_viewHost(x):
+        """View a two-dimensional NumPy array without copying it.
+
+        Supports float32, float16, int8 and uint8, with contiguous columns
+        and a positive row stride. Dimensions and strides are in elements;
+        binary vectors use uint8 with a dimension in bytes, not bits.
+        The Dataset retains the array. Keep its contents unchanged while
+        in use. For caller-managed raw pointers use viewHost_c.
+        """
+        if not isinstance(x, np.ndarray) or x.ndim != 2:
+            raise TypeError(
+                "Dataset.viewHost requires a two-dimensional NumPy array"
+            )
+        if x.dtype not in numeric_types:
+            raise TypeError("Dataset supports float32, float16, int8 and uint8")
+        n, d = x.shape
+        if x.size and (
+            x.strides[1] != x.itemsize
+            or x.strides[0] < d * x.itemsize
+            or x.strides[0] % x.itemsize
+        ):
+            raise ValueError(
+                "Dataset requires contiguous columns and nonoverlapping rows"
+            )
+        stride = x.strides[0] // x.itemsize if x.size else d
+        result = the_class.viewHost_c(
+            faiss.cast_integer_to_void_ptr(x.ctypes.data),
+            n,
+            d,
+            numeric_types[x.dtype],
+            stride,
+        )
+        result.referenced_objects = [x]
+        return result
+
+    def replacement_view(self):
+        """Return a non-owning Dataset view that retains its source Dataset."""
+        result = self.view_c()
+        result.referenced_objects = [self]
+        return result
+
+    def replacement_copyToHost(self):
+        """Return a packed NumPy copy, waiting for device work to finish.
+
+        The result owns its storage and has the Dataset's logical shape
+        and dtype. For a caller-supplied raw destination use copyToHost_c.
+        """
+        result = np.empty(
+            (self.getNumRows(), self.getDim()),
+            dtype=dtypes[self.getNumericType()],
+        )
+        self.copyToHost_c(swig_ptr(result))
+        return result
+
+    the_class.viewHost_c = staticmethod(the_class.viewHost)
+    the_class.viewHost = staticmethod(replacement_viewHost)
+    replace_method(the_class, "view", replacement_view)
+    replace_method(the_class, "copyToHost", replacement_copyToHost)
+
+
+def handle_GpuIndexCagra(the_class):
+    """Use Dataset build overloads and retain the current Dataset in Python."""
+    # Declare this attribute for handle_Index's checked __setattr__.
+    the_class._dataset = None
+
+    def replacement_train(self, dataset):
+        """Build the entire graph from a Dataset, borrowing its vector storage.
+
+        Compatible device storage makes the index search ready. Otherwise,
+        attach populated padded device storage with updateDataset before
+        searching. The index retains the Dataset until replacement or reset.
+        """
+        if not isinstance(dataset, faiss.Dataset):
+            raise TypeError(
+                "CAGRA train requires a Dataset; "
+                "use Dataset.viewHost or makeDevicePadded"
+            )
+        if self.is_trained:
+            return
+        self.train_c(dataset)
+        self._dataset = dataset
+
+    def replacement_add(self, dataset):
+        """Build from a Dataset, with the same semantics as train(dataset).
+
+        Incremental additions are unsupported; reset before rebuilding.
+        """
+        if not isinstance(dataset, faiss.Dataset):
+            raise TypeError(
+                "CAGRA add requires a Dataset; "
+                "use Dataset.viewHost or makeDevicePadded"
+            )
+        if self.is_trained:
+            return
+        self.add_c(dataset)
+        self._dataset = dataset
+
+    def replacement_updateDataset(self, dataset):
+        """Attach populated device storage and retain its Dataset."""
+        self.updateDataset_c(dataset)
+        self._dataset = dataset
+
+    def replacement_copyFrom(self, index, dataset=None):
+        """Import a CPU graph, optionally filling and retaining a Dataset.
+
+        Without a Dataset, the import is graph-only and not search ready.
+        """
+        self.copyFrom_c(index, dataset)
+        self._dataset = dataset
+
+    def replacement_reset(self):
+        """Clear the index and release its reference to the Dataset."""
+        self.reset_c()
+        self._dataset = None
+
+    # handle_Index / handle_IndexBinary already preserved the SWIG methods.
+    the_class.train = replacement_train
+    the_class.add = replacement_add
+    replace_method(the_class, "updateDataset", replacement_updateDataset)
+    replace_method(the_class, "copyFrom", replacement_copyFrom)
+    replace_method(the_class, "reset", replacement_reset)
+
+
+def handle_IndexIDMapDataset(the_class):
+    """Forward Dataset builds and keep storage alive on the wrapped index."""
+    original_train = the_class.train
+    original_add_with_ids = the_class.add_with_ids
+    the_class._dataset = None
+
+    def dataset_owner(self):
+        # Constructors retain the original Python child. Cloned IDMaps own
+        # their C++ child instead, so retain the Dataset on that IDMap.
+        owner = self
+        while isinstance(owner, (faiss.IndexIDMap, faiss.IndexBinaryIDMap)):
+            refs = getattr(owner, "referenced_objects", ())
+            if not refs or not isinstance(refs[0], (faiss.Index, faiss.IndexBinary)):
+                break
+            owner = refs[0]
+        return owner
+
+    def replacement_train(self, x, *args, **kwargs):
+        if not isinstance(x, faiss.Dataset):
+            return original_train(self, x, *args, **kwargs)
+        if args or kwargs:
+            raise TypeError("Dataset training takes no additional arguments")
+        owner = dataset_owner(self)
+        was_trained = owner.is_trained
+        self.train_dataset(x)
+        if not was_trained:
+            owner._dataset = x
+
+    def replacement_add_with_ids(self, x, ids, *args, **kwargs):
+        if not isinstance(x, faiss.Dataset):
+            return original_add_with_ids(self, x, ids, *args, **kwargs)
+        if args or kwargs:
+            raise TypeError("Dataset addition takes no additional arguments")
+        owner = dataset_owner(self)
+        was_trained = owner.is_trained
+        n = self.index.ntotal - self.ntotal if was_trained else x.getNumRows()
+        ids = np.ascontiguousarray(ids, dtype="int64")
+        if ids.shape != (n,):
+            raise ValueError("expected one ID for each unmapped vector")
+        self.add_with_ids_c(x, swig_ptr(ids))
+        if not was_trained:
+            owner._dataset = x
+
+    def replacement_reset(self):
+        owner = dataset_owner(self)
+        self.reset_c()
+        if hasattr(owner, "_dataset"):
+            owner._dataset = None
+
+    the_class.train = replacement_train
+    the_class.add_with_ids = replacement_add_with_ids
+    replace_method(the_class, "reset", replacement_reset)
+
+
 def handle_Clustering(the_class):
 
     def replacement_train(self, x, index, weights=None):
-        """Perform clustering on a set of vectors. The index is used for assignment.
+        """Perform clustering on a set of vectors. The index is used for
+        assignment.
 
         Parameters
         ----------
         x : array_like
             Training vectors, shape (n, self.d). `dtype` must be float32.
         index : faiss.Index
-            Index used for assignment. The dimension of the index should be `self.d`.
+            Index used for assignment. The dimension of the index
+            should be `self.d`.
         weights : array_like, optional
-            Per training sample weight (size n) used when computing the weighted
-            average to obtain the centroid (default is 1 for all training vectors).
+            Per training sample weight (size n) used when computing
+            the weighted average to obtain the centroid (default is
+            1 for all training vectors).
         """
         n, d = x.shape
         x = np.ascontiguousarray(x, dtype="float32")
@@ -99,20 +290,24 @@ def handle_Clustering(the_class):
             self.train_c(n, swig_ptr(x), index)
 
     def replacement_train_encoded(self, x, codec, index, weights=None):
-        """Perform clustering on a set of compressed vectors. The index is used for assignment.
+        """Perform clustering on a set of compressed vectors. The index is
+        used for assignment.
         The decompression is performed on-the-fly.
 
         Parameters
         ----------
         x : array_like
-            Training vectors, shape (n, codec.code_size()). `dtype` must be `uint8`.
+            Training vectors, shape (n, codec.code_size()). `dtype` must
+            be `uint8`.
         codec : faiss.Index
             Index used to decode the vectors. Should have dimension `self.d`.
         index : faiss.Index
-            Index used for assignment. The dimension of the index should be `self.d`.
+            Index used for assignment. The dimension of the index
+            should be `self.d`.
         weights : array_like, optional
-            Per training sample weight (size n) used when computing the weighted
-            average to obtain the centroid (default is 1 for all training vectors).
+            Per training sample weight (size n) used when computing
+            the weighted average to obtain the centroid (default is
+            1 for all training vectors).
         """
         n, d = x.shape
         x = _check_dtype_uint8(x)
@@ -133,18 +328,23 @@ def handle_Clustering(the_class):
 
 def handle_SuperKMeans(the_class):
 
-    def replacement_train(self, x):
+    def replacement_train(self, x, *, numeric_type=faiss.Float32):
         """Perform SuperKMeans clustering on a set of vectors.
 
         Parameters
         ----------
         x : array_like
-            Training vectors, shape (n, self.d). `dtype` must be float32.
+            Training vectors, shape (n, self.d).
+        numeric_type : faiss.NumericType, optional
+            Numeric type of the input vectors.
         """
         n, d = x.shape
         assert d == self.d
-        x = np.ascontiguousarray(x, dtype="float32")
-        self.train_c(n, swig_ptr(x))
+        x = np.ascontiguousarray(x, dtype=_numeric_to_str(numeric_type))
+        if numeric_type == faiss.Float32:
+            self.train_c(n, swig_ptr(x))
+        else:
+            self.train_ex(n, swig_ptr(x), numeric_type)
 
     replace_method(the_class, "train", replacement_train)
 
@@ -213,7 +413,8 @@ def handle_Quantizer(the_class):
 
         Returns
         -------
-            Reconstructed vectors for each code, shape `(n, d)` and `dtype` float32.
+            Reconstructed vectors for each code, shape `(n, d)` and
+            `dtype` float32.
         """
         n, cs = codes.shape
         codes = _check_dtype_uint8(codes)
@@ -280,8 +481,9 @@ def handle_Index(the_class):
     def replacement_add(self, x, numeric_type=faiss.Float32):
         """Adds vectors to the index.
         The index must be trained before vectors can be added to it.
-        The vectors are implicitly numbered in sequence. When `n` vectors are
-        added to the index, they are given ids `ntotal`, `ntotal + 1`, ..., `ntotal + n - 1`.
+        The vectors are implicitly numbered in sequence. When `n`
+        vectors are added to the index, they are given ids `ntotal`,
+        `ntotal + 1`, ..., `ntotal + n - 1`.
 
         Parameters
         ----------
@@ -299,7 +501,8 @@ def handle_Index(the_class):
             self.add_ex(n, swig_ptr(x), numeric_type)
 
     def replacement_add_with_ids(self, x, ids, numeric_type=faiss.Float32):
-        """Adds vectors with arbitrary ids to the index (not all indexes support this).
+        """Adds vectors with arbitrary ids to the index (not all indexes
+        support this).
         The index must be trained before vectors can be added to it.
         Vector `i` is stored in `x[i]` and has id `ids[i]`.
 
@@ -309,8 +512,9 @@ def handle_Index(the_class):
             Query vectors, shape (n, d) where d is appropriate for the index.
             `dtype` must be float32.
         ids : array_like
-            Array if ids of size n. The ids must be of type `int64`. Note that `-1` is reserved
-            in result lists to mean "not found" so it's better to not use it as an id.
+            Array if ids of size n. The ids must be of type `int64`.
+            Note that `-1` is reserved in result lists to mean "not
+            found" so it's better to not use it as an id.
         """
         n, d = x.shape
         assert d == self.d
@@ -419,7 +623,8 @@ def handle_Index(the_class):
         k : int
             Number of nearest neighbors.
         params : SearchParameters
-            Search parameters of the current search (overrides the class-level params)
+            Search parameters of the current search (overrides the
+            class-level params)
         D : array_like, optional
             Distance array to store the result.
         I : array_like, optional
@@ -428,8 +633,9 @@ def handle_Index(the_class):
         Returns
         -------
         D : array_like
-            Distances of the nearest neighbors, shape (n, k). When not enough results are found
-            the label is set to +Inf or -Inf.
+            Distances of the nearest neighbors, shape (n, k). When
+            not enough results are found the label is set to +Inf or
+            -Inf.
         I : array_like
             Labels of the nearest neighbors, shape (n, k).
             When not enough results are found, the label is set to -1
@@ -479,7 +685,8 @@ def handle_Index(the_class):
         k : int
             Number of nearest neighbors.
         params : SearchParameters
-            Search parameters of the current search (overrides the class-level params)
+            Search parameters of the current search (overrides the
+            class-level params)
         D : array_like, optional
             Distance array to store the result.
         I : array_like, optional
@@ -490,13 +697,15 @@ def handle_Index(the_class):
         Returns
         -------
         D : array_like
-            Distances of the nearest neighbors, shape (n, k). When not enough results are found
-            the label is set to +Inf or -Inf.
+            Distances of the nearest neighbors, shape (n, k). When
+            not enough results are found the label is set to +Inf or
+            -Inf.
         I : array_like
-            Labels of the nearest neighbors, shape (n, k). When not enough results are found,
-            the label is set to -1
+            Labels of the nearest neighbors, shape (n, k). When not
+            enough results are found, the label is set to -1
         R : array_like
-            Approximate (reconstructed) nearest neighbor vectors, shape (n, k, d).
+            Approximate (reconstructed) nearest neighbor vectors,
+            shape (n, k, d).
         """
         n, d = x.shape
         assert d == self.d
@@ -546,7 +755,8 @@ def handle_Index(the_class):
         k : int
             Number of nearest neighbors.
         params : SearchParameters
-            Search parameters of the current search (overrides the class-level params)
+            Search parameters of the current search (overrides the
+            class-level params)
         include_listnos : bool, optional
             whether to include the list ids in the first bytes of each code
         D : array_like, optional
@@ -559,13 +769,15 @@ def handle_Index(the_class):
         Returns
         -------
         D : array_like
-            Distances of the nearest neighbors, shape (n, k). When not enough results are found
-            the label is set to +Inf or -Inf.
+            Distances of the nearest neighbors, shape (n, k). When
+            not enough results are found the label is set to +Inf or
+            -Inf.
         I : array_like
-            Labels of the nearest neighbors, shape (n, k). When not enough results are found,
-            the label is set to -1
+            Labels of the nearest neighbors, shape (n, k). When not
+            enough results are found, the label is set to -1
         R : array_like
-            Approximate (reconstructed) nearest neighbor vectors, shape (n, k, d).
+            Approximate (reconstructed) nearest neighbor vectors,
+            shape (n, k, d).
         """
         n, d = x.shape
         assert d == self.d
@@ -679,7 +891,8 @@ def handle_Index(the_class):
         return x
 
     def replacement_reconstruct_n(self, n0=0, ni=-1, x=None):
-        """Approximate reconstruction of vectors `n0` ... `n0 + ni - 1` from the index.
+        """Approximate reconstruction of vectors `n0` ... `n0 + ni - 1`
+        from the index.
         Missing vectors trigger an exception.
 
         Parameters
@@ -724,11 +937,13 @@ def handle_Index(the_class):
             Query vectors, shape (n, d) where d is appropriate for the index.
             `dtype` must be float32.
         thresh : float
-            Threshold to select neighbors. All elements within this radius are returned,
-            except for maximum inner product indexes, where the elements above the
-            threshold are returned
+            Threshold to select neighbors. All elements within this
+            radius are returned, except for maximum inner product
+            indexes, where the elements above the threshold are
+            returned
         params : SearchParameters
-            Search parameters of the current search (overrides the class-level params)
+            Search parameters of the current search (overrides the
+            class-level params)
 
 
         Returns
@@ -736,8 +951,8 @@ def handle_Index(the_class):
         lims: array_like
             Starting index of the results for each query vector, size n+1.
         D : array_like
-            Distances of the nearest neighbors, shape `lims[n]`. The distances for
-            query i are in `D[lims[i]:lims[i+1]]`.
+            Distances of the nearest neighbors, shape `lims[n]`. The
+            distances for query i are in `D[lims[i]:lims[i+1]]`.
         I : array_like
             Labels of nearest neighbors, shape `lims[n]`. The labels for query i
             are in `I[lims[i]:lims[i+1]]`.
@@ -776,7 +991,8 @@ def handle_Index(the_class):
             Nearest centroids, size (n, nprobe)
 
         params : SearchParameters
-            Search parameters of the current search (overrides the class-level params)
+            Search parameters of the current search (overrides the
+            class-level params)
         D : array_like, optional
             Distance array to store the result.
         I : array_like, optional
@@ -785,8 +1001,9 @@ def handle_Index(the_class):
         Returns
         -------
         D : array_like
-            Distances of the nearest neighbors, shape (n, k). When not enough results are found
-            the label is set to +Inf or -Inf.
+            Distances of the nearest neighbors, shape (n, k). When
+            not enough results are found the label is set to +Inf or
+            -Inf.
         I : array_like
             Labels of the nearest neighbors, shape (n, k).
             When not enough results are found, the label is set to -1
@@ -839,15 +1056,17 @@ def handle_Index(the_class):
             Query vectors, shape (n, d) where d is appropriate for the index.
             `dtype` must be float32.
         thresh : float
-            Threshold to select neighbors. All elements within this radius are returned,
-            except for maximum inner product indexes, where the elements above the
-            threshold are returned
+            Threshold to select neighbors. All elements within this
+            radius are returned, except for maximum inner product
+            indexes, where the elements above the threshold are
+            returned
         Iq : array_like, optional
             Nearest centroids, size (n, nprobe)
         Dq : array_like, optional
             Distance array to the centroids, size (n, nprobe)
         params : SearchParameters
-            Search parameters of the current search (overrides the class-level params)
+            Search parameters of the current search (overrides the
+            class-level params)
 
 
         Returns
@@ -855,8 +1074,8 @@ def handle_Index(the_class):
         lims: array_like
             Starting index of the results for each query vector, size n+1.
         D : array_like
-            Distances of the nearest neighbors, shape `lims[n]`. The distances for
-            query i are in `D[lims[i]:lims[i+1]]`.
+            Distances of the nearest neighbors, shape `lims[n]`. The
+            distances for query i are in `D[lims[i]:lims[i+1]]`.
         I : array_like
             Labels of nearest neighbors, shape `lims[n]`. The labels for query i
             are in `I[lims[i]:lims[i+1]]`.
@@ -933,6 +1152,21 @@ def handle_Index(the_class):
         perm = np.ascontiguousarray(perm, dtype="int64")
         self.permute_entries_c(faiss.swig_ptr(perm))
 
+    def replacement_add_level_0_links_from_sample(
+        self, x, *, params=None, numeric_type=faiss.Float32
+    ):
+        """Adds level-0 links so that the HNSW search no longer stops at
+        sinks. See IndexHNSW::add_level_0_links_from_sample.
+        """
+        n, d = x.shape
+        assert d == self.d
+        x = np.ascontiguousarray(x, dtype=_numeric_to_str(numeric_type))
+        if params is None:
+            params = faiss.HNSWLevel0LinkParameters()
+        return self.add_level_0_links_from_sample_ex(
+            n, swig_ptr(x), numeric_type, params
+        )
+
     replace_method(the_class, "add", replacement_add)
     replace_method(the_class, "add_with_ids", replacement_add_with_ids)
     replace_method(the_class, "assign", replacement_assign)
@@ -984,6 +1218,12 @@ def handle_Index(the_class):
         the_class,
         "permute_entries",
         replacement_permute_entries,
+        ignore_missing=True,
+    )
+    replace_method(
+        the_class,
+        "add_level_0_links_from_sample",
+        replacement_add_level_0_links_from_sample,
         ignore_missing=True,
     )
 
@@ -1050,6 +1290,17 @@ def handle_IndexBinary(the_class):
 
         self.reconstruct_n_c(n0, ni, swig_ptr(x))
         return x
+
+    def replacement_add_level_0_links_from_sample(self, x, *, params=None):
+        """Adds level-0 links so that the HNSW search no longer stops at
+        sinks. See IndexBinaryHNSW::add_level_0_links_from_sample.
+        """
+        n, d = x.shape
+        x = _check_dtype_uint8(x)
+        assert d == self.code_size
+        if params is None:
+            params = faiss.HNSWLevel0LinkParameters()
+        return self.add_level_0_links_from_sample_c(n, swig_ptr(x), params)
 
     def replacement_search(self, x, k, *, params=None):
         x = _check_dtype_uint8(x)
@@ -1196,6 +1447,12 @@ def handle_IndexBinary(the_class):
         the_class,
         "range_search_preassigned",
         replacement_range_search_preassigned,
+        ignore_missing=True,
+    )
+    replace_method(
+        the_class,
+        "add_level_0_links_from_sample",
+        replacement_add_level_0_links_from_sample,
         ignore_missing=True,
     )
 
@@ -1378,7 +1635,8 @@ def add_to_referenced_objects(self, ref):
 class RememberSwigOwnership:
     """
     SWIG's seattr transfers ownership of SWIG wrapped objects to the class
-    (btw this seems to contradict https://www.swig.org/Doc1.3/Python.html#Python_nn22
+    (btw this seems to contradict
+    https://www.swig.org/Doc1.3/Python.html#Python_nn22
     31.4.2)
     This interferes with how we manage ownership: with the referenced_objects
     table. Therefore, we reset the thisown field in this context manager.

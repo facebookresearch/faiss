@@ -38,6 +38,11 @@ macro(configure_swigfaiss source)
       SWIG_FLAGS -DFAISS_ENABLE_SVS -DFAISS_SVS_RUNTIME_VERSION=${FAISS_SVS_RUNTIME_VERSION}
     )
   endif()
+  if(FAISS_ENABLE_DISK_IVF)
+    set_property(SOURCE ${source} APPEND PROPERTY
+      SWIG_FLAGS -DFAISS_ENABLE_DISK_IVF
+    )
+  endif()
   if(FAISS_OPT_LEVEL STREQUAL "dd")
     set_property(SOURCE ${source} APPEND PROPERTY
       SWIG_FLAGS -DFAISS_ENABLE_DD
@@ -217,6 +222,15 @@ if(FAISS_ENABLE_SVS)
   target_compile_definitions(faiss_example_external_module PRIVATE FAISS_ENABLE_SVS FAISS_SVS_RUNTIME_VERSION=${FAISS_SVS_RUNTIME_VERSION})
 endif()
 
+if(FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(swigfaiss PRIVATE FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(swigfaiss_avx2 PRIVATE FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(swigfaiss_avx512 PRIVATE FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(swigfaiss_avx512_spr PRIVATE FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(swigfaiss_sve PRIVATE FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(faiss_example_external_module PRIVATE FAISS_ENABLE_DISK_IVF)
+endif()
+
 # Enable DD support in Python bindings when building with Dynamic Dispatch
 if(FAISS_OPT_LEVEL STREQUAL "dd")
   # Add compile definition for the generated C++ wrapper
@@ -233,7 +247,7 @@ if(FAISS_ENABLE_GPU)
   else()
     find_package(CUDAToolkit REQUIRED)
     if(FAISS_ENABLE_CUVS AND NOT TARGET cuvs::cuvs)
-      find_package(cuvs)
+      find_package(cuvs REQUIRED)
     endif()
     target_link_libraries(swigfaiss PRIVATE CUDA::cudart $<$<BOOL:${FAISS_ENABLE_CUVS}>:cuvs::cuvs>)
     target_link_libraries(swigfaiss_avx2 PRIVATE CUDA::cudart $<$<BOOL:${FAISS_ENABLE_CUVS}>:cuvs::cuvs>)
@@ -512,6 +526,11 @@ install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../../contrib/"
   DESTINATION faiss/contrib
   FILES_MATCHING PATTERN "*.py"
   PATTERN "*_fb.py" EXCLUDE
+)
+
+# Install contrib/e_means subpackage documentation
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../contrib/e_means/README.md"
+  DESTINATION faiss/contrib/e_means
 )
 
 # Install contrib/torch subpackage data files

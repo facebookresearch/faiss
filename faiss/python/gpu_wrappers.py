@@ -49,6 +49,14 @@ def index_cpu_to_gpus_list(index, co=None, gpus=None, ngpu=-1):
         gpus = range(get_num_gpus())
     elif (gpus is None) and (ngpu != -1):  # Get number of GPU's only
         gpus = range(ngpu)
+    if "GpuResourcesVector" not in globals():
+        # The Metal backend has a single device and no multi-device cloner,
+        # so co (sharding, replicas) does not apply.
+        if len(gpus) != 1:
+            raise ValueError(
+                f"this build supports exactly one GPU, got {len(gpus)}"
+            )
+        return index_cpu_to_gpu(StandardGpuResources(), gpus[0], index)
     res = [StandardGpuResources() for _ in gpus]
     index_gpu = index_cpu_to_gpu_multiple_py(res, index, co, gpus)
     return index_gpu
@@ -71,7 +79,8 @@ def knn_gpu(
     queriesMemoryLimit=0,
 ):
     """
-    Compute the k nearest neighbors of a vector on one GPU without constructing an index
+    Compute the k nearest neighbors of a vector on one GPU without constructing
+    an index
 
     Parameters
     ----------
@@ -95,7 +104,8 @@ def knn_gpu(
         Which CUDA device in the system to run the search on. -1 indicates that
         the current thread-local device state (via cudaGetDevice) should be used
         (can also be set via torch.cuda.set_device in PyTorch)
-        Otherwise, an integer 0 <= device < numDevices indicates the GPU on which
+        Otherwise, an integer 0 <= device < numDevices indicates the GPU on
+        which
         the computation should be run
     vectorsMemoryLimit: int, optional
     queriesMemoryLimit: int, optional
@@ -208,7 +218,8 @@ def knn_gpu(
 
 def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
     """
-    Compute all pairwise distances between xq and xb on one GPU without constructing an index
+    Compute all pairwise distances between xq and xb on one GPU without
+    constructing an index
 
     Parameters
     ----------
@@ -228,7 +239,8 @@ def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
         Which CUDA device in the system to run the search on. -1 indicates that
         the current thread-local device state (via cudaGetDevice) should be used
         (can also be set via torch.cuda.set_device in PyTorch)
-        Otherwise, an integer 0 <= device < numDevices indicates the GPU on which
+        Otherwise, an integer 0 <= device < numDevices indicates the GPU on
+        which
         the computation should be run
 
     Returns

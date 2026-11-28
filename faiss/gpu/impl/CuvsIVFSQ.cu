@@ -185,6 +185,13 @@ void CuvsIVFSQ::search(
             resources_->getRaftHandleCurrentDevice();
     cuvs::neighbors::ivf_sq::search_params pams;
     pams.n_probes = nprobe;
+#if defined(FAISS_CUVS_HAS_STABLE_SELECT)
+    // The warp-sort selector caps at k = 256. Above that raft has no
+    // reproducible selector.
+    if (deterministicTieBreak_ && k <= 256 && nprobe <= 256) {
+        pams.select_algo = raft::matrix::SelectAlgo::kWarpDistributedShmStable;
+    }
+#endif
 
     auto queries_view = raft::make_device_matrix_view<const float, idx_t>(
             queries.data(), (idx_t)numQueries, (idx_t)cols);
@@ -742,7 +749,7 @@ void CuvsIVFSQ::computeCenterNorms_() {
             cuvs_index->centers().data_handle(),
             cuvs_index->dim(),
             static_cast<uint32_t>(numLists_),
-            raft_handle.get_stream());
+            raft_handle.get_stream().get());
 }
 
 void CuvsIVFSQ::recomputeListState_(const std::vector<uint32_t>& listSizes) {
@@ -796,8 +803,8 @@ idx_t CuvsIVFSQ::getBitsetSizeForFiltering_() const {
 
     // maxVectorId_ / hasNegativeVectorId_ are maintained incrementally as
     // vectors are added, so no per-search readback of the index is needed.
-    FAISS_THROW_IF_NOT_MSG(
-            !hasNegativeVectorId_,
+    FAISS_THROW_IF_MSG(
+            hasNegativeVectorId_,
             "cuVS IVF-SQ IDSelector filtering does not support "
             "negative vector ids");
 
