@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <type_traits>
 #include <vector>
 
 #include <omp.h>
@@ -442,6 +443,9 @@ void exhaustive_L2sqr_blas_tiles(
     /* block sizes */
     const size_t bs_x = distance_compute_blas_query_bs;
     const size_t bs_y = distance_compute_blas_database_bs;
+    [[maybe_unused]] constexpr bool parallel_distances = std::is_same_v<
+            BlockResultHandler,
+            Top2BlockResultHandler<CMax<float, int64_t>>>;
     // const size_t bs_x = 16, bs_y = 16;
     std::unique_ptr<float[]> ip_block(new float[bs_x * bs_y]);
     std::unique_ptr<float[]> x_norms(new float[nx]);
@@ -489,7 +493,9 @@ void exhaustive_L2sqr_blas_tiles(
                        ip_block.get(),
                        &nyi);
             }
-            for (size_t i = i0; i < i1; i++) {
+            // The top-2 handler is too cheap to hide this pass: share it.
+#pragma omp parallel for if (parallel_distances && i1 - i0 >= 16)
+            for (int64_t i = i0; i < static_cast<int64_t>(i1); i++) {
                 float* ip_line = ip_block.get() + (i - i0) * (j1 - j0);
 
                 for (size_t j = j0; j < j1; j++) {
@@ -708,8 +714,21 @@ int distance_compute_blas_database_bs = 1024;
 int distance_compute_min_k_reservoir = 100;
 
 // Database-parallel KNN: parallelizes over database segments instead of
-// queries, for the case where nx < nthreads and the database is large.
+// queries, for a large database and as many queries as its buffers allow.
 static constexpr size_t kDbParallelMinVectors = 10000;
+// Bound on its per-thread result heaps and inner-product blocks when
+// nx >= nthreads.
+static constexpr size_t kDbParallelMaxBytes = size_t(256) << 20;
+// Inner-product block of one thread, in floats.
+static constexpr size_t kDbParallelBlockFloats = size_t(1) << 16;
+
+// Database vectors per inner-product block: fewer for more queries, so that
+// the block stays near kDbParallelBlockFloats.
+static size_t db_parallel_block(size_t nx) {
+    return std::min<size_t>(
+            distance_compute_blas_database_bs,
+            std::max<size_t>(32, kDbParallelBlockFloats / nx));
+}
 
 template <class C>
 static void knn_db_parallel_impl(
@@ -726,9 +745,9 @@ static void knn_db_parallel_impl(
     using TI = typename C::TI;
 
     int nt = omp_get_max_threads();
-    const size_t bs_y = distance_compute_blas_database_bs;
+    const size_t bs_y = db_parallel_block(nx);
 
-    // Per-thread result heaps: nt threads x nx queries x k results
+    // Result heaps: nt segments x nx queries x k results
     std::vector<T> all_dis(static_cast<size_t>(nt) * nx * k);
     std::vector<TI> all_ids(static_cast<size_t>(nt) * nx * k);
 
@@ -747,9 +766,8 @@ static void knn_db_parallel_impl(
         }
     }
 
-#pragma omp parallel num_threads(nt)
-    {
-        int tid = omp_get_thread_num();
+#pragma omp parallel for
+    for (int tid = 0; tid < nt; tid++) {
         size_t j_begin = static_cast<size_t>(tid) * ny / nt;
         size_t j_end = static_cast<size_t>(tid + 1) * ny / nt;
         size_t local_ny = j_end - j_begin;
@@ -832,7 +850,7 @@ static void knn_db_parallel_impl(
         }
     }
 
-    // Merge per-thread heaps into output, parallelized over queries
+    // Merge per-segment heaps into output, parallelized over queries
 #pragma omp parallel for
     for (int64_t i = 0; i < static_cast<int64_t>(nx); i++) {
         heap_heapify<C>(k, vals + i * k, ids + i * k);
@@ -858,16 +876,28 @@ static void knn_db_parallel_impl(
 static bool should_use_db_parallel(
         size_t nx,
         size_t ny,
+        size_t k,
         const IDSelector* sel) {
     if (sel) {
         return false;
     }
-    int nt = omp_get_max_threads();
-    size_t min_ny = std::max(
+    const size_t nt = omp_get_max_threads();
+    const size_t min_ny = std::max(
             kDbParallelMinVectors,
-            static_cast<size_t>(nt) *
-                    static_cast<size_t>(distance_compute_blas_database_bs));
-    return nt > 1 && nx < static_cast<size_t>(nt) && ny >= min_ny;
+            nt * static_cast<size_t>(distance_compute_blas_database_bs));
+    if (nt <= 1 || ny < min_ny) {
+        return false;
+    }
+    if (nx < nt) {
+        return true;
+    }
+    // Otherwise the sequential scan or BLAS runs. The sequential scan reads
+    // the whole database once per query per thread, and BLAS synchronizes
+    // all threads twice per database block.
+    const size_t bytes = nt *
+            (nx * k * (sizeof(float) + sizeof(int64_t)) +
+             nx * db_parallel_block(nx) * sizeof(float));
+    return bytes <= kDbParallelMaxBytes;
 }
 
 void knn_inner_product(
@@ -894,7 +924,7 @@ void knn_inner_product(
         return;
     }
 
-    if (should_use_db_parallel(nx, ny, sel)) {
+    if (should_use_db_parallel(nx, ny, k, sel)) {
         knn_db_parallel_impl<CMin<float, int64_t>>(
                 x, y, d, nx, ny, k, vals, ids, nullptr);
     } else {
@@ -960,7 +990,7 @@ void knn_L2sqr(
         return;
     }
 
-    if (should_use_db_parallel(nx, ny, sel)) {
+    if (should_use_db_parallel(nx, ny, k, sel)) {
         knn_db_parallel_impl<CMax<float, int64_t>>(
                 x, y, d, nx, ny, k, vals, ids, y_norm2);
     } else {
@@ -992,6 +1022,89 @@ void knn_L2sqr(
     knn_L2sqr(x, y, d, nx, ny, res->k, res->val, res->ids, y_norm2, sel);
 }
 
+void accumulate_cluster_sums(
+        size_t d,
+        size_t n,
+        size_t k,
+        const float* x,
+        const int64_t* labels,
+        float* sums) {
+    // Each thread owns a range of labels, so no two threads write one row.
+#pragma omp parallel if (n * d > 65536)
+    {
+        const int64_t nt = omp_get_num_threads(), rank = omp_get_thread_num();
+        const int64_t a0 = k * rank / nt, a1 = k * (rank + 1) / nt;
+        for (size_t i = 0; i < n; i++) {
+            const int64_t a = labels[i];
+            if (a >= a0 && a < a1) {
+                float* row = sums + a * (d + 1);
+                fvec_add(d, row, x + i * d, row);
+                row[d] += 1;
+            }
+        }
+    }
+}
+
+void accumulate_removal_stats(
+        size_t d,
+        size_t n,
+        size_t k,
+        const float* x,
+        const int64_t* labels,
+        const float* d1,
+        const float* d2,
+        const float* centroids,
+        const float* axes,
+        float* stats) {
+    // Each thread owns a range of labels, so no two threads write one row.
+#pragma omp parallel if (n * d > 65536)
+    {
+        const int64_t nt = omp_get_num_threads(), rank = omp_get_thread_num();
+        const int64_t a0 = k * rank / nt, a1 = k * (rank + 1) / nt;
+        std::vector<float> y(d);
+        for (size_t i = 0; i < n; i++) {
+            const int64_t a = labels[i];
+            if (a < a0 || a >= a1) {
+                continue;
+            }
+            fvec_sub(d, x + i * d, centroids + a * d, y.data());
+            const float p = fvec_inner_product(y.data(), axes + a * d, d);
+            float* row = stats + a * (d + 1);
+            fvec_madd(d, row, p, y.data(), row);
+            const float margin = d2[i] - d1[i];
+            row[d] += std::isfinite(margin) ? margin : 0;
+        }
+    }
+}
+
+void update_removal_axes(
+        size_t d,
+        size_t n,
+        const int64_t* ids,
+        float weight,
+        float* batch,
+        float* axis,
+        float* axes) {
+#pragma omp parallel for if (n * d > 65536)
+    for (int64_t i = 0; i < static_cast<int64_t>(n); i++) {
+        const int64_t a = ids[i];
+        float* b = batch + a * (d + 1);
+        float* u = axis + a * (d + 1);
+        fvec_madd(d, u, weight, b, u);
+        double norm2 = 0;
+        for (size_t j = 0; j < d; j++) {
+            norm2 += double(u[j]) * u[j];
+        }
+        const double norm = std::sqrt(norm2);
+        if (norm > 0) {
+            for (size_t j = 0; j < d; j++) {
+                axes[a * d + j] = u[j] / norm;
+            }
+        }
+        std::fill(b, b + d + 1, 0.0f);
+    }
+}
+
 namespace {
 
 /** Whether fp16 queries go to the BLAS kernels directly.
@@ -1004,10 +1117,11 @@ bool use_fp16_blas_kernels(
         size_t d,
         size_t nx,
         size_t ny,
+        size_t k,
         const IDSelector* sel) {
     return !sel && ny > 0 && d > 32 &&
             nx * d >= static_cast<size_t>(distance_compute_blas_threshold) &&
-            !should_use_db_parallel(nx, ny, sel);
+            !should_use_db_parallel(nx, ny, k, sel);
 }
 
 /// widens chunks of queries and calls search(x_chunk, n_chunk, i0) on them
@@ -1041,7 +1155,7 @@ void knn_inner_product_fp16(
         float* vals,
         int64_t* ids,
         const IDSelector* sel) {
-    if (!use_fp16_blas_kernels(d, nx, ny, sel)) {
+    if (!use_fp16_blas_kernels(d, nx, ny, k, sel)) {
         search_fp16_by_chunks(
                 x, d, nx, [&](const float* xc, size_t nc, size_t i0) {
                     knn_inner_product(
@@ -1084,7 +1198,7 @@ void knn_L2sqr_fp16(
         int64_t* ids,
         const float* y_norm2,
         const IDSelector* sel) {
-    if (!use_fp16_blas_kernels(d, nx, ny, sel)) {
+    if (!use_fp16_blas_kernels(d, nx, ny, k, sel)) {
         search_fp16_by_chunks(
                 x, d, nx, [&](const float* xc, size_t nc, size_t i0) {
                     knn_L2sqr(

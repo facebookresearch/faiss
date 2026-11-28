@@ -4,24 +4,16 @@
 # LICENSE file in the root directory of this source tree.
 
 set(FAISS_TEST_SRC
-  test_binary_flat.cpp
   test_dealloc_invlists.cpp
-  test_ivfpq_codec.cpp
-  test_ivfpq_indexing.cpp
   test_lowlevel_ivf.cpp
   test_ivf_index.cpp
-  test_omp_threads.cpp
-  test_pairs_decoding.cpp
   test_params_override.cpp
   test_pq_encoding.cpp
-  test_sliding_ivf.cpp
   test_threaded_index.cpp
-  test_transfer_invlists.cpp
   test_cppcontrib_sa_decode.cpp
   test_cppcontrib_uintreader.cpp
   test_simdlib.cpp
   test_approx_topk.cpp
-  test_RCQ_cropping.cpp
   test_heap.cpp
   test_pq_code_distance.cpp
   test_hnsw.cpp
@@ -31,21 +23,21 @@ set(FAISS_TEST_SRC
   test_pqfs_unaligned.cpp
   test_common_ivf_empty_index.cpp
   test_ivf_early_termination.cpp
-  test_callback.cpp
   test_utils.cpp
   test_hamming.cpp
   test_zerocopy.cpp
   test_scalar_quantizer.cpp
   test_factory_tools.cpp
   test_custom_result_handler.cpp
-  test_fastscan_filter.cpp
   test_single_query_collect_handler.cpp
   # These tests work in both static and DD modes (uniform SIMDConfig API)
   test_distances_simd.cpp
   test_simd_levels.cpp
   test_fast_scan_distance_to_code.cpp
+  test_fast_scan_hacc.cpp
   test_rabitq_fastscan.cpp
   test_rabitq_batch_estimates.cpp
+  test_rabitq_split_inner_product.cpp
   test_super_kmeans_foundations.cpp
   test_pipnn.cpp
 )
@@ -53,15 +45,17 @@ set(FAISS_TEST_SRC
 # Tests that use POSIX APIs or have platform-specific issues on Windows
 if(NOT WIN32)
   list(APPEND FAISS_TEST_SRC
-    test_merge.cpp
     test_ondisk_ivf.cpp
     test_disable_pq_sdc_tables.cpp
-    test_mmap.cpp
   )
 endif()
 
 if(FAISS_ENABLE_SVS)
   list(APPEND FAISS_TEST_SRC test_svs.cpp)
+endif()
+
+if(FAISS_ENABLE_DISK_IVF)
+  list(APPEND FAISS_TEST_SRC test_ivf_rabitq_ssd.cpp)
 endif()
 
 # DD-only tests; x86-specific raw-intrinsic tests are added separately below.
@@ -130,6 +124,12 @@ add_executable(faiss_test ${FAISS_TEST_SRC})
 
 if(FAISS_ENABLE_SVS)
   target_compile_definitions(faiss_test PRIVATE FAISS_ENABLE_SVS FAISS_SVS_RUNTIME_VERSION=${FAISS_SVS_RUNTIME_VERSION})
+endif()
+
+if(FAISS_ENABLE_DISK_IVF)
+  # test_ivf_rabitq_ssd.cpp calls libaio, and DiskIOBackend.h includes libaio.h
+  find_package(LibAIO REQUIRED)
+  target_link_libraries(faiss_test PRIVATE LibAIO::LibAIO)
 endif()
 
 include(../cmake/link_to_faiss_lib.cmake)

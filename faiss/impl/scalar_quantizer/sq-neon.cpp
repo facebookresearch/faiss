@@ -5,11 +5,8 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#ifdef COMPILE_SIMD_ARM_NEON
-
 #include <faiss/impl/simdlib/simdlib_neon.h>
 
-#include <algorithm>
 #include <cstring>
 
 #include <faiss/impl/scalar_quantizer/codecs.h>
@@ -161,12 +158,12 @@ struct QuantizerTemplate<
                   Codec,
                   scalar_quantizer::QuantizerTemplateScaling::UNIFORM,
                   SIMDLevel::NONE> {
-    QuantizerTemplate(size_t d, const std::vector<float>& trained)
+    QuantizerTemplate(size_t d_in, const std::vector<float>& trained)
             : QuantizerTemplate<
                       Codec,
                       scalar_quantizer::QuantizerTemplateScaling::UNIFORM,
-                      SIMDLevel::NONE>(d, trained) {
-        assert(d % 8 == 0);
+                      SIMDLevel::NONE>(d_in, trained) {
+        assert(d_in % 8 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd8float32
@@ -200,12 +197,12 @@ struct QuantizerTemplate<
                   Codec,
                   scalar_quantizer::QuantizerTemplateScaling::NON_UNIFORM,
                   SIMDLevel::NONE> {
-    QuantizerTemplate(size_t d, const std::vector<float>& trained)
+    QuantizerTemplate(size_t d_in, const std::vector<float>& trained)
             : QuantizerTemplate<
                       Codec,
                       scalar_quantizer::QuantizerTemplateScaling::NON_UNIFORM,
-                      SIMDLevel::NONE>(d, trained) {
-        assert(d % 8 == 0);
+                      SIMDLevel::NONE>(d_in, trained) {
+        assert(d_in % 8 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd8float32
@@ -236,9 +233,9 @@ struct QuantizerTemplate<
             : QuantizerLloydMax<NBITS, SIMDLevel::NONE> {                    \
         using Base = QuantizerLloydMax<NBITS, SIMDLevel::NONE>;              \
                                                                              \
-        QuantizerLloydMax(size_t d, const std::vector<float>& trained)       \
-                : Base(d, trained) {                                         \
-            assert(d % 8 == 0);                                              \
+        QuantizerLloydMax(size_t d_in, const std::vector<float>& trained)    \
+                : Base(d_in, trained) {                                      \
+            assert(d_in % 8 == 0);                                           \
         }                                                                    \
                                                                              \
         FAISS_ALWAYS_INLINE simd8float32                                     \
@@ -270,9 +267,9 @@ struct QuantizerLloydMax<8, SIMDLevel::ARM_NEON>
         : QuantizerLloydMax<8, SIMDLevel::NONE> {
     using Base = QuantizerLloydMax<8, SIMDLevel::NONE>;
 
-    QuantizerLloydMax(size_t d, const std::vector<float>& trained)
-            : Base(d, trained) {
-        assert(d % 8 == 0);
+    QuantizerLloydMax(size_t d_in, const std::vector<float>& trained)
+            : Base(d_in, trained) {
+        assert(d_in % 8 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd8float32
@@ -298,9 +295,9 @@ struct QuantizerLloydMax<8, SIMDLevel::ARM_NEON>
 
 template <>
 struct QuantizerFP16<SIMDLevel::ARM_NEON> : QuantizerFP16<SIMDLevel::NONE> {
-    QuantizerFP16(size_t d, const std::vector<float>& trained)
-            : QuantizerFP16<SIMDLevel::NONE>(d, trained) {
-        assert(d % 8 == 0);
+    QuantizerFP16(size_t d_in, const std::vector<float>& trained)
+            : QuantizerFP16<SIMDLevel::NONE>(d_in, trained) {
+        assert(d_in % 8 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd8float32
@@ -319,9 +316,9 @@ struct QuantizerFP16<SIMDLevel::ARM_NEON> : QuantizerFP16<SIMDLevel::NONE> {
 
 template <>
 struct QuantizerBF16<SIMDLevel::ARM_NEON> : QuantizerBF16<SIMDLevel::NONE> {
-    QuantizerBF16(size_t d, const std::vector<float>& trained)
-            : QuantizerBF16<SIMDLevel::NONE>(d, trained) {
-        assert(d % 8 == 0);
+    QuantizerBF16(size_t d_in, const std::vector<float>& trained)
+            : QuantizerBF16<SIMDLevel::NONE>(d_in, trained) {
+        assert(d_in % 8 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd8float32
@@ -343,9 +340,9 @@ struct QuantizerBF16<SIMDLevel::ARM_NEON> : QuantizerBF16<SIMDLevel::NONE> {
 template <>
 struct Quantizer8bitDirect<SIMDLevel::ARM_NEON>
         : Quantizer8bitDirect<SIMDLevel::NONE> {
-    Quantizer8bitDirect(size_t d, const std::vector<float>& trained)
-            : Quantizer8bitDirect<SIMDLevel::NONE>(d, trained) {
-        assert(d % 8 == 0);
+    Quantizer8bitDirect(size_t d_in, const std::vector<float>& trained)
+            : Quantizer8bitDirect<SIMDLevel::NONE>(d_in, trained) {
+        assert(d_in % 8 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd8float32
@@ -368,9 +365,9 @@ struct Quantizer8bitDirect<SIMDLevel::ARM_NEON>
 template <>
 struct Quantizer8bitDirectSigned<SIMDLevel::ARM_NEON>
         : Quantizer8bitDirectSigned<SIMDLevel::NONE> {
-    Quantizer8bitDirectSigned(size_t d, const std::vector<float>& trained)
-            : Quantizer8bitDirectSigned<SIMDLevel::NONE>(d, trained) {
-        assert(d % 8 == 0);
+    Quantizer8bitDirectSigned(size_t d_in, const std::vector<float>& trained)
+            : Quantizer8bitDirectSigned<SIMDLevel::NONE>(d_in, trained) {
+        assert(d_in % 8 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd8float32
@@ -400,7 +397,7 @@ struct SimilarityL2<SIMDLevel::ARM_NEON> {
 
     const float *y, *yi;
 
-    explicit SimilarityL2(const float* y) : y(y), yi(nullptr) {}
+    explicit SimilarityL2(const float* y_in) : y(y_in), yi(nullptr) {}
 
     simd8float32 accu8;
 
@@ -452,7 +449,7 @@ struct SimilarityIP<SIMDLevel::ARM_NEON> {
 
     const float *y, *yi;
 
-    explicit SimilarityIP(const float* y) : y(y), yi(nullptr) {}
+    explicit SimilarityIP(const float* y_in) : y(y_in), yi(nullptr) {}
 
     simd8float32 accu8;
 
@@ -653,7 +650,7 @@ struct DCTemplate<
     // single-code ones bit for bit.
     template <size_t N>
     FAISS_ALWAYS_INLINE void l2(
-            const uint8_t* const (&codes)[N],
+            const uint8_t* const (&code_ptrs)[N],
             float (&dis)[N]) const {
         float32x4_t acc[N][2] = {};
         for (size_t i = 0; i < d; i += 8) {
@@ -662,7 +659,7 @@ struct DCTemplate<
             const float32x4_t e0 = vld1q_f32(e.data() + i);
             const float32x4_t e1 = vld1q_f32(e.data() + i + 4);
             for (size_t n = 0; n < N; n++) {
-                const uint16x8_t c16 = vmovl_u8(vld1_u8(codes[n] + i));
+                const uint16x8_t c16 = vmovl_u8(vld1_u8(code_ptrs[n] + i));
                 const float32x4_t t0 = vfmsq_f32(
                         e0, a0, vcvtq_f32_u32(vmovl_u16(vget_low_u16(c16))));
                 const float32x4_t t1 =
@@ -777,8 +774,9 @@ struct DistanceComputerByte<Similarity, SIMDLevel::ARM_NEON>
     int d;
     std::vector<uint8_t> tmp;
 
-    DistanceComputerByte(int d, const std::vector<float>&) : d(d), tmp(d) {
-        FAISS_THROW_IF_NOT(d % 16 == 0);
+    DistanceComputerByte(int d_in, const std::vector<float>&)
+            : d(d_in), tmp(d_in) {
+        FAISS_THROW_IF_NOT(d_in % 16 == 0);
     }
 
     int compute_code_distance(const uint8_t* code1, const uint8_t* code2)
@@ -819,9 +817,9 @@ struct DistanceComputerByteSigned<Similarity, SIMDLevel::ARM_NEON>
     int d;
     std::vector<uint8_t> tmp;
 
-    DistanceComputerByteSigned(int d, const std::vector<float>&)
-            : d(d), tmp(d) {
-        FAISS_THROW_IF_NOT(d % 16 == 0);
+    DistanceComputerByteSigned(int d_in, const std::vector<float>&)
+            : d(d_in), tmp(d_in) {
+        FAISS_THROW_IF_NOT(d_in % 16 == 0);
     }
 
     int compute_code_distance(const uint8_t* code1, const uint8_t* code2)
@@ -855,93 +853,8 @@ struct DistanceComputerByteSigned<Similarity, SIMDLevel::ARM_NEON>
     }
 };
 
-/**********************************************************
- * TurboQuant masked_sum NEON specialization (scalar fallback)
- **********************************************************/
-
-template <SIMDLevel SL0>
-float turboq_masked_sum(const float* arr, const uint8_t* bits, size_t d);
-
-template <>
-float turboq_masked_sum<SIMDLevel::ARM_NEON>(
-        const float* arr,
-        const uint8_t* bits,
-        size_t d) {
-    float result = 0;
-    for (size_t byte_idx = 0; byte_idx < (d + 7) / 8; byte_idx++) {
-        uint8_t b = bits[byte_idx];
-        size_t base = byte_idx * 8;
-        size_t end = std::min(base + 8, d);
-        for (size_t j = base; j < end; j++) {
-            if (b & (1 << (j - base))) {
-                result += arr[j];
-            }
-        }
-    }
-    return result;
-}
-
 } // namespace scalar_quantizer
 } // namespace faiss
 
 #define THE_LEVEL_TO_DISPATCH SIMDLevel::ARM_NEON
 #include <faiss/impl/scalar_quantizer/sq-dispatch.h>
-
-#ifdef COMPILE_SIMD_ARM_SVE
-
-// ARM_SVE: SVE is a superset of NEON. Forward to the NEON implementation
-// until a dedicated SVE specialization is written.
-
-namespace faiss {
-namespace scalar_quantizer {
-
-// NOLINTNEXTLINE(facebook-hte-MisplacedTemplateSpecialization)
-template <>
-ScalarQuantizer::SQuantizer* sq_select_quantizer<SIMDLevel::ARM_SVE>(
-        QuantizerType qtype,
-        size_t d,
-        const std::vector<float>& trained) {
-    return sq_select_quantizer<SIMDLevel::ARM_NEON>(qtype, d, trained);
-}
-
-// NOLINTNEXTLINE(facebook-hte-MisplacedTemplateSpecialization)
-template <>
-SQDistanceComputer* sq_select_distance_computer<SIMDLevel::ARM_SVE>(
-        MetricType metric,
-        ScalarQuantizer::QuantizerType qtype,
-        size_t d,
-        const std::vector<float>& trained) {
-    return sq_select_distance_computer<SIMDLevel::ARM_NEON>(
-            metric, qtype, d, trained);
-}
-
-// NOLINTNEXTLINE(facebook-hte-MisplacedTemplateSpecialization)
-template <>
-InvertedListScanner* sq_select_InvertedListScanner<SIMDLevel::ARM_SVE>(
-        QuantizerType qtype,
-        MetricType mt,
-        size_t d,
-        size_t code_size,
-        const std::vector<float>& trained,
-        const Index* quantizer,
-        bool store_pairs,
-        const IDSelector* sel,
-        bool by_residual) {
-    return sq_select_InvertedListScanner<SIMDLevel::ARM_NEON>(
-            qtype,
-            mt,
-            d,
-            code_size,
-            trained,
-            quantizer,
-            store_pairs,
-            sel,
-            by_residual);
-}
-
-} // namespace scalar_quantizer
-} // namespace faiss
-
-#endif // COMPILE_SIMD_ARM_SVE
-
-#endif // COMPILE_SIMD_ARM_NEON
