@@ -564,7 +564,11 @@ class Kmeans:
                     self.index, ngpu=self.gpu
                 )
         else:
+            self.index = IndexFlatL2(d)
             if self.gpu:
+                self.index = faiss.index_cpu_to_all_gpus(
+                    self.index, ngpu=self.gpu
+                )
                 fac = GpuProgressiveDimIndexFactory(ngpu=self.gpu)
             else:
                 fac = ProgressiveDimIndexFactory()
@@ -656,8 +660,10 @@ class SuperKmeans(Kmeans):
     `iteration_stats`, and `assign()` surface; additionally exposes
     `gemm_pruning_rates`.
 
-    kwargs are forwarded to `SuperKMeansParameters`. Fields not present on it
-    (e.g. `spherical`, `int_centroids`, `nredo`, `frozen_centroids`,
+    kwargs are forwarded to `SuperKMeansParameters`. Fields inherited from
+    `ClusteringParameters` such as `spherical` are supported (unit-normalized
+    centroids enable inner-product clustering). Fields not present on it
+    (e.g. `int_centroids`, `nredo`, `frozen_centroids`,
     `init_method`, `update_index`, `early_stop_threshold`,
     `progressive_dim_steps`, `gpu`) raise `AttributeError`.
     """
@@ -724,7 +730,7 @@ def pack_bitstrings(a, nbit):
     """
     n, M = a.shape
     a = np.ascontiguousarray(a, dtype="int32")
-    if is_sequence(nbit):
+    if is_sequence(nbit) or isinstance(nbit, np.ndarray):
         nbit = np.ascontiguousarray(nbit, dtype="int32")
         assert nbit.shape == (M,)
         code_size = int((nbit.sum() + 7) // 8)

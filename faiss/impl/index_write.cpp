@@ -31,6 +31,9 @@
 #include <faiss/IndexIVF.h>
 #include <faiss/IndexIVFAdditiveQuantizer.h>
 #include <faiss/IndexIVFAdditiveQuantizerFastScan.h>
+#ifdef FAISS_ENABLE_DISK_IVF
+#include <faiss/IndexIVFRaBitQSSD.h>
+#endif
 #include <faiss/IndexIVFEDEN.h>
 #include <faiss/IndexIVFFlat.h>
 #include <faiss/IndexIVFFlatPanorama.h>
@@ -40,6 +43,7 @@
 #include <faiss/IndexIVFPQR.h>
 #include <faiss/IndexIVFRaBitQ.h>
 #include <faiss/IndexIVFRaBitQFastScan.h>
+#include <faiss/IndexIVFSQFastScan.h>
 #include <faiss/IndexIVFSpectralHash.h>
 #include <faiss/IndexLSH.h>
 #include <faiss/IndexLattice.h>
@@ -47,11 +51,13 @@
 #include <faiss/IndexNSG.h>
 #include <faiss/IndexPQ.h>
 #include <faiss/IndexPQFastScan.h>
+#include <faiss/IndexPiPNN.h>
 #include <faiss/IndexPreTransform.h>
 #include <faiss/IndexRaBitQ.h>
 #include <faiss/IndexRaBitQFastScan.h>
 #include <faiss/IndexRefine.h>
 #include <faiss/IndexRowwiseMinMax.h>
+#include <faiss/IndexSQFastScan.h>
 #ifdef FAISS_ENABLE_SVS
 #include <faiss/impl/svs_io.h>
 #include <faiss/svs/IndexSVSFlat.h>
@@ -113,7 +119,8 @@ static void write_index_header(const Index* idx, IOWriter* f) {
 void write_VectorTransform(const VectorTransform* vt, IOWriter* f) {
     if (const HadamardRotation* hr =
                 dynamic_cast<const HadamardRotation*>(vt)) {
-        uint32_t h = fourcc("HRot");
+        // HR64: d_out padded to a multiple of 64 rather than a power of 2.
+        uint32_t h = fourcc(hr->pad_to_power_of_2 ? "HRot" : "HR64");
         WRITE1(h);
         WRITE1(hr->seed);
     } else if (
@@ -275,20 +282,12 @@ void write_InvertedLists(const InvertedLists* ils, IOWriter* f) {
     } else if (
             const auto& ailp =
                     dynamic_cast<const ArrayInvertedListsPanorama*>(ils)) {
-        if (ailp->pano.batch_size == Panorama::kDefaultBatchSize) {
-            uint32_t h = fourcc("ilpn");
-            WRITE1(h);
-            WRITE1(ailp->nlist);
-            WRITE1(ailp->code_size);
-            WRITE1(ailp->n_levels);
-        } else {
-            uint32_t h = fourcc("ilp2");
-            WRITE1(h);
-            WRITE1(ailp->nlist);
-            WRITE1(ailp->code_size);
-            WRITE1(ailp->n_levels);
-            WRITE1(ailp->pano.batch_size);
-        }
+        uint32_t h = fourcc("ilp2");
+        WRITE1(h);
+        WRITE1(ailp->nlist);
+        WRITE1(ailp->code_size);
+        WRITE1(ailp->n_levels);
+        WRITE1(ailp->pano.batch_size);
         uint32_t list_type = fourcc("full");
         WRITE1(list_type);
         std::vector<size_t> sizes;
@@ -427,6 +426,29 @@ static void write_NNDescent(const NNDescent* nnd, IOWriter* f) {
     WRITE1(nnd->has_built);
 
     WRITEVECTOR(nnd->final_graph);
+}
+
+static void write_PiPNN(const PiPNN& pipnn, IOWriter* f) {
+    WRITE1(pipnn.R);
+    WRITE1(pipnn.leaf_k);
+    WRITE1(pipnn.hash_bits);
+    WRITE1(pipnn.reservoir_size);
+    WRITE1(pipnn.c_max);
+    WRITE1(pipnn.c_min);
+    WRITE1(pipnn.leader_cap);
+    // Former replicas field, kept so that the format does not change.
+    const int replicas = 1;
+    WRITE1(replicas);
+    WRITE1(pipnn.leader_fraction);
+    WRITE1(pipnn.alpha);
+    WRITEVECTOR(pipnn.fanout);
+    WRITE1(pipnn.seed);
+    WRITE1(pipnn.ip_partition_by_angle);
+    WRITE1(pipnn.search_L);
+    WRITE1(pipnn.ntotal);
+    WRITE1(pipnn.entry_point);
+    WRITEANDCHECK(pipnn.graph.data(), pipnn.graph.size());
+    WRITEVECTOR(pipnn.next_copy);
 }
 
 // Write RaBitQuantizer for 1-bit format (backward compatible)
@@ -736,18 +758,11 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
     } else if (
             const IndexIVFFlatPanorama* ivfp =
                     dynamic_cast<const IndexIVFFlatPanorama*>(idx)) {
-        if (ivfp->batch_size == Panorama::kDefaultBatchSize) {
-            uint32_t h = fourcc("IwPn");
-            WRITE1(h);
-            write_ivf_header(ivfp, f);
-            WRITE1(ivfp->n_levels);
-        } else {
-            uint32_t h = fourcc("IwP2");
-            WRITE1(h);
-            write_ivf_header(ivfp, f);
-            WRITE1(ivfp->n_levels);
-            WRITE1(ivfp->batch_size);
-        }
+        uint32_t h = fourcc("IwP2");
+        WRITE1(h);
+        write_ivf_header(ivfp, f);
+        WRITE1(ivfp->n_levels);
+        WRITE1(ivfp->batch_size);
         write_InvertedLists(ivfp->invlists, f);
     } else if (
             const IndexIVFFlat* ivfl_2 =
@@ -888,12 +903,22 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
                 : dynamic_cast<const IndexHNSWSQ*>(idx)     ? fourcc("IHNs")
                 : dynamic_cast<const IndexHNSW2Level*>(idx) ? fourcc("IHN2")
                 : dynamic_cast<const IndexHNSWCagra*>(idx)  ? fourcc("IHc2")
+                : dynamic_cast<const IndexHNSWRaBitQ*>(idx) ? fourcc("IHNr")
                 : typeid(*idx) == typeid(IndexHNSW)         ? fourcc("IH00")
                                                             : 0;
         FAISS_THROW_IF_NOT_FMT(
                 h != 0,
                 "don't know how to serialize this IndexHNSW subtype: %s",
                 typeid(*idx).name());
+        const IndexRaBitQ* storage_rabitq = nullptr;
+        if (h == fourcc("IHNr")) {
+            storage_rabitq = dynamic_cast<const IndexRaBitQ*>(idxhnsw->storage);
+            FAISS_THROW_IF_NOT_MSG(
+                    storage_rabitq ||
+                            ((io_flags & IO_FLAG_SKIP_STORAGE) &&
+                             idxhnsw->storage == nullptr),
+                    "IndexHNSWRaBitQ requires IndexRaBitQ storage");
+        }
         WRITE1(h);
         write_index_header(idxhnsw, f);
         if (h == fourcc("IHfP")) {
@@ -916,12 +941,23 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
         } else {
             write_index(idxhnsw->storage, f);
         }
+        if (h == fourcc("IHNr")) {
+            // The staged flag is graph-traversal state, so it has to live here:
+            // with IO_FLAG_SKIP_STORAGE there is no storage to derive it from.
+            // Storage-owned settings are not duplicated in this payload;
+            // IndexRaBitQ serializes whatever it owns.
+            const bool staged = storage_rabitq
+                    ? storage_rabitq->rabitq.nb_bits >= 2
+                    : idxhnsw->hnsw.search_method == HNSW::SM_RABITQ;
+            WRITE1(staged);
+        }
     } else if (const IndexNSG* idxnsg = dynamic_cast<const IndexNSG*>(idx)) {
         uint32_t h = dynamic_cast<const IndexNSGFlat*>(idx) ? fourcc("INSf")
                 : dynamic_cast<const IndexNSGPQ*>(idx)      ? fourcc("INSp")
                 : dynamic_cast<const IndexNSGSQ*>(idx)      ? fourcc("INSs")
                                                             : 0;
-        FAISS_THROW_IF_NOT(h != 0);
+        FAISS_THROW_IF_MSG(
+                h == 0, "don't know how to serialize this IndexNSG subtype");
         WRITE1(h);
         write_index_header(idxnsg, f);
         WRITE1(idxnsg->GK);
@@ -933,16 +969,67 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
         write_NSG(&idxnsg->nsg, f);
         write_index(idxnsg->storage, f);
     } else if (
+            const IndexPiPNN* idxpipnn = dynamic_cast<const IndexPiPNN*>(idx)) {
+        FAISS_THROW_IF_NOT_FMT(
+                typeid(*idx) == typeid(IndexPiPNN) ||
+                        typeid(*idx) == typeid(IndexPiPNNFlat) ||
+                        typeid(*idx) == typeid(IndexPiPNNSQ),
+                "don't know how to serialize this IndexPiPNN subtype: %s",
+                typeid(*idx).name());
+        const Index* storage = idxpipnn->storage;
+        const PiPNN& state = idxpipnn->pipnn;
+        // The reader rejects these states, so they are not written either.
+        FAISS_THROW_IF_NOT_MSG(
+                storage, "cannot serialize an IndexPiPNN without storage");
+        IndexPiPNN::check_storage_supported(*storage);
+        state.check_params();
+        FAISS_THROW_IF_NOT_MSG(
+                storage->ntotal == idxpipnn->ntotal &&
+                        storage->d == idxpipnn->d &&
+                        storage->metric_type == idxpipnn->metric_type,
+                "cannot serialize IndexPiPNN: the storage is inconsistent "
+                "with the index (was the storage modified directly?)");
+        FAISS_THROW_IF_NOT_MSG(
+                state.graph.size() == size_t(state.ntotal) * size_t(state.R),
+                "cannot serialize IndexPiPNN: graph size != ntotal * R");
+        // The subclasses differ only by their constructors: the fourcc names
+        // the storage.
+        const uint32_t h = dynamic_cast<const IndexScalarQuantizer*>(storage)
+                ? fourcc("IPNs")
+                : fourcc("IPNf");
+        WRITE1(h);
+        write_index_header(idxpipnn, f);
+        WRITE1(idxpipnn->defer_build);
+        write_PiPNN(state, f);
+        write_index(storage, f);
+    } else if (
             const IndexNNDescent* idxnnd =
                     dynamic_cast<const IndexNNDescent*>(idx)) {
         auto idxnndflat = dynamic_cast<const IndexNNDescentFlat*>(idx);
-        FAISS_THROW_IF_NOT(idxnndflat != nullptr);
+        FAISS_THROW_IF_NOT(idxnndflat);
         uint32_t h = fourcc("INNf");
-        FAISS_THROW_IF_NOT(h != 0);
+        FAISS_THROW_IF_MSG(
+                h == 0,
+                "don't know how to serialize this IndexNNDescent subtype");
         WRITE1(h);
         write_index_header(idxnnd, f);
         write_NNDescent(&idxnnd->nndescent, f);
         write_index(idxnnd->storage, f);
+    } else if (
+            const IndexSQFastScan* idxsqfs =
+                    dynamic_cast<const IndexSQFastScan*>(idx)) {
+        uint32_t h = fourcc("ISfs");
+        WRITE1(h);
+        write_index_header(idxsqfs, f);
+        write_ScalarQuantizer(&idxsqfs->sq, f);
+        WRITE1(idxsqfs->implem);
+        WRITE1(idxsqfs->bbs);
+        WRITE1(idxsqfs->qbs);
+        WRITE1(idxsqfs->ntotal2);
+        WRITE1(idxsqfs->M2);
+        WRITEVECTOR(idxsqfs->codes);
+        WRITE1(idxsqfs->rerank_factor);
+        WRITEVECTOR(idxsqfs->lo_codes);
     } else if (
             const IndexPQFastScan* idxpqfs =
                     dynamic_cast<const IndexPQFastScan*>(idx)) {
@@ -956,6 +1043,26 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
         WRITE1(idxpqfs->ntotal2);
         WRITE1(idxpqfs->M2);
         WRITEVECTOR(idxpqfs->codes);
+    } else if (
+            const IndexIVFSQFastScan* ivfsqfs =
+                    dynamic_cast<const IndexIVFSQFastScan*>(idx)) {
+        uint32_t h = fourcc("IwSf");
+        WRITE1(h);
+        write_ivf_header(ivfsqfs, f);
+        WRITE1(ivfsqfs->by_residual);
+        WRITE1(ivfsqfs->code_size);
+        WRITE1(ivfsqfs->bbs);
+        WRITE1(ivfsqfs->M2);
+        WRITE1(ivfsqfs->implem);
+        WRITE1(ivfsqfs->rerank_factor);
+        write_ScalarQuantizer(&ivfsqfs->sq, f);
+        write_InvertedLists(ivfsqfs->invlists, f);
+        // Write lo_codes_invlists if present
+        bool has_orig = (ivfsqfs->lo_codes_invlists != nullptr);
+        WRITE1(has_orig);
+        if (has_orig) {
+            write_InvertedLists(ivfsqfs->lo_codes_invlists, f);
+        }
     } else if (
             const IndexIVFPQFastScan* ivpq_2 =
                     dynamic_cast<const IndexIVFPQFastScan*>(idx)) {
@@ -1064,6 +1171,23 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
         WRITE1(ivrq->qb);
         write_InvertedLists(ivrq->invlists, f);
     }
+#ifdef FAISS_ENABLE_DISK_IVF
+    else if (
+            const IndexIVFRaBitQSSD* ivdr =
+                    dynamic_cast<const IndexIVFRaBitQSSD*>(idx)) {
+        uint32_t h = fourcc("IwDr");
+        WRITE1(h);
+        write_ivf_header(ivdr, f);
+        write_RaBitQuantizer(&ivdr->rabitq, f, true);
+        WRITE1(ivdr->mem_dim);
+        WRITE1(ivdr->use_hacc);
+        WRITE1(ivdr->drain_alpha);
+        WRITE1(ivdr->qd_per_thread);
+        WRITEVECTOR(ivdr->centroid_norms);
+        WRITEVECTOR(ivdr->centroid_scales);
+        write_InvertedLists(ivdr->invlists, f);
+    }
+#endif // FAISS_ENABLE_DISK_IVF
 #ifdef FAISS_ENABLE_SVS
     else if (
             const IndexSVSVamana* svs =
@@ -1125,19 +1249,20 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
             WRITEVECTOR(svs->stored_vectors);
         }
     } else if (
-            const IndexSVSFlat* svs = dynamic_cast<const IndexSVSFlat*>(idx)) {
+            const IndexSVSFlat* svs_flat =
+                    dynamic_cast<const IndexSVSFlat*>(idx)) {
         uint32_t h = fourcc("ISVF");
         WRITE1(h);
         write_index_header(idx, f);
 
-        bool initialized = (svs->impl != nullptr);
+        bool initialized = (svs_flat->impl != nullptr);
         WRITE1(initialized);
         if (initialized) {
             // Wrap SVS I/O and stream to IOWriter
             faiss::BufferedIOWriter bwr(f);
             faiss::svs_io::WriterStreambuf wbuf(&bwr);
             std::ostream os(&wbuf);
-            svs->serialize_impl(os);
+            svs_flat->serialize_impl(os);
             os.flush();
         }
     } else if (
@@ -1295,8 +1420,10 @@ static void write_binary_multi_hash_map(
         int b,
         size_t ntotal,
         IOWriter* f) {
+    // id_bits is also used to store the bucket sizes, which can be equal
+    // to ntotal, so it must be able to represent ntotal itself.
     int id_bits = 0;
-    while ((ntotal > (size_t(1) << id_bits))) {
+    while (ntotal >= (size_t(1) << id_bits)) {
         id_bits++;
     }
     WRITE1(id_bits);
