@@ -36,6 +36,7 @@ IndexIVFIndependentQuantizer::IndexIVFIndependentQuantizer(
         FAISS_THROW_IF_NOT(vt->is_trained);
     }
     ntotal = index_ivf->ntotal;
+    metric_arg = index_ivf->metric_arg;
     is_trained =
             (quantizer->is_trained &&
              quantizer->ntotal == static_cast<idx_t>(index_ivf->nlist) &&

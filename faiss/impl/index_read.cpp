@@ -2456,6 +2456,9 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         indep->index_ivf = dynamic_cast<IndexIVF*>(ivf_idx.get());
         FAISS_THROW_IF_NOT(indep->index_ivf);
         ivf_idx.release();
+        // files written before metric_arg was copied from index_ivf may
+        // carry a stale value in the header
+        indep->metric_arg = indep->index_ivf->metric_arg;
         if (indep->vt) {
             FAISS_THROW_IF_NOT_FMT(
                     indep->vt->d_in == indep->d,
