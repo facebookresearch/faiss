@@ -9,6 +9,7 @@
 
 #include <faiss/MetaIndexes.h>
 
+#include <algorithm>
 #include <cinttypes>
 #include <cstdint>
 #include <cstdio>
@@ -67,6 +68,13 @@ void IndexSplitVectors::search(
     FAISS_THROW_IF_NOT_MSG(k == 1, "search implemented only for k=1");
     FAISS_THROW_IF_NOT_MSG(
             sum_d == d, "not enough indexes compared to # dimensions");
+    // per-block results are merged by sum (or max for Linf), which is
+    // wrong for metrics that are not a sum or max over dimensions
+    FAISS_THROW_IF_MSG(
+            metric_type == METRIC_Jaccard || metric_type == METRIC_BrayCurtis ||
+                    metric_type == METRIC_NaNEuclidean ||
+                    metric_type == METRIC_GOWER,
+            "metric does not decompose over sub-indexes");
 
     int64_t nshard = sub_indexes.size();
 
@@ -134,7 +142,11 @@ void IndexSplitVectors::search(
             for (int64_t j = 0; j < n; j++) {
                 if (labels[j] >= 0 && labels_i[j] >= 0) {
                     labels[j] += labels_i[j] * factor;
-                    distances[j] += distances_i[j];
+                    if (metric_type == METRIC_Linf) {
+                        distances[j] = std::max(distances[j], distances_i[j]);
+                    } else {
+                        distances[j] += distances_i[j];
+                    }
                 } else {
                     labels[j] = -1;
                     distances[j] = std::numeric_limits<float>::quiet_NaN();
