@@ -215,19 +215,28 @@ void runIVFFlatScanTile(
     auto grid = dim3(listIds.getSize(1), listIds.getSize(0));
     auto block = dim3(warpSize * kIVFFlatScanWarps);
 
-#define RUN_IVF_FLAT                                                  \
-    do {                                                              \
-        ivfFlatScan<<<grid, block, codec.getSmemSize(dim), stream>>>( \
-                queries,                                              \
-                useResidual,                                          \
-                residualBase,                                         \
-                listIds,                                              \
-                listData.data(),                                      \
-                listLengths.data(),                                   \
-                codec,                                                \
-                metric,                                               \
-                prefixSumOffsets,                                     \
-                allDistances);                                        \
+#define RUN_IVF_FLAT                                                    \
+    do {                                                                \
+        auto scanCodec = codec;                                         \
+        size_t smemBytes = scanCodec.getSmemSize(dim);                  \
+        if (smemBytes > 0 &&                                            \
+            !tryConfigureKernelDynamicSmem(                             \
+                    ivfFlatScan<decltype(scanCodec), decltype(metric)>, \
+                    smemBytes)) {                                       \
+            scanCodec.setUseSmem(false);                                \
+            smemBytes = 0;                                              \
+        }                                                               \
+        ivfFlatScan<<<grid, block, smemBytes, stream>>>(                \
+                queries,                                                \
+                useResidual,                                            \
+                residualBase,                                           \
+                listIds,                                                \
+                listData.data(),                                        \
+                listLengths.data(),                                     \
+                scanCodec,                                              \
+                metric,                                                 \
+                prefixSumOffsets,                                       \
+                allDistances);                                          \
     } while (0)
 
 #define HANDLE_METRICS                             \
