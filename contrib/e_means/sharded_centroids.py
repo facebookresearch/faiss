@@ -419,7 +419,7 @@ class EmeansShardedCentroids(QuantizedEmeans):
         labels = winner[owned] - self.centroid_begin
         values = rows[owned].to(sums.dtype)
         if self._removal_stats is not None:
-            y = values.float() - self._readout()[labels]
+            y = values.float() - self._centroids[labels]
             p = (y * self._axes[labels]).sum(1, keepdim=True)
             cost = torch.zeros_like(p) if removal is None else removal[owned].nan_to_num(0, 0)[:, None]
             self._batch_removal.index_add_(0, labels, torch.cat((p * y, cost), dim=1))

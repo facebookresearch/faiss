@@ -18,7 +18,7 @@ from faiss.contrib.e_means.quantizer_fp8 import Fp8Quantizer
 from faiss.contrib.e_means.torch_backend import CuteBackend, TritonBackend
 
 
-def _reference(codes, values, centroids, axes, dtype, quantizer, spherical=False):
+def _reference(codes, values, centroids, axes, dtype, quantizer, spherical=False, centers=None):
     """Direct FP64 represented-distance and decoded Oja reference."""
     represented = quantizer.compute_codes(centroids) if quantizer is not None else (
         centroids.round().clamp(-128 if dtype == torch.int8 else 0, 127 if dtype == torch.int8 else 255)
@@ -32,7 +32,7 @@ def _reference(codes, values, centroids, axes, dtype, quantizer, spherical=False
     margin = distance.gather(1, order[:, 1:2]) - distance.gather(1, order[:, :1])
     if isinstance(quantizer, (Int8Quantizer, Fp8Quantizer)):
         margin *= 2.**(-2 * quantizer.exponent)
-    y = values.cpu().double() - centroids.cpu().double()[labels]
+    y = values.cpu().double() - (centroids if centers is None else centers).cpu().double()[labels]
     p = (y * axes.cpu().double()[labels]).sum(1, keepdim=True)
     sums = torch.zeros_like(centroids, device="cpu", dtype=torch.float64)
     sums.index_add_(0, labels, values.cpu().double())
@@ -263,8 +263,8 @@ class TestFloatingRevivalCUDA(unittest.TestCase):
                     model._removal_stats.fill_(.25)
                 for step, begin in enumerate((0, 5, 10)):
                     end = min(begin + 5, 13)
-                    c, a = models[0]._readout().clone(), models[0]._axes.clone()
-                    reference = _reference(codes[begin:end], values[begin:end], c, a, dtype, q, kind == "spherical")
+                    c, m, a = models[0]._readout().clone(), models[0]._centroids.clone(), models[0]._axes.clone()
+                    reference = _reference(codes[begin:end], values[begin:end], c, a, dtype, q, kind == "spherical", centers=m)
                     previous = models[0]._removal_stats.clone()
                     stats = []
                     for model, partial in zip(models, (False, True)):
