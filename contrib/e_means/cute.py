@@ -27,7 +27,7 @@ _CUTLASS_DSL_VERSION = "4.7.1"
 _CUDA_PYTHON_MAJOR = 13
 _MIN_OPTIN_SMEM = 227 * 1024
 _TILE_N = 192
-_MAX_BINDINGS = 2
+_MAX_BINDINGS = 6  # Keeps top-1, second-distance and second-label bindings of the batch and tail shapes.
 
 
 @lru_cache(maxsize=1)
@@ -52,9 +52,11 @@ def _stack_status():
             return False, "cuda-python ABI mismatch"
         ops = importlib.import_module("quack.epilogue.ops")
         lane_helper = getattr(ops, "_lane_warp_info_n", None)
-        if not callable(lane_helper) or tuple(
-            inspect.signature(lane_helper).parameters
-        ) != ("tiled_copy", "reference_src", "tidx"):
+        if not callable(lane_helper):
+            return False, "QuACK ABI mismatch"
+        try:
+            inspect.signature(lane_helper).bind(object(), object(), object())
+        except (TypeError, ValueError):
             return False, "QuACK ABI mismatch"
         for module, symbol in (
             ("quack.gemm_sm90", "GemmSm90"),
@@ -201,6 +203,8 @@ class _Binding:
     kernel: object
     row_norms: object = None
     prepared_row_norms: object = None
+    second_scores: object = None
+    second_labels: object = None  # Second-nearest indices written by the kernel.
 
 
 def _can_refresh(cached, centroids):
@@ -214,7 +218,7 @@ def _can_refresh(cached, centroids):
 def _transform_parameter(transform):
     if transform is None:
         return None
-    from .e_means_quantizer import CastQuantizer
+    from .quantizer import CastQuantizer
 
     return transform.shift if isinstance(transform, CastQuantizer) else transform._bias
 
@@ -223,7 +227,7 @@ def _transform_token(transform):
     if transform is None:
         return None
     # The prepared object retains transform, so its identity cannot be reused.
-    from .e_means_quantizer import CastQuantizer
+    from .quantizer import CastQuantizer
 
     if isinstance(transform, CastQuantizer):
         return id(transform), transform._fit_token()
@@ -243,9 +247,9 @@ def _refresh_prepared(cached, centroids, source_version, transform, peak_out):
     import torch
 
     if cached.centroids.dtype is torch.int8:
-        from .e_means_cute_argmin import stage_int8_rows
-        from .e_means_int8 import _ENCODE_CHUNK_ELEMENTS
-        from .e_means_quantizer import _transform
+        from .cute_argmin import stage_int8_rows
+        from .quantizer_int8 import _ENCODE_CHUNK_ELEMENTS
+        from .quantizer import _transform
 
         chunk = (len(centroids) if transform is None
                  else max(1, _ENCODE_CHUNK_ELEMENTS // centroids.shape[1]))
@@ -255,7 +259,7 @@ def _refresh_prepared(cached, centroids, source_version, transform, peak_out):
                             cached.centroids[begin:end], cached.norms[begin:end],
                             cached.representation)
     elif cached.centroids.dtype is torch.bfloat16:
-        from .e_means_cute_argmin import affine_cast
+        from .cute_argmin import affine_cast
 
         wide = None if cached.spherical else torch.empty_like(centroids)
         value = (centroids.detach() if transform is None
@@ -267,8 +271,8 @@ def _refresh_prepared(cached, centroids, source_version, transform, peak_out):
         else:
             torch.sum(wide, dim=1, out=cached.norms)
     else:
-        from .e_means_cute_argmin import affine_cast
-        from .e_means_fp8 import _check_fp8_range
+        from .cute_argmin import affine_cast
+        from .quantizer_fp8 import _check_fp8_range
 
         peak = centroids.new_zeros(()) if peak_out is None else peak_out
         cached.peak = peak
@@ -313,7 +317,7 @@ def _prepare_centroids(centroids, cached=None, transform=None, peak_out=None, dt
     if spherical and (dtype is not torch.bfloat16 or transform is not None):
         raise ValueError("spherical CuTe requires unencoded BF16 operands")
     if dtype is torch.bfloat16 and transform is not None:
-        from .e_means_quantizer import CastQuantizer
+        from .quantizer import CastQuantizer
 
         if not isinstance(transform, CastQuantizer) or not transform.center:
             raise ValueError("BF16 transform requires a centered CastQuantizer")
@@ -346,7 +350,7 @@ def _prepare_centroids(centroids, cached=None, transform=None, peak_out=None, dt
         and cached.spherical == spherical
     ):
         if dtype is torch.float8_e4m3fn:
-            from .e_means_fp8 import _check_fp8_range
+            from .quantizer_fp8 import _check_fp8_range
 
             with torch.cuda.device(centroids.device):
                 if peak_out is None:
@@ -382,16 +386,24 @@ def _prepare_centroids(centroids, cached=None, transform=None, peak_out=None, dt
         return _refresh_prepared(prepared, centroids, source_version, transform, peak_out)
 
 
-def _grouped_plan(batch, prepared, distance_dtype):
-    """Choose a legal BF16 L2 plan using coarse measured work and grid size."""
+# Runner-up IDs retain their early admission. Second distances share it from
+# 32 centroid tiles (4096 centroids); top-one keeps its B*k cutoff.
+# All modes retain the same plan legality checks below.
+_GROUPED_LABEL_MIN_ROWS = 16384
+
+
+def _grouped_plan(batch, prepared, distance_dtype, second=0):
+    """Choose a legal BF16 plan using coarse measured work and grid size."""
     import torch
 
-    if (batch * prepared.num_centroids < 2**31
+    early = (batch >= _GROUPED_LABEL_MIN_ROWS
+             and (second == 2 or (second == 1 and prepared.num_centroids >= 4096)))
+    if ((batch * prepared.num_centroids < 2**31 and not early)
             or prepared.centroids.dtype is not torch.bfloat16
-            or prepared.spherical or distance_dtype is not torch.float32):
+            or distance_dtype is not torch.float32):
         return None
-    from .e_means_cute_grouped import _plan_fits_smem
-    from .e_means_cute_row_owned import _row_owned_shape_legal
+    from .cute_grouped import _plan_fits_smem
+    from .cute_row_owned import _row_owned_shape_legal
 
     if not _row_owned_shape_legal(batch, prepared.num_centroids, prepared.dim):
         return None
@@ -410,18 +422,19 @@ def _grouped_plan(batch, prepared, distance_dtype):
     return None
 
 
-def _new_binding(batch, prepared, distance_dtype):
+def _new_binding(batch, prepared, distance_dtype, second=0):
+    """``second``: 0 top-1 only, 1 also second distances, 2 also second labels."""
     import torch
 
-    plan = _grouped_plan(batch, prepared, distance_dtype)
+    plan = _grouped_plan(batch, prepared, distance_dtype, second)
     if plan is not None:
-        return _new_grouped_binding(batch, prepared, distance_dtype, plan=plan)
+        return _new_grouped_binding(batch, prepared, distance_dtype, plan=plan, second=second)
 
-    from .e_means_cute_kernel import (
+    from .cute_kernel import (
         launch_tiled_gemm,
         prepare_tiled_gemm,
     )
-    from .e_means_cute_row_owned import (
+    from .cute_row_owned import (
         launch_row_owned,
         prepare_row_owned,
         row_owned_plan,
@@ -447,6 +460,12 @@ def _new_binding(batch, prepared, distance_dtype):
             if workspace.dtype in (torch.int8, torch.float8_e4m3fn)
             else None
         )
+        second_scores = torch.empty_like(scores) if second else None
+        labelled = second == 2 or (bool(second) and workspace.dtype in (torch.int8, torch.float8_e4m3fn))
+        second_label_dtype = (torch.int64 if workspace.dtype in (torch.int8, torch.float8_e4m3fn)
+                              else torch.int32)
+        second_labels = (torch.empty(batch, dtype=second_label_dtype, device=workspace.device)
+                         if labelled else None)
         plan = row_owned_plan(
             batch,
             prepared.num_centroids,
@@ -466,6 +485,8 @@ def _new_binding(batch, prepared, distance_dtype):
                 labels,
                 plan,
                 row_norms=row_norms if workspace.dtype is torch.int8 else None,
+                second_scores=second_scores,
+                second_labels=second_labels,
             )
             launcher = launch_row_owned
         else:
@@ -474,49 +495,71 @@ def _new_binding(batch, prepared, distance_dtype):
                 batch, dtype=torch.int64, device=workspace.device
             )
             kernel = prepare_tiled_gemm(workspace, prepared, codes, scores,
-                                        row_norms if workspace.dtype is torch.int8 else None)
+                                        row_norms if workspace.dtype is torch.int8 else None,
+                                        second_scores, second_labels=labelled)
             launcher = launch_tiled_gemm
-    return _Binding(workspace, codes, scores, labels, launcher, kernel, row_norms)
+            # The tiled kernel decodes second labels from its second keys.
+            second_labels = kernel.second_codes
+    return _Binding(workspace, codes, scores, labels, launcher, kernel, row_norms,
+                    second_scores=second_scores, second_labels=second_labels)
 
 
-def _new_grouped_binding(batch, prepared, distance_dtype, *, plan):
-    """Prepare the shared BF16 L2 route with fixed grouping/output buffers."""
+def _new_grouped_binding(batch, prepared, distance_dtype, *, plan, second=0):
+    """Prepare the shared BF16 route with fixed grouping/output buffers."""
     import torch
 
-    from .e_means_cute_grouped import launch_grouped, prepare_grouped
+    from .cute_grouped import launch_grouped, prepare_grouped
 
-    if (prepared.centroids.dtype is not torch.bfloat16 or prepared.spherical
+    if (prepared.centroids.dtype is not torch.bfloat16
             or prepared.representation is not None or distance_dtype is not torch.float32):
-        raise ValueError('private grouped integration currently requires unencoded BF16 L2/FP32 scores')
+        raise ValueError('private grouped integration currently requires unencoded BF16 operands/FP32 scores')
     _check_extent('B', batch)
     _check_padded_span('row', batch, prepared.dim, prepared.centroids.element_size())
     with torch.cuda.device(prepared.centroids.device):
         workspace = _aligned_operand(batch, prepared.dim, prepared.centroids.device, torch.bfloat16)
         scores = torch.empty(batch, dtype=torch.float32, device=workspace.device)
         labels = torch.empty(batch, dtype=torch.int64, device=workspace.device)
-        kernel = prepare_grouped(workspace, prepared, scores, labels, plan)
-    return _Binding(workspace, None, scores, labels, launch_grouped, kernel)
+        second_scores = torch.empty_like(scores) if second else None
+        second_labels = torch.empty(batch, dtype=torch.int32, device=workspace.device) if second == 2 else None
+        # Both operands come from _aligned_operand (zeros past d up to the pitch); only the
+        # label variant uses that to gather whole vectors.
+        kernel = prepare_grouped(workspace, prepared, scores, labels, plan, second_scores, second_labels,
+                                 zero_padded=second_labels is not None)
+    return _Binding(workspace, None, scores, labels, launch_grouped, kernel,
+                    second_scores=second_scores, second_labels=second_labels)
 
 
-def _binding_for(batch, prepared, distance_dtype=None):
+def _binding_key(batch, distance_dtype=None, second=0):
     import torch
-
     distance_dtype = torch.float32 if distance_dtype is None else distance_dtype
     key = batch if distance_dtype is torch.float32 else (batch, distance_dtype)
+    return (key, "second") if second == 1 else (key, "second_labels") if second else key
+
+
+def _binding_for(batch, prepared, distance_dtype=None, second=0):
+    import torch
+    distance_dtype = torch.float32 if distance_dtype is None else distance_dtype
+    key = _binding_key(batch, distance_dtype, second)
     binding = prepared.bindings.pop(key, None)
     if binding is None:
-        binding = _new_binding(batch, prepared, distance_dtype)
+        binding = _new_binding(batch, prepared, distance_dtype, second)
     prepared.bindings[key] = binding
     while len(prepared.bindings) > _MAX_BINDINGS:
         prepared.bindings.popitem(last=False)
     return binding
 
 
-def _assign_rows(rows, prepared, distance_out=None, labels_out=None):
+def _assign_rows(rows, prepared, distance_out=None, labels_out=None, second_out=None,
+                 second_labels_out=None, *, scores=False):
     """Assign rows into FP32 distances and INT64 labels; raw distances may be INT64.
 
+    Optional second_out must be a same-device contiguous FP32 vector of row length.
+    Optional second_labels_out (with second_out) receives second-nearest indices
+    as a same-device contiguous INT32 vector; ties order by index.
+
     Calibrated FP8 retains this call's encoded rows in
-    prepared.bindings[len(rows)].workspace. Statistics consume that workspace
+    the actual mode/distance-dtype binding selected by _binding_key. Statistics
+    consume that binding's workspace
     on the caller-ordered stream before a later assignment can overwrite it.
     """
     import torch
@@ -524,6 +567,8 @@ def _assign_rows(rows, prepared, distance_out=None, labels_out=None):
     _require_stack()
     if not isinstance(prepared, _PreparedCentroids):
         raise TypeError("prepared centroids have the wrong type")
+    if scores and prepared.centroids.dtype in (torch.int8, torch.float8_e4m3fn):
+        raise ValueError("scores=True requires unencoded floating operands")
     if not isinstance(rows, torch.Tensor) or rows.ndim != 2:
         raise ValueError("rows must be a rank-two tensor")
     if (
@@ -542,37 +587,49 @@ def _assign_rows(rows, prepared, distance_out=None, labels_out=None):
     if rows.shape[0] < 1:
         raise ValueError("rows must not be empty")
 
-    from .e_means_cute_argmin import require_tensor
+    from .cute_argmin import require_tensor
 
     if distance_out is None:
         distance_out = torch.empty(len(rows), dtype=torch.float32, device=rows.device)
     if labels_out is None:
         labels_out = torch.empty(len(rows), dtype=torch.int64, device=rows.device)
     distance_dtype = distance_out.dtype
-    if distance_dtype is not torch.float32 and not (
-        distance_dtype is torch.int64 and prepared.centroids.dtype is torch.int8
-        and prepared.transform is None
-    ):
-        raise ValueError("INT64 distances require native-byte input and quantizer=None")
+    raw_integer = prepared.centroids.dtype is torch.int8 and distance_dtype is torch.int64
+    if distance_dtype is not torch.float32 and not raw_integer:
+        raise ValueError("INT64 distances require integer operands")
     require_tensor(distance_out, "distances", dtype=distance_dtype, shape=(len(rows),), device=rows.device)
     require_tensor(labels_out, "labels", dtype=torch.int64, shape=(len(rows),), device=rows.device)
+    if second_out is not None:
+        require_tensor(second_out, "second distances", dtype=distance_dtype, shape=(len(rows),), device=rows.device)
+    if second_labels_out is not None:
+        if second_out is None:
+            raise ValueError("second labels require second_out")
+        encoded = prepared.centroids.dtype in (torch.int8, torch.float8_e4m3fn)
+        label_dtype = second_labels_out.dtype if encoded and second_labels_out.dtype == torch.int64 else torch.int32
+        require_tensor(second_labels_out, "second labels", dtype=label_dtype, shape=(len(rows),),
+                       device=rows.device)
+    if second_out is not None and prepared.centroids.dtype in (torch.int8, torch.float8_e4m3fn) and prepared.num_centroids < 2:
+        raise ValueError("encoded SECOND requires at least two centroids")
+    second = 0 if second_out is None else 1 if second_labels_out is None else 2
     with torch.cuda.device(rows.device):
-        binding = _binding_for(rows.shape[0], prepared, distance_dtype)
+        binding = _binding_for(rows.shape[0], prepared, distance_dtype, second)
         if prepared.centroids.dtype is torch.int8:
-            from .e_means_cute_argmin import stage_int8_rows
+            from .cute_argmin import stage_int8_rows
 
             stage_int8_rows(rows, binding.workspace, binding.row_norms,
                             prepared.representation)
             binding.launcher(binding.kernel, labels_out, distance_out)
         elif prepared.centroids.dtype is torch.bfloat16:
             binding.workspace.copy_(rows)
-            if not prepared.spherical:
-                torch.linalg.vector_norm(binding.workspace, dim=1, dtype=torch.float32,
-                                         out=distance_out)
-                distance_out.square_()
+            norms = distance_out
+            if not (prepared.spherical or scores):
+                torch.linalg.vector_norm(binding.workspace, dim=1, dtype=torch.float32, out=norms)
+                norms.square_()
         else:
-            from .e_means_cute_argmin import (
-                affine_cast, launch_row_norms, prepare_row_norms,
+            from .cute_argmin import (
+                affine_cast,
+                launch_row_norms,
+                prepare_row_norms,
             )
 
             if rows.dtype is torch.float32:
@@ -589,13 +646,25 @@ def _assign_rows(rows, prepared, distance_out=None, labels_out=None):
                 binding.prepared_row_norms = prepare_row_norms(
                     binding.workspace, binding.row_norms, prepared.centroids)
             launch_row_norms(binding.prepared_row_norms, distance_out, labels_out)
+            if second_out is not None:
+                launch_row_norms(binding.prepared_row_norms, binding.second_scores, binding.second_labels)
         elif prepared.centroids.dtype is torch.bfloat16:
-            if prepared.spherical:
+            if second_out is not None and (prepared.spherical or scores):
+                second_out.copy_(binding.second_scores)
+            elif second_out is not None:
+                torch.add(norms, binding.second_scores, out=second_out).clamp_min_(0)
+            if prepared.spherical or scores:
                 distance_out.copy_(binding.scores)
             else:
-                distance_out.add_(binding.scores).clamp_min_(0)
-        if prepared.transform is not None and prepared.centroids.dtype is not torch.bfloat16:
+                torch.add(norms, binding.scores, out=distance_out).clamp_min_(0)
+        if second_labels_out is not None:
+            second_labels_out.copy_(binding.second_labels)
+        if second_out is not None and prepared.centroids.dtype is not torch.bfloat16:
+            second_out.copy_(binding.second_scores)
+        if prepared.transform is not None and prepared.centroids.dtype is not torch.bfloat16 and not raw_integer:
             # Operand-device scope retains stock ldexp for subnormal distances and zero.
             torch.ldexp(distance_out, prepared.transform._distance_exponent,
                         out=distance_out)
+            if second_out is not None:
+                torch.ldexp(second_out, prepared.transform._distance_exponent, out=second_out)
     return distance_out, labels_out
