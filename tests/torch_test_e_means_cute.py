@@ -58,6 +58,83 @@ def _integer_second(k):
 
 
 class TestEmeansCute(unittest.TestCase):
+    @unittest.skipUnless(_ready(), "pinned CuTe stack on SM90 required")
+    def test_assignment_norm_rebinding_preserves_families(self):
+        """Existing route geometries; retain the earlier biased graph across rebindings."""
+        from faiss.contrib.e_means import cute
+
+        # These are the same row/grouped/tiled geometries as the SECOND fixture below.
+        for n, d, family in ((4096, 96, "PreparedRowOwned"),
+                             (32768, 96, "PreparedGrouped"),
+                             (4096, 256, "PreparedTiledGemm")):
+            with self.subTest(family=family):
+                c = torch.zeros(16384, d, device="cuda")
+                c[:, 0] = 100
+                c[:3, 0] = torch.tensor([0., 4., 8.], device="cuda")
+                x = torch.zeros(n, d, device="cuda", dtype=torch.bfloat16)
+                x[:, 0] = 1
+                backend = torch_backend.CuteBackend(4096)
+                plain = backend.prepare_assignment(c, torch.bfloat16)
+                offset = torch.full((len(c),), 32., device="cuda")
+                offset[1] = 0
+                biased = backend.prepare_assignment(c, torch.bfloat16, offset, frozen=True)
+                distance = torch.empty(n, device="cuda")
+                labels = torch.empty(n, device="cuda", dtype=torch.int64)
+                second = torch.empty_like(distance)
+                second_labels = torch.empty(n, device="cuda", dtype=torch.int32)
+                def assign(view):
+                    return cute._assign_rows(x, view.prepared, distance, labels,
+                                             second_out=second, second_labels_out=second_labels)
+                assign(plain)
+                bound = next(iter(plain.prepared.bindings.values()))
+                self.assertEqual(type(bound.kernel).__name__, family)
+                assign(biased)
+                graph = torch.cuda.CUDAGraph()
+                stream = torch.cuda.Stream()
+                current = torch.cuda.current_stream()
+                stream.wait_stream(current)
+                retained = ()
+                cached = backend.cache
+                try:
+                    with torch.cuda.stream(stream):
+                        with torch.cuda.graph(graph, stream=stream):
+                            assign(biased)
+                    current.wait_stream(stream)
+                    retained = backend.capture_bindings(cached)
+                    owners = [weakref.ref(value) for value in biased.prepared.bindings.values()]
+                    norms = weakref.ref(biased.ranking_norms)
+                    self.assertTrue(owners)
+                    full = torch.arange(len(c), device="cuda") < 2
+                    masked = backend.mask_assignment(biased, full)
+                    for view, wanted, score in ((masked, 2, 81.), (plain, 0, 1.)):
+                        with self.subTest(later_norms=wanted):
+                            assign(view)
+                            self.assertIs(next(reversed(view.prepared.bindings.values())), bound)
+                            torch.testing.assert_close(labels, torch.full_like(labels, wanted), rtol=0, atol=0)
+                            torch.testing.assert_close(distance, torch.full_like(distance, score), rtol=0, atol=0)
+                            graph.replay()
+                            torch.cuda.synchronize()
+                            # Current binding points elsewhere; earlier recorded bias still wins.
+                            torch.testing.assert_close(labels, torch.ones_like(labels), rtol=0, atol=0)
+                            torch.testing.assert_close(distance, torch.full_like(distance, 9.), rtol=0, atol=0)
+                    plain = biased = masked = view = bound = None
+                    with self.subTest(raw_graph_ownership_counterfactual=True):
+                        # Isolate driver-equivalent owners, outside supported driver lifecycle.
+                        # Production retires graphs before releasing backend assignments.
+                        cached.bindings.clear()
+                        backend.invalidate_assignment(release=True)
+                        gc.collect()
+                        self.assertIsNotNone(norms())
+                        self.assertTrue(all(owner() is not None for owner in owners))
+                        graph.replay()
+                        torch.cuda.synchronize()
+                        torch.testing.assert_close(labels, torch.ones_like(labels), rtol=0, atol=0)
+                        torch.testing.assert_close(distance, torch.full_like(distance, 9.), rtol=0, atol=0)
+                finally:
+                    graph.reset()
+                    backend.invalidate_assignment(release=True)
+                    del retained
+
     def test_quack_helper_accepts_three_positional_operands(self):
         from faiss.contrib.e_means import cute
 

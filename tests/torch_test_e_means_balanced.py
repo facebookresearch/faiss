@@ -7,6 +7,7 @@
 
 import itertools
 import unittest
+from unittest import mock
 
 import torch
 
@@ -37,6 +38,95 @@ def _integer_problem(n, k, d, seed, spread=6):
 
 def _scores(x, c, b):
     return ((x[:, None, :] - c[None]) ** 2).sum(-1).double() - b.double()[None]
+
+
+def _routing_problem(device="cpu"):
+    """Unique small-integer winners, exactly represented even by BF16."""
+    c = torch.zeros(16, 16, device=device)
+    c[:, 0] = 4 * torch.arange(16, device=device)
+    x = c.repeat(16, 1)
+    x[:, 0] += 1
+    b = torch.zeros(16, device=device)
+    b[1::2] = 32
+    return x, c, b
+
+
+def _routing_model(x, c, b, backend="native"):
+    """Create unfinished training state; query callers must finalize explicitly."""
+    model = EmeansBalanced(c.shape[1], len(c), nepochs=2, polish_epochs=1,
+                           batch_size=len(x), assignment_backend=backend,
+                           unused_threshold=0)
+    model.begin(len(x), c)
+    model._resolve_input_dtype(x)
+    model._resolve_assignment_backend(x)
+    model.bias.copy_(b)
+    return model
+
+
+def _biased_view(model, frozen=False):
+    return model._execution_backend.prepare_assignment(
+        model._centroids, model._input_dtype, model.bias.max() - model.bias, frozen=frozen)
+
+
+def _check_step_freshness(test, device, backend):
+    x, c, b = _routing_problem(device)
+    x = x if device == "cpu" else x.bfloat16()
+    model = _routing_model(x, c, b, backend)
+    model.cap_mode = None
+    index = torch.arange(len(x), device=device)
+    for phase, training, bias in (("polish", False, b), ("changed shift", False, 48 - b),
+                                  ("EMA", True, b), ("fresh polish", False, b)):
+        with test.subTest(backend=backend, phase=phase):
+            model.bias.copy_(bias)
+            before, objective = model._centroids.clone(), model._objective.clone()
+            wanted = _scores(x.float(), before, bias).argmin(1)
+            labels = model._train_step(x, index, training, 1.0, 1.0, len(x), False, None)
+            test.assertTrue(torch.equal(labels, wanted))
+            test.assertEqual(float(model._objective - objective),
+                             float((x.float() - before[wanted]).square().sum()))
+            if training:
+                counts = torch.bincount(wanted, minlength=model.k)
+                sums = torch.zeros_like(before).index_add_(0, wanted, x.float())
+                expected = torch.where(counts[:, None] > 0,
+                                       sums / counts.clamp_min(1)[:, None], before)
+                test.assertTrue(torch.equal(model._centroids, expected))
+                test.assertFalse(torch.equal(model._centroids, before), "EMA must change the fixture")
+            else:
+                test.assertTrue(torch.equal(model._centroids, before))
+                test.assertFalse(torch.equal(model.bias, bias), "polish must learn bias")
+
+
+def _check_query_isolation(test, device, backend):
+    x, c, b = _routing_problem(device)
+    x = x if device == "cpu" else x.bfloat16()
+    model = _routing_model(x, c, b, backend)
+    model.finalize()  # Public queries require a completed model.
+    centroids, recipe = model.centroids.clone(), dict(model.recipe)
+    test.assertFalse(torch.equal(_scores(x.float(), c, 48 - b).argmin(1),
+                                _scores(x.float(), c, 2 * b).argmin(1)))
+
+    def check(biased):
+        wanted = _scores(x.float(), centroids, model.bias if biased else torch.zeros_like(b)).argmin(1)
+        distance, labels = model.assign(x, biased=biased)
+        test.assertTrue(torch.equal(labels, wanted))
+        test.assertTrue(torch.equal(distance, (x.float() - centroids[wanted]).square().sum(1)))
+        test.assertEqual(model.assignment_recipe["assignment_backend"], backend)
+
+    for bias in (48 - b, 2 * b):
+        with test.subTest(backend=backend, shift=float(bias.max())):
+            model.bias.copy_(bias)
+            for biased in (True, False, True):
+                check(biased)
+            test.assertTrue(torch.equal(model.bias, bias))
+    with mock.patch.object(EmeansBalanced, "_assign_rows", side_effect=RuntimeError("query sentinel")):
+        with test.assertRaisesRegex(RuntimeError, "query sentinel"):
+            model.assign(x, biased=True)
+    test.assertIsNone(model.assignment_recipe)
+    for biased in (False, True):
+        check(biased)
+    test.assertTrue(torch.equal(model.bias, 2 * b))
+    test.assertTrue(torch.equal(model.centroids, centroids))
+    test.assertEqual(model.recipe, recipe)
 
 
 def _cap_with_functions(scores, cap, rounds):
@@ -233,6 +323,12 @@ def _donor_model(rule, usage, start, device, quantile=None, bias=None):
 
 class TestEmeansBalancedCPU(unittest.TestCase):
 
+    def test_exact_step_freshness(self):
+        _check_step_freshness(self, "cpu", "native")
+
+    def test_exact_query_isolation(self):
+        _check_query_isolation(self, "cpu", "native")
+
     def test_train_assign_and_determinism(self):
         x = _blobs(12000, 8, 40, 0)
         results = []
@@ -331,6 +427,7 @@ class TestEmeansBalancedCPU(unittest.TestCase):
 
     def test_class_cap_matches_reference(self):
         """One capped step of the class against the sequential reference (exact scores)."""
+        evicted = 0
         for seed in range(4):
             x, c, b = _integer_problem(512, 16, 4, seed)
             model = EmeansBalanced(4, 16, nepochs=1, polish_epochs=0, batch_size=512,
@@ -340,25 +437,126 @@ class TestEmeansBalancedCPU(unittest.TestCase):
             model._resolve_assignment_backend(x)
             model.bias.copy_(b)
             cap = cap_rows(512, 16, 2.0, 1.0)
-            prepared, norm, shift = model._biased_assignment(model._centroids, model.bias)
-            d1, l1, d2, l2 = model._assign_chunk(x, prepared, norm)
+            view = _biased_view(model)
+            d1, l1, d2, l2 = model._assign_chunk(x, view)
             index = torch.arange(512)
+            main = view.ranking_norms.clone()
             codes, _ = model._cap_rounds_step(x, index, x, l1, d1, d2, l2.long(),
-                                              model._row_norms(x), cap, prepared, norm, shift,
-                                              model.bias, None)
+                                              model._row_norms(x), cap, view, None)
+            evicted += model.cap_stats["evicted"]
+            self.assertTrue(torch.equal(view.ranking_norms, main))
             # The class ranks arrivals by the kernel score (row norm dropped).
             scores = _scores(x, c, b) - (x.double() ** 2).sum(1)[:, None]
             self.assertTrue(torch.equal(codes, cap_reference(scores, cap, 2)), seed)
+        self.assertGreater(evicted, 0, "the reference fixture must execute masked repair")
 
 
 @unittest.skipUnless(torch.cuda.is_available(), "needs CUDA")
 class TestEmeansBalancedGPU(unittest.TestCase):
+
+    def test_exact_step_freshness(self):
+        for backend in self._backends():
+            _check_step_freshness(self, "cuda", backend)
+
+    def test_exact_query_isolation(self):
+        for backend in self._backends():
+            _check_query_isolation(self, "cuda", backend)
 
     def _backends(self):
         names = ["native", "triton"]
         if torch.cuda.get_device_capability() == (9, 0):
             names.append("cute")
         return names
+
+    def test_cute_host_repair_failure_preserves_operands(self):
+        if torch.cuda.get_device_capability() != (9, 0):
+            self.skipTest("CuTe requires SM90")
+        x, c, b = _routing_problem("cuda")
+        x = x.bfloat16()
+        model = _routing_model(x, c, b, "cute")
+        model.cap_rounds = 1
+        backend, view = model._execution_backend, _biased_view(model)
+        plain = backend.cache.norms.clone()
+        d1, l1, d2, l2 = model._assign_chunk(x, view)
+        index = torch.arange(len(x), device="cuda")
+        # Natural overload reaches the real host repair search, not a bucket callback.
+        with mock.patch.object(backend, "assign", side_effect=RuntimeError("host repair sentinel")):
+            with self.assertRaisesRegex(RuntimeError, "host repair sentinel"):
+                model._cap_rounds_step(x, index, x, l1, d1, d2, l2.long(),
+                                      model._row_norms(x), 16, view, None)
+        self.assertGreater(model.cap_stats["evicted"], 0)
+        self.assertTrue(torch.equal(backend.cache.norms, plain))
+        distance, labels, _, _ = model._assign_chunk(x, view, second=False)
+        truth = _scores(x.float(), c, b)
+        wanted = truth.argmin(1)
+        self.assertTrue(torch.equal(labels, wanted))
+        self.assertTrue(torch.equal(distance.double(), truth[index, wanted] + b.max().double()))
+
+    def test_cute_changed_operands_replay(self):
+        """Small tiled component: changed masked/frozen operands and actual replay."""
+        if torch.cuda.get_device_capability() != (9, 0):
+            self.skipTest("CuTe requires SM90")
+        x, c, b = _routing_problem("cuda")
+        x = x.bfloat16()
+        index = torch.arange(len(x), device="cuda")
+        for frozen in (False, True):
+            with self.subTest(frozen=frozen):
+                model = _routing_model(x, c, b, "cute")
+                backend = model._execution_backend
+                full = torch.arange(model.k, device="cuda") == 0
+                outputs = [(torch.empty(len(x), device="cuda"),
+                            torch.empty(len(x), device="cuda", dtype=torch.int64), None, None)
+                           for _ in range(2)]
+                def launch():
+                    view = _biased_view(model, frozen=frozen)
+                    masked = backend.mask_assignment(view, full)
+                    model._assign_chunk(x, view, second=False, out=outputs[0])
+                    model._assign_chunk(x, masked, second=False, out=outputs[1])
+                    return view, masked
+                launch()  # Warm both actual assignments before capture.
+                cached = backend.capture_state(frozen=frozen)
+                current = torch.cuda.current_stream()
+                stream = torch.cuda.Stream()
+                stream.wait_stream(current)
+                graph = torch.cuda.CUDAGraph()
+                captured = False
+                retained = ()
+                try:
+                    with torch.cuda.stream(stream):
+                        with torch.cuda.graph(graph, stream=stream):
+                            view, masked = launch()
+                        captured = True
+                        backend.finish_capture(cached, True)
+                        # Exactly the driver's graph ownership, not extra test owners.
+                        retained = backend.capture_bindings(cached)
+                        self.assertEqual(masked.prepared.centroids.data_ptr(), view.prepared.centroids.data_ptr())
+                        view = masked = None
+                        for replay in range(2):
+                            with self.subTest(replay=replay):
+                                model.bias.copy_(48 - b if replay == 0 else 2 * b)
+                                full.copy_(torch.arange(model.k, device="cuda") == (replay % 2))
+                                if not frozen and replay == 1:
+                                    model._centroids[:, 1] = 2
+                                for distance, labels, _, _ in outputs:
+                                    distance.fill_(-1)
+                                    labels.fill_(-1)
+                                graph.replay()
+                                stream.synchronize()
+                                truth = _scores(x.float(), model._centroids, model.bias)
+                                for excluded, (d, labels, _, _) in zip((None, full), outputs):
+                                    score = truth if excluded is None else truth.masked_fill(excluded[None], float("inf"))
+                                    wanted = score.argmin(1)
+                                    self.assertTrue(torch.equal(labels, wanted))
+                                    self.assertTrue(torch.equal(d.double(), score[index, wanted] + model.bias.max().double()))
+                                self.assertTrue(torch.equal(cached.norms, model._centroids.square().sum(1)))
+                    current.wait_stream(stream)
+                finally:
+                    if not captured:
+                        backend.finish_capture(cached, False)
+                    graph.reset()
+                    # Release only after retirement, as the production driver does.
+                    backend.invalidate_assignment(release=True)
+                    del retained
 
     def test_backends_agree_on_biased_assignment(self):
         x = _blobs(20000, 64, 100, 3, "cuda")
@@ -398,18 +596,17 @@ class TestEmeansBalancedGPU(unittest.TestCase):
             model._resolve_input_dtype(x)
             model._resolve_assignment_backend(x)
             model.bias.copy_(torch.randn(256, device="cuda") * 2)
-            prepared, norm, shift = model._biased_assignment(model._centroids, model.bias)
-            d1, l1, d2, l2 = model._assign_chunk(x, prepared, norm)
+            view = _biased_view(model)
+            d1, l1, d2, l2 = model._assign_chunk(x, view)
             index = torch.arange(len(x), device="cuda")
             rn = model._row_norms(x)
             cap = cap_rows(len(x), 256, 2.0, 1.0)
             host, _ = model._cap_rounds_step(x, index, x, l1.clone(), d1.clone(), d2, l2.long(),
-                                             rn, cap, prepared, norm, shift, model.bias, None)
+                                             rn, cap, view, None)
             state = model._device_state(len(x), "cuda")
             state["rows"].copy_(x)
             device, _ = model._cap_rounds_step(x, index, x, l1.clone(), d1.clone(), d2, l2.long(),
-                                               rn, torch.tensor(cap, device="cuda"), prepared,
-                                               norm, shift, model.bias, state)
+                                               rn, torch.tensor(cap, device="cuda"), view, state)
             agree = float((host == device).float().mean())
             self.assertGreater(agree, 0.999, name)
             # The fused cap keeps each cluster's row count up to date through every move.
@@ -427,7 +624,7 @@ class TestEmeansBalancedGPU(unittest.TestCase):
                 model._cap_plan = plan
                 other, _ = model._cap_rounds_step(
                     x, index, x, l1.clone(), d1.clone(), d2, l2.long(), rn,
-                    torch.tensor(cap, device="cuda"), prepared, norm, shift, model.bias, state)
+                    torch.tensor(cap, device="cuda"), view, state)
                 if plan["bucket"][0] == 0:
                     self.assertTrue(torch.equal(other, device), (name, plan))
                 else:
@@ -438,7 +635,7 @@ class TestEmeansBalancedGPU(unittest.TestCase):
             model._cap_plan = dict(first="pair", round=["pair", "pair"], bucket=[0, 0])
             lazy, _ = model._cap_rounds_step(
                 x, index, x, l1.clone(), d1.clone(), d2, None, rn,
-                torch.tensor(cap, device="cuda"), prepared, norm, shift, model.bias, state)
+                torch.tensor(cap, device="cuda"), view, state)
             self.assertGreater(float((lazy == device).float().mean()), 0.999, name)
             self.assertTrue(torch.equal(held.long(), torch.bincount(lazy, minlength=256)))
 
@@ -454,13 +651,13 @@ class TestEmeansBalancedGPU(unittest.TestCase):
         model._resolve_input_dtype(x)
         model._resolve_assignment_backend(x)
         model.bias.copy_(b)
-        prepared, norm, shift = model._biased_assignment(model._centroids, model.bias)
+        view = _biased_view(model)
         index = torch.arange(n, device="cuda")
         rows = model._prepare_rows(x)
-        l1, d1, d2, l2, rn = model._assign_batch(x, index, rows, prepared, norm, True)
+        l1, d1, d2, l2, rn = model._assign_batch(x, index, rows, view, True)
         for cap in (20, 32, 50):
             host, _ = model._cap_rounds_step(x, index, rows, l1.clone(), d1.clone(), d2, l2,
-                                             rn, cap, prepared, norm, shift, model.bias, None)
+                                             rn, cap, view, None)
             self.assertGreater(int(model.cap_stats["evicted"]), 0)
             state = model._device_state(n, "cuda")
             state["rows"].copy_(rows)
@@ -469,7 +666,7 @@ class TestEmeansBalancedGPU(unittest.TestCase):
                 device, _ = model._cap_rounds_step(
                     x, index, rows, l1.clone(), d1.clone(), d2,
                     l2 if second == "labels" else None, rn, torch.tensor(cap, device="cuda"),
-                    prepared, norm, shift, model.bias, state)
+                    view, state)
                 self.assertTrue(torch.equal(device, host), (cap, first, second))
 
     def test_fixed_revival_matches_host_revival(self):
@@ -528,16 +725,58 @@ class TestEmeansBalancedGPU(unittest.TestCase):
 
     def test_graphs_match_eager(self):
         x = _blobs(60000, 32, 64, 7, "cuda")
-        results = []
-        for graphs in (True, False):
-            model = EmeansBalanced(32, 512, nepochs=5, polish_epochs=2, seed=4,
-                                   assignment_backend="triton", cuda_graphs=graphs)
-            centroids, labels = model.train(x)
-            results.append((centroids, labels, model.bias, model.n_splits, model.n_inplace))
-        (c1, l1, b1, s1, i1), (c2, l2, b2, s2, i2) = results
-        self.assertEqual((s1, i1), (s2, i2))
-        self.assertGreater(float((l1 == l2).float().mean()), 0.99)
-        self.assertLess(float((c1 - c2).abs().max() / c2.abs().max()), 1e-2)
+        # Restore the original automatic FP32 input/default proportional/default batch pair.
+        cases = [("triton", x, {})]
+        cases += [(name, x.bfloat16(), dict(batch_size=8192, donor_rule="largest"))
+                  for name in self._backends()[1:]]
+        replay, reset = torch.cuda.CUDAGraph.replay, torch.cuda.CUDAGraph.reset
+        for backend, rows, options in cases:
+            results = []
+            for graphs in (True, False):
+                with self.subTest(backend=backend, graphs=graphs, options=options):
+                    model = EmeansBalanced(32, 512, nepochs=5, polish_epochs=2, seed=4,
+                                           assignment_backend=backend, cuda_graphs=graphs, **options)
+                    records, active = [], {}
+                    capture = model._capture
+
+                    def observe_capture(*args, **kwargs):
+                        entry = capture(*args, **kwargs)
+                        record = dict(training=args[2], revival=args[3], replays=0, resets=0)
+                        records.append(record)  # Retain history even if graph IDs are reused.
+                        active[id(entry["graph"])] = record
+                        return entry
+
+                    def observe_replay(graph):
+                        replay(graph)
+                        if id(graph) in active:
+                            active[id(graph)]["replays"] += 1
+
+                    def observe_reset(graph):
+                        reset(graph)
+                        record = active.pop(id(graph), None)
+                        if record is not None:
+                            record["resets"] += 1
+
+                    with mock.patch.object(model, "_capture", new=observe_capture), \
+                         mock.patch.object(torch.cuda.CUDAGraph, "replay", new=observe_replay), \
+                         mock.patch.object(torch.cuda.CUDAGraph, "reset", new=observe_reset):
+                        centroids, labels = model.train(rows)
+                    if graphs:
+                        self.assertTrue(any(w["training"] and w["replays"] for w in records))
+                        self.assertTrue(any(not w["training"] and w["replays"] for w in records))
+                        if options:
+                            self.assertTrue(any(w["revival"] and w["replays"] for w in records))
+                        self.assertTrue(all(w["resets"] for w in records))
+                    else:
+                        self.assertFalse(records)
+                    results.append((centroids, labels, model.bias, model.n_splits, model.n_inplace, model.obj))
+            (c1, l1, b1, s1, i1, o1), (c2, l2, b2, s2, i2, o2) = results
+            self.assertEqual((s1, i1), (s2, i2), backend)
+            self.assertGreater(float((l1 == l2).float().mean()), 0.99, backend)
+            self.assertLess(float((c1 - c2).abs().max() / c2.abs().max()), 1e-2, backend)
+            if options:
+                torch.testing.assert_close(b1, b2, rtol=1e-2, atol=1e-2)
+                torch.testing.assert_close(o1, o2, rtol=1e-2, atol=1e-2)
 
     def test_train_on_every_backend(self):
         x = _blobs(40000, 32, 64, 5, "cuda")

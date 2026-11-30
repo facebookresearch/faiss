@@ -469,6 +469,7 @@ import faiss.contrib.e_means as package
 assert 'torch' not in sys.modules
 assert set(package.__all__) == {
     'Emeans', 'NumpyEmeans', 'QuantizedEmeans', 'DistributedNumpyEmeans',
+    'EmeansBalanced', 'NumpyEmeansBalanced',
     'DistributedEmeans', 'EmeansShardedCentroids', 'EmeansShardedCentroidsIVF',
 }
 assert not any(hasattr(package, name) for name in

@@ -1610,6 +1610,12 @@ class Emeans(_EmeansBase):
         Automatic CUDA FP32 queries use BF16. QuantizedEmeans(quantizer=None)
         keeps the native query dtype; explicit codecs keep their representation.
         """
+        evaluation = self._assignment_evaluation()
+        result = evaluation._assign(x)
+        self._publish_assignment(evaluation, x)
+        return result
+
+    def _assignment_evaluation(self):
         import copy
 
         self.assignment_recipe = None
@@ -1621,7 +1627,9 @@ class Emeans(_EmeansBase):
         evaluation._execution_backend = (
             self._query_backend or self._execution_backend.fork_query())
         evaluation.recipe = None
-        result = evaluation._assign(x)
+        return evaluation
+
+    def _publish_assignment(self, evaluation, x):
         self._execution_backend.finish_query(evaluation._execution_backend)
         self._query_backend = evaluation._execution_backend
         self.assignment_recipe = dict(
@@ -1631,7 +1639,6 @@ class Emeans(_EmeansBase):
             device=str(x.device),
             assignment_chunk_size=evaluation._get_assignment_chunk_size(),
         )
-        return result
 
     def _assign(self, x):
         """Return squared L2 distances and centroid indices.

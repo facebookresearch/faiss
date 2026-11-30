@@ -7,7 +7,7 @@
 
 A repair round assigns again the rows evicted from over-full clusters, with
 every full cluster masked out (its norm set to +inf). How many rows are
-evicted is only known on the GPU. ``masked_assign`` therefore reads the row
+evicted is only known on the GPU. ``_masked_search`` therefore reads the row
 count from device memory: a persistent grid walks (row tile, centroid slice)
 work items up to that count, so the host never waits for it and the call can
 be recorded in a CUDA graph. Each item reduces its slice to one candidate per
@@ -625,6 +625,7 @@ class FusedCap:
     def full_mask(self, cap):
         """(k,) bool: the clusters a repair round's search masks out (holding >= cap rows)."""
         return self.held >= cap
+
 
     def round(self, codes, dist, row_norm, cap, rows, mirror, norms, index=0, method="pair",
               bucket=0, bucket_search=None, search=None):

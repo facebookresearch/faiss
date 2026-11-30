@@ -17,13 +17,17 @@ search is Faiss's own exact BLAS search, with no extra pass.
 same step. It never imports PyTorch.
 """
 
-import math
 import time
 
 import numpy as np
 import faiss
 
-from .base import _INIT_USAGE, _epoch_seed, _resolve_recipe
+from .base import _CHECK_UNUSED_EVERY, _epoch_seed
+from .balanced_recipe import (
+    _DISTANCE_SCALE_RATE, _POLISH_U_CAP, _SPLIT_EPS,
+    _balanced_run_recipe, _balanced_schedule, _validate_balanced_options,
+    cap_rows as _cap_rows, split_epochs,
+)
 from .e_means import NumpyEmeans, _numpy_unused_threshold
 
 
@@ -34,27 +38,6 @@ __all__ = [
     "cap_round_evict",
 ]
 
-
-# Smoothing of the running mean assigned squared distance D, which scales the
-# bias step: D <- (1 - rate) * D + rate * (this batch's mean).
-_DISTANCE_SCALE_RATE = 0.1
-
-# Polish-rate cap: the polish's bias rate is min(u, this).
-_POLISH_U_CAP = 0.02
-
-# Share of the ``nepochs`` budget spent polishing when ``polish_epochs`` is
-# not given: 10 of the default 25 passes, the paper's 15 + 10.
-_POLISH_FRACTION = 0.4
-
-# Multiplicative split perturbation (faiss split_clusters): the donor and its
-# child become c (1 -/+ eps s), s = (+1, -1, +1, ...).
-_SPLIT_EPS = 1e-4
-
-# The cap's anneal divides the factor by the bias schedule, floored here.
-_CAP_SCALE_FLOOR = 1e-6
-
-# Updates between dead-cluster checks.
-_CHECK_UNUSED_EVERY = 5
 
 # Faiss's BLAS search processes the centroids in blocks of
 # distance_compute_blas_database_bs (1024 by default). With at least this many
@@ -87,53 +70,6 @@ _COMPACT_RATIO = 400
 # Recipe math on NumPy arrays. Same definitions as the module-level tensor
 # functions of ``e_means_balanced``; kept here so this module needs no PyTorch.
 # --------------------------------------------------------------------------
-
-def _cosine_scale(step, total):
-    """0.5 * (1 + cos(pi * step / total)): 1 at step 0, down to 0, no floor."""
-    fraction = min(step, total) / max(1, total)
-    return 0.5 * (1.0 + math.cos(math.pi * fraction))
-
-
-def _cap_rows(batch, k, factor, scale=1.0, anneal=True):
-    """Rows one cluster may keep from a batch: ceil(factor / scale * batch / k)."""
-    if anneal:
-        factor = factor / max(scale, _CAP_SCALE_FLOOR)
-    return max(1, int(math.ceil(min(factor, 1e9) * batch / k)))
-
-
-def split_epochs(nepochs, polish_epochs=None):
-    """(training passes, polish passes) of a budget of ``nepochs`` passes.
-
-    ``polish_epochs=None`` takes round(0.4 * nepochs) polish passes (10 of
-    the default 25); the rest train. The polish needs at least one training
-    pass before it.
-    """
-    if float(nepochs) != int(nepochs) or int(nepochs) < 1:
-        raise ValueError("nepochs must be a positive integer")
-    nepochs = int(nepochs)
-    if polish_epochs is None:
-        polish_epochs = int(math.floor(_POLISH_FRACTION * nepochs + 0.5))
-    if float(polish_epochs) != int(polish_epochs) or not 0 <= int(polish_epochs) < nepochs:
-        raise ValueError("polish_epochs must be an integer in [0, nepochs)")
-    return nepochs - int(polish_epochs), int(polish_epochs)
-
-
-def _resolve_balanced_recipe(n, k, train_epochs, polish_epochs, batch_law,
-                             batch_size, alpha0):
-    """Batch, step and step counts of a balanced run.
-
-    The batch and the initial EMA step come from the public laws at T =
-    ``train_epochs``. Every pass drops its short last batch: a pass is
-    floor(n / B) full batches.
-    """
-    batch, alpha0 = _resolve_recipe(n, k, train_epochs, batch_law, batch_size, alpha0)
-    steps_per_pass = n // batch
-    return dict(
-        batch_size=batch, alpha0=alpha0, steps_per_pass=steps_per_pass,
-        pass_rows=steps_per_pass * batch,
-        train_steps=train_epochs * steps_per_pass,
-        polish_steps=polish_epochs * steps_per_pass)
-
 
 def _sortable(values):
     """int64 keys ordered like the FP32 ``values``, as the tensor class's."""
@@ -358,21 +294,9 @@ class NumpyEmeansBalanced(NumpyEmeans):
     ):
         if spherical:
             raise ValueError("NumpyEmeansBalanced supports Euclidean clustering only")
-        train_epochs, polish_epochs = split_epochs(nepochs, polish_epochs)
-        if cap_mode not in ("rounds", None):
-            raise ValueError('cap_mode must be "rounds" or None')
-        if cap_phase not in ("both", "train", "polish"):
-            raise ValueError('cap_phase must be "both", "train" or "polish"')
-        if donor_rule not in ("largest", "proportional"):
-            raise ValueError('donor_rule must be "largest" or "proportional"')
-        if not u >= 0:
-            raise ValueError("u must be >= 0")
-        if not 0 <= alpha_min_factor < 1:
-            raise ValueError("alpha_min_factor must be in [0, 1)")
-        if unused_threshold is None or not float(unused_threshold) >= 0:
-            raise ValueError("unused_threshold must be >= 0 (0 disables revival)")
-        if inplace_quantile is not None and not 0 <= inplace_quantile <= 1:
-            raise ValueError("inplace_quantile must be in [0, 1] or None")
+        train_epochs, polish_epochs = _validate_balanced_options(
+            nepochs, polish_epochs, cap_mode, cap_phase, donor_rule, u,
+            alpha_min_factor, unused_threshold, inplace_quantile)
         super().__init__(
             d, k, train_epochs, batch_size, alpha0, batch_law, seed, verbose,
             assignment_chunk_size, capture_assignments, False,
@@ -404,65 +328,11 @@ class NumpyEmeansBalanced(NumpyEmeans):
     # ------------------------------------------------------------- recipe
 
     def _resolve_run_recipe(self, n):
-        plan = _resolve_balanced_recipe(
-            n, self.k, self.train_epochs, self.polish_epochs, self.batch_law,
-            self.batch_size, self.alpha0)
-        if plan["steps_per_pass"] < 1:
-            raise ValueError("the batch (%d rows) exceeds the %d training rows"
-                             % (plan["batch_size"], n))
-        self.recipe = dict(
-            name="balanced_v1",
-            batch_law=None if self.batch_size is not None else self.batch_law,
-            batch_law_requested=self.batch_law,
-            batch_law_reason="requested",
-            batch_size=plan["batch_size"],
-            alpha0=plan["alpha0"],
-            alpha0_source="given" if self.alpha0 is not None else "step_law",
-            nepochs=self.nepochs,
-            train_epochs=self.train_epochs,
-            polish_epochs=self.polish_epochs,
-            steps_per_pass=plan["steps_per_pass"],
-            train_steps=plan["train_steps"],
-            polish_steps=plan["polish_steps"],
-            total_steps=plan["train_steps"] + plan["polish_steps"],
-            epoch_rows=[plan["pass_rows"]] * self.nepochs,
-            epoch_steps=[plan["steps_per_pass"]] * self.nepochs,
-            tail_policy="drop",
-            alpha_min_factor=self.alpha_min_factor,
-            check_unused_every=_CHECK_UNUSED_EVERY,
-            unused_threshold=self._unused_threshold,
-            init_usage=_INIT_USAGE,
-            seed=self.seed,
-            backend=self._backend,
-            assignment_chunk_size=self._get_assignment_chunk_size(),
-            balance="exact_band",
-            u=self.u,
-            polish_u=(self.u if self.polish_u_cap is None
-                      else min(self.u, self.polish_u_cap)),
-            distance_scale_rate=_DISTANCE_SCALE_RATE,
-            cap_mode=self.cap_mode,
-            cap_factor=self.cap_factor,
-            cap_rounds=self.cap_rounds if self.cap_mode == "rounds" else None,
-            cap_anneal=self.cap_anneal,
-            cap_phase=self.cap_phase if self.cap_mode is not None else None,
-            revival="inplace" if self.inplace_quantile is not None else "split",
-            inplace_quantile=self.inplace_quantile,
-            donor_rule=self.donor_rule,
-            split="faiss_mult",
-            split_eps=self.split_eps,
-            closing=None,
-        )
+        self.recipe = _balanced_run_recipe(self, n)
 
     def _schedule(self, step):
         """(training?, bias schedule s, EMA step alpha) at a global step."""
-        recipe = self.recipe
-        if step < recipe["train_steps"]:
-            s = _cosine_scale(step, recipe["train_steps"])
-            alpha = recipe["alpha0"] * (
-                self.alpha_min_factor + (1 - self.alpha_min_factor) * s)
-            return True, s, alpha
-        return False, _cosine_scale(
-            step - recipe["train_steps"], recipe["polish_steps"]), 0.0
+        return _balanced_schedule(self.recipe, step, self.alpha_min_factor)
 
     def _cap_active(self, training):
         if self.cap_mode is None:
