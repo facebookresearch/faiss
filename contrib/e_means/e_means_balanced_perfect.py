@@ -60,13 +60,13 @@ import time
 import numpy as np
 import torch
 
-from .e_means_balanced_exact_numpy import _push as _numpy_push
+from .e_means_balanced_perfect_numpy import _push as _numpy_push
 
 try:
-    from .balanced_exact_triton import exact_costs as _triton_exact_costs
-    from .balanced_exact_triton import push as _triton_push
-    from .balanced_exact_triton import relax_csr as _triton_relax
-    from .balanced_exact_triton import top_m as _triton_top_m
+    from .balanced_perfect_triton import exact_costs as _triton_exact_costs
+    from .balanced_perfect_triton import push as _triton_push
+    from .balanced_perfect_triton import relax_csr as _triton_relax
+    from .balanced_perfect_triton import top_m as _triton_top_m
 except ImportError:  # No Triton: PyTorch candidates and sweeps.
     _triton_top_m = _triton_exact_costs = _triton_relax = _triton_push = None
 
@@ -318,8 +318,8 @@ def _distances(src, dst, w, holes, k):
 
 
 def _push_device(rows, slots, src, dst, units, room, hops, k):
-    """``e_means_balanced_exact_numpy._push`` as one Triton program
-    (``balanced_exact_triton.push``).
+    """``e_means_balanced_perfect_numpy._push`` as one Triton program
+    (``balanced_perfect_triton.push``).
 
     Within a source cluster, its moves claim its units with atomics, so which
     of its free moves carry them is not fixed by preference order.
@@ -338,7 +338,7 @@ def _push_device(rows, slots, src, dst, units, room, hops, k):
 
 
 def _push_host(rows, slots, src, dst, units, room, hops, k):
-    """``e_means_balanced_exact_numpy._push`` on host copies (CPU tensors, or CUDA without
+    """``e_means_balanced_perfect_numpy._push`` on host copies (CPU tensors, or CUDA without
     Triton): send the surplus down free moves towards clusters that still have
     room. Returns (moved rows, slots)."""
     device = rows.device

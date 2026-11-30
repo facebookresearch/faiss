@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-"""Triton kernels for the exact balancing step (``e_means_balanced_exact``).
+"""Triton kernels for the exact balancing step (``e_means_balanced_perfect``).
 
 ``top_m`` returns, for every row, the m centroids of smallest biased score
 ||c_j||^2 - b_j - 2 x.c_j, streaming the centroids in tiles and keeping a

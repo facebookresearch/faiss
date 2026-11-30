@@ -11,9 +11,9 @@ import unittest
 import numpy as np
 import torch
 
-from faiss.contrib.e_means import e_means_balanced_exact_numpy
+from faiss.contrib.e_means import e_means_balanced_perfect_numpy
 from faiss.contrib.e_means.e_means_balanced import EmeansBalanced
-from faiss.contrib.e_means.e_means_balanced_exact import (
+from faiss.contrib.e_means.e_means_balanced_perfect import (
     _distances,
     _move_list,
     auction_balance,
@@ -80,7 +80,7 @@ class TestExactBalanceCPU(unittest.TestCase):
         em.train(x)
         c, b = em.centroids, em.bias
         dist, labels, stats = exact_balance(x, c, b)
-        dist_np, labels_np, stats_np = e_means_balanced_exact_numpy.exact_balance(
+        dist_np, labels_np, stats_np = e_means_balanced_perfect_numpy.exact_balance(
             x.numpy(), c.numpy(), b.numpy())
         np.testing.assert_array_equal(np.bincount(labels.numpy(), minlength=k),
                                       np.bincount(labels_np, minlength=k))
@@ -161,8 +161,8 @@ class TestExactBalanceCPU(unittest.TestCase):
 class TestExactBalanceGPU(unittest.TestCase):
 
     def setUp(self):
-        from faiss.contrib.e_means import balanced_exact_triton
-        self.kernels = balanced_exact_triton
+        from faiss.contrib.e_means import balanced_perfect_triton
+        self.kernels = balanced_perfect_triton
 
     def test_top_m_matches_dense_top_m(self):
         for n, k, d, m in ((5000, 1000, 32, 8), (3000, 300, 200, 4), (2048, 4096, 96, 16)):

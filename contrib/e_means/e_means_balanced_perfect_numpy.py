@@ -5,7 +5,7 @@
 
 """Exact balancing after balanced E-means, on NumPy arrays, searched by Faiss.
 
-The NumPy counterpart of ``e_means_balanced_exact`` (same steps, same definitions and
+The NumPy counterpart of ``e_means_balanced_perfect`` (same steps, same definitions and
 defaults; see that module's docstring). Every cluster receives floor(n / k)
 or ceil(n / k) rows. The candidate search is ``faiss.knn_L2sqr`` with the
 bias folded into the centroid norms, as in ``NumpyEmeansBalanced``. It never
@@ -106,7 +106,7 @@ def balance_candidates(x, centroids, bias, m=_M, anchors=None, graph=_GRAPH,
 
     The m of smallest biased distance among the ``graph`` centroids nearest
     (in biased distance) to the row's anchor, its biased nearest centroid
-    (``e_means_balanced_exact.balance_candidates``). Distances by direct difference
+    (``e_means_balanced_perfect.balance_candidates``). Distances by direct difference
     (``faiss.fvec_L2sqr_by_idx``). Returns (cost (n, m) float32, labels
     (n, m) int32), each row ordered by biased distance.
     """
@@ -207,7 +207,7 @@ def _distances(src, dst, w, holes, k):
     and the minimum per source is one ``reduceat``; once few changed, their
     incoming moves are read through an index by destination. Returns
     (distance (k,) float32, hops (k,) int64: the sweep that last lowered it,
-    sweeps); see ``e_means_balanced_exact._distances``.
+    sweeps); see ``e_means_balanced_perfect._distances``.
     """
     dist = np.full(k, np.inf, dtype=np.float32)
     dist[holes] = 0
@@ -306,7 +306,7 @@ def _push(rows, slots, src, dst, units, room, hops, k):
 def auction_balance(cost, labels, prices, cap, tau=_TAU, eps=_EPS,
                     stall_progress=_STALL_PROGRESS, max_batches=_MAX_BATCHES,
                     target=_TARGET, min_progress=_MIN_PROGRESS, slot=None, keep_from=None):
-    """The auction's batches on the candidate graph (``e_means_balanced_exact.auction_balance``).
+    """The auction's batches on the candidate graph (``e_means_balanced_perfect.auction_balance``).
 
     prices (k,) float64 is modified in place. Returns (slot (n,) int64,
     counts (k,) int64, stats dict).
@@ -399,7 +399,7 @@ def _nearest_open(x, rows, centroids, prices, open_mask, chunk_rows=_CHUNK_ROWS)
 def _surplus_rows(x, cost, labels, slot, centroids, prices, counts, cap):
     """The rows the over-full clusters give up: those cheapest to send elsewhere
 
-    (``e_means_balanced_exact._surplus_rows``).
+    (``e_means_balanced_perfect._surplus_rows``).
     """
     n = len(cost)
     assigned = labels[np.arange(n), slot]
@@ -424,7 +424,7 @@ def _surplus_rows(x, cost, labels, slot, centroids, prices, counts, cap):
 
 def greedy_complete(x, rows, centroids, prices, room):
     """Place ``rows`` greedily into the clusters with room
-    (``e_means_balanced_exact.greedy_complete``).
+    (``e_means_balanced_perfect.greedy_complete``).
 
     Returns (labels (r,) int64, distances (r,) float32 true squared).
     """

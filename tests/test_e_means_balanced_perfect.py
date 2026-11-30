@@ -10,7 +10,7 @@ import unittest
 import numpy as np
 
 from faiss.contrib.e_means.e_means_balanced_numpy import NumpyEmeansBalanced
-from faiss.contrib.e_means.e_means_balanced_exact_numpy import (
+from faiss.contrib.e_means.e_means_balanced_perfect_numpy import (
     auction_balance,
     balance_candidates,
     exact_balance,
@@ -145,7 +145,7 @@ class TestExactBalance(unittest.TestCase):
 
 class TestExactBalanceImports(unittest.TestCase):
     def test_numpy_module_does_not_import_torch(self):
-        code = ("import sys; import faiss.contrib.e_means.e_means_balanced_exact_numpy; "
+        code = ("import sys; import faiss.contrib.e_means.e_means_balanced_perfect_numpy; "
                 "sys.exit(int('torch' in sys.modules))")
         self.assertEqual(subprocess.call([sys.executable, "-c", code]), 0)
 

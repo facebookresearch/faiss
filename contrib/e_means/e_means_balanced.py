@@ -1302,7 +1302,7 @@ class EmeansBalanced(Emeans):
     def exact_balance(self, x, labels=None, **kwargs):
         """Exactly balanced labels: every cluster gets floor(n / k) or ceil(n / k) rows of x.
 
-        A post-processing step after training (module ``e_means_balanced_exact``):
+        A post-processing step after training (module ``e_means_balanced_perfect``):
         each row moves among its m nearest centroids under the bias, by an
         auction whose prices start at -bias, and the few rows the auction
         cannot place go greedily to the nearest clusters with room.
@@ -1314,7 +1314,7 @@ class EmeansBalanced(Emeans):
         (keep using ``assign`` and the trained bias for new rows).
         ``exact_balance_stats`` keeps the step's statistics.
         """
-        from .e_means_balanced_exact import exact_balance
+        from .e_means_balanced_perfect import exact_balance
 
         if self.bias is None:
             raise RuntimeError("exact_balance needs a trained model")
