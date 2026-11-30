@@ -779,6 +779,9 @@ class TestEmeansBalancedGPU(unittest.TestCase):
                 torch.testing.assert_close(o1, o2, rtol=1e-2, atol=1e-2)
 
     def test_train_on_every_backend(self):
+        import balanced_amd_diagnostic as diagnostic
+        snapshots = {} if diagnostic.enabled() else None
+        capture_errors = {}
         x = _blobs(40000, 32, 64, 5, "cuda")
         mse = {}
         for name in self._backends():
@@ -789,8 +792,21 @@ class TestEmeansBalancedGPU(unittest.TestCase):
             counts = torch.bincount(lb, minlength=256).double()
             mse[name] = float(d.mean())
             self.assertLess(float((counts ** 2).mean() / counts.mean() ** 2), 1.1, name)
+            if snapshots is not None:
+                try:
+                    snapshots[name] = diagnostic.capture(model, d, lb)
+                except Exception as error:
+                    capture_errors[name] = repr(error)
+                    print("BALANCED_AMD_DIAGNOSTIC snapshot failed:", name, repr(error))
         values = list(mse.values())
-        self.assertLess(max(values) / min(values), 1.02, mse)
+        try:
+            self.assertLess(max(values) / min(values), 1.02, mse)
+        finally:
+            if snapshots is not None:
+                try:
+                    diagnostic.run(x, snapshots, mse, capture_errors)
+                except Exception as error:
+                    print("BALANCED_AMD_DIAGNOSTIC could not write artifacts:", repr(error))
 
 
 if __name__ == "__main__":
