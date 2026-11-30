@@ -14,6 +14,9 @@ tight most tiles cost one comparison per score, as in the plain assignment.
 
 ``exact_costs`` recomputes the true squared distance from each row to each of
 its m candidates by direct difference in float32.
+
+Reference: Cluster with Auctions (arXiv:2607.13728,
+https://arxiv.org/abs/2607.13728).
 """
 
 import torch

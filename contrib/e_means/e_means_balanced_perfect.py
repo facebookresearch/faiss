@@ -11,6 +11,13 @@ cluster gets exactly floor(n / k) or ceil(n / k) rows, at a total squared
 distance close to the smallest possible: a capacitated assignment
 (transportation) problem, solved as an auction with prices.
 
+The auction follows Cluster with Auctions (S. Bessa, P. Fernandez,
+G. Szilvasy, M. Douze, H. Jegou, "Cluster with Auctions for Vector Search",
+arXiv:2607.13728, https://arxiv.org/abs/2607.13728), which builds on
+Bertsekas' auction algorithm (D. P. Bertsekas, "The auction algorithm: A
+distributed relaxation method for the assignment problem", Annals of
+Operations Research 14, 1988).
+
 1. Candidates. Each row keeps m centroids: the best by biased distance
    ||x - c_j||^2 - b_j among the ``graph`` centroids nearest to its anchor,
    its biased nearest centroid (``assign``'s labels, or one search), with

@@ -10,6 +10,9 @@ defaults; see that module's docstring). Every cluster receives floor(n / k)
 or ceil(n / k) rows. The candidate search is ``faiss.knn_L2sqr`` with the
 bias folded into the centroid norms, as in ``NumpyEmeansBalanced``. It never
 imports PyTorch.
+
+Reference: Cluster with Auctions (arXiv:2607.13728,
+https://arxiv.org/abs/2607.13728), after Bertsekas' auction algorithm (1988).
 """
 
 import time
