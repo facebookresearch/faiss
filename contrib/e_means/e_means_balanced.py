@@ -436,6 +436,11 @@ class EmeansBalanced(Emeans):
     plain nearest-centroid assignment. ``bias`` holds b after training.
     Caller-driven training uses begin/step_batch/end_epoch/finalize with complete
     row batches; callers own loading, ordering and persistent label custody.
+
+    ``perfect_balance=True`` makes ``train`` finish with ``exact_balance`` on
+    the training rows: the labels it returns put floor(n / k) or ceil(n / k)
+    rows in every cluster. The centroids and the bias are unchanged, so new
+    rows still go through ``assign``. Off by default.
     """
 
     _revival_before_update = True
@@ -473,6 +478,7 @@ class EmeansBalanced(Emeans):
         cuda_graphs=True,
         max_points_per_centroid=None,
         spherical=False,
+        perfect_balance=False,
     ):
         if spherical:
             raise ValueError("EmeansBalanced supports Euclidean clustering only")
@@ -504,6 +510,8 @@ class EmeansBalanced(Emeans):
         self.donor_rule = donor_rule
         self.split_eps = float(split_eps)
         self.alpha_min_factor = float(alpha_min_factor)
+        self.perfect_balance = bool(perfect_balance)
+        self.exact_balance_stats = None
         self.cuda_graphs = bool(cuda_graphs)
         self.bias = None
         self.cap_stats = None
@@ -1234,6 +1242,13 @@ class EmeansBalanced(Emeans):
         return codes
 
 
+    def _train_rows(self, x, init_centroids=None):
+        """Train, then with ``perfect_balance`` balance the training rows exactly."""
+        centroids, labels = super()._train_rows(x, init_centroids)
+        if self.perfect_balance:
+            labels = self.exact_balance(x, labels)[1]
+            self.assignments = labels
+        return centroids, labels
 
 
     def _validate_epoch(self):
@@ -1283,6 +1298,31 @@ class EmeansBalanced(Emeans):
         result = evaluation._assign(x)
         self._publish_assignment(evaluation, x)
         return result
+
+    def exact_balance(self, x, labels=None, **kwargs):
+        """Exactly balanced labels: every cluster gets floor(n / k) or ceil(n / k) rows of x.
+
+        A post-processing step after training (module ``e_means_balanced_exact``):
+        each row moves among its m nearest centroids under the bias, by an
+        auction whose prices start at -bias, and the few rows the auction
+        cannot place go greedily to the nearest clusters with room.
+        ``labels`` are the biased labels of x when already known (from
+        ``assign``, or from ``train`` when it labelled every row); otherwise
+        one ``assign`` computes them. Keyword arguments go to that module's
+        ``exact_balance``. Returns (distances, labels): the true squared
+        distances and the balanced labels, a partition of these rows only
+        (keep using ``assign`` and the trained bias for new rows).
+        ``exact_balance_stats`` keeps the step's statistics.
+        """
+        from .e_means_balanced_exact import exact_balance
+
+        if self.bias is None:
+            raise RuntimeError("exact_balance needs a trained model")
+        if labels is None:
+            labels = self.assign(x)[1]
+        distances, labels, self.exact_balance_stats = exact_balance(
+            x, self.centroids, self.bias, anchors=labels, **kwargs)
+        return distances, labels
 
     def _assign_biased(self, x):
         """Biased assignment against the live training state (used for the tail)."""

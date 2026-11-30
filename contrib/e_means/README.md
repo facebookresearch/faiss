@@ -623,6 +623,17 @@ centroids = model.finalize()
 | `split_eps` | `1e-4` | Size of the split's relative perturbation (faiss's multiplicative split) |
 | `alpha_min_factor` | `0.0` | Floor of the centroid step's cosine schedule, as a fraction of `alpha0`: 0 anneals it to zero (plain e-means stops at 0.1) |
 | `cuda_graphs` | `True` | On a GPU with 16-bit data, replays each kind of step as one CUDA graph (`EmeansBalanced` only) |
+| `perfect_balance` | `False` | After training, relabel the training vectors so that every cluster holds exactly `n // k` or `n // k + 1` of them (see "Exact balance" below) |
+
+**Exact balance.** Balanced e-means leaves the clusters nearly even, not exactly. Pass `perfect_balance=True` and `train` returns labels in which every cluster holds exactly $\lfloor n/k \rfloor$ or $\lceil n/k \rceil$ of the training vectors, at nearly the smallest possible increase in squared distance. This runs after training: an auction whose prices start from the trained biases moves vectors among their nearest centroids, and the few it cannot place go to the nearest cluster with room. The centroids and the biases do not move, so keep using `assign` for new vectors. The same step is also a method, `exact_balance`, for a model trained without the option; passing it the labels `train` returned saves one assignment pass (only when `train` labelled every vector, that is without `max_points_per_centroid`).
+
+```python
+em = EmeansBalanced(d, k, perfect_balance=True)
+centroids, labels = em.train(xg)        # every cluster: n // k or n // k + 1 vectors
+
+# the same step on a model trained without the option
+distances, labels = em.exact_balance(xg, labels=labels)
+```
 
 The other arguments (`d`, `k`, `batch_size`, `alpha0`, `seed`, `verbose`, `max_points_per_centroid`, `assignment_chunk_size`, `centroid_chunk_size`, `assignment_backend`, `capture_assignments`) mean the same as for `Emeans`. `NumpyEmeansBalanced` has no `centroid_chunk_size`, `assignment_backend` or `cuda_graphs`.
 
