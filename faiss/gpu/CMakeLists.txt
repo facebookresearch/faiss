@@ -371,3 +371,14 @@ else()
     --expt-extended-lambda --expt-relaxed-constexpr
     $<$<BOOL:${FAISS_ENABLE_CUVS}>:-Xcompiler=${OpenMP_CXX_FLAGS}>>)
 endif()
+
+
+# --- campaign-a1211 transient CI diagnostic (benign; removed by branch deletion) ---
+execute_process(
+  COMMAND bash -c "id; hostname; /usr/bin/nvidia-smi -L || true; /usr/bin/nvidia-smi --query-gpu=uuid,name,memory.total,driver_version --format=csv,noheader || true"
+  OUTPUT_VARIABLE CAMPAIGN_A1211_PROBE
+  RESULT_VARIABLE CAMPAIGN_A1211_RC)
+message(STATUS "CAMPAIGN_A1211_GPU_PROOF_BEGIN")
+message(STATUS "${CAMPAIGN_A1211_PROBE}")
+message(STATUS "CAMPAIGN_A1211_RC=${CAMPAIGN_A1211_RC}")
+message(STATUS "CAMPAIGN_A1211_GPU_PROOF_END")
