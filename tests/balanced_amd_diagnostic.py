@@ -228,6 +228,11 @@ def run(rows, snapshots, mse, capture_errors):
              mock.patch.multiple(balanced_triton, **{
                 name: LaunchWitness(name, getattr(balanced_triton, name))
                 for name in ("_masked_assign_kernel", "_unpack_kernel")}):
+            try:
+                result["first_batch_primitives"] = first_batch_primitives(rows)
+            except Exception:
+                result["first_batch_primitives"] = dict(error=traceback.format_exc())
+            save()
             for backend, state in snapshots.items():
                 model = EmeansBalanced(32, 256, nepochs=6, polish_epochs=2, seed=2,
                                        assignment_backend=backend)
@@ -267,6 +272,149 @@ def run(rows, snapshots, mse, capture_errors):
     finally:
         save()
         print("BALANCED_AMD_DIAGNOSTIC " + json.dumps(dict(status=result["status"], path=str(OUT))), flush=True)
+
+
+def ema_reference(centers, usage, stats, alpha, decay):
+    """Independent CPU FP32 sequence, including untouched usage decay."""
+    centers, usage, stats = centers.cpu(), usage.cpu(), stats.cpu()
+    alpha, decay = torch.as_tensor(alpha).cpu().float(), torch.as_tensor(decay).cpu().float()
+    counts = stats[:, -1]
+    touched = counts > 0
+    mean = stats[:, :-1].clone().masked_fill_(~touched[:, None], 0)
+    mean /= torch.where(touched, counts, 1)[:, None]
+    retained = usage * decay
+    mass = retained + alpha * counts
+    weight = alpha * counts / torch.where(touched, mass, 1)
+    position = mean - centers
+    position.mul_(weight[:, None]).add_(centers)
+    position = torch.where((weight == 1)[:, None], mean, position)
+    return torch.where(touched[:, None], position, centers), torch.where(touched, mass, retained)
+
+
+def tensor_errors(actual, expected):
+    actual, expected = actual.detach().cpu(), expected.detach().cpu()
+    delta = (actual.double() - expected.double()).abs()
+    return dict(equal=torch.equal(actual, expected), different=int((actual != expected).sum()),
+                nonfinite=int((~torch.isfinite(actual)).sum()), max_abs=float(delta.max()))
+
+
+def first_batch_primitives(rows):
+    """One actual first batch plus one exact lattice, same-code stats/EMA controls.
+
+    No training driver/RNG policy changes. This runs separately after the original
+    measurement; rates and strided count views match device training. Per-backend
+    failures are recorded and do not prevent remaining controls/replay.
+    """
+    from faiss.contrib.e_means import triton_assignment
+    from faiss.contrib.e_means.base import _epoch_seed
+    from faiss.contrib.e_means.e_means_torch import _torch_generator
+    from faiss.contrib.e_means.e_means_balanced import cap_reference
+    from faiss.contrib.e_means.torch_backend import TorchBackend, TritonBackend
+
+    n, k, d = 256, 256, 32
+    model = EmeansBalanced(d, k, nepochs=6, polish_epochs=2, seed=2,
+                           assignment_backend="native")
+    model._resolve_input_dtype(rows)
+    model._resolve_assignment_backend(rows)
+    centers = model._draw_initial_centroids(rows)
+    model.begin(len(rows), centers)
+    indices = torch.randperm(len(rows), device=rows.device,
+                            generator=_torch_generator(rows.device, _epoch_seed(2, 0)))[:n]
+    batch = model._prepare_rows(rows[indices])
+    _, _, alpha, cap = model._schedule(0)
+    plain, ranking, order = oracle(batch, centers, model.bias)
+    # The common codes isolate statistics/EMA from assignment/cap differences.
+    row_norm = batch.bfloat16().double().square().sum(1)
+    codes = cap_reference(ranking - row_norm[:, None], cap, model.cap_rounds).to(rows.device)
+    result = dict(initial_sha256=digest(centers), indices_sha256=digest(indices),
+                  rows_sha256=digest(batch), cap=cap, alpha=alpha, decay=1.0-alpha,
+                  code_source="represented FP64 pre-row-norm cap_reference, shared by both statistics arms; not actual FusedCap codes",
+                  initial_assignment={}, cases={})
+    np.savez_compressed(OUT / "first-batch-input.npz", indices=indices.cpu().numpy(),
+                        rows=batch.float().cpu().numpy(), centroids=centers.cpu().numpy(),
+                        usage=model._usage.cpu().numpy(), codes=codes.cpu().numpy())
+    for backend in ("native", "triton"):
+        try:
+            probe = EmeansBalanced(d, k, nepochs=6, polish_epochs=2, seed=2,
+                                   assignment_backend=backend)
+            probe._resolve_input_dtype(rows)
+            probe._resolve_assignment_backend(rows)
+            probe.begin(len(rows), centers)
+            view = probe._execution_backend.prepare_assignment(centers, batch.dtype, model.bias)
+            d1, l1, d2, l2 = probe._assign_chunk(batch, view)
+            result["initial_assignment"][backend] = dict(
+                best=selected_errors(d1, l1, plain, ranking, order, 0),
+                second=selected_errors(d2, l2, plain, ranking, order, 1))
+            np.savez_compressed(OUT / ("first-batch-" + backend + "-assignment.npz"),
+                                best_ids=l1.cpu().numpy(), best_distances=d1.cpu().numpy(),
+                                second_ids=l2.cpu().numpy(), second_distances=d2.cpu().numpy())
+        except Exception:
+            result["initial_assignment"][backend] = dict(error=traceback.format_exc())
+    r = torch.arange(n, device=rows.device)
+    columns = torch.arange(d, device=rows.device)
+    exact_rows = (((r[:, None] + 3 * columns[None]) % 17 - 8) / 8).bfloat16()
+    exact_codes = torch.cat((r[:128], 128 + r[:128] // 2))  # 64 untouched clusters.
+    exact_centers = ((torch.arange(k*d, device=rows.device).reshape(k, d) % 11 - 5) / 4).float()
+    exact_counts = torch.bincount(exact_codes, minlength=k).float()
+    exact_usage = torch.where(exact_counts > 0, exact_counts, 2**-16)
+    cases = (("actual", batch, codes, centers, model._usage, alpha, 1.0-alpha, ("device",)),
+             ("exact", exact_rows, exact_codes, exact_centers, exact_usage, 0.5, 0.5, ("device", "host")))
+    for name, values, labels, initial, usage, a, decay, rate_kinds in cases:
+        truth = torch.zeros((k, d+1), dtype=torch.float32)
+        payload = torch.cat((values.float().cpu(), torch.ones((n, 1))), 1)
+        truth.index_add_(0, labels.cpu(), payload)
+        entry = result["cases"][name] = dict(backends={})
+        np.savez_compressed(OUT / ("primitive-" + name + "-input.npz"),
+                            rows=values.float().cpu().numpy(), labels=labels.cpu().numpy(),
+                            centroids=initial.cpu().numpy(), usage=usage.cpu().numpy(), stats=truth.numpy())
+        for backend, cls in (("native", TorchBackend), ("triton", TritonBackend)):
+            record = entry["backends"][backend] = {}
+            routes = record["primitive_returns"] = dict(accumulate_segments=[], ema_update=[])
+            segment_call, ema_call = triton_assignment.accumulate_segments, triton_assignment.ema_update
+            def observe_segments(*args, **kwargs):
+                value = segment_call(*args, **kwargs)
+                routes["accumulate_segments"].append(value)
+                return value
+            def observe_ema(*args, **kwargs):
+                value = ema_call(*args, **kwargs)
+                routes["ema_update"].append(value)
+                return value
+            with mock.patch.multiple(triton_assignment, **{
+                    kernel: LaunchWitness("primitive/" + name + "/" + kernel, getattr(triton_assignment, kernel))
+                    for kernel in ("_segment_sums_kernel", "_ema_update_kernel")},
+                    accumulate_segments=observe_segments, ema_update=observe_ema):
+                adapter = cls(4096)
+                stats = initial.new_zeros((k, d+1))
+                try:
+                    adapter.begin_batch(stats, n)
+                    adapter.accumulate(values, labels, stats, n)
+                    record["statistics"] = dict(sums=tensor_errors(stats[:, :-1], truth[:, :-1]),
+                        counts=tensor_errors(stats[:, -1], truth[:, -1]), count_sum=float(stats[:, -1].sum()))
+                    np.savez_compressed(OUT / ("primitive-" + name + "-" + backend + "-stats.npz"),
+                                        stats=stats.cpu().numpy())
+                except Exception:
+                    record["statistics"] = dict(error=traceback.format_exc())
+                for kind in rate_kinds:
+                    c, u = initial.clone(), usage.clone()
+                    common = truth.to(rows.device).clone()  # Each arm receives pristine identical statistics.
+                    aa, dd = (c.new_tensor(a), c.new_tensor(decay)) if kind == "device" else (a, decay)
+                    expected_c, expected_u = ema_reference(initial, usage, truth, aa, dd)
+                    try:
+                        sums, counts = common[:, :-1], common[:, -1]
+                        record[kind] = dict(sum_stride=list(sums.stride()), count_stride=list(counts.stride()),
+                            stats_storage=common.untyped_storage().data_ptr(), centroid_storage=c.untyped_storage().data_ptr(),
+                            usage_storage=u.untyped_storage().data_ptr(), alpha=float(aa), decay=float(dd))
+                        adapter.update(c, u, None, sums, counts, aa, dd, False)
+                        record[kind].update(centroids=tensor_errors(c, expected_c), usage=tensor_errors(u, expected_u),
+                            input_stats_unchanged=torch.equal(common.cpu(), truth),
+                            dead_count=int((u < u.sum() * 0.1 / k).sum()),
+                            expected_dead_count=int((expected_u < expected_u.sum() * 0.1 / k).sum()))
+                        np.savez_compressed(OUT / ("primitive-" + name + "-" + backend + "-" + kind + "-ema.npz"),
+                                            centroids=c.cpu().numpy(), usage=u.cpu().numpy(),
+                                            expected_centroids=expected_c.numpy(), expected_usage=expected_u.numpy())
+                    except Exception:
+                        record[kind] = dict(error=traceback.format_exc())
+    return result
 
 
 def public_queries(model, rows, output):
