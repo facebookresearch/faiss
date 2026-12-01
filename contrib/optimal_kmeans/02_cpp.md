@@ -82,7 +82,7 @@ L = n, starting from (+inf, 0). In Python, `faiss.optimal_kmeans_combine(A, B, s
 takes and returns NumPy arrays (`C, split`); the C++ function is
 `faiss.optimal_kmeans_combine_c`.
 
-In this chapter the loop is exactly the one above: the sub-groups x of z are listed in
+In this chapter's code the loop is exactly the one above: the sub-groups x of z are listed in
 increasing order with `x = (x - z) & z`, and every candidate is evaluated. The flag `sym`
 (A and B are the same table) is accepted but not used yet.
 
@@ -116,7 +116,8 @@ One H100 node CPU core (Sapphire Rapids), random points in d = 8, k = 4 (schedul
 | 20 | – | 5.0 s | 1.44 ns |
 
 The time is exactly proportional to 3<sup>n</sup>: every candidate is evaluated, so n = 24
-takes about 7 minutes per combination. Chapter 3 avoids most of the candidates.
+takes about 7 minutes per combination. Chapter 3 avoids most of the candidates; it also
+replaces this loop by a faster dense evaluation (section 3.7), used by `"C"` as well.
 
 ## 2.6 Tests
 

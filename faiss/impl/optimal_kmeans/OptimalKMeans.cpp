@@ -11,46 +11,16 @@
 #include <faiss/impl/optimal_kmeans/OptimalKMeans.h>
 
 #include <faiss/impl/FaissAssert.h>
+#include <faiss/impl/optimal_kmeans/BlockCombiner-inl.h>
 
 #include <cstring>
 #include <limits>
+#include <memory>
 
 namespace faiss {
 
-namespace {
-
-constexpr float kInf = std::numeric_limits<float>::infinity();
-
-/// lexicographic update: (c, s) replaces (*ac, *as) if strictly better
-inline bool update(float c, uint64_t s, float* ac, uint64_t* as) {
-    if (c < *ac || (c == *ac && s < *as)) {
-        *ac = c;
-        *as = s;
-        return true;
-    }
-    return false;
-}
-
-uint64_t pow3(int k) {
-    uint64_t r = 1;
-    while (k-- > 0) {
-        r *= 3;
-    }
-    return r;
-}
-
-/// i-th sub-group of mask (bits of i deposited at the set bits of mask)
-inline uint64_t deposit_bits(uint64_t i, uint64_t mask) {
-    uint64_t r = 0;
-    for (uint64_t m = mask; m && i; m &= m - 1, i >>= 1) {
-        if (i & 1) {
-            r |= m & (~m + 1);
-        }
-    }
-    return r;
-}
-
-} // namespace
+using optimal_kmeans::kInf;
+using optimal_kmeans::lex_update;
 
 /*********************************************************
  * T1
@@ -179,6 +149,16 @@ void OptimalKMeansStats::add(const OptimalKMeansStats& o) {
     candidates_total += o.candidates_total;
     candidates_evaluated += o.candidates_evaluated;
     entries_improved += o.entries_improved;
+    pairs_skipped += o.pairs_skipped;
+    pairs_dense += o.pairs_dense;
+    pairs_pruned += o.pairs_pruned;
+    guess_candidates += o.guess_candidates;
+    guess_improved += o.guess_improved;
+    nodes_tested += o.nodes_tested;
+    nodes_kept += o.nodes_kept;
+    bottom_nodes += o.bottom_nodes;
+    bottom_passes += o.bottom_passes;
+    items += o.items;
 }
 
 /*********************************************************
@@ -202,41 +182,17 @@ void optimal_kmeans_combine_block(
             s_hi < (uint64_t(1) << (n - L)),
             "s_hi = %zd out of range",
             size_t(s_hi));
-    (void)sym; // every candidate is evaluated: mirrored ones cannot win
-    (void)params;
-    const uint64_t N = uint64_t(1) << L;
-    const int npairs_log = __builtin_popcountll(s_hi);
-    std::vector<float> snap(acc_cost, acc_cost + N);
-    std::vector<uint64_t> snaps(acc_split, acc_split + N);
-    for (uint64_t ip = 0; ip < (uint64_t(1) << npairs_log); ip++) {
-        const uint64_t l_hi = deposit_bits(ip, s_hi);
-        const uint64_t r_hi = s_hi ^ l_hi;
-        const float* a = A + (l_hi << L);
-        const float* b = B + (r_hi << L);
-        const uint64_t hi = l_hi << L;
-        for (uint64_t z = 0; z < N; z++) {
-            float bc = acc_cost[z];
-            uint64_t bs = acc_split[z];
-            uint64_t x = 0;
-            do { // all sub-groups x of z, in increasing order
-                update(a[x] + b[z ^ x], hi | x, &bc, &bs);
-                x = (x - z) & z;
-            } while (x != 0);
-            acc_cost[z] = bc;
-            acc_split[z] = bs;
-        }
+    std::unique_ptr<optimal_kmeans::BlockCombinerBase> bc(
+            new optimal_kmeans::BlockCombiner<SIMDLevel::NONE>(
+                    n, L, s_hi, A, B, sym, acc_cost, acc_split, params));
+    OptimalKMeansStats st;
+    bc->setup();
+    while (size_t ni = bc->next_phase()) {
+        bc->run_items(0, ni, &st);
     }
+    bc->finish(&st);
     if (stats) {
-        uint64_t nimp = 0;
-        for (uint64_t z = 0; z < N; z++) {
-            nimp += std::memcmp(acc_cost + z, &snap[z], 4) != 0 ||
-                    acc_split[z] != snaps[z];
-        }
-        uint64_t np = uint64_t(1) << npairs_log;
-        stats->pairs_total += np;
-        stats->candidates_total += np * pow3(L);
-        stats->candidates_evaluated += np * pow3(L);
-        stats->entries_improved += nimp;
+        stats->add(st);
     }
 }
 
@@ -271,7 +227,7 @@ void optimal_kmeans_full_set_row(
     float bc = *cost;
     uint64_t bs = *split;
     for (uint64_t l = lo; l < hi; l++) {
-        update(A[l - lo] + B[U ^ l], l, &bc, &bs);
+        lex_update(A[l - lo] + B[U ^ l], l, &bc, &bs);
     }
     *cost = bc;
     *split = bs;

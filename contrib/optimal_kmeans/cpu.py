@@ -34,7 +34,8 @@ def make_params(struct, options):
 def stats_to_dict(st):
     """Fields of an OptimalKMeansStats as a dict."""
     return {k: getattr(st, k) for k in dir(st)
-            if not k.startswith("_") and isinstance(getattr(st, k), int)}
+            if not k.startswith("_") and k != "thisown"
+            and isinstance(getattr(st, k), int)}
 
 
 def ptr(a):
@@ -42,13 +43,12 @@ def ptr(a):
 
 
 class CBackend:
-    """Version ``"C"``: whole tables, single thread, C++ kernels."""
-
-    # options of the version = fields of OptimalKMeansCombineParams
-    options = ()
+    """Version ``"C"``: whole tables, single thread, C++ kernels.
+    Flag ``pruned``: skip the candidates that cannot win (chapter 3)."""
 
     def __init__(self, flags, options):
         self.params = make_params(faiss.OptimalKMeansCombineParams(), options)
+        self.params.pruned = "pruned" in flags
 
     def cost1(self, xt):
         n, d = xt.shape

@@ -64,6 +64,11 @@ def random_table(N, kind, rs):
     elif kind == "monotone":     # k-means-like: grows with the number of points
         t = np.array([bin(i).count("1") for i in range(N)], dtype="float32")
         t += rs.rand(N).astype("float32")
+    elif kind == "huge":         # sums overflow to +inf
+        t = (rs.rand(N) * 3e38).astype("float32")
+    elif kind == "offset":       # large common part: rounding of the sums matters
+        t = np.array([bin(i).count("1") for i in range(N)], dtype="float32") * 1000
+        t += rs.randint(4, size=N).astype("float32") * np.float32(2 ** -12)
     else:
         t = rs.randn(N).astype("float32")
     return t.astype("float32")
@@ -188,6 +193,14 @@ class TestCpp(unittest.TestCase):
 
     version = "C"
 
+    def setUp(self):
+        # "huge" tables: the sums of the reference overflow to +inf
+        self.errstate = np.errstate(over="ignore")
+        self.errstate.__enter__()
+
+    def tearDown(self):
+        self.errstate.__exit__(None, None, None)
+
     def get_params(self):
         return faiss.OptimalKMeansCombineParams()
 
@@ -307,3 +320,90 @@ for n, k, seed in ((9, 2, 0), (11, 3, 1), (12, 5, 2), (10, 7, 3), (8, 8, 4)):
     add_test(Cpp, f"vs_py_n{n}_k{k}", "subtest_vs_py", n, k, seed)
 for k in (2, 3, 5, 6):
     add_test(Cpp, f"vs_py_duplicates_k{k}", "subtest_vs_py_duplicates", k)
+
+
+def pruned_params(**kw):
+    p = faiss.OptimalKMeansCombineParams()
+    p.pruned = True
+    for k, v in kw.items():
+        setattr(p, k, v)
+    return p
+
+
+class TestPruned(TestCpp):
+    """Version "C,pruned": the same tests, plus variations of the parameters
+    that exercise every path of the search."""
+
+    version = "C,pruned"
+
+    def get_params(self):
+        return pruned_params()
+
+    def subtest_combine_variant(self, kw):
+        rs = np.random.RandomState(9)
+        for n in (4, 6, 9, 12):
+            for L in sorted({1, 4, 5, n - 3, n - 1, n} & set(range(1, n + 1))):
+                for kind in ("ties", "monotone", "normal", "huge", "offset"):
+                    A = random_table(1 << n, kind, rs)
+                    sym = rs.rand() < 0.4
+                    B = A if sym else random_table(1 << n, kind, rs)
+                    C0, s0 = reference.combine(A, B)
+                    C1, s1, st = combine_by_blocks(
+                        A, B, L, pruned_params(**kw), sym)
+                    msg = (n, L, kind, sym)
+                    self.assertTrue(same_bits(C0, C1), msg)
+                    self.assertTrue(np.array_equal(s0, s1.astype(np.int64)), msg)
+
+    def subtest_initial_acc_variant(self, kw):
+        """Accumulators with arbitrary splits (also above the optimum, with
+        ties) and values below the optimum."""
+        rs = np.random.RandomState(10)
+        n = 10
+        N = 1 << n
+        for kind in ("ties", "offset"):
+            A = random_table(N, kind, rs)
+            B = random_table(N, kind, rs)
+            C0, s0 = reference.combine(A, B)
+            acc_c = np.full(N, np.inf, dtype="float32")
+            acc_s = np.zeros(N, dtype="uint64")
+            sel = rs.rand(N) < 0.5
+            acc_c[sel] = C0[sel]                       # optimum, wrong split
+            acc_s[sel] = rs.randint(N, size=sel.sum())
+            low = rs.rand(N) < 0.05
+            acc_c[low] = C0[low] - 1
+            ref_c, ref_s = C0.copy(), s0.astype("uint64")
+            better = (acc_c < C0) | ((acc_c == C0) & (acc_s < ref_s))
+            ref_c[better], ref_s[better] = acc_c[better], acc_s[better]
+            for L in (4, 7, 10):
+                C1, s1, _ = combine_by_blocks(
+                    A, B, L, pruned_params(**kw), acc0=(acc_c, acc_s))
+                self.assertTrue(same_bits(C1, ref_c), (kind, L))
+                self.assertTrue(np.array_equal(s1, ref_s), (kind, L))
+
+    def test_prunes(self):
+        """On k-means tables, most candidates are skipped."""
+        x = random_points(16, d=8, seed=1)
+        _, _, stats = optimal_kmeans(x, 4, version=self.version,
+                                     return_what="cost,assign,stats")
+        st = stats["combinations"][0]
+        self.assertLess(st["candidates_evaluated"], st["candidates_total"] / 10)
+
+
+Pruned = TestPruned
+# parameter sets of the search: default, never dense, always dense, small
+# regions with several items per region, frequent tree rebuilds, no guess pass
+pruned_variants = {
+    "default": {},
+    "never_dense": {"dense_rate": 2.0},
+    "always_dense": {"dense_rate": 0.0},
+    "small_regions": {"region_level": 4, "nthreads_hint": 8},
+    "regions_never_dense": {"region_level": 8, "nthreads_hint": 3, "dense_rate": 2.0},
+    "rebuilds": {"rebuild_shift": 30, "samples": 1},
+    "no_guess": {"guess_bits": 0, "dense_rate": 2.0},
+}
+for name, kw in pruned_variants.items():
+    add_test(Pruned, f"combine_{name}", "subtest_combine_variant", kw)
+    add_test(Pruned, f"initial_acc_{name}", "subtest_initial_acc_variant", kw)
+add_test(Pruned, "vs_py_n14_k4", "subtest_vs_py", 14, 4, 5)
+add_test(Pruned, "vs_py_options", "subtest_vs_py", 12, 4, 6,
+         {"dense_rate": 2.0, "guess_bits": 2})

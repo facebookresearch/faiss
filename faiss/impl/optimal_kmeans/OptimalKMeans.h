@@ -57,15 +57,43 @@ struct OptimalKMeansCost1 {
 
 /** Parameters of a combination (see the chapters of the documentation). */
 struct OptimalKMeansCombineParams {
+    /// skip the candidates that cannot win (03_pruned.md)
+    bool pruned = false;
+    /// guess pass: leave out each of the guess_bits highest points of a group
+    int guess_bits = 3;
+    /// a pair is evaluated densely if the sampled fraction of its candidates
+    /// that are below the accumulator exceeds dense_rate (>= 1: never)
+    double dense_rate = 0.3;
+    /// level-4 nodes sampled per pair to measure that fraction
+    int samples = 32;
+    /// rebuild the region trees after 2^(Lp - rebuild_shift) updates
+    int rebuild_shift = 3;
+    /// outputs are processed by regions of 2^region_level entries (rounded
+    /// down to a multiple of 4); 0: the whole block is one region
+    int region_level = 0;
+    /// expected number of threads that run the items of a block
+    int nthreads_hint = 1;
+
     OptimalKMeansCombineParams() {}
 };
 
 /** Counters of the combination of one or several blocks. */
 struct OptimalKMeansStats {
-    uint64_t pairs_total = 0;      ///< upper divisions processed
-    uint64_t candidates_total = 0; ///< 3^L per pair
-    uint64_t candidates_evaluated = 0;
-    uint64_t entries_improved = 0; ///< accumulator entries changed
+    uint64_t pairs_total = 0;          ///< upper divisions processed
+    uint64_t candidates_total = 0;     ///< 3^L per pair
+    uint64_t candidates_evaluated = 0; ///< by the dense and bottom tests
+    uint64_t entries_improved = 0;     ///< accumulator entries changed
+    // pruning (03_pruned.md)
+    uint64_t pairs_skipped = 0;    ///< removed by the pair test (or mirrored)
+    uint64_t pairs_dense = 0;      ///< evaluated without pruning
+    uint64_t pairs_pruned = 0;     ///< evaluated with the depth-first search
+    uint64_t guess_candidates = 0; ///< candidates of the guess pass
+    uint64_t guess_improved = 0;   ///< accumulator updates of the guess pass
+    uint64_t nodes_tested = 0;     ///< nodes of the search that were tested
+    uint64_t nodes_kept = 0;       ///< ... and not skipped
+    uint64_t bottom_nodes = 0;     ///< level-4 nodes evaluated
+    uint64_t bottom_passes = 0;    ///< their candidates <= accumulator
+    uint64_t items = 0;            ///< work items
 
     void reset();
     void add(const OptimalKMeansStats& other);

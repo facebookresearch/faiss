@@ -18,7 +18,7 @@ from . import reference
 
 # version string -> backend; the flags of a version are its comma-separated words
 _BASES = ("py", "C")
-_FLAGS = {"py": (), "C": ()}
+_FLAGS = {"py": (), "C": ("pruned",)}
 
 
 def chain_schedule(k):
@@ -119,7 +119,9 @@ def _c_backend(flags, options):
     return CBackend(flags, options)
 
 
-_c_backend.options = ()   # fields of OptimalKMeansCombineParams
+# fields of OptimalKMeansCombineParams that can be set in options
+_c_backend.options = ("guess_bits", "dense_rate", "samples", "rebuild_shift",
+                      "region_level")
 
 _BACKENDS = {"py": _PyBackend, "C": _c_backend}
 
@@ -138,7 +140,8 @@ def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py"
             ``cost`` (the optimal SSE, float32), ``assign`` (cluster number of
             each point, int64 array of size n) and ``stats`` (dict of timings and
             counters). Default ``"cost,assign"``.
-        version: implementation and its flags, e.g. ``"py"`` or ``"C"``.
+        version: implementation and its flags, e.g. ``"py"``, ``"C"`` or
+            ``"C,pruned"``.
         options: dict of parameters of the chosen version (see the chapter of
             the version in the documentation). Unknown keys raise an error.
 

@@ -380,6 +380,7 @@ set(FAISS_HEADERS
   impl/mapped_io.h
   impl/kmeans1d.h
   impl/optimal_kmeans/OptimalKMeans.h
+  impl/optimal_kmeans/BlockCombiner-inl.h
   impl/lattice_Zn.h
   impl/platform_macros.h
   impl/fast_scan/accumulate_loops.h
