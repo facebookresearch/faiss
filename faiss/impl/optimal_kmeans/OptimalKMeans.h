@@ -97,6 +97,12 @@ struct OptimalKMeansStats {
     uint64_t bottom_nodes = 0;     ///< level-4 nodes evaluated
     uint64_t bottom_passes = 0;    ///< their candidates <= accumulator
     uint64_t items = 0;            ///< work items
+    // GPU engine (06_gpu.md)
+    uint64_t roots_tested = 0; ///< pruned engine: roots (level 11) tested
+    uint64_t roots_kept = 0;   ///< ... and kept
+    uint64_t leaf_hits = 0;    ///< level-3 candidates <= threshold
+    uint64_t samples = 0;      ///< nodes sampled to classify the pairs
+    uint64_t samples_kept = 0; ///< ... that survived the bound test
 
     void reset();
     void add(const OptimalKMeansStats& other);

@@ -53,6 +53,7 @@ a base name followed by comma-separated flags.
 | [3. Pruning](03_pruned.md) | `"C,pruned"` | skip the candidates that cannot win: guess pass, offsets, min trees, depth-first search, exact rounding and ties |
 | [4. AVX-512](04_simd.md) | (SIMD level of Faiss) | the inner loops with 16 floats per instruction, used by `"C"` and `"C,pruned"` when the SIMD level allows it |
 | [5. Threads](05_threads.md) | `"C,pruned,threads"` | blocks in dependency order, context guesses, Python threads around the C++ calls |
+| [6. GPU](06_gpu.md) | `"GPU"` | the block combination in CUDA, all the tables in the memory of one GPU |
 
 ## Code layout
 
@@ -60,4 +61,6 @@ a base name followed by comma-separated flags.
 |---|---|
 | `contrib/optimal_kmeans/` | Python driver and reference implementation, this documentation |
 | `faiss/impl/optimal_kmeans/` | C++ code (CPU), wrapped by SWIG |
+| `faiss/gpu/impl/optimal_kmeans/` | CUDA code, wrapped by SWIG |
 | `tests/test_optimal_kmeans.py` | tests of the CPU versions |
+| `faiss/gpu/test/torch_test_optimal_kmeans_gpu.py` | tests of the GPU versions |

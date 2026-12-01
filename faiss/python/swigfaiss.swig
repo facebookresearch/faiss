@@ -394,6 +394,9 @@ void gpu_sync_all_devices();
 #include <faiss/gpu/GpuCloner.h>
 #include <faiss/gpu/GpuDistance.h>
 #include <faiss/gpu/GpuIcmEncoder.h>
+#ifndef FAISS_ENABLE_ROCM
+#include <faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h>
+#endif
 
 int get_num_gpus()
 {
@@ -863,6 +866,9 @@ public:
 %include  <faiss/gpu/GpuIndexBinaryFlat.h>
 %include  <faiss/gpu/GpuDistance.h>
 %include  <faiss/gpu/GpuIcmEncoder.h>
+#ifndef FAISS_ENABLE_ROCM
+%include  <faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h>
+#endif
 
 #endif
 
@@ -1496,6 +1502,10 @@ faiss::idx_t* cast_integer_to_idx_t_ptr (int64_t x) {
 
 int * cast_integer_to_int_ptr (int64_t x) {
     return (int*)x;
+}
+
+uint64_t * cast_integer_to_uint64_ptr (int64_t x) {
+    return (uint64_t*)x;
 }
 
 void * cast_integer_to_void_ptr (int64_t x) {

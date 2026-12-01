@@ -160,6 +160,11 @@ void OptimalKMeansStats::add(const OptimalKMeansStats& o) {
     bottom_nodes += o.bottom_nodes;
     bottom_passes += o.bottom_passes;
     items += o.items;
+    roots_tested += o.roots_tested;
+    roots_kept += o.roots_kept;
+    leaf_hits += o.leaf_hits;
+    samples += o.samples;
+    samples_kept += o.samples_kept;
 }
 
 /*********************************************************

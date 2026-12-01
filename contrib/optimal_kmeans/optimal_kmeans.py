@@ -17,8 +17,8 @@ import numpy as np
 from . import reference
 
 # version string -> backend; the flags of a version are its comma-separated words
-_BASES = ("py", "C")
-_FLAGS = {"py": (), "C": ("pruned", "threads")}
+_BASES = ("py", "C", "GPU")
+_FLAGS = {"py": (), "C": ("pruned", "threads"), "GPU": ()}
 
 
 def chain_schedule(k):
@@ -125,7 +125,17 @@ _c_backend.options = ("guess_bits", "guess_bits_ctx", "dense_rate", "samples",
                       # options of the "threads" driver
                       "nthreads", "block_bits")
 
-_BACKENDS = {"py": _PyBackend, "C": _c_backend}
+def _gpu_backend(flags, options):
+    from .gpu import GpuBackend
+    return GpuBackend(flags, options)
+
+
+# fields of GpuOptimalKMeansParams and options of the driver
+_gpu_backend.options = ("mode", "dense_rate", "dense_work_log2", "guess_low",
+                        "guess_bits_ctx", "offset_scale", "root9", "group_bits",
+                        "device", "block_bits")
+
+_BACKENDS = {"py": _PyBackend, "C": _c_backend, "GPU": _gpu_backend}
 
 
 def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py",
@@ -143,7 +153,7 @@ def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py"
             each point, int64 array of size n) and ``stats`` (dict of timings and
             counters). Default ``"cost,assign"``.
         version: implementation and its flags, e.g. ``"py"``, ``"C"`` or
-            ``"C,pruned"``, ``"C,pruned,threads"``.
+            ``"C,pruned"``, ``"C,pruned,threads"``, ``"GPU"``.
         options: dict of parameters of the chosen version (see the chapter of
             the version in the documentation). Unknown keys raise an error.
 
@@ -217,7 +227,7 @@ def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py"
         need_cost1()
         cost = tables[1][U]
         full_split = None
-    cost = np.float32(cost)
+    cost = np.float32(float(cost))
 
     assign = -np.ones(n, dtype=np.int64)
 
@@ -236,6 +246,10 @@ def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py"
         assign[:] = 0
     else:
         backtrack(k, U, 0)
+    # backtrack is a recursive closure (a reference cycle): free the tables
+    # now rather than at the next garbage collection (GPU memory)
+    splits.clear()
+    tables.clear()
     stats["time_s"] = time.time() - t_start
     if verbose:
         print(f"cost {cost}, total {stats['time_s']:.3f} s")
