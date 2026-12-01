@@ -21,8 +21,8 @@ at 0.02 (inactive at the default u).
 
 The recipe math that does not depend on how rows are assigned (the bias step,
 the cap's ranking, the in-place selection, the donor choice and the split) lives in
-module-level functions on plain tensors, so the NumPy and the multi-GPU
-classes can call the same code.
+module-level functions on plain tensors. The NumPy class implements the same
+definitions without importing PyTorch.
 """
 
 import json
@@ -100,7 +100,7 @@ _FIRST_PLAN_STEP = 5
 
 
 # --------------------------------------------------------------------------
-# Recipe math on plain tensors (shared with the NumPy and multi-GPU classes).
+# Recipe math on tensors; the NumPy class implements the same definitions.
 # --------------------------------------------------------------------------
 
 def _sortable(values):
@@ -477,8 +477,6 @@ class EmeansBalanced(Emeans):
         self._exact_rounds = False
         self._inplace_host = 0
         self._inplace_device = None
-        # Phase timing (``profile_phases``): CUDA events between the step's phases.
-        self._phase_events = None
 
     # ------------------------------------------------------------- recipe
 
@@ -568,31 +566,6 @@ class EmeansBalanced(Emeans):
             return torch.linalg.vector_norm(rows, dim=1, dtype=torch.float32).square_()
         return rows.float().square().sum(dim=1)
 
-    # ------------------------------------------------------------ profiling
-
-    def profile_phases(self):
-        """Record CUDA events between the phases of every step (no host sync).
-
-        Not with CUDA graphs: a replayed step records no events.
-        """
-        self._phase_events = []
-
-    def _mark(self, name):
-        if self._phase_events is not None:
-            event = torch.cuda.Event(enable_timing=True)
-            event.record()
-            self._phase_events.append((name, event))
-
-    def phase_times(self):
-        """Milliseconds per phase name, summed over the run (after ``profile_phases``)."""
-        torch.cuda.synchronize()
-        totals = {}
-        events = self._phase_events or []
-        for (_, start), (name, end) in zip(events, events[1:]):
-            if name != "begin":
-                totals[name] = totals.get(name, 0.0) + start.elapsed_time(end)
-        return totals
-
     # --------------------------------------------------------------- step
 
     def _train_step(self, x, index, training, scale, alpha, cap, revive, state):
@@ -601,13 +574,11 @@ class EmeansBalanced(Emeans):
         ``scale``, ``alpha`` and ``cap`` are host numbers, or 0-dim device
         tensors on the device path (``state`` holds its persistent buffers).
         """
-        self._mark("begin")
         n = len(index)
         bias = self.bias
         shift = bias.max()
         view = self._execution_backend.prepare_assignment(
             self._centroids, self._input_dtype, shift - bias, frozen=not training)
-        self._mark("prepare")
         chunk = self.recipe["assignment_chunk_size"]
         capping = self._cap_active(training)
         if state is not None:
@@ -619,13 +590,11 @@ class EmeansBalanced(Emeans):
             rows_all = self._prepare_rows(x[index]) if n <= chunk else None
             codes, dist, second_d, second_l, row_norm = self._assign_batch(
                 x, index, rows_all, view, capping)
-        self._mark("assign")
-        # The cap binds on the global batch (``_batch_shards`` slices of n rows).
-        if capping and (state is not None or cap < n * self._batch_shards):
+        # The cap ranks the complete statistical batch.
+        if capping and (state is not None or cap < n):
             codes, dist = self._cap_rounds_step(
                 x, index, rows_all, codes, dist, second_d, second_l, row_norm, cap,
                 view, state)
-        self._mark("cap")
         # Statistics from the capped codes, against the centroids the
         # assignment used. D reads the kernel's distances without the bias.
         if state is None:
@@ -637,26 +606,22 @@ class EmeansBalanced(Emeans):
             stats, counts = self._batch_statistics_device(
                 x, index, rows_all, codes, dist, shift, training, state)
         self._pass_counts += counts
-        self._mark("stats")
         # Dead test and revival on the state the assignment used.
         if revive:
             if state is not None:
                 self._revive_fixed()
             else:
                 self._revive()
-        self._mark("revive")
         if state is None:
             self._bias_step(counts, batch_mean, scale, training)
         else:
             self._bias_step_device(counts, scale, training, state)
-        self._mark("bias")
         if training:
             self._execution_backend.update(
                 self._centroids, self._usage, None, stats[:, :-1], counts,
                 alpha, 1.0 - alpha if state is None else state["decay"],
                 state is None and alpha == 1)
             self._execution_backend.invalidate_assignment()
-        self._mark("ema")
         return codes
 
     def _assign_batch(self, x, index, rows_all, view, second):
@@ -741,13 +706,8 @@ class EmeansBalanced(Emeans):
             stats, counts = self._training_statistics(x, index, rows_all, codes)
         else:
             stats, counts = None, fused.counts
-        self._reduce_device_batch(stats if training else counts, fused.batch_sum)
         self._objective += fused.batch_sum
         return stats, counts
-
-    def _reduce_device_batch(self, statistics, batch_sum):
-        """Hook (identity here): a data-parallel subclass all-reduces the batch's (k, d+1)
-        statistics (or the polish counts) and its FP64 distance sum in place."""
 
     def _bias_step_device(self, counts, scale, training, state):
         first = self._distance_scale is None
@@ -767,7 +727,6 @@ class EmeansBalanced(Emeans):
             mirror = view.represented_rows[:, :self.d]
             fused.first_pass(codes, dist, second_d, second_l, row_norm, cap, plan["first"],
                              state["rows"], mirror, view.ranking_norms)
-            self._mark("cap_first")
             search = None
             if self._execution_backend.name == "cute":
                 method = self._exact_search if -1 in plan["bucket"] else self._bucket_search
@@ -775,11 +734,9 @@ class EmeansBalanced(Emeans):
             for r in range(self.cap_rounds):
                 fused.round(codes, dist, row_norm, cap, state["rows"], mirror, view.ranking_norms, r,
                             plan["round"][r], plan["bucket"][r], search)
-                self._mark("cap_round")
             return codes, dist
         codes, moved = cap_first_pass(codes, second_d - dist, second_l, cap, k)
         dist = torch.where(moved, second_d, dist)
-        self._mark("cap_first")
         # The kernel score at the current cluster (row norm dropped), which
         # ranks the arrivals: the runner-up's for every row.
         score = second_d - row_norm
@@ -802,7 +759,6 @@ class EmeansBalanced(Emeans):
             dist[ids] = d1
             score[ids] = d1 - self._row_norms(rows[:len(ids)])
             arrived[ids] = True
-            self._mark("cap_round")
         return codes, dist
 
     def _bucket_search(self, view, rows, counts, cap, distances, labels):
@@ -835,7 +791,7 @@ class EmeansBalanced(Emeans):
         if end <= begin or not self._device_mode:
             return
         stats = state["fused"].stats[begin:end].double().cpu()
-        n = self.recipe["batch_size"] // self._batch_shards
+        n = self.recipe["batch_size"]
         cute = getattr(self._execution_backend, "name", None) == "cute"
         # The cap's work drifts within a pass (it grows early in training, then
         # fades): the last quarter of the steps predicts the next pass best.
@@ -947,13 +903,6 @@ class EmeansBalanced(Emeans):
 
     # ------------------------------------------------------------ training
 
-    # A data-parallel subclass trains on a rank-local shard of the rows: it
-    # returns the global row count here and splits every batch into shards.
-    _batch_shards = 1
-
-    def _global_rows(self, local_rows):
-        return local_rows
-
     def _draw_initial_centroids(self, x):
         """Random start: the first k rows of a seeded permutation (public Emeans' draw)."""
         n = len(x)
@@ -964,7 +913,7 @@ class EmeansBalanced(Emeans):
     def _device_state(self, n, device):
         """Persistent buffers and per-step tables of the device path."""
         recipe = self.recipe
-        batch = recipe["batch_size"] // self._batch_shards
+        batch = recipe["batch_size"]
         steps = [self._schedule(s) for s in range(recipe["total_steps"])]
         table = torch.tensor([[s, a, 1.0 - a] for _, s, a, _ in steps], dtype=torch.float32,
                              device=device)
@@ -983,7 +932,7 @@ class EmeansBalanced(Emeans):
             second_d=torch.empty(batch, dtype=torch.float32, device=device),
             second_l=torch.empty(batch, dtype=torch.int32, device=device),
             fused=FusedCap(batch, self.k, device, recipe["total_steps"], step),
-            bias=FusedBias(batch, self.k, device, share_rows=recipe["batch_size"]),
+            bias=FusedBias(batch, self.k, device),
             table=table, caps=caps[:, None],
             step=step,
             position=torch.zeros(1, dtype=torch.int64, device=device),
@@ -1037,8 +986,7 @@ class EmeansBalanced(Emeans):
     def _train_rows(self, x, init_centroids=None):
         start, given_init = time.perf_counter(), init_centroids is not None
         x = x.detach()
-        local_n = len(x)
-        n = self._global_rows(local_n)
+        n = len(x)
         device = x.device
         self._resolve_input_dtype(x)
         self._resolve_assignment_backend(x)
@@ -1051,11 +999,9 @@ class EmeansBalanced(Emeans):
         if self._reports():
             self._report_preprocessing(start, given_init, n)
         recipe = self.recipe
-        shards = self._batch_shards
-        batch = recipe["batch_size"] // shards
+        batch = recipe["batch_size"]
         self._device_mode = (x.is_cuda and self._input_dtype in (torch.bfloat16, torch.float16)
-                             and FusedCap is not None
-                             and getattr(self, "_allow_device_path", True))
+                             and FusedCap is not None)
         state = self._device_state(n, device) if self._device_mode else None
         graphs = {}
         self._plan_from = 0
@@ -1064,7 +1010,7 @@ class EmeansBalanced(Emeans):
         cute = getattr(self._execution_backend, "name", None) == "cute"
         self._exact_rounds = (self._device_mode and cute and self.cap_mode == "rounds"
                               and batch * self.k * self.d >= _EXACT_ROUNDS_WORK)
-        use_graphs = self._device_mode and self.cuda_graphs and self._phase_events is None
+        use_graphs = self._device_mode and self.cuda_graphs
         if self._exact_rounds:
             self._cap_plan = dict(self._cap_plan, bucket=[-1] * self.cap_rounds)
             self._cap_plans = [(0, self._cap_plan)]
@@ -1072,10 +1018,9 @@ class EmeansBalanced(Emeans):
         failure = None
         try:
             step = 0
-            for epoch, global_rows in enumerate(recipe["epoch_rows"]):
-                rows = global_rows // shards
+            for epoch, rows in enumerate(recipe["epoch_rows"]):
                 shuffled = torch.randperm(
-                    local_n, generator=_torch_generator(device, _epoch_seed(self.seed, epoch)),
+                    n, generator=_torch_generator(device, _epoch_seed(self.seed, epoch)),
                     device=device)
                 if order is None:
                     order = shuffled
@@ -1084,7 +1029,7 @@ class EmeansBalanced(Emeans):
                 del shuffled
                 last = epoch == len(recipe["epoch_rows"]) - 1
                 if last and self.capture_assignments:
-                    assignments = torch.full((local_n,), -1, dtype=torch.int64, device=device)
+                    assignments = torch.full((n,), -1, dtype=torch.int64, device=device)
                 batches = order[:rows].view(-1, batch)
                 if state is not None:
                     state["position"].zero_()
@@ -1132,9 +1077,9 @@ class EmeansBalanced(Emeans):
                     step += 1
                     self._step = step
                     self._epoch_steps += 1
-                    self._epoch_rows += batch * shards
+                    self._epoch_rows += batch
                 self.end_epoch()
-            if assignments is not None and rows < local_n:
+            if assignments is not None and rows < n:
                 tail = order[rows:]
                 _, labels = self._assign_biased(x[tail])
                 assignments[tail] = labels

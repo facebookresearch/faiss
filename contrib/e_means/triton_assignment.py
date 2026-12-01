@@ -2299,6 +2299,9 @@ def _closing_partials_kernel(x, stride_x, stride_inner, index, starts, offsets, 
                 value = tl.load(x + row * stride_x + (cols if UNIT_INNER else cols.to(tl.int64) * stride_inner),
                                 mask=live & valid, other=0.0)
                 if CAST == 1:
+                    # Exact half widening avoids Triton 3.9's SM75 half-to-BF16 lowering.
+                    if value.dtype == tl.float16:
+                        value = value.to(tl.float32)
                     value = value.to(tl.bfloat16)
                 elif CAST == 2:
                     value = value.to(tl.float16)
@@ -2434,6 +2437,9 @@ def _twin_distances(x, stride_x, stride_inner, idx, storage_row, lab, child, twi
         row = tl.load(x + storage_row[:, None] * stride_x
                       + (cols[None, :] if UNIT_INNER else cols[None, :].to(tl.int64) * stride_inner), mask=m, other=0.0)
         if CAST == 1:
+            # Keep the same exact intermediate as the closing sums cast.
+            if row.dtype == tl.float16:
+                row = row.to(tl.float32)
             row = row.to(tl.bfloat16)
         elif CAST == 2:
             row = row.to(tl.float16)

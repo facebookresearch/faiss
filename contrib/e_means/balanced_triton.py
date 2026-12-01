@@ -90,17 +90,6 @@ def _masked_assign_kernel(
         tl.atomic_min(packed + offs_m, word, mask=mask_m)
 
 
-@triton.jit
-def _unpack_kernel(packed, count_ptr, labels_out, scores_out, n, BLOCK: tl.constexpr):
-    offs = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
-    mask = offs < tl.load(count_ptr)
-    word = tl.load(packed + offs, mask=mask, other=0)
-    key = (word >> 32).to(tl.int32)
-    bits = tl.where(key < 0, key ^ 0x7FFFFFFF, key)
-    tl.store(labels_out + offs, (word & 0xFFFFFFFF), mask=mask)
-    tl.store(scores_out + offs, bits.to(tl.float32, bitcast=True), mask=mask)
-
-
 def _search_geometry(k, d):
     """(one d tile?, BLOCK_D, BLOCK_K, SLICE_TILES, BLOCK_M, warps). Measured on H100
     (scripts/core/masked_bench.py): 128 x 128 tiles, 4 warps, 2 stages, 8 tiles per slice
@@ -122,14 +111,14 @@ def _masked_search(rows, positions, count, centroids, norms, full, packed, max_r
     ``exclude[row]``: the search then returns the runner-up of that centroid.
     """
     if rows.dtype != centroids.dtype or rows.dtype not in (torch.bfloat16, torch.float16):
-        raise TypeError("masked_assign needs matching BF16 or FP16 rows and centroids")
+        raise TypeError("masked search needs matching BF16 or FP16 rows and centroids")
     if rows.stride(1) != 1 or centroids.stride(1) != 1:
-        raise ValueError("masked_assign needs unit stride along d")
+        raise ValueError("masked search needs unit stride along d")
     k, d = centroids.shape
     if rows.shape[1] < d:
         raise ValueError("rows are narrower than the centroids")
     if k >= 2**31:
-        raise ValueError("masked_assign needs k < 2**31")
+        raise ValueError("masked search needs k < 2**31")
     one_tile, block_d, block_k, slice_tiles, block_m, warps = _search_geometry(k, d)
     n_slices = triton.cdiv(k, block_k * slice_tiles)
     sms = torch.cuda.get_device_properties(rows.device).multi_processor_count
@@ -144,28 +133,6 @@ def _masked_search(rows, positions, count, centroids, norms, full, packed, max_r
             BLOCK_M=block_m, BLOCK_K=block_k, BLOCK_D=block_d, SLICE_TILES=slice_tiles,
             ONE_D_TILE=one_tile, HAS_FULL=full is not None, FULL_FROM_COUNTS=held is not None,
             EXCLUDE=exclude is not None, num_warps=warps, num_stages=2)
-
-
-def masked_assign(rows, positions, count, centroids, norms, labels_out, scores_out, max_rows=None,
-                  packed=None):
-    """Nearest centroid of ``rows[positions[i]]`` for i < ``count`` (a device int).
-
-    ``rows`` (B, d) and ``centroids`` (k, d) share one 16-bit dtype (unit
-    stride along d); ``norms`` (k,) FP32 holds the biased norms, +inf for a
-    masked cluster. Writes int64 labels and the FP32 ranking score
-    norm_j - 2 x.c_j (row norm dropped) for the first ``count`` entries;
-    entries past it are untouched. Ties go to the lower index. ``max_rows``
-    bounds ``count`` (default ``len(positions)``); ``packed`` is optional
-    int64 scratch of that length.
-    """
-    max_rows = len(positions) if max_rows is None else max_rows
-    if packed is None:
-        packed = torch.empty(max_rows, dtype=torch.int64, device=rows.device)
-    packed[:max_rows].fill_(torch.iinfo(torch.int64).max)
-    _masked_search(rows, positions, count, centroids, norms, None, packed, max_rows)
-    with torch.cuda.device(rows.device):
-        _unpack_kernel[(triton.cdiv(max(1, max_rows), 1024),)](
-            packed, count, labels_out, scores_out, max_rows, BLOCK=1024)
 
 
 # --------------------------------------------------------------------------
@@ -622,13 +589,8 @@ class FusedCap:
             _lazy_apply_kernel[grid](self.positions, self.counter, self.packed, codes, self.held,
                                      n, BLOCK=block)
 
-    def full_mask(self, cap):
-        """(k,) bool: the clusters a repair round's search masks out (holding >= cap rows)."""
-        return self.held >= cap
-
-
     def round(self, codes, dist, row_norm, cap, rows, mirror, norms, index=0, method="pair",
-              bucket=0, bucket_search=None, search=None):
+              bucket=0, bucket_search=None):
         """One repair round, in place on ``codes`` and ``dist``. Rounds past the second
         record their statistics in the second round's columns."""
         n, grid, block = self.n, self.grid, self.BLOCK
@@ -690,12 +652,8 @@ class FusedCap:
             rest = self.rest
         else:
             rest = count
-        if search is not None:
-            # Caller's search (multi-GPU): fills packed[:count] as _masked_search would.
-            search(positions[begin:], rest, self.packed[begin:])
-        else:
-            _masked_search(rows, positions[begin:], rest, mirror, norms, None,
-                           self.packed[begin:], n - begin, held=self.held, cap=cap)
+        _masked_search(rows, positions[begin:], rest, mirror, norms, None,
+                       self.packed[begin:], n - begin, held=self.held, cap=cap)
         # Every search of the round saw the same full clusters; only now do the
         # re-assigned rows count in their new clusters.
         _round_apply_kernel[(triton.cdiv(n - begin, block),)](
@@ -753,10 +711,8 @@ class FusedBias:
 
     BLOCK = 1024
 
-    def __init__(self, n, k, device, share_rows=None):
+    def __init__(self, n, k, device):
         self.n, self.k = n, k
-        # The band's fair share and the mean distance use the global batch (data parallel).
-        self.share_rows = n if share_rows is None else int(share_rows)
         self.batch_sum = torch.zeros((), dtype=torch.float64, device=device)
         self.distance_next = torch.zeros((), dtype=torch.float32, device=device)
         self.counts = torch.zeros(k, dtype=torch.float32, device=device)
@@ -777,7 +733,7 @@ class FusedBias:
         """lam, mu, b <- the exact band step; ``distance`` (D) updated in place."""
         _band_kernel[(triton.cdiv(self.k, self.BLOCK),)](
             counts, counts.stride(0), lam, mu, bias, distance, self.distance_next,
-            self.batch_sum, 1.0 / self.share_rows, scale, float(u),
-            float(self.share_rows) / self.k, float(rate),
+            self.batch_sum, 1.0 / self.n, scale, float(u),
+            float(self.n) / self.k, float(rate),
             self.k, FIRST=first, BLOCK=self.BLOCK)
         distance.copy_(self.distance_next)
