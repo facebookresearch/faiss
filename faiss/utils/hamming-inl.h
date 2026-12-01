@@ -42,6 +42,9 @@ inline BitstringReader::BitstringReader(
         : code(code_in), code_size(code_size_in), i(0) {}
 
 inline uint64_t BitstringReader::read(int nbit) {
+    if (nbit <= 0) {
+        return 0;
+    }
     assert(code_size * 8 >= nbit + i);
     // nb of available bits in i / 8
     int na = 8 - (i & 7);
