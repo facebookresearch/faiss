@@ -202,6 +202,7 @@ set(FAISS_SRC
   impl/io.cpp
   impl/kmeans1d.cpp
   impl/optimal_kmeans/OptimalKMeans.cpp
+  impl/optimal_kmeans/OptimalKMeansCompressed.cpp
   impl/lattice_Zn.cpp
   impl/mapped_io.cpp
   impl/fast_scan/fast_scan.cpp
@@ -382,6 +383,7 @@ set(FAISS_HEADERS
   impl/kmeans1d.h
   impl/optimal_kmeans/OptimalKMeans.h
   impl/optimal_kmeans/BlockCombiner-inl.h
+  impl/optimal_kmeans/OptimalKMeansCompressed.h
   impl/lattice_Zn.h
   impl/platform_macros.h
   impl/fast_scan/accumulate_loops.h
@@ -945,10 +947,12 @@ install(EXPORT faiss-targets
 
 # Optimal k-means: the single-cluster cost tables must be the same in every
 # build (contrib/optimal_kmeans/01_reference.md), so the compiler may
-# not fuse the double multiply-adds of their formulas.
+# not fuse the double multiply-adds of their formulas. Same for the lower bounds
+# of the compressed levels, decoded the same way on the CPU and the GPU.
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   set_property(SOURCE
       impl/optimal_kmeans/OptimalKMeans.cpp
+      impl/optimal_kmeans/OptimalKMeansCompressed.cpp
       impl/optimal_kmeans/BlockCombiner-avx512.cpp
     APPEND PROPERTY COMPILE_OPTIONS -ffp-contract=off)
 endif()

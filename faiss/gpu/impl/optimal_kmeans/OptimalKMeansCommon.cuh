@@ -214,6 +214,16 @@ enum {
     ST_GUESS_IMPROVED = 15
 };
 
+/// out[z] = T1((blk << L) | z), z < 2^L, from the Gram matrix G (device,
+/// n x n doubles); defined in GpuOptimalKMeans.cu
+void launch_cost1_kernel(
+        const double* G,
+        int n,
+        int L,
+        uint64_t blk,
+        float* out,
+        cudaStream_t stream);
+
 } // namespace optimal_kmeans
 } // namespace gpu
 } // namespace faiss

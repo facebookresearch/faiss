@@ -18,7 +18,7 @@ from . import reference
 
 # version string -> backend; the flags of a version are its comma-separated words
 _BASES = ("py", "C", "GPU")
-_FLAGS = {"py": (), "C": ("pruned", "threads"), "GPU": ()}
+_FLAGS = {"py": (), "C": ("pruned", "threads"), "GPU": ("compressed",)}
 
 
 def chain_schedule(k):
@@ -95,6 +95,9 @@ class _Backend:
         instead of storing the whole table."""
         return self.combine_full_set(self.cost1(xt), B)
 
+    # a backend that does not store whole tables implements instead
+    # run(xt, k, stats, verbose) -> (cost, assign)
+
 
 class _PyBackend(_Backend):
     options = ()
@@ -126,6 +129,9 @@ _c_backend.options = ("guess_bits", "guess_bits_ctx", "dense_rate", "samples",
                       "nthreads", "block_bits")
 
 def _gpu_backend(flags, options):
+    if "compressed" in flags:
+        from .compressed import CompressedGpuBackend
+        return CompressedGpuBackend(flags, options)
     from .gpu import GpuBackend
     return GpuBackend(flags, options)
 
@@ -133,7 +139,11 @@ def _gpu_backend(flags, options):
 # fields of GpuOptimalKMeansParams and options of the driver
 _gpu_backend.options = ("mode", "dense_rate", "dense_work_log2", "guess_low",
                         "guess_bits_ctx", "offset_scale", "root9", "group_bits",
-                        "device", "block_bits")
+                        "device", "block_bits",
+                        # options of the "compressed" driver
+                        "g", "q", "f", "sub_bits", "fit_blocks", "cache_blocks",
+                        "batch", "nthreads", "max_candidates",
+                        "engine_cache_bytes", "max_pending_bytes")
 
 _BACKENDS = {"py": _PyBackend, "C": _c_backend, "GPU": _gpu_backend}
 
@@ -153,7 +163,8 @@ def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py"
             each point, int64 array of size n) and ``stats`` (dict of timings and
             counters). Default ``"cost,assign"``.
         version: implementation and its flags, e.g. ``"py"``, ``"C"`` or
-            ``"C,pruned"``, ``"C,pruned,threads"``, ``"GPU"``.
+            ``"C,pruned"``, ``"C,pruned,threads"``, ``"GPU"``,
+            ``"GPU,compressed"``.
         options: dict of parameters of the chosen version (see the chapter of
             the version in the documentation). Unknown keys raise an error.
 
@@ -174,6 +185,13 @@ def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py"
     t_start = time.time()
     backend = backend_cls(flags, options)
     stats = {"version": version, "n": n, "k": k, "combinations": []}
+
+    if hasattr(backend, "run"):
+        cost, assign = backend.run(xt, k, stats, verbose)
+        stats["time_s"] = time.time() - t_start
+        out = {"cost": cost, "assign": assign, "stats": stats}
+        res = tuple(out[w] for w in items)
+        return res[0] if len(res) == 1 else res
 
     ops = chain_schedule(k)
     stats["schedule"] = ops

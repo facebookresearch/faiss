@@ -535,3 +535,158 @@ for n, k, seed, bb in ((10, 3, 0, 4), (12, 5, 1, 6), (13, 4, 2, 8),
     add_test(TestThreads, f"vs_py_n{n}_k{k}", "subtest_vs_py", n, k, seed, bb)
 for k in (2, 5, 7):
     add_test(TestThreads, f"vs_py_duplicates_k{k}", "subtest_vs_py_duplicates", k)
+
+
+def compressed_levels(x, k, L, f=0.1, q=4, g=8, sub_bits=6, seed=0):
+    """The intermediate levels of the chain of k, compressed from the exact
+    tables of the reference (CPU only: the GPU combines decoded blocks)."""
+    from faiss.contrib.optimal_kmeans.blocks import fit_offsets
+    n, d = x.shape
+    gen = faiss.OptimalKMeansCost1(n, d, faiss.swig_ptr(x))
+    T1 = np.empty(1 << n, dtype="float32")
+    gen.range(0, 1 << n, faiss.swig_ptr(T1))
+    codec = faiss.OptimalKMeansCodec(L, g, q, sub_bits)
+    ops = chain_schedule(k)
+    tables, levels = {1: T1}, {}
+    for i, (a, b) in enumerate(ops[:-1]):
+        c = a + b
+        C, split = reference.combine(tables[a], tables[b])
+        tables[c] = C
+        lv = faiss.OptimalKMeansCompressedLevel(c, a, b, n, codec)
+        o = fit_offsets(L, [C[:1 << L]])
+        lv.set_offsets(faiss.swig_ptr(o))
+        U = (1 << n) - 1
+        for s in range(1 << (n - L)):
+            S = np.arange(s << L, (s + 1) << L)
+            cc = np.ascontiguousarray(C[S])
+            ss = split[S].astype("uint64")
+            other = None
+            if i == len(ops) - 2:     # last stored level: final candidates
+                fa = ops[-1][0]
+                other = np.ascontiguousarray(tables[fa][U ^ S])
+            faiss.optimal_kmeans_encode_block(
+                lv, s, faiss.swig_ptr(cc), faiss.swig_ptr(ss),
+                levels.get(a), levels.get(b), f,
+                None if other is None else faiss.swig_ptr(other))
+        levels[c] = lv
+    return gen, tables, levels
+
+
+class TestCompressed(unittest.TestCase):
+    """Compressed levels on the CPU (chapter 7)."""
+
+    def setUp(self):
+        self.errstate = np.errstate(all="ignore")
+        self.errstate.__enter__()
+
+    def tearDown(self):
+        self.errstate.__exit__(None, None, None)
+
+    def subtest_groups(self, L, g, sb):
+        """group(z): the entries of equal popcount of each sub-block, in
+        increasing order, by groups of g"""
+        codec = faiss.OptimalKMeansCodec(L, g, 4, sb)
+        sb = min(sb, L)
+        z = np.arange(1 << L)
+        key = (z >> sb) * (L + 1) + np.bitwise_count(z)
+        gid = np.empty(1 << L, dtype=int)
+        ng = 0
+        for kk in np.unique(key):
+            members = z[key == kk]        # increasing
+            gid[members] = ng + np.arange(len(members)) // g
+            ng += (len(members) + g - 1) // g
+        self.assertEqual(codec.ngroups, ng)
+        got = np.array([codec.group(int(v)) for v in z])
+        np.testing.assert_array_equal(got, gid)
+
+    def check_level(self, lv, C, split):
+        L = lv.L
+        for s in range(len(C) >> L):
+            cc = C[s << L:(s + 1) << L]
+            out = np.empty(1 << L, dtype="float32")
+            ex = np.empty(1 << L, dtype="uint8")
+            faiss.optimal_kmeans_decode_block(lv, s, faiss.swig_ptr(out),
+                                              faiss.swig_ptr(ex))
+            self.assertTrue(np.all(out <= cc))
+            exact = ex.astype(bool)
+            self.assertTrue(same_bits(out[exact], cc[exact]))
+            blk = lv.blocks.at(s)
+            self.assertEqual(exact.sum(), blk.k)
+            eo = np.flatnonzero(exact)
+            for z in range(1 << L):
+                Y = (s << L) | z
+                self.assertEqual(lv.is_exact(Y), exact[z])
+                self.assertTrue(same_bits(lv.lower(Y), out[z]))
+                i = blk.find(z)
+                if exact[z]:
+                    self.assertEqual(eo[i], z)
+                    self.assertEqual(faiss.rev_swig_ptr(
+                        blk.e_split.data(), blk.k)[i], split[Y])
+                else:
+                    self.assertEqual(i, -1)
+
+    def subtest_encode_decode(self, q, f):
+        x = random_points(11, d=4, seed=2)
+        _, tables, levels = compressed_levels(x, 6, 7, f=f, q=q)
+        for c, lv in levels.items():
+            C, split = reference.combine(tables[lv.a], tables[lv.b])
+            self.check_level(lv, C, split)
+
+    def subtest_encode_decode_table(self, kind):
+        """tables with negative entries (no clamp), ties"""
+        rs = np.random.RandomState(1)
+        A = random_table(1 << 10, kind, rs)
+        C, split = reference.combine(A, A)
+        codec = faiss.OptimalKMeansCodec(6, 5, 2, 4)
+        lv = faiss.OptimalKMeansCompressedLevel(2, 1, 1, 10, codec)
+        lv.set_offsets(faiss.swig_ptr(rs.randn(6)))
+        for s in range(16):
+            cc = np.ascontiguousarray(C[s << 6:(s + 1) << 6])
+            ss = split[s << 6:(s + 1) << 6].astype("uint64")
+            faiss.optimal_kmeans_encode_block(
+                lv, s, faiss.swig_ptr(cc), faiss.swig_ptr(ss), None, None,
+                0.2, None)
+        self.check_level(lv, C, split)
+
+    def subtest_exact_engine(self, n, k, L, f, seed, nt):
+        """Final row and recomputed entries equal to the exact tables, also
+        when few entries are exact"""
+        x = random_points(n, d=4, seed=seed)
+        gen, tables, levels = compressed_levels(x, k, L, f=f)
+        p = faiss.OptimalKMeansExactEngineParams()
+        p.nthreads = nt
+        p.max_candidates = 64     # several passes
+        eng = faiss.OptimalKMeansExactEngine(gen, n, L, p)
+        for lv in levels.values():
+            eng.add_level(lv)
+        fa, fb = chain_schedule(k)[-1]
+        cost = np.zeros(1, dtype="float32")
+        split = np.zeros(1, dtype="uint64")
+        U = (1 << n) - 1
+        eng.row(U, fa, fb, faiss.swig_ptr(cost), faiss.swig_ptr(split))
+        c0, s0 = reference.combine_full_set(tables[fa], tables[fb])
+        self.assertTrue(same_bits(cost[0], c0))
+        self.assertEqual(split[0], s0)
+        rs = np.random.RandomState(seed)
+        for c, lv in levels.items():
+            C, sp = reference.combine(tables[lv.a], tables[lv.b])
+            for Y in rs.randint(0, 1 << n, 30):
+                eng.value(c, int(Y), faiss.swig_ptr(cost), faiss.swig_ptr(split))
+                self.assertTrue(same_bits(cost[0], C[Y]), (c, Y))
+                self.assertEqual(split[0], sp[Y])
+
+
+for L, g, sb in ((6, 4, 4), (9, 7, 9), (10, 64, 16), (11, 3, 5)):
+    add_test(TestCompressed, f"groups_L{L}_g{g}_sb{sb}", "subtest_groups", L, g, sb)
+for q, f in ((4, 0.1), (0, 0.3), (1, 0.0), (2, 1.0), (8, 0.05)):
+    add_test(TestCompressed, f"encode_decode_q{q}_f{round(f * 100)}",
+             "subtest_encode_decode", q, f)
+for kind in ("ties", "normal"):
+    add_test(TestCompressed, f"encode_decode_{kind}", "subtest_encode_decode_table",
+             kind)
+for n, k, L, f, seed in ((10, 3, 6, 0.1, 0), (11, 5, 6, 0.02, 1),
+                         (12, 6, 7, 0.0, 2), (12, 7, 8, 0.1, 3),
+                         (13, 8, 6, 0.05, 4)):
+    for nt in (1, 4):
+        add_test(TestCompressed, f"exact_engine_n{n}_k{k}_nt{nt}",
+                 "subtest_exact_engine", n, k, L, f, seed, nt)

@@ -5,12 +5,16 @@
 
 """Blocks and threads (chapter 5): the order in which the blocks of a
 combination are computed, and the Python threads that run the C++ work
-(SWIG releases the GIL during the C++ calls)."""
+(SWIG releases the GIL during the C++ calls). Also the orders of the blocks of
+the compressed levels and the fit of their offset model (chapters 7 - 10),
+which need neither torch nor a GPU."""
 
 import collections
 import concurrent.futures
 import os
 import threading
+
+import numpy as np
 
 
 def default_nthreads():
@@ -77,3 +81,73 @@ def run_tasks(nthreads, tasks):
         all_done.wait()
     if state["error"] is not None:
         raise state["error"]
+
+
+def block_pairs(s, sym):
+    """Upper divisions (l, r) of block s in increasing l; sym: only l < r,
+    plus (0, 0)."""
+    out = []
+    sub = s
+    while True:
+        l, r = sub, s ^ sub
+        if not sym or l < r or l == r:     # l == r only for s == 0
+            out.append((l, r))
+        if sub == 0:
+            break
+        sub = (sub - 1) & s
+    return out[::-1]
+
+
+def bitrev_order(m):
+    """0 .. 2^m - 1 in bit-reversed order (the first ones are spread over
+    the table)."""
+    return sorted(range(1 << m),
+                  key=lambda s: int(format(s, f"0{m}b")[::-1] or "0", 2))
+
+
+def block_order(m, kfit):
+    """Order of the output blocks of a combination: first the kfit blocks
+    used to fit the offsets (spread over the table), then by decreasing
+    popcount (neighbor blocks share their input blocks)."""
+    first = bitrev_order(m)[:kfit]
+    rest = sorted(set(range(1 << m)) - set(first),
+                  key=lambda s: (-bin(s).count("1"), s))
+    return first + rest
+
+
+def paired_order(m, kfit):
+    """block_order, with each block s followed by its complement M ^ s (the
+    two blocks of the final candidates of a combination c + c)."""
+    M = (1 << m) - 1
+    out, seen = [], set()
+    for s in block_order(m, kfit):
+        for t in (s, M ^ s):
+            if t not in seen:
+                out.append(t)
+                seen.add(t)
+    return out
+
+
+def fit_offsets(L, costs, nsample=1 << 16):
+    """Point offsets o (L values) of a level, fitted by least squares on
+    samples of the blocks in costs: cost[z] ~ C[popcount(z)] + sum of o[j]
+    over the bits j of z (the finite costs only)."""
+    S = 1 << L
+    z = np.arange(S, dtype=np.int64)
+    if S > nsample:
+        z = np.sort(np.random.default_rng(12345).choice(S, nsample, replace=False))
+    pc = np.bitwise_count(z)
+    bits = ((z[:, None] >> np.arange(L)) & 1).astype(np.float64)
+    X, Y = [], []
+    for y in costs:
+        y = y[z].astype(np.float64)
+        fin = np.isfinite(y)
+        # class means on the sample
+        cnt = np.bincount(pc[fin], minlength=L + 1)
+        c0 = np.bincount(pc[fin], weights=y[fin], minlength=L + 1) / np.maximum(cnt, 1)
+        X.append(bits[fin])
+        Y.append(y[fin] - c0[pc[fin]])
+    X, Y = np.concatenate(X), np.concatenate(Y)
+    if len(Y) == 0:
+        return np.zeros(L)
+    return np.linalg.lstsq(X - X.mean(0), Y - Y.mean(), rcond=None)[0]

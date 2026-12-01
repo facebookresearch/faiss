@@ -13,7 +13,9 @@ import torch
 
 import faiss
 from faiss.contrib.optimal_kmeans import optimal_kmeans, reference
-from faiss.contrib.optimal_kmeans.gpu import GpuBackend, fptr, u64ptr
+from faiss.contrib.optimal_kmeans.gpu import (
+    GpuBackend, fptr, u64ptr, using_stream)
+from faiss.contrib.optimal_kmeans.blocks import block_pairs, fit_offsets
 
 if not hasattr(faiss, "GpuOptimalKMeansCombiner"):
     # ROCm builds: the GPU code of the optimal k-means is CUDA only
@@ -236,6 +238,141 @@ for n, k, seed, bb in ((9, 2, 0, 9), (12, 3, 1, 11), (14, 5, 2, 12),
 for k in (2, 5, 7):
     add_test(TestGpuOptimalKMeans, f"vs_cpu_duplicates_k{k}",
              "subtest_vs_cpu_duplicates", k)
+
+
+def stream_combine(A, B, sym, L, params, nbatch=3):
+    """Whole combination with the streaming API: the blocks of A and B are
+    slots of one device array, the pairs of a block in nbatch batches."""
+    N = len(A)
+    n = N.bit_length() - 1
+    m = n - L
+    dev = torch.device("cuda", 0)
+    res = faiss.StandardGpuResources()
+    with using_stream(res):
+        slots = torch.from_numpy(np.concatenate(
+            [A.reshape(-1, 1 << L), B.reshape(-1, 1 << L)])).to(dev)
+        comb = faiss.GpuOptimalKMeansCombiner(res, 0, L, n, params)
+        C = torch.full((N,), float("inf"), device=dev)
+        split = torch.zeros(N, dtype=torch.int64, device=dev)
+        for s in range(1 << m):
+            sl = slice(s << L, (s + 1) << L)
+            comb.block_begin(n, L, s, sym, fptr(C[sl]), u64ptr(split[sl]))
+            prs = block_pairs(s, sym)
+            bs = max(1, len(prs) // nbatch)
+            for j in range(0, len(prs), bs):
+                lh = np.array([p[0] for p in prs[j:j + bs]], dtype="uint64")
+                rh = np.array([p[1] for p in prs[j:j + bs]], dtype="uint64")
+                asl = lh.astype("int32")
+                bsl = (rh + (1 << m)).astype("int32")
+                comb.block_pairs(len(lh), faiss.swig_ptr(lh), faiss.swig_ptr(rh),
+                                 fptr(slots), faiss.swig_ptr(asl),
+                                 faiss.swig_ptr(bsl))
+            comb.block_end()
+        return C.cpu().numpy(), split.cpu().numpy()
+
+
+class TestGpuCompressed(unittest.TestCase):
+    """Chapter 7: streaming combination, block loader, "GPU,compressed"."""
+
+    def setUp(self):
+        self.errstate = np.errstate(all="ignore")
+        self.errstate.__enter__()
+
+    def tearDown(self):
+        self.errstate.__exit__(None, None, None)
+
+    @needs_kernels
+    def check_vs_cpu(self, n, k, version, options):
+        x = random_points(n, seed=n)
+        c0, a0 = optimal_kmeans(x, k, version="C,pruned")
+        c1, a1, st = optimal_kmeans(x, k, version=version, options=options,
+                                    return_what="cost,assign,stats")
+        self.assertTrue(same_bits(c0, c1))
+        self.assertTrue(np.array_equal(a0, a1))
+        return st
+
+    @needs_kernels
+    def subtest_streaming(self, kw):
+        rs = np.random.RandomState(6)
+        for n, L in ((8, 4), (12, 11), (14, 12), (15, 11)):
+            for kind in ("ties", "monotone"):
+                sym = rs.rand() < 0.5
+                A = random_table(1 << n, kind, rs)
+                B = A if sym else random_table(1 << n, kind, rs)
+                C0, s0 = reference.combine(A, B)
+                C1, s1 = stream_combine(A, B, sym, L, gpu_params(**kw))
+                self.assertTrue(same_bits(C0, C1), (n, L, kind))
+                self.assertTrue(np.array_equal(s0, s1), (n, L, kind))
+
+    @needs_kernels
+    def test_streaming_split_groups(self):
+        rs = np.random.RandomState(7)
+        A = random_table(1 << 14, "monotone", rs)
+        C0, s0 = reference.combine(A, A)
+        C1, s1 = stream_combine(A, A, True, 11,
+                                gpu_params(group_bits=12, dense_work_log2=0))
+        self.assertTrue(same_bits(C0, C1))
+        self.assertTrue(np.array_equal(s0, s1))
+
+    def loader_setup(self):
+        n, L = 14, 11
+        x = random_points(n, d=5, seed=7)
+        gen = faiss.OptimalKMeansCost1(n, 5, faiss.swig_ptr(x))
+        res = faiss.StandardGpuResources()
+        return n, L, x, gen, res
+
+    def test_loader_cost1(self):
+        """T1 blocks generated on the GPU, the same as on the CPU"""
+        n, L, x, gen, res = self.loader_setup()
+        T1 = reference.cost1_table(x)
+        with using_stream(res):
+            loader = faiss.GpuOptimalKMeansBlockLoader(res, 0, gen, L)
+            out = torch.empty(1 << L, dtype=torch.float32, device="cuda:0")
+            for blk in range(1 << (n - L)):
+                loader.cost1_block(blk, fptr(out))
+                self.assertTrue(same_bits(out.cpu().numpy(),
+                                          T1[blk << L:(blk + 1) << L]))
+
+    def subtest_loader_decode(self, q, g, sb):
+        """blocks decoded on the GPU, the same as on the CPU"""
+        n, L, x, gen, res = self.loader_setup()
+        T1 = reference.cost1_table(x)
+        C2, sp2 = reference.combine(T1, T1)
+        with using_stream(res):
+            loader = faiss.GpuOptimalKMeansBlockLoader(res, 0, gen, L)
+            out = torch.empty(1 << L, dtype=torch.float32, device="cuda:0")
+            codec = faiss.OptimalKMeansCodec(L, g, q, sb)
+            lv = faiss.OptimalKMeansCompressedLevel(2, 1, 1, n, codec)
+            lv.set_offsets(faiss.swig_ptr(fit_offsets(L, [C2[:1 << L]])))
+            for s in range(1 << (n - L)):
+                sl = slice(s << L, (s + 1) << L)
+                cc = np.ascontiguousarray(C2[sl])
+                ss = sp2[sl].astype("uint64")
+                faiss.optimal_kmeans_encode_block(
+                    lv, s, faiss.swig_ptr(cc), faiss.swig_ptr(ss), None,
+                    None, 0.1, None)
+                ref = np.empty(1 << L, dtype="float32")
+                faiss.optimal_kmeans_decode_block(lv, s, faiss.swig_ptr(ref),
+                                                  None)
+                loader.decode_block(lv, s, fptr(out))
+                self.assertTrue(same_bits(out.cpu().numpy(), ref), s)
+
+    def subtest_vs_cpu(self, n, k, bb, f):
+        self.check_vs_cpu(n, k, "GPU,compressed",
+                          {"block_bits": bb, "dense_work_log2": 0, "f": f,
+                           "fit_blocks": 3})
+
+
+for name in ("dense", "pruned", "auto"):
+    add_test(TestGpuCompressed, f"streaming_{name}", "subtest_streaming",
+             gpu_variants[name])
+for q, g, sb in ((4, 64, 16), (0, 16, 8), (2, 7, 5), (8, 64, 9), (1, 3, 11)):
+    add_test(TestGpuCompressed, f"loader_decode_q{q}_g{g}_sb{sb}",
+             "subtest_loader_decode", q, g, sb)
+for n, k, bb, f in ((12, 3, 8, 0.1), (14, 5, 11, 0.1), (16, 4, 12, 0.02),
+                    (16, 7, 11, 0.1), (17, 8, 12, 0.05),
+                    (15, 6, 11, 0.0), (13, 9, 11, 1.0)):
+    add_test(TestGpuCompressed, f"vs_cpu_n{n}_k{k}", "subtest_vs_cpu", n, k, bb, f)
 
 
 if __name__ == "__main__":

@@ -175,7 +175,9 @@ set(FAISS_GPU_HEADERS
 
 # CUDA only (inline PTX, cooperative launches)
 if(NOT FAISS_ENABLE_ROCM)
-  list(APPEND FAISS_GPU_SRC impl/optimal_kmeans/GpuOptimalKMeans.cu)
+  list(APPEND FAISS_GPU_SRC
+    impl/optimal_kmeans/GpuOptimalKMeans.cu
+    impl/optimal_kmeans/GpuOptimalKMeansLoader.cu)
 endif()
 
 set(CUDA_LIBS CUDA::cudart CUDA::cublas)
@@ -384,7 +386,9 @@ endif()
 # Optimal k-means: the bounds round in a chosen direction and the T1 formulas
 # must be evaluated without fused multiply-adds (contrib/optimal_kmeans/06_gpu.md)
 if(NOT FAISS_ENABLE_ROCM)
-  set_property(SOURCE impl/optimal_kmeans/GpuOptimalKMeans.cu
+  set_property(SOURCE
+      impl/optimal_kmeans/GpuOptimalKMeans.cu
+      impl/optimal_kmeans/GpuOptimalKMeansLoader.cu
     TARGET_DIRECTORY faiss_gpu_objs
     APPEND PROPERTY COMPILE_OPTIONS $<$<COMPILE_LANGUAGE:CUDA>:--fmad=false>)
 endif()

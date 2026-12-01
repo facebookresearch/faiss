@@ -8,6 +8,7 @@
 #pragma once
 
 #include <faiss/impl/optimal_kmeans/OptimalKMeans.h>
+#include <faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h>
 
 #include <cstdint>
 #include <memory>
@@ -92,6 +93,43 @@ struct GpuOptimalKMeansCombiner {
             float* acc_cost,
             uint64_t* acc_split);
 
+    /** Streaming combination of one block (07_compressed.md): the input
+     * blocks are given per pair, in device memory, instead of whole tables:
+     *
+     *     block_begin(n, L, s_hi, sym, acc_cost, acc_split);
+     *     block_pairs(...);   // one or several batches
+     *     block_end();
+     *
+     * Every pair (l_hi, r_hi) of s_hi must be given once (sym: l_hi < r_hi,
+     * plus (0, 0) for s_hi = 0). The guess pass only uses the candidates of
+     * the first batch. Same result as combine_block. */
+    void block_begin(
+            int n,
+            int L,
+            uint64_t s_hi,
+            bool sym,
+            float* acc_cost,
+            uint64_t* acc_split);
+
+    /** A batch of pairs.
+     *
+     * @param l_hi, r_hi      host arrays of npairs upper divisions of s_hi
+     * @param slots           device array of blocks of 2^L floats
+     * @param a_slot, b_slot  host arrays: the A block of pair i is
+     *                        slots + a_slot[i] * 2^L, its B block
+     *                        slots + b_slot[i] * 2^L
+     * The blocks must stay unchanged until the work is done (stream order).
+     */
+    void block_pairs(
+            size_t npairs,
+            const uint64_t* l_hi,
+            const uint64_t* r_hi,
+            const float* slots,
+            const int32_t* a_slot,
+            const int32_t* b_slot);
+
+    void block_end();
+
     /// add the counters of the blocks combined so far (synchronizes)
     void get_stats(OptimalKMeansStats* stats, bool reset = true);
 
@@ -113,6 +151,34 @@ void gpu_optimal_kmeans_cost1(
         int L,
         uint64_t blk,
         float* out);
+
+struct GpuOptimalKMeansBlockLoaderState;
+
+/** Input blocks of 2^L entries generated on the GPU (07_compressed.md):
+ * T1, or a block of a compressed level decoded with the same operations as
+ * optimal_kmeans_decode_block. The work is enqueued
+ * on the default stream of the device in the resources. */
+struct GpuOptimalKMeansBlockLoader {
+    GpuOptimalKMeansBlockLoader(
+            GpuResourcesProvider* prov,
+            int device,
+            const OptimalKMeansCost1& t1,
+            int L);
+    ~GpuOptimalKMeansBlockLoader();
+
+    /// T1 of the 2^L groups (blk << L) | z into out (device)
+    void cost1_block(uint64_t blk, float* out);
+
+    /// decoded block s of the level into out (device, 2^L floats)
+    void decode_block(
+            const OptimalKMeansCompressedLevel& level,
+            uint64_t s,
+            float* out);
+
+    int device;
+    int L;
+    std::shared_ptr<GpuOptimalKMeansBlockLoaderState> state;
+};
 
 } // namespace gpu
 } // namespace faiss

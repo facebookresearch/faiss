@@ -779,6 +779,36 @@ struct GpuOptimalKMeansState {
     Buffer pyr_a, pyr_b, pyr9_a, pyr9_b, minr, sflags, sort_in, sort_out,
             cub_tmp;
     unsigned long long host_stats[16] = {0};
+
+    // streaming: pair descriptors staged in pinned host buffers (reused once
+    // their copy is done), then copied to s_desc
+    struct HostSlot {
+        void* host = nullptr;
+        size_t cap = 0;
+        cudaEvent_t ev = nullptr;
+    };
+    HostSlot ring[8];
+    int ring_pos = 0;
+    Buffer s_desc;
+    struct Stream {
+        bool active = false;
+        int n = 0, L = 0, mode = 0;
+        bool sym = false, guessed = false;
+        u64 s_hi = 0;
+        float* acc_cost = nullptr;
+        unsigned long long* acc_split = nullptr;
+    } st;
+
+    ~GpuOptimalKMeansState() {
+        for (auto& sl : ring) {
+            if (sl.host) {
+                cudaFreeHost(sl.host);
+            }
+            if (sl.ev) {
+                cudaEventDestroy(sl.ev);
+            }
+        }
+    }
 };
 
 /*********************************************************
@@ -1392,8 +1422,467 @@ void GpuOptimalKMeansCombiner::combine_block(
 }
 
 /*********************************************************
+ * Streaming: the input blocks given per pair
+ *********************************************************/
+
+void GpuOptimalKMeansCombiner::block_begin(
+        int n,
+        int L,
+        uint64_t s_hi,
+        bool sym,
+        float* acc_cost,
+        uint64_t* acc_split) {
+    GpuOptimalKMeansState& c = *state;
+    FAISS_THROW_IF_NOT(acc_cost && acc_split);
+    FAISS_THROW_IF_NOT_FMT(
+            n >= 1 && n <= c.n_max && L >= 1 && L <= c.L_max && L <= n,
+            "n = %d, L = %d out of range (n_max = %d, L_max = %d)",
+            n,
+            L,
+            c.n_max,
+            c.L_max);
+    FAISS_THROW_IF_NOT_FMT(
+            (s_hi >> (n - L)) == 0, "s_hi = %zd out of range", size_t(s_hi));
+    FAISS_THROW_IF_NOT(params.mode >= 0 && params.mode <= 2);
+    FAISS_THROW_IF_NOT_MSG(
+            n <= params.group_bits || L <= params.group_bits,
+            "with n > group_bits, L must be <= group_bits");
+    DeviceScope scope(device);
+    cudaStream_t stream = c.res->getDefaultStream(device);
+    auto& s = c.st;
+    s = GpuOptimalKMeansState::Stream();
+    s.active = true;
+    s.n = n;
+    s.L = L;
+    s.s_hi = s_hi;
+    s.sym = sym;
+    s.mode = params.mode;
+    s.acc_cost = acc_cost;
+    s.acc_split = reinterpret_cast<unsigned long long*>(acc_split);
+    if (s.mode == 0) { // small-block rule of combine_block
+        const int k = __builtin_popcountll(s_hi);
+        const double pairs =
+                (sym && k > 0) ? std::ldexp(1.0, k - 1) : std::ldexp(1.0, k);
+        if (pairs * std::pow(3.0, L) <
+            std::ldexp(1.0, params.dense_work_log2)) {
+            s.mode = 1;
+        }
+    }
+    CUDA_VERIFY(cudaMemsetAsync(
+            c.changed.as<void>(),
+            0,
+            std::max<size_t>((size_t(1) << L) / 32, 1) * 4,
+            stream));
+}
+
+void GpuOptimalKMeansCombiner::block_pairs(
+        size_t np,
+        const uint64_t* lh,
+        const uint64_t* rh,
+        const float* slots,
+        const int32_t* a_slot,
+        const int32_t* b_slot) {
+    using SP = unsigned long long;
+    GpuOptimalKMeansState& c = *state;
+    auto& s = c.st;
+    FAISS_THROW_IF_NOT_MSG(s.active, "block_begin was not called");
+    if (np == 0) {
+        return;
+    }
+    FAISS_THROW_IF_NOT(lh && rh && slots && a_slot && b_slot);
+    for (size_t i = 0; i < np; ++i) {
+        FAISS_THROW_IF_NOT_FMT(
+                (lh[i] & rh[i]) == 0 && (lh[i] | rh[i]) == s.s_hi &&
+                        a_slot[i] >= 0 && b_slot[i] >= 0,
+                "invalid pair %zd",
+                i);
+    }
+    DeviceScope scope(device);
+    GpuResources* res = c.res.get();
+    cudaStream_t stream = res->getDefaultStream(device);
+    const int n = s.n, L = s.L, mode = s.mode;
+    const bool sym = s.sym;
+    const u64 s_hi = s.s_hi;
+    const unsigned size = 1u << L;
+    const int G = params.group_bits;
+    const bool gm = n > G;
+    const unsigned lowmask = gm ? unsigned((1ull << G) - 1) : 0xffffffffu;
+    const bool can_prune = L >= pruned::M;
+    const bool dense_ok = L >= dense::TB;
+    const unsigned gblocks = (size + THREADS - 1) / THREADS;
+    const int tbits = L > pruned::M ? L - pruned::M : 0;
+    float* acc_cost = s.acc_cost;
+    SP* acc_split = s.acc_split;
+    unsigned long long* stats = c.dstats.as<unsigned long long>();
+    unsigned* changed = c.changed.as<unsigned>();
+    float* wg = c.wg.as<float>();
+    unsigned* counters = c.counters.as<unsigned>();
+    Key* keys = c.keys.as<Key>();
+    unsigned long long cand = 1;
+    for (int i = 0; i < L; ++i) {
+        cand *= 3;
+    }
+    // runs of equal split group, in order of first appearance
+    std::vector<std::vector<size_t>> runs;
+    std::vector<u64> run_g;
+    for (size_t i = 0; i < np; ++i) {
+        const u64 gg = gm ? (lh[i] >> (G - L)) : 0;
+        size_t k = 0;
+        while (k < run_g.size() && run_g[k] != gg) {
+            ++k;
+        }
+        if (k == run_g.size()) {
+            run_g.push_back(gg);
+            runs.emplace_back();
+        }
+        runs[k].push_back(i);
+    }
+    for (size_t ri = 0; ri < runs.size(); ++ri) {
+        const std::vector<size_t>& idx = runs[ri];
+        const size_t m = idx.size();
+        const unsigned gg = unsigned(run_g[ri]);
+        // --- descriptors: PairDesc[m], sorted l (u64[m]), pair index
+        // (u32[m]), staged in a pinned buffer then copied to the device ---
+        const size_t bytes = m * (sizeof(PairDesc) + 8 + 4);
+        auto& sl = c.ring[c.ring_pos];
+        c.ring_pos = (c.ring_pos + 1) % 8;
+        if (!sl.ev) {
+            CUDA_VERIFY(
+                    cudaEventCreateWithFlags(&sl.ev, cudaEventDisableTiming));
+        } else { // the copy that last used this buffer is done
+            CUDA_VERIFY(cudaEventSynchronize(sl.ev));
+        }
+        if (sl.cap < bytes) {
+            if (sl.host) {
+                CUDA_VERIFY(cudaFreeHost(sl.host));
+            }
+            sl.cap = std::max<size_t>(bytes, 4096);
+            CUDA_VERIFY(cudaHostAlloc(&sl.host, sl.cap, cudaHostAllocDefault));
+        }
+        PairDesc* hd = static_cast<PairDesc*>(sl.host);
+        u64* hsl = reinterpret_cast<u64*>(hd + m);
+        unsigned* hsi = reinterpret_cast<unsigned*>(hsl + m);
+        std::vector<std::pair<u64, unsigned>> order(m);
+        for (size_t i = 0; i < m; ++i) {
+            const size_t q = idx[i];
+            hd[i] = PairDesc{
+                    slots + (size_t(a_slot[q]) << L),
+                    slots + (size_t(b_slot[q]) << L),
+                    lh[q],
+                    rh[q]};
+            order[i] = {lh[q], unsigned(i)};
+        }
+        std::sort(order.begin(), order.end());
+        for (size_t i = 0; i < m; ++i) {
+            hsl[i] = order[i].first;
+            hsi[i] = order[i].second;
+        }
+        c.s_desc.ensure(res, device, stream, bytes);
+        PairDesc* dd = c.s_desc.as<PairDesc>();
+        u64* dsl = reinterpret_cast<u64*>(dd + m);
+        unsigned* dsi = reinterpret_cast<unsigned*>(dsl + m);
+        CUDA_VERIFY(
+                cudaMemcpyAsync(dd, hd, bytes, cudaMemcpyHostToDevice, stream));
+        CUDA_VERIFY(cudaEventRecord(sl.ev, stream));
+        const Lookup lk{dd, dsl, dsi, int(m)};
+
+        // --- guesses (on the first run of the block) and global offsets ---
+        if (!s.guessed) {
+            s.guessed = true;
+            if (mode != 1) {
+                if (params.guess_low && c.coop_grid > 0) {
+                    const unsigned need = unsigned(std::min<size_t>(
+                            c.coop_grid,
+                            (size_t(size) / 2 + THREADS - 1) / THREADS + 1));
+                    const float *nA = nullptr, *nB = nullptr;
+                    int Lv = L;
+                    u64 sv = s_hi;
+                    void* kargs[] = {
+                            (void*)&nA,
+                            (void*)&nB,
+                            (void*)&Lv,
+                            (void*)&sv,
+                            (void*)&acc_cost,
+                            (void*)&acc_split,
+                            (void*)&changed,
+                            (void*)&stats,
+                            (void*)&lk};
+                    CUDA_VERIFY(cudaLaunchCooperativeKernel(
+                            (const void*)guess_low_coop<SP>,
+                            dim3(need),
+                            dim3(THREADS),
+                            kargs,
+                            0,
+                            stream));
+                    unsigned long long binom = 1;
+                    for (int kk = 1; kk <= L; ++kk) {
+                        binom = binom * (L - kk + 1) / kk;
+                        c.host_stats[ST_GUESS_CAND] +=
+                                2ull * std::min(kk, 8) * binom;
+                    }
+                }
+                double* sums = c.sums.as<double>();
+                CUDA_VERIFY(
+                        cudaMemsetAsync(sums, 0, 64 * sizeof(double), stream));
+                const unsigned nsamp = std::min<unsigned>(16384, size);
+                fit_sums<<<
+                        std::max(1u, nsamp / THREADS / 2),
+                        THREADS,
+                        0,
+                        stream>>>(
+                        acc_cost, L, nsamp, 0x1234567ull ^ s_hi, sums);
+                quantize_offsets<<<1, 32, 0, stream>>>(
+                        sums, L, params.offset_scale, wg);
+                CUDA_TEST_ERROR();
+            }
+        }
+
+        // --- keys of the run's group ---
+        CUDA_VERIFY(
+                cudaMemsetAsync(counters, 0, 16 * sizeof(unsigned), stream));
+        const bool want_c = mode != 1;
+        init_keys<SP><<<gblocks, THREADS, 0, stream>>>(
+                L,
+                acc_cost,
+                acc_split,
+                gg,
+                gm,
+                G,
+                keys,
+                wg,
+                want_c,
+                counters + 4);
+
+        // --- scan of the run's blocks ---
+        const bool want_pyr = mode != 1;
+        const bool want_sign = dense_ok;
+        const size_t nr = m;
+        if (want_pyr) {
+            c.pyr_a.ensure(res, device, stream, (nr << tbits) * sizeof(float));
+            c.pyr_b.ensure(res, device, stream, (nr << tbits) * sizeof(float));
+            c.pyr9_a.ensure(
+                    res, device, stream, (nr << tbits) * 4 * sizeof(float));
+            c.pyr9_b.ensure(
+                    res, device, stream, (nr << tbits) * 4 * sizeof(float));
+        }
+        c.minr.ensure(res, device, stream, 2 * nr * sizeof(unsigned));
+        c.sflags.ensure(res, device, stream, (2 * nr + 2) * sizeof(unsigned));
+        unsigned *minA = c.minr.as<unsigned>(), *minB = minA + nr;
+        unsigned *sfA = c.sflags.as<unsigned>(), *sfB = sfA + nr;
+        if (want_pyr || want_sign) {
+            if (want_pyr) {
+                CUDA_VERIFY(cudaMemsetAsync(
+                        minA, 0xff, 2 * nr * sizeof(unsigned), stream));
+            }
+            if (want_sign) {
+                CUDA_VERIFY(cudaMemsetAsync(
+                        sfA, 0, (2 * nr + 2) * sizeof(unsigned), stream));
+            }
+            scan_kernel<<<unsigned(nr << tbits), THREADS, 0, stream>>>(
+                    nullptr,
+                    L,
+                    s_hi,
+                    0,
+                    want_pyr,
+                    wg,
+                    want_pyr ? c.pyr_a.as<float>() : nullptr,
+                    minA,
+                    sfA,
+                    sfA + 2 * nr,
+                    want_pyr && can_prune ? c.pyr9_a.as<float>() : nullptr,
+                    dd,
+                    0);
+            scan_kernel<<<unsigned(nr << tbits), THREADS, 0, stream>>>(
+                    nullptr,
+                    L,
+                    s_hi,
+                    0,
+                    want_pyr,
+                    wg,
+                    want_pyr ? c.pyr_b.as<float>() : nullptr,
+                    minB,
+                    sfB,
+                    sfA + 2 * nr + 1,
+                    want_pyr && can_prune ? c.pyr9_b.as<float>() : nullptr,
+                    dd,
+                    1);
+            CUDA_TEST_ERROR();
+        }
+
+        // --- classification, ordering ---
+        c.sort_in.ensure(res, device, stream, 2 * nr * sizeof(u64));
+        c.sort_out.ensure(res, device, stream, 2 * nr * sizeof(u64));
+        u64 *sk_in = c.sort_in.as<u64>(), *sv_in = sk_in + nr;
+        u64 *sk_out = c.sort_out.as<u64>(), *sv_out = sk_out + nr;
+        ClassifyArgs ca;
+        memset(&ca, 0, sizeof(ca));
+        ca.L = L;
+        ca.sym = sym;
+        ca.mode = mode;
+        ca.can_prune = can_prune;
+        ca.gm = gm;
+        ca.s_hi = s_hi;
+        ca.minA = minA;
+        ca.minB = minB;
+        ca.maxc = counters + 4;
+        ca.keys = keys;
+        ca.wg = wg;
+        ca.p_dense = params.dense_rate;
+        ca.seed = 0x5eed ^ (s_hi * 0x9e3779b97f4a7c15ull) ^ lh[idx[0]];
+        ca.sortkey = sk_in;
+        ca.vals = sv_in;
+        ca.counts = counters;
+        ca.stats = stats;
+        ca.cand_per_pair = cand;
+        ca.desc = dd;
+        classify<<<unsigned(nr), THREADS, 0, stream>>>(ca);
+        CUDA_TEST_ERROR();
+        const u64* list = sv_in;
+        if (nr > 1) {
+            size_t tmp = 0;
+            CUDA_VERIFY(
+                    cub::DeviceRadixSort::SortPairs(
+                            nullptr,
+                            tmp,
+                            sk_in,
+                            sk_out,
+                            sv_in,
+                            sv_out,
+                            int(nr),
+                            0,
+                            34,
+                            stream));
+            c.cub_tmp.ensure(res, device, stream, tmp);
+            CUDA_VERIFY(
+                    cub::DeviceRadixSort::SortPairs(
+                            c.cub_tmp.as<void>(),
+                            tmp,
+                            sk_in,
+                            sk_out,
+                            sv_in,
+                            sv_out,
+                            int(nr),
+                            0,
+                            34,
+                            stream));
+            list = sv_out;
+        }
+
+        // --- engines ---
+        dense::Args da;
+        memset(&da, 0, sizeof(da));
+        da.L = L;
+        da.tbits = dense_ok ? L - dense::TB : 0;
+        da.s_hi = s_hi;
+        da.list = list;
+        da.counts = counters;
+        da.morder = c.morder.as<unsigned>() + c.morder_off[dense_ok ? L : 0];
+        da.sflags_a = sfA;
+        da.sflags_b = sfB;
+        da.force = 0;
+        da.sym00 = sym && s_hi == 0;
+        da.full_ok = 0;
+        da.keys = keys;
+        da.work = counters + 8;
+        da.lowmask = lowmask;
+        da.desc = dd;
+        if (dense_ok) {
+            const unsigned grid = unsigned(std::min<size_t>(
+                    nr << da.tbits, size_t(c.sms) * c.dense_blocks_per_sm));
+            dense::kernel<2, 2>
+                    <<<grid, THREADS, dense::Layout<2, 2>::total, stream>>>(da);
+        } else {
+            const unsigned grid = unsigned(std::min<size_t>(
+                    ((nr << L) + THREADS - 1) / THREADS, size_t(c.sms) * 8));
+            dense::small_kernel<<<grid, THREADS, 0, stream>>>(da);
+        }
+        CUDA_TEST_ERROR();
+        if (can_prune && mode != 1) {
+            const unsigned P = unsigned(std::max(
+                    1.0,
+                    std::min(
+                            4096.0,
+                            std::ceil(128.0 / std::pow(1.5, L - pruned::M)))));
+            pruned::Args pa;
+            memset(&pa, 0, sizeof(pa));
+            pa.L = L;
+            pa.sym00 = sym && s_hi == 0;
+            pa.s_hi = s_hi;
+            pa.list = list;
+            pa.counts = counters;
+            pa.P = P;
+            pa.uorder = c.uorder.as<unsigned>() + c.uorder_off[L];
+            pa.keys = keys;
+            pa.PA = c.pyr_a.as<float>();
+            pa.PB = c.pyr_b.as<float>();
+            pa.wg = wg;
+            pa.PA9 = c.pyr9_a.as<float>();
+            pa.PB9 = c.pyr9_b.as<float>();
+            pa.root9 = params.root9;
+            pa.work = counters + 9;
+            pa.stats = stats;
+            pa.lowmask = lowmask;
+            pa.desc = dd;
+            const size_t maxt = ((nr + P - 1) / P) << (L - pruned::M);
+            const unsigned grid = unsigned(std::min<size_t>(
+                    maxt, size_t(c.sms) * c.pruned_blocks_per_sm));
+            pruned::kernel<<<grid, THREADS, pruned::shared_bytes, stream>>>(pa);
+            CUDA_TEST_ERROR();
+        }
+        // --- keys -> accumulator ---
+        decode<SP><<<gblocks, THREADS, 0, stream>>>(
+                nullptr,
+                nullptr,
+                L,
+                s_hi,
+                gg,
+                gm,
+                G,
+                keys,
+                acc_cost,
+                acc_split,
+                changed,
+                lk,
+                0);
+        CUDA_TEST_ERROR();
+    }
+}
+
+void GpuOptimalKMeansCombiner::block_end() {
+    GpuOptimalKMeansState& c = *state;
+    auto& s = c.st;
+    FAISS_THROW_IF_NOT_MSG(s.active, "block_begin was not called");
+    DeviceScope scope(device);
+    cudaStream_t stream = c.res->getDefaultStream(device);
+    const unsigned nwords = std::max(1u, (1u << s.L) / 32);
+    count_changed<<<
+            std::min(1024u, (nwords + THREADS - 1) / THREADS),
+            THREADS,
+            0,
+            stream>>>(
+            c.changed.as<unsigned>(),
+            nwords,
+            c.dstats.as<unsigned long long>());
+    CUDA_TEST_ERROR();
+    s.active = false;
+}
+
+/*********************************************************
  * T1
  *********************************************************/
+
+void optimal_kmeans::launch_cost1_kernel(
+        const double* G,
+        int n,
+        int L,
+        uint64_t blk,
+        float* out,
+        cudaStream_t stream) {
+    const u64 nb = ((u64(1) << L) + 255) / 256;
+    cost1_kernel<<<unsigned(nb), 256, sizeof(double) * n * n, stream>>>(
+            G, n, L, blk, out);
+    CUDA_TEST_ERROR();
+}
 
 size_t gpu_optimal_kmeans_shared_bytes() {
     return std::max<size_t>(dense::Layout<2, 2>::total, pruned::shared_bytes);
@@ -1425,10 +1914,8 @@ void gpu_optimal_kmeans_cost1(
             AllocType::Other, device, MemorySpace::Temporary, stream, gbytes));
     CUDA_VERIFY(cudaMemcpyAsync(
             G.get(), gen.gram.data(), gbytes, cudaMemcpyHostToDevice, stream));
-    const u64 nb = ((u64(1) << L) + 255) / 256;
-    cost1_kernel<<<unsigned(nb), 256, gbytes, stream>>>(
-            static_cast<const double*>(G.get()), n, L, blk, out);
-    CUDA_TEST_ERROR();
+    launch_cost1_kernel(
+            static_cast<const double*>(G.get()), n, L, blk, out, stream);
     // G is released when the copy and the kernel are done (stream order)
 }
 
