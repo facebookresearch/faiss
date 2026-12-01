@@ -73,12 +73,16 @@ def _biased_assignment_diagnostic(error, model, results, operands, offsets, laun
     for name, pairs in results.items():
         for mode, (distance, labels) in zip(("biased", "plain"), pairs):
             key = name + "/" + mode
+            if name == "triton":
+                count = sum(tuple(launch["query"]) == (name, mode) for launch in launches)
+                report.setdefault("launch_observations", {})[key] = {
+                    "status": "observed" if count else "not-observed", "observer": "_assign_kernel only", "count": count}
             chunks = operands.get((name, mode), [])
-            if not chunks:
-                report["backends"][key] = {"status": "actual operands not captured"}
-                continue
             if len(chunks) != 1 or any(value.ndim != 2 or value.shape[1] != 64 for value in chunks[0][:2]):
-                raise ValueError("scoped D64 diagnostic requires one unpadded represented query chunk")
+                report["backends"][key] = {"status": "operands not comparable",
+                    "reason": "scoped D64 diagnostic requires one unpadded represented query chunk"}
+                (out / "diagnostic.json").write_text(json.dumps(report, indent=2))
+                continue
             # Transfers preserve the actual dtype; widen before subtraction, never after reduction.
             rows = chunks[0][0].detach().cpu()
             centers, norms = (value.detach().cpu() for value in chunks[0][1:3])
@@ -101,14 +105,13 @@ def _biased_assignment_diagnostic(error, model, results, operands, offsets, laun
                 "own_not_close": int((~torch.isclose(d.double(), own, rtol=1e-2, atol=1e-2)).sum()),
                 "norm_rounding_max_abs": float((reconstructed - own).abs().max()),
                 "completion_max_abs": float((d.double() - reconstructed).abs().max())}
-            if name == "triton":
-                count = sum(tuple(launch["query"]) == (name, mode) for launch in launches)
-                report["backends"][key]["launch_observation"] = {
-                    "status": "observed" if count else "not-observed", "observer": "_assign_kernel only", "count": count}
             # Preserve completed arms if a later observation or oracle cannot finish.
             (out / "diagnostic.json").write_text(json.dumps(report, indent=2))
             torch.save(raw, out / "states.pt")
     for mode in ("biased", "plain"):
+        if any(name + "/" + mode not in raw["queries"] for name in ("native", "triton")):
+            report["partitions"][mode] = {"status": "not-comparable", "reason": "represented operands unavailable"}
+            continue
         native, triton = (raw["queries"][name + "/" + mode] for name in ("native", "triton"))
         nd, td = native["distance"], triton["distance"]
         same = native["labels"] == triton["labels"]
@@ -146,7 +149,7 @@ def _biased_assignment_diagnostic(error, model, results, operands, offsets, laun
                 "bad": bool(bad[i])} for i in top]}
     report["rounding_bound_assumption"] = "FP32 dot accumulation plus norm/add rounding; diagnostic estimate, not an assertion or changed tolerance"
     report["bias_range"] = [float(bias.min()), float(bias.max())]
-    report["status"] = "complete"
+    report["status"] = "complete" if len(raw["queries"]) == 2 * len(results) else "incomplete"
     (out / "diagnostic.json").write_text(json.dumps(report, indent=2))
     print("BIASED_ASSIGNMENT_DIAGNOSTIC", json.dumps(report))
 
