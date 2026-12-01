@@ -1529,6 +1529,11 @@ static void read_RaBitQuantizer(
             "RaBitQuantizer dimension mismatch: rabitq.d=%zu vs index d=%d",
             rabitq.d,
             expected_d);
+
+    FAISS_THROW_IF_NOT_FMT(
+            rabitq.nb_bits >= 1 && rabitq.nb_bits <= 9,
+            "RaBitQuantizer nb_bits=%zu out of range [1, 9]",
+            rabitq.nb_bits);
 }
 
 static void read_EDENScalarQuantizer(
@@ -3134,8 +3139,25 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         auto idxq = std::make_unique<IndexRaBitQ>();
         read_index_header(*idxq, f);
         read_RaBitQuantizer(idxq->rabitq, f, idxq->d, false);
+        // Update rabitq to match nb_bits
+        idxq->rabitq.code_size =
+                idxq->rabitq.compute_code_size(idxq->d, idxq->rabitq.nb_bits);
         read_vector(idxq->codes, f);
         READVECTOR(idxq->center);
+        const size_t expected_codes_size = mul_no_overflow(
+                static_cast<size_t>(idxq->ntotal),
+                idxq->rabitq.code_size,
+                "IndexRaBitQ codes");
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->codes.size() == expected_codes_size,
+                "IndexRaBitQ codes size mismatch: got %zu, expected %zu",
+                idxq->codes.size(),
+                expected_codes_size);
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->center.size() == static_cast<size_t>(idxq->d),
+                "IndexRaBitQ center size mismatch: got %zu, expected %d",
+                idxq->center.size(),
+                idxq->d);
         READ1(idxq->qb);
         // qb=0: Not quantized - direct distance computation on given float32s.
         // qb>0 && qb<=8: Scalar-quantized with qb bits of precision.
@@ -3153,8 +3175,25 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         read_index_header(*idxq, f);
         read_RaBitQuantizer(
                 idxq->rabitq, f, idxq->d, true); // Reads nb_bits from file
+        // Update rabitq to match nb_bits
+        idxq->rabitq.code_size =
+                idxq->rabitq.compute_code_size(idxq->d, idxq->rabitq.nb_bits);
         read_vector(idxq->codes, f);
         READVECTOR(idxq->center);
+        const size_t expected_codes_size = mul_no_overflow(
+                static_cast<size_t>(idxq->ntotal),
+                idxq->rabitq.code_size,
+                "IndexRaBitQ codes");
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->codes.size() == expected_codes_size,
+                "IndexRaBitQ codes size mismatch: got %zu, expected %zu",
+                idxq->codes.size(),
+                expected_codes_size);
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->center.size() == static_cast<size_t>(idxq->d),
+                "IndexRaBitQ center size mismatch: got %zu, expected %d",
+                idxq->center.size(),
+                idxq->d);
         READ1(idxq->qb);
         // qb=0: Not quantized - direct distance computation on given float32s.
         // qb>0 && qb<=8: Scalar-quantized with qb bits of precision.
@@ -3685,6 +3724,10 @@ static void read_binary_multi_hash_map(
     int id_bits;
     size_t sz;
     READ1(id_bits);
+    FAISS_THROW_IF_NOT_FMT(
+            id_bits >= 0 && id_bits <= 64,
+            "multi hash map: invalid id_bits=%d (must be in [0, 64])",
+            id_bits);
     READ1(sz);
     FAISS_CHECK_DESERIALIZATION_LOOP_LIMIT(sz, "multi hash map sz");
     std::vector<uint8_t> buf;
