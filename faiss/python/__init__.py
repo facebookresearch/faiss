@@ -163,6 +163,7 @@ from faiss.extra_wrappers import (
     knn_hamming,
     pack_bitstrings,
     unpack_bitstrings,
+    optimal_kmeans_combine,
 )
 
 

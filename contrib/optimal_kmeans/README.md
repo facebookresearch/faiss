@@ -49,10 +49,12 @@ a base name followed by comma-separated flags.
 | chapter | version | what it adds |
 |---|---|---|
 | [1. Reference](01_reference.md) | `"py"` | the problem, the dynamic program, the exact rules (ties, rounding), a NumPy implementation |
+| [2. C++](02_cpp.md) | `"C"` | the same in C++ (single thread, no SIMD); blocks, pairs and accumulators; parameters as C++ structs |
 
 ## Code layout
 
 | directory | content |
 |---|---|
 | `contrib/optimal_kmeans/` | Python driver and reference implementation, this documentation |
+| `faiss/impl/optimal_kmeans/` | C++ code (CPU), wrapped by SWIG |
 | `tests/test_optimal_kmeans.py` | tests of the CPU versions |

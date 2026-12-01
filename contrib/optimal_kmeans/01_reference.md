@@ -158,8 +158,8 @@ cost, assign = optimal_kmeans(xt, k, version="py")
 ```
 
 The version `"py"` has no options. It keeps whole tables in memory (and n × 2<sup>n</sup>
-doubles for T1) and enumerates all candidates, about 20 ns each: it is meant for n ≤ 18 or
-so (n = 16, k = 5: 0.85 s; each extra point multiplies the time by 3).
+doubles for T1) and enumerates all candidates, about 9 ns each: it is meant for n ≤ 18 or so
+(n = 16, k = 5: 0.85 s; each extra point multiplies the time by 3).
 
 ## 1.7 Tests
 

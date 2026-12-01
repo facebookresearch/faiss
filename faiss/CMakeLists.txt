@@ -200,6 +200,7 @@ set(FAISS_SRC
   impl/index_write.cpp
   impl/io.cpp
   impl/kmeans1d.cpp
+  impl/optimal_kmeans/OptimalKMeans.cpp
   impl/lattice_Zn.cpp
   impl/mapped_io.cpp
   impl/fast_scan/fast_scan.cpp
@@ -378,6 +379,7 @@ set(FAISS_HEADERS
   impl/io_macros.h
   impl/mapped_io.h
   impl/kmeans1d.h
+  impl/optimal_kmeans/OptimalKMeans.h
   impl/lattice_Zn.h
   impl/platform_macros.h
   impl/fast_scan/accumulate_loops.h
@@ -938,3 +940,11 @@ endif()
 install(EXPORT faiss-targets
   DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/faiss
 )
+
+# Optimal k-means: the single-cluster cost tables must be the same in every
+# build (contrib/optimal_kmeans/01_reference.md), so the compiler may
+# not fuse the double multiply-adds of their formulas.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  set_property(SOURCE impl/optimal_kmeans/OptimalKMeans.cpp
+    APPEND PROPERTY COMPILE_OPTIONS -ffp-contract=off)
+endif()

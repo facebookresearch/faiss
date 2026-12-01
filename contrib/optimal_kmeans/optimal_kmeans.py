@@ -17,8 +17,8 @@ import numpy as np
 from . import reference
 
 # version string -> backend; the flags of a version are its comma-separated words
-_BASES = ("py",)
-_FLAGS = {"py": ()}
+_BASES = ("py", "C")
+_FLAGS = {"py": (), "C": ()}
 
 
 def chain_schedule(k):
@@ -114,7 +114,14 @@ class _PyBackend(_Backend):
         return cost, split, {}
 
 
-_BACKENDS = {"py": _PyBackend}
+def _c_backend(flags, options):
+    from .cpu import CBackend
+    return CBackend(flags, options)
+
+
+_c_backend.options = ()   # fields of OptimalKMeansCombineParams
+
+_BACKENDS = {"py": _PyBackend, "C": _c_backend}
 
 
 def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py",
@@ -131,7 +138,7 @@ def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py"
             ``cost`` (the optimal SSE, float32), ``assign`` (cluster number of
             each point, int64 array of size n) and ``stats`` (dict of timings and
             counters). Default ``"cost,assign"``.
-        version: implementation and its flags, e.g. ``"py"``.
+        version: implementation and its flags, e.g. ``"py"`` or ``"C"``.
         options: dict of parameters of the chosen version (see the chapter of
             the version in the documentation). Unknown keys raise an error.
 

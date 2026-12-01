@@ -148,3 +148,162 @@ for i, kind in enumerate(("ties", "monotone", "normal")):
 for n, k, seed in ((6, 2, 0), (7, 3, 1), (8, 3, 2), (7, 4, 3), (6, 6, 4)):
     add_test(TestReference, f"vs_brute_force_n{n}_k{k}", "subtest_vs_brute_force",
              n, k, seed)
+
+
+def combine_by_blocks(A, B, L, params, sym=False, acc0=None):
+    """Whole combination assembled from optimal_kmeans_combine_block calls."""
+    N = len(A)
+    n = N.bit_length() - 1
+    C = np.full(N, np.inf, dtype="float32")
+    split = np.zeros(N, dtype="uint64")
+    if acc0 is not None:
+        C[:], split[:] = acc0
+    st = faiss.OptimalKMeansStats()
+    for s_hi in range(1 << (n - L)):
+        sl = slice(s_hi << L, (s_hi + 1) << L)
+        c, s = C[sl].copy(), split[sl].copy()
+        faiss.optimal_kmeans_combine_block(
+            n, L, s_hi, faiss.swig_ptr(A), faiss.swig_ptr(B), sym,
+            faiss.swig_ptr(c), faiss.swig_ptr(s), params, st)
+        C[sl], split[sl] = c, s
+    return C, split, st
+
+
+def check_same_result(test, x, k, version, options=None, ref_version="py"):
+    c0, a0 = optimal_kmeans(x, k, version=ref_version)
+    c1, a1 = optimal_kmeans(x, k, version=version, options=options)
+    test.assertTrue(same_bits(c0, c1), (version, k, c0, c1))
+    test.assertTrue(np.array_equal(a0, a1), (version, k))
+
+
+def duplicate_points():
+    """duplicate points: exact ties and T1 values that round below zero"""
+    x = random_points(10, seed=5)
+    x[5:] = x[:5]
+    return x
+
+
+class TestCpp(unittest.TestCase):
+    """Version "C": C++ kernels, whole tables, single thread."""
+
+    version = "C"
+
+    def get_params(self):
+        return faiss.OptimalKMeansCombineParams()
+
+    def subtest_cost1(self, n, seed):
+        x = random_points(n, d=7, seed=seed)
+        gen = faiss.OptimalKMeansCost1(n, 7, faiss.swig_ptr(x))
+        ref = reference.cost1_table(x)
+        T1 = np.empty(1 << n, dtype="float32")
+        gen.range(0, 1 << n, faiss.swig_ptr(T1))
+        self.assertTrue(same_bits(T1, ref))
+        # unaligned ranges and single entries
+        lo, hi = (1 << n) // 3, (1 << n) - 5
+        if lo < hi:
+            part = np.empty(hi - lo, dtype="float32")
+            gen.range(lo, hi, faiss.swig_ptr(part))
+            self.assertTrue(same_bits(part, ref[lo:hi]))
+        for S in (0, (1 << n) - 1, (1 << n) // 2):
+            self.assertTrue(same_bits(gen.entry(S), ref[S]))
+
+    def subtest_combine_whole(self, kind, seed):
+        """optimal_kmeans_combine (numpy wrapper): the whole table at once"""
+        rs = np.random.RandomState(seed)
+        for n in range(1, 9):
+            A = random_table(1 << n, kind, rs)
+            sym = rs.rand() < 0.3
+            B = A if sym else random_table(1 << n, kind, rs)
+            C0, s0 = reference.combine(A, B)
+            st = faiss.OptimalKMeansStats()
+            C1, s1 = faiss.optimal_kmeans_combine(A, B, sym, self.get_params(), st)
+            self.assertTrue(same_bits(C0, C1), n)
+            self.assertTrue(np.array_equal(s0, s1.astype(np.int64)), n)
+            self.assertEqual(st.candidates_total, 3 ** n)
+
+    def subtest_combine_blocks(self, n, seed):
+        rs = np.random.RandomState(seed)
+        for L in sorted({1, 3, n - 2, n - 1, n}):
+            for kind in ("ties", "monotone"):
+                A = random_table(1 << n, kind, rs)
+                sym = rs.rand() < 0.3
+                B = A if sym else random_table(1 << n, kind, rs)
+                C0, s0 = reference.combine(A, B)
+                C1, s1, st = combine_by_blocks(A, B, L, self.get_params(), sym)
+                self.assertTrue(same_bits(C0, C1), (L, kind))
+                self.assertTrue(np.array_equal(s0, s1.astype(np.int64)))
+                self.assertEqual(st.candidates_total, 3 ** n)
+
+    def test_combine_initial_acc(self):
+        """Entry values of the accumulator take part in the minimum (ties
+        included): random real divisions and random values below the optimum."""
+        rs = np.random.RandomState(7)
+        n = 8
+        N = 1 << n
+        A = random_table(N, "ties", rs)
+        B = random_table(N, "ties", rs)
+        C0, s0 = reference.combine(A, B)
+        acc_c = np.full(N, np.inf, dtype="float32")
+        acc_s = np.zeros(N, dtype="uint64")
+        sel = rs.rand(N) < 0.5
+        S = np.arange(N)
+        Lr = S & rs.randint(N, size=N)        # a real division of S
+        acc_c[sel] = (A[Lr] + B[S ^ Lr])[sel]
+        acc_s[sel] = Lr[sel]
+        low = rs.rand(N) < 0.1                 # values below the optimum win
+        acc_c[low] = C0[low] - 1
+        acc_s[low] = rs.randint(N, size=low.sum())
+        C1, s1, _ = combine_by_blocks(A, B, n - 2, self.get_params(),
+                                      acc0=(acc_c, acc_s))
+        # expected: lexicographic min of the entry and of the true optimum
+        ref_c, ref_s = C0.copy(), s0.astype("uint64")
+        better = (acc_c < C0) | ((acc_c == C0) & (acc_s < ref_s))
+        ref_c[better], ref_s[better] = acc_c[better], acc_s[better]
+        self.assertTrue(np.array_equal(C1, ref_c))
+        self.assertTrue(np.array_equal(s1, ref_s))
+
+    def test_full_set_row(self):
+        rs = np.random.RandomState(8)
+        A = random_table(1 << 10, "ties", rs)
+        B = random_table(1 << 10, "ties", rs)
+        c0, s0 = reference.combine_full_set(A, B)
+        cost = np.array([np.inf], dtype="float32")
+        split = np.zeros(1, dtype="uint64")
+        for lo in range(0, 1 << 10, 100):      # by chunks
+            faiss.optimal_kmeans_full_set_row(
+                10, faiss.swig_ptr(A[lo:]), faiss.swig_ptr(B), lo, min(lo + 100, 1 << 10),
+                faiss.swig_ptr(cost), faiss.swig_ptr(split))
+        self.assertTrue(same_bits(cost[0], c0))
+        self.assertEqual(int(split[0]), s0)
+
+    def test_full_set_cost1(self):
+        # last combination (1, c) with T1 generated by chunks of 2^20
+        from faiss.contrib.optimal_kmeans.cpu import CBackend
+        rs = np.random.RandomState(9)
+        x = random_points(22, seed=9)
+        B = random_table(1 << 22, "monotone", rs)
+        be = CBackend(set(), {})
+        c0, s0, _ = be.combine_full_set(be.cost1(x), B)
+        c1, s1, _ = be.combine_full_set_cost1(x, B)
+        self.assertTrue(same_bits(c0, c1))
+        self.assertEqual(s0, s1)
+
+    def subtest_vs_py(self, n, k, seed, options=None):
+        check_same_result(self, random_points(n, seed=seed), k, self.version,
+                          options=options)
+
+    def subtest_vs_py_duplicates(self, k):
+        check_same_result(self, duplicate_points(), k, self.version)
+
+
+Cpp = TestCpp
+for n, seed in ((1, 0), (5, 1), (11, 2), (14, 3)):
+    add_test(Cpp, f"cost1_n{n}", "subtest_cost1", n, seed)
+for i, kind in enumerate(("ties", "monotone", "normal")):
+    add_test(Cpp, f"combine_whole_{kind}", "subtest_combine_whole", kind, 5 + i)
+for i, n in enumerate((5, 9, 11)):
+    add_test(Cpp, f"combine_blocks_n{n}", "subtest_combine_blocks", n, 6 + i)
+for n, k, seed in ((9, 2, 0), (11, 3, 1), (12, 5, 2), (10, 7, 3), (8, 8, 4)):
+    add_test(Cpp, f"vs_py_n{n}_k{k}", "subtest_vs_py", n, k, seed)
+for k in (2, 3, 5, 6):
+    add_test(Cpp, f"vs_py_duplicates_k{k}", "subtest_vs_py_duplicates", k)
