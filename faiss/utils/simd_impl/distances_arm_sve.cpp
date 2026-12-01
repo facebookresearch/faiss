@@ -956,8 +956,15 @@ void exhaustive_L2sqr_blas_cmax<SIMDLevel::ARM_SVE>(
         size_t database_block_size) {
     Fp32QueryTiles queries{x, d};
     exhaustive_L2sqr_blas_cmax_sve(
-            queries, y, d, nx, ny, res, y_norms,
-            query_block_size, database_block_size);
+            queries,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            query_block_size,
+            database_block_size);
 }
 
 template <>
@@ -970,8 +977,15 @@ void exhaustive_L2sqr_blas_cmax<SIMDLevel::ARM_SVE>(
         Top1BlockResultHandler<CMax<float, int64_t>>& res,
         const float* y_norms) {
     exhaustive_L2sqr_blas_cmax<SIMDLevel::ARM_SVE>(
-            x, y, d, nx, ny, res, y_norms,
-            distance_compute_blas_query_bs, distance_compute_blas_database_bs);
+            x,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            distance_compute_blas_query_bs,
+            distance_compute_blas_database_bs);
 }
 
 template <>
@@ -985,8 +999,15 @@ void exhaustive_L2sqr_blas_cmax_fp16<SIMDLevel::ARM_SVE>(
         const float* y_norms) {
     Fp16QueryTiles queries(x, d, nx);
     exhaustive_L2sqr_blas_cmax_sve(
-            queries, y, d, nx, ny, res, y_norms,
-            distance_compute_blas_query_bs, distance_compute_blas_database_bs);
+            queries,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            distance_compute_blas_query_bs,
+            distance_compute_blas_database_bs);
 }
 
 } // namespace faiss

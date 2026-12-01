@@ -545,7 +545,8 @@ void exhaustive_L2sqr_blas_default_impl(
         size_t bs_x = distance_compute_blas_query_bs,
         size_t bs_y = distance_compute_blas_database_bs) {
     Fp32QueryTiles queries{x, d};
-    exhaustive_L2sqr_blas_tiles(queries, y, d, nx, ny, res, y_norms, bs_x, bs_y);
+    exhaustive_L2sqr_blas_tiles(
+            queries, y, d, nx, ny, res, y_norms, bs_x, bs_y);
 }
 
 template <class BlockResultHandler>
@@ -915,9 +916,8 @@ static bool should_use_db_parallel(
         return false;
     }
     const size_t nt = omp_get_max_threads();
-    const size_t min_ny = std::max(
-            kDbParallelMinVectors,
-            nt * database_block_size);
+    const size_t min_ny =
+            std::max(kDbParallelMinVectors, nt * database_block_size);
     if (nt <= 1 || ny < min_ny) {
         return false;
     }
