@@ -39,7 +39,7 @@ from .balanced_recipe import (
     cosine_scale, cap_rows, resolve_balanced_recipe, split_epochs,
 )
 from .e_means_torch import Emeans, _torch_generator
-from .balanced_execution import run_batch, retire_batches
+from .balanced_execution import run_batch, retire_batches, _get_balanced_cuda_helpers
 
 
 __all__ = [
@@ -396,6 +396,8 @@ class EmeansBalanced(Emeans):
     ``batch_law="auto"`` uses this same quality default at every dimension;
     an explicit ``batch_size`` overrides the law.
 
+    CUDA training requires Triton for the balanced operations, including with
+    assignment_backend="native"; that option selects assignment only.
     On CUDA with 16-bit operands a step never waits for the GPU (the repair
     rounds read their row count on the device), and ``cuda_graphs=True``
     replays each kind of step (training, training with the revival check,
@@ -519,7 +521,7 @@ class EmeansBalanced(Emeans):
     def _check_training_input(self, rows):
         supported = (torch.float32, torch.float16, torch.bfloat16)
         if rows.dtype not in supported:
-            raise ValueError("EmeansBalanced training requires FP32, FP16 or BF16 rows/initial centroids")
+            raise ValueError(f"EmeansBalanced training requires FP32, FP16 or BF16 rows/initial centroids; got {rows.dtype}")
         if any(dtype is not None and dtype not in supported
                for dtype in (self._input_dtype, self._cast_dtype)):
             raise ValueError("EmeansBalanced input policy requires FP32, FP16 or BF16")
@@ -587,10 +589,10 @@ class EmeansBalanced(Emeans):
     def _row_norms(self, rows):
         """Squared row norms summed in FP32 (on CUDA without a copy of the rows)."""
         if rows.is_cuda:
-            from .balanced_triton import row_norms
+            helpers = _get_balanced_cuda_helpers()
 
             norms = torch.empty(len(rows), dtype=torch.float32, device=rows.device)
-            row_norms(rows, norms)
+            helpers.row_norms(rows, norms)
             return norms
         return rows.float().square().sum(dim=1)
 
@@ -938,6 +940,8 @@ class EmeansBalanced(Emeans):
         x = x.detach()
         n = len(x)
         device = x.device
+        if x.is_cuda:
+            _get_balanced_cuda_helpers()
         self._resolve_input_dtype(x)
         self._resolve_assignment_backend(x)
         self._execution_backend.require_training(device)
@@ -1020,6 +1024,8 @@ class EmeansBalanced(Emeans):
             raise ValueError("GPU step_batch requires unit stride along d")
         if self._batch_source_dtype is not None and rows.dtype != self._batch_source_dtype:
             raise ValueError("rows must match the source dtype bound by the first step_batch")
+        if rows.is_cuda:
+            _get_balanced_cuda_helpers()
         try:
             rows = self._prepare_input(rows)
             self._execution_backend.require_training(rows.device)

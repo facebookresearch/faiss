@@ -2432,7 +2432,9 @@ if cuda_supported:
     try:
         balanced.train(torch.zeros((2, 1), dtype=torch.bfloat16, device="cuda"))
     except ImportError as error:
-        assert "test blocks optional Triton" in str(error)
+        assert "Balanced CUDA training requires Triton" in str(error)
+        assert "test blocks optional Triton" in str(error.__cause__)
+        assert balanced.recipe is None and not balanced._failed
     else:
         raise AssertionError("selected balanced helper silently fell back without Triton")
     tiled = Emeans(1, 1, assignment_backend="triton", nepochs=1, batch_size=2, alpha0=0.5)
@@ -2463,7 +2465,10 @@ if cuda_supported:
             else:
                 balanced.train(rows)
         except ImportError as error:
-            assert "broken selected balanced helper sentinel" in str(error)
+            assert "Balanced CUDA training requires Triton" in str(error)
+            assert "broken selected balanced helper sentinel" in str(error.__cause__)
+            assert balanced._batch_state is None and not balanced._failed
+            assert balanced._input_dtype is None
         else:
             raise AssertionError("broken selected helper silently fell back")
 '''

@@ -14,8 +14,16 @@ _FIRST_PLAN_STEP = 5
 _EXACT_ROUNDS_WORK = 2**38
 
 
+def _get_balanced_cuda_helpers():
+    try:
+        from . import balanced_triton
+    except ImportError as error:
+        raise ImportError("Balanced CUDA training requires Triton (FusedCap/FusedBias/gather_rows)") from error
+    return balanced_triton
+
+
 def _device_workspace(model, device):
-    from .balanced_triton import FusedBias, FusedCap
+    helpers = _get_balanced_cuda_helpers()
 
     recipe = model.recipe
     batch = recipe["batch_size"]
@@ -36,8 +44,8 @@ def _device_workspace(model, device):
         dist=torch.empty(batch, dtype=torch.float32, device=device),
         second_d=torch.empty(batch, dtype=torch.float32, device=device),
         second_l=torch.empty(batch, dtype=torch.int32, device=device),
-        fused=FusedCap(batch, model.k, device, recipe["total_steps"], step),
-        bias=FusedBias(batch, model.k, device, lower_factor=recipe["lower_factor"],
+        fused=helpers.FusedCap(batch, model.k, device, recipe["total_steps"], step),
+        bias=helpers.FusedBias(batch, model.k, device, lower_factor=recipe["lower_factor"],
                        upper_factor=recipe["upper_factor"]),
         table=table, caps=caps[:, None],
         step=step,
@@ -48,10 +56,10 @@ def _device_workspace(model, device):
 
 def _launch(model, source, batches, training, revive, state):
     if batches is not None:  # Resident: exactly the original fused gather/norm.
-        from .balanced_triton import gather_rows
+        helpers = _get_balanced_cuda_helpers()
 
         torch.index_select(batches, 0, state["position"], out=state["index"].unsqueeze(0))
-        gather_rows(source, state["index"], state["rows"], state["row_norm"])
+        helpers.gather_rows(source, state["index"], state["rows"], state["row_norm"])
     row = state["table"].index_select(0, state["step"])[0]
     state["decay"] = row[2]
     cap = state["caps"].index_select(0, state["step"])[0]
@@ -132,12 +140,12 @@ def _run_device_batch(model, rows, batches, position, step, training, revive):
     # Caller: one fused conversion/gather/norm into final graph-bound workspace.
     # Graph replay does not read or retain the caller's changing allocation.
     if batches is None:
-        from .balanced_triton import gather_rows
+        helpers = _get_balanced_cuda_helpers()
 
         if not execution["identity"]:
             torch.arange(len(rows), out=state["index"])
             execution["identity"] = True
-        gather_rows(rows, state["index"], state["rows"], state["row_norm"])
+        helpers.gather_rows(rows, state["index"], state["rows"], state["row_norm"])
         rows.record_stream(torch.cuda.current_stream(rows.device))
         source, signature = None, None
     else:

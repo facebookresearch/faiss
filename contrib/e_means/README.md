@@ -578,6 +578,11 @@ distances, labels = em.assign(xg, biased=False)   # plain nearest centroid
 print(em.bias.shape)                        # one bias per cluster
 ```
 
+Balanced CUDA training requires Triton for its cap/bias/gather operations,
+also with `assignment_backend="native"` (which selects assignment only).
+Missing or broken selected helpers raise an error; they do not select a slower
+host loop. NumPy and CPU Torch training do not require these CUDA helpers.
+
 **The training budget.** `nepochs` is the whole budget, in passes over the data (default 25). The last `polish_epochs` of them (default round(0.4 × `nepochs`), so 10 of 25) are the polish: the centroids are frozen and only the bias keeps learning, which is what makes the clusters even. The other `nepochs - polish_epochs` passes (15 of 25) train the centroids and the bias together. The batch size and step size come from the scaling laws at the training passes (the quality law, 8 times smaller than the default throughput law at high dimension). So `EmeansBalanced(d, k, nepochs=10)` trains for 6 passes and polishes for 4.
 
 **Caller-driven complete batches.** Both balanced classes also support
