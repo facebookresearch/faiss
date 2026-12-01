@@ -103,12 +103,15 @@ def _biased_assignment_diagnostic(error, model, results, operands, offsets, laun
         bad = ~torch.isclose(nd, td, rtol=1e-2, atol=1e-2)
         delta = (nd.double() - td.double()).abs()
         ids = torch.nonzero(~same).flatten()
+        represented_equal = torch.equal(native["rows"], triton["rows"]) and torch.equal(native["centroids"], triton["centroids"])
         rows = []
         # The original 0.999 gate bounds expected disagreements; disclose truncation if it failed.
         for i in ids[:64].tolist():
             x64, c64 = native["rows"][i].double(), native["centroids"].double()
             score = (x64[None] - c64).square().sum(1) - (bias if mode == "biased" else 0)
             order = torch.argsort(score, stable=True)
+            triton_score = (triton["rows"][i].double()[None] - triton["centroids"].double()).square().sum(1) - (bias if mode == "biased" else 0)
+            triton_order = torch.argsort(triton_score, stable=True)
             gamma = len(x64) * torch.finfo(torch.float32).eps / (1 - len(x64) * torch.finfo(torch.float32).eps)
             selected = torch.stack((native["labels"][i], triton["labels"][i]))
             norm_error = (native["norms"][selected].double() - c64[selected].square().sum(1)
@@ -118,9 +121,10 @@ def _biased_assignment_diagnostic(error, model, results, operands, offsets, laun
                 native["norms"][selected].double().abs().sum() + 2 * dot_scale)
             rows.append({"row": i, "winner": int(order[0]), "fp32_pair_rounding_bound": float(rounding_bound), "gap": float(score[order[1]] - score[order[0]]),
                 "native_excess": float(score[native["labels"][i]] - score[order[0]]),
-                "triton_excess": float(score[triton["labels"][i]] - score[order[0]])})
+                "triton_excess": float(triton_score[triton["labels"][i]] - triton_score[triton_order[0]]),
+                "triton_winner": int(triton_order[0]), "triton_gap": float(triton_score[triton_order[1]] - triton_score[triton_order[0]])})
         top = torch.argsort(delta, descending=True, stable=True)[:16].tolist()
-        report["partitions"][mode] = {"label_disagreements": int((~same).sum()),
+        report["partitions"][mode] = {"represented_operands_equal": represented_equal, "supplied_norms_equal": torch.equal(native["norms"], triton["norms"]), "label_disagreements": int((~same).sum()),
             "bad_matched": int((bad & same).sum()), "bad_unmatched": int((bad & ~same).sum()),
             "max_abs_matched": float(delta[same].max()) if same.any() else None,
             "unmatched_oracle_examined": len(rows), "unmatched_oracle": rows,
