@@ -518,22 +518,24 @@ class EmeansBalanced(Emeans):
         device = 0 if self._inplace_device is None else int(self._inplace_device)
         return self._inplace_host + device
 
-    def _check_training_input(self, rows):
+    def _check_input_representation(self, rows=None):
         supported = (torch.float32, torch.float16, torch.bfloat16)
-        if rows.dtype not in supported:
-            raise ValueError(f"EmeansBalanced training requires FP32, FP16 or BF16 rows/initial centroids; got {rows.dtype}")
         if any(dtype is not None and dtype not in supported
                for dtype in (self._input_dtype, self._cast_dtype)):
             raise ValueError("EmeansBalanced input policy requires FP32, FP16 or BF16")
+        if rows is not None and rows.device.type != "cpu" and rows.dtype not in supported:
+            raise ValueError(f"EmeansBalanced GPU input requires FP32, FP16 or BF16; got {rows.dtype}")
+
+    def _resolve_input_dtype(self, x):
+        self._check_input_representation(x)
+        super()._resolve_input_dtype(x)
 
     def train(self, x, init_centroids=None):
-        self._check_training_input(x)
-        if init_centroids is not None:
-            self._check_training_input(init_centroids)
+        self._check_input_representation(x)
         return super().train(x, init_centroids)
 
     def begin(self, global_n, init_centroids):
-        self._check_training_input(init_centroids)
+        self._check_input_representation()
         super().begin(global_n, init_centroids)
         zeros = self._usage.new_zeros(self.k)
         self.bias, self._lam, self._mu = zeros.clone(), zeros.clone(), zeros.clone()
@@ -1014,7 +1016,7 @@ class EmeansBalanced(Emeans):
         Their source dtype binds at the first call; later calls must match it.
         GPU execution gathers once into fixed represented rows for graph replay.
         """
-        self._check_training_input(rows)
+        self._check_input_representation(rows)
         _check_balanced_batch(self, len(rows))
         if rows.ndim != 2 or rows.shape[1] != self.d:
             raise ValueError("rows must have shape (batch_size, d)")
@@ -1101,6 +1103,7 @@ class EmeansBalanced(Emeans):
         Distances are the true squared distances to the chosen centroids
         (bias not included), in the assignment representation.
         """
+        self._check_input_representation(x)
         evaluation = self._assignment_evaluation()
         evaluation._query_biased = bool(biased)
         result = evaluation._assign(x)

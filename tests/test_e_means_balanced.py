@@ -631,6 +631,24 @@ class TestBalancedRowBatches(unittest.TestCase):
             lambda n, seed: np.random.RandomState(seed).permutation(n))
 
     def test_batch_errors_and_execution_failure(self):
+        for dtype in ("float64", "int8"):
+            rows = np.arange(32).reshape(16, 2).astype(dtype)
+            for caller in (False, True):
+                with self.subTest(dtype=dtype, caller=caller):
+                    model = NumpyEmeansBalanced(2, 1, nepochs=1, polish_epochs=0,
+                                                batch_size=16, alpha0=1, unused_threshold=0)
+                    initial = rows[:1].astype("float64")
+                    if caller:
+                        model.begin(len(rows), initial)
+                        model.step_batch(rows)
+                        model.end_epoch()
+                        model.finalize()
+                    else:
+                        model.train(rows, init_centroids=initial)
+                    self.assertEqual(model.centroids.dtype, np.dtype("float32"))
+                    np.testing.assert_array_equal(model.centroids[0], rows.mean(0))
+                    _, labels = model.assign(rows)
+                    np.testing.assert_array_equal(labels, np.zeros(len(rows), dtype="int64"))
         check_balanced_batch_errors(
             self, NumpyEmeansBalanced, np.arange(32, dtype="float32").reshape(16, 2),
             lambda model: (model, "_knn"))

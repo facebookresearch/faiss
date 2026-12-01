@@ -125,6 +125,11 @@ def _check_query_isolation(test, device, backend):
             for biased in (True, False, True):
                 check(biased)
             test.assertTrue(torch.equal(model.bias, bias))
+    if device != "cpu":
+        for dtype in (torch.float8_e4m3fn, torch.int8, torch.float64):
+            with test.subTest(query_dtype=dtype), test.assertRaisesRegex(ValueError, "GPU input requires"):
+                model.assign(torch.empty(x.shape, dtype=dtype, device=x.device))
+        check(True)  # Refused queries must not reach shifted-distance completion or damage routing.
     with mock.patch.object(EmeansBalanced, "_assign_rows", side_effect=RuntimeError("query sentinel")):
         with test.assertRaisesRegex(RuntimeError, "query sentinel"):
             model.assign(x, biased=True)
@@ -917,9 +922,37 @@ class TestBalancedRowBatches(unittest.TestCase):
             check_balanced_batch_errors(
                 self, EmeansBalanced, actual,
                 lambda model: (model._execution_backend, "assign"), assignment_backend="native",
-                invalid_rows=[torch.empty(actual.shape, dtype=dtype, device=device)
-                              for dtype in (torch.float64, torch.int8, torch.float8_e4m3fn,
-                                            torch.complex64, torch.bool)])
+                invalid_rows=([torch.empty(actual.shape, dtype=dtype, device=device)
+                               for dtype in (torch.float64, torch.int8, torch.uint8,
+                                             torch.float8_e4m3fn, torch.float8_e5m2)]
+                              if device == "cuda" else ()))
+        for dtype in (torch.float64, torch.int8, torch.float8_e4m3fn,
+                      torch.float16, torch.bfloat16):
+            converted = rows.to(dtype)
+            for caller in (False, True):
+                with self.subTest(cpu_dtype=dtype, caller=caller):
+                    model = EmeansBalanced(2, 1, nepochs=1, polish_epochs=0,
+                                           batch_size=16, alpha0=1, unused_threshold=0)
+                    initial = converted[:1].double()
+                    if caller:
+                        model.begin(len(rows), initial)
+                        model.step_batch(converted)
+                        model.end_epoch()
+                        model.finalize()
+                    else:
+                        model.train(converted, init_centroids=initial)
+                    self.assertEqual(model._input_dtype, torch.float32)
+                    self.assertTrue(torch.equal(model.centroids[0], converted.float().mean(0)))
+                    _, labels = model.assign(converted.double())
+                    self.assertTrue(torch.equal(labels, torch.zeros(len(rows), dtype=torch.int64)))
+        if torch.cuda.is_available():
+            for dtype in (torch.float32, torch.float16, torch.bfloat16):
+                actual = rows.to(device="cuda", dtype=dtype)
+                model = EmeansBalanced(2, 1, nepochs=1, polish_epochs=0, batch_size=16,
+                                       alpha0=1, unused_threshold=0, assignment_backend="native")
+                model.train(actual, init_centroids=actual[:1].double())
+                self.assertTrue(model._device_mode)
+                self.assertTrue(torch.equal(model.centroids[0], actual.float().mean(0)))
         for name, dtype in (("_input_dtype", torch.float64), ("_cast_dtype", torch.int8)):
             with self.subTest(policy=name):
                 rejected = EmeansBalanced(2, 4, nepochs=1, polish_epochs=0, batch_size=8)
