@@ -51,6 +51,7 @@ a base name followed by comma-separated flags.
 | [1. Reference](01_reference.md) | `"py"` | the problem, the dynamic program, the exact rules (ties, rounding), a NumPy implementation |
 | [2. C++](02_cpp.md) | `"C"` | the same in C++ (single thread, no SIMD); blocks, pairs and accumulators; parameters as C++ structs |
 | [3. Pruning](03_pruned.md) | `"C,pruned"` | skip the candidates that cannot win: guess pass, offsets, min trees, depth-first search, exact rounding and ties |
+| [4. AVX-512](04_simd.md) | (SIMD level of Faiss) | the inner loops with 16 floats per instruction, used by `"C"` and `"C,pruned"` when the SIMD level allows it |
 
 ## Code layout
 

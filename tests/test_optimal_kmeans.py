@@ -14,6 +14,8 @@ import faiss
 from faiss.contrib.optimal_kmeans import chain_schedule, optimal_kmeans
 from faiss.contrib.optimal_kmeans import reference
 
+from common_faiss_tests import for_all_simd_levels
+
 
 def random_points(n, d=6, seed=0, clusters=4):
     rs = np.random.RandomState(seed)
@@ -188,8 +190,9 @@ def duplicate_points():
     return x
 
 
-class TestCpp(unittest.TestCase):
-    """Version "C": C++ kernels, whole tables, single thread."""
+class CppTests:
+    """Version "C": C++ kernels, whole tables, single thread. Run at every
+    SIMD level available (TestCpp_NONE, TestCpp_AVX512, ...)."""
 
     version = "C"
 
@@ -309,10 +312,10 @@ class TestCpp(unittest.TestCase):
         check_same_result(self, duplicate_points(), k, self.version)
 
 
-Cpp = TestCpp
+Cpp = CppTests
 for n, seed in ((1, 0), (5, 1), (11, 2), (14, 3)):
     add_test(Cpp, f"cost1_n{n}", "subtest_cost1", n, seed)
-for i, kind in enumerate(("ties", "monotone", "normal")):
+for i, kind in enumerate(("ties", "monotone", "normal", "huge")):
     add_test(Cpp, f"combine_whole_{kind}", "subtest_combine_whole", kind, 5 + i)
 for i, n in enumerate((5, 9, 11)):
     add_test(Cpp, f"combine_blocks_n{n}", "subtest_combine_blocks", n, 6 + i)
@@ -330,7 +333,7 @@ def pruned_params(**kw):
     return p
 
 
-class TestPruned(TestCpp):
+class PrunedTests(CppTests):
     """Version "C,pruned": the same tests, plus variations of the parameters
     that exercise every path of the search."""
 
@@ -389,7 +392,7 @@ class TestPruned(TestCpp):
         self.assertLess(st["candidates_evaluated"], st["candidates_total"] / 10)
 
 
-Pruned = TestPruned
+Pruned = PrunedTests
 # parameter sets of the search: default, never dense, always dense, small
 # regions with several items per region, frequent tree rebuilds, no guess pass
 pruned_variants = {
@@ -407,3 +410,13 @@ for name, kw in pruned_variants.items():
 add_test(Pruned, "vs_py_n14_k4", "subtest_vs_py", 14, 4, 5)
 add_test(Pruned, "vs_py_options", "subtest_vs_py", 12, 4, 6,
          {"dense_rate": 2.0, "guess_bits": 2})
+
+
+@for_all_simd_levels
+class TestCpp(CppTests, unittest.TestCase):
+    pass
+
+
+@for_all_simd_levels
+class TestPruned(PrunedTests, unittest.TestCase):
+    pass

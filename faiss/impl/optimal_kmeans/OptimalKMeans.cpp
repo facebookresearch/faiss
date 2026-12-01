@@ -12,6 +12,7 @@
 
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/optimal_kmeans/BlockCombiner-inl.h>
+#include <faiss/impl/simd_dispatch.h>
 
 #include <cstring>
 #include <limits>
@@ -165,6 +166,52 @@ void OptimalKMeansStats::add(const OptimalKMeansStats& o) {
  * Combination
  *********************************************************/
 
+namespace optimal_kmeans {
+
+template <>
+OptimalKMeansBlockCombiner* make_block_combiner<SIMDLevel::NONE>(
+        int n,
+        int L,
+        uint64_t s_hi,
+        const float* A,
+        const float* B,
+        bool sym,
+        float* acc_cost,
+        uint64_t* acc_split,
+        const OptimalKMeansCombineParams& params) {
+    return new BlockCombiner<SIMDLevel::NONE>(
+            n, L, s_hi, A, B, sym, acc_cost, acc_split, params);
+}
+
+} // namespace optimal_kmeans
+
+OptimalKMeansBlockCombiner* optimal_kmeans_block_combiner(
+        int n,
+        int L,
+        uint64_t s_hi,
+        const float* A,
+        const float* B,
+        bool sym,
+        float* acc_cost,
+        uint64_t* acc_split,
+        const OptimalKMeansCombineParams& params) {
+    FAISS_THROW_IF_NOT_FMT(n >= 1 && n <= 40, "n = %d out of range", n);
+    FAISS_THROW_IF_NOT_FMT(L >= 1 && L <= n, "L = %d out of range", L);
+    FAISS_THROW_IF_NOT_FMT(
+            s_hi < (uint64_t(1) << (n - L)),
+            "s_hi = %zd out of range",
+            size_t(s_hi));
+    // kernels of the SIMD level of the library; AVX512_SPR uses AVX512,
+    // AVX2 uses NONE
+    constexpr int levels =
+            (1 << int(SIMDLevel::NONE)) | (1 << int(SIMDLevel::AVX512));
+    return with_selected_simd_levels<levels>(
+            [&]<SIMDLevel SL>() -> OptimalKMeansBlockCombiner* {
+                return optimal_kmeans::make_block_combiner<SL>(
+                        n, L, s_hi, A, B, sym, acc_cost, acc_split, params);
+            });
+}
+
 void optimal_kmeans_combine_block(
         int n,
         int L,
@@ -176,14 +223,8 @@ void optimal_kmeans_combine_block(
         uint64_t* acc_split,
         const OptimalKMeansCombineParams& params,
         OptimalKMeansStats* stats) {
-    FAISS_THROW_IF_NOT_FMT(n >= 1 && n <= 40, "n = %d out of range", n);
-    FAISS_THROW_IF_NOT_FMT(L >= 1 && L <= n, "L = %d out of range", L);
-    FAISS_THROW_IF_NOT_FMT(
-            s_hi < (uint64_t(1) << (n - L)),
-            "s_hi = %zd out of range",
-            size_t(s_hi));
-    std::unique_ptr<optimal_kmeans::BlockCombinerBase> bc(
-            new optimal_kmeans::BlockCombiner<SIMDLevel::NONE>(
+    std::unique_ptr<OptimalKMeansBlockCombiner> bc(
+            optimal_kmeans_block_combiner(
                     n, L, s_hi, A, B, sym, acc_cost, acc_split, params));
     OptimalKMeansStats st;
     bc->setup();

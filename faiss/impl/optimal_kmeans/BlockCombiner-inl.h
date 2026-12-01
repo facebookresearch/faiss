@@ -13,6 +13,11 @@
 // static functions of BlockKernels<SL>: the primary template below is plain
 // C++ (SIMDLevel::NONE); BlockCombiner-avx512.cpp specializes it for AVX-512
 // and instantiates the engine with it. Everything else is shared.
+//
+// ODR: the TUs that include this header are compiled with different SIMD
+// flags, so everything except make_block_combiner is in an anonymous
+// namespace (internal linkage): the linker must not merge an AVX-512 copy of
+// an inline function into the generic code.
 
 #include <faiss/impl/optimal_kmeans/OptimalKMeans.h>
 
@@ -32,6 +37,48 @@
 
 namespace faiss {
 namespace optimal_kmeans {
+
+/// engine for one SIMD level; specialized in OptimalKMeans.cpp (NONE) and
+/// BlockCombiner-avx512.cpp (AVX512)
+template <SIMDLevel SL>
+OptimalKMeansBlockCombiner* make_block_combiner(
+        int n,
+        int L,
+        uint64_t s_hi,
+        const float* A,
+        const float* B,
+        bool sym,
+        float* acc_cost,
+        uint64_t* acc_split,
+        const OptimalKMeansCombineParams& params);
+
+template <>
+OptimalKMeansBlockCombiner* make_block_combiner<SIMDLevel::NONE>(
+        int n,
+        int L,
+        uint64_t s_hi,
+        const float* A,
+        const float* B,
+        bool sym,
+        float* acc_cost,
+        uint64_t* acc_split,
+        const OptimalKMeansCombineParams& params);
+
+#ifdef COMPILE_SIMD_AVX512
+template <>
+OptimalKMeansBlockCombiner* make_block_combiner<SIMDLevel::AVX512>(
+        int n,
+        int L,
+        uint64_t s_hi,
+        const float* A,
+        const float* B,
+        bool sym,
+        float* acc_cost,
+        uint64_t* acc_split,
+        const OptimalKMeansCombineParams& params);
+#endif
+
+namespace {
 
 constexpr float kInf = std::numeric_limits<float>::infinity();
 constexpr float kMax = std::numeric_limits<float>::max();
@@ -133,13 +180,16 @@ inline float sub_ru(float a, float b) {
  * disjoint sub-groups, ordered by z = p | q then by increasing p, packed in
  * 6 rows of 16 (the last row has one entry). */
 struct ChildTable {
-    int32_t left[6][16];  // p
-    int32_t right[6][16]; // q
-    int32_t out[6][16];   // p | q
-    int32_t eidx[6][16];  // entry number 16 * row + lane
-    uint16_t active[6];   // valid lanes
-    uint16_t mirror[6];   // lanes kept below a mirrored node: z == 0 or the
-                          // highest point of z goes to B (q)
+    alignas(64) int32_t left[6][16];  // p
+    alignas(64) int32_t right[6][16]; // q
+    alignas(64) int32_t out[6][16];   // p | q
+    alignas(64) int32_t eidx[6][16];  // entry number 16 * row + lane
+    // out and left as 64-bit lanes (lanes 0-7 and 8-15)
+    alignas(64) int64_t out64[6][2][8];
+    alignas(64) int64_t left64[6][2][8];
+    uint16_t active[6]; // valid lanes
+    uint16_t mirror[6]; // lanes kept below a mirrored node: z == 0 or the
+                        // highest point of z goes to B (q)
     uint8_t P[96], Q[96];
     int n_active = 0, n_mirror = 0;
 
@@ -154,6 +204,8 @@ struct ChildTable {
                 right[row][lane] = q;
                 out[row][lane] = z;
                 eidx[row][lane] = e;
+                out64[row][lane / 8][lane % 8] = z;
+                left64[row][lane / 8][lane % 8] = p;
                 active[row] |= uint16_t(1u << lane);
                 n_active++;
                 if (z == 0 || ((q >> highbit(z)) & 1)) {
@@ -251,24 +303,41 @@ struct BlockKernels {
         return nimp;
     }
 
-    /** Dense evaluation of the 16 outputs of an output tile against one pair
-     * of 16-entry slices: for every (p, q), merge a[p] + b[q] with split
-     * split_base | p into the tile accumulator. */
-    static void dense16(
+    /** Dense evaluation of the output tile Tt (16 outputs (Tt << 4) | z):
+     * all the candidates a[(X << 4) | p] + b[((Tt ^ X) << 4) | q] for X
+     * sub-group of Tt, with split split_base | (X << 4) | p, merged into
+     * ac[0..15], as[0..15]. mirror: skip the X that contain the highest bit
+     * of Tt. Returns the number of (X, 81 candidates) evaluated. */
+    static uint64_t dense_tile(
             const float* a,
             const float* b,
+            uint64_t Tt,
+            bool mirror,
             float* ac,
             uint64_t* as,
             uint64_t split_base) {
         const ChildTable& T = child_table();
-        for (int e = 0; e < 81; e++) {
-            int p = T.P[e], q = T.Q[e];
-            lex_update(
-                    a[p] + b[q],
-                    split_base | uint64_t(p),
-                    ac + (p | q),
-                    as + (p | q));
-        }
+        const uint64_t hb = Tt ? (uint64_t(1) << highbit(Tt)) : 0;
+        uint64_t nk = 0;
+        uint64_t X = 0;
+        do {
+            if (!(mirror && (X & hb))) {
+                const float* ax = a + (X << 4);
+                const float* bx = b + ((Tt ^ X) << 4);
+                const uint64_t sx = split_base | (X << 4);
+                for (int e = 0; e < 81; e++) {
+                    int p = T.P[e], q = T.Q[e];
+                    lex_update(
+                            ax[p] + bx[q],
+                            sx | uint64_t(p),
+                            ac + (p | q),
+                            as + (p | q));
+                }
+                nk++;
+            }
+            X = (X - Tt) & Tt;
+        } while (X != 0);
+        return nk;
     }
 
     /** Level-4 reduction of 16 consecutive values of each of ng groups,
@@ -311,34 +380,25 @@ struct BlockKernels {
             out[g] = r;
         }
     }
+
+    /// out[g] = max of in[16 g ... 16 g + 15]
+    static void max16_u64(const uint64_t* in, uint64_t nout, uint64_t* out) {
+        for (uint64_t g = 0; g < nout; g++) {
+            uint64_t r = in[g * 16];
+            for (int j = 1; j < 16; j++) {
+                r = std::max(r, in[g * 16 + j]);
+            }
+            out[g] = r;
+        }
+    }
 };
 
 /*********************************************************
  * The engine
  *********************************************************/
 
-/** Interface of the engine, independent of the SIMD level. Usage:
- *
- *     setup();
- *     while (size_t n = next_phase()) {
- *         run_items(i0, i1, stats) for ranges covering [0, n), possibly
- *         from several threads at the same time
- *     }
- *     finish(stats);
- *
- * The items of a phase can run in any order and in parallel; a phase must
- * be finished before next_phase() is called. */
-struct BlockCombinerBase {
-    virtual void setup() = 0;
-    /// start the next phase, return its number of items (0: no more phases)
-    virtual size_t next_phase() = 0;
-    virtual void run_items(size_t i0, size_t i1, OptimalKMeansStats* stats) = 0;
-    virtual void finish(OptimalKMeansStats* stats) = 0;
-    virtual ~BlockCombinerBase() {}
-};
-
 template <SIMDLevel SL>
-struct BlockCombiner : BlockCombinerBase {
+struct BlockCombiner : OptimalKMeansBlockCombiner {
     using Kern = BlockKernels<SL>;
 
     struct Pair {
@@ -611,26 +671,15 @@ struct BlockCombiner : BlockCombinerBase {
         const float* wu = wup.data() + (uint64_t(R) << (Lp - 4));
         Kern::template level4<1>(W.ac, wlo16, wu, ng, W.ut.data() + uoff[0]);
         Kern::template level4<2>(W.ac, wlo16, wu, ng, W.us.data() + uoff[0]);
-        for (uint64_t g = 0; g < ng; g++) {
-            uint64_t m = 0;
-            for (int j = 0; j < 16; j++) {
-                m = std::max(m, W.as[g * 16 + j]);
-            }
-            W.um[uoff[0] + g] = m;
-        }
+        Kern::max16_u64(W.as, ng, W.um.data() + uoff[0]);
         for (int i = 1; i < KR / 4; i++) {
             const uint64_t n2 = uint64_t(1) << (Lp - 4 * (i + 1));
             Kern::template reduce16<true>(
                     W.ut.data() + uoff[i - 1], n2, W.ut.data() + uoff[i]);
             Kern::template reduce16<true>(
                     W.us.data() + uoff[i - 1], n2, W.us.data() + uoff[i]);
-            for (uint64_t g = 0; g < n2; g++) {
-                uint64_t m = 0;
-                for (int j = 0; j < 16; j++) {
-                    m = std::max(m, W.um[uoff[i - 1] + g * 16 + j]);
-                }
-                W.um[uoff[i] + g] = m;
-            }
+            Kern::max16_u64(
+                    W.um.data() + uoff[i - 1], n2, W.um.data() + uoff[i]);
         }
         W.dirty = false;
         W.nimp = 0;
@@ -738,25 +787,13 @@ struct BlockCombiner : BlockCombinerBase {
 
     /// all candidates of node (u, v) at level Lp, by output tiles of 16
     void dense_node(Worker& W, uint64_t u, uint64_t v, bool mirror) {
-        const int nt = Lp - 4;
+        const float* a = W.a + (u << Lp);
+        const float* b = W.b + (v << Lp);
+        const uint64_t sb = W.hi | (u << Lp);
         uint64_t nk = 0;
-        for (uint64_t Tt = 0; Tt < (uint64_t(1) << nt); Tt++) {
-            const uint64_t hb = Tt ? (uint64_t(1) << highbit(Tt)) : 0;
-            uint64_t X = 0;
-            do {
-                if (!(mirror && (X & hb))) {
-                    const uint64_t ar = (u << nt) | X,
-                                   br = (v << nt) | (Tt ^ X);
-                    Kern::dense16(
-                            W.a + (ar << 4),
-                            W.b + (br << 4),
-                            W.ac + (Tt << 4),
-                            W.as + (Tt << 4),
-                            W.hi | (ar << 4));
-                    nk++;
-                }
-                X = (X - Tt) & Tt;
-            } while (X != 0);
+        for (uint64_t Tt = 0; Tt < (uint64_t(1) << (Lp - 4)); Tt++) {
+            nk += Kern::dense_tile(
+                    a, b, Tt, mirror, W.ac + (Tt << 4), W.as + (Tt << 4), sb);
         }
         W.st.candidates_evaluated += 81 * nk;
     }
@@ -902,7 +939,7 @@ struct BlockCombiner : BlockCombinerBase {
         }
     }
 
-    /*********************** BlockCombinerBase */
+    /*********************** OptimalKMeansBlockCombiner */
 
     void setup() override {
         snap_c.assign(acc_c, acc_c + N());
@@ -1067,6 +1104,8 @@ struct BlockCombiner : BlockCombinerBase {
         stats->add(st);
     }
 };
+
+} // namespace
 
 } // namespace optimal_kmeans
 } // namespace faiss

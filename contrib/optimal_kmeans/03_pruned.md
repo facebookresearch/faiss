@@ -152,7 +152,8 @@ The engine processes the outputs by **regions** of 2<sup>Lp</sup> entries
 region. Several items of the same region work on private copies of the region, merged
 with the lexicographic rule at the end, so the result does not depend on their order. In
 this chapter the items run one after the other; chapter 5 runs them in threads. The
-interface of the engine (`BlockCombinerBase`) is
+interface of the engine (`OptimalKMeansBlockCombiner`, created by
+`optimal_kmeans_block_combiner`) is
 
 ```
 setup()                  guess pass, offsets, trees, pairs

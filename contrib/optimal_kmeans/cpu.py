@@ -44,7 +44,8 @@ def ptr(a):
 
 class CBackend:
     """Version ``"C"``: whole tables, single thread, C++ kernels.
-    Flag ``pruned``: skip the candidates that cannot win (chapter 3)."""
+    Flag ``pruned``: skip the candidates that cannot win (chapter 3).
+    The kernels follow the SIMD level of Faiss (chapter 4)."""
 
     def __init__(self, flags, options):
         self.params = make_params(faiss.OptimalKMeansCombineParams(), options)

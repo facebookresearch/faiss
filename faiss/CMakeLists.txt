@@ -47,6 +47,7 @@ set(FAISS_SIMD_AVX512_SRC
   impl/scalar_quantizer/EDENQuantizer-avx512.cpp
   utils/simd_impl/rabitq_avx512.cpp
   utils/simd_impl/super_kmeans_kernels_avx512.cpp
+  impl/optimal_kmeans/BlockCombiner-avx512.cpp
 )
 # AVX-512 sources that require AVX512_VPOPCNTDQ and AVX512_BITALG on top of
 # the baseline AVX-512F/CD/VL/DQ/BW feature set. In DD builds these are
@@ -946,6 +947,8 @@ install(EXPORT faiss-targets
 # build (contrib/optimal_kmeans/01_reference.md), so the compiler may
 # not fuse the double multiply-adds of their formulas.
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-  set_property(SOURCE impl/optimal_kmeans/OptimalKMeans.cpp
+  set_property(SOURCE
+      impl/optimal_kmeans/OptimalKMeans.cpp
+      impl/optimal_kmeans/BlockCombiner-avx512.cpp
     APPEND PROPERTY COMPILE_OPTIONS -ffp-contract=off)
 endif()

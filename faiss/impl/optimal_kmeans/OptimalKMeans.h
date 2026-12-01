@@ -132,6 +132,49 @@ void optimal_kmeans_combine_block(
         const OptimalKMeansCombineParams& params,
         OptimalKMeansStats* stats = nullptr);
 
+/** The combination of one block, in steps, so that the work items can be run
+ * by several threads (05_threads.md). Usage:
+ *
+ *     c->setup();
+ *     while (size_t n = c->next_phase()) {
+ *         c->run_items(i0, i1, stats) for ranges covering [0, n), from one
+ *         or several threads at the same time
+ *     }
+ *     c->finish(stats);
+ *
+ * The items of a phase can run in any order; a phase must be finished before
+ * next_phase() is called. The stats objects passed to concurrent calls must
+ * be different. */
+struct OptimalKMeansBlockCombiner {
+    /// guess pass, offsets, trees, list of pairs
+    virtual void setup() = 0;
+    /// start the next phase, return its number of items (0: done)
+    virtual size_t next_phase() = 0;
+    /// run the items [i0, i1) of the current phase
+    virtual void run_items(
+            size_t i0,
+            size_t i1,
+            OptimalKMeansStats* stats = nullptr) = 0;
+    /// add the counters of the setup and of the result to stats
+    virtual void finish(OptimalKMeansStats* stats = nullptr) = 0;
+    virtual ~OptimalKMeansBlockCombiner() {}
+};
+
+/** Engine for the block combination (same arguments as
+ * optimal_kmeans_combine_block, which it implements); the arrays must stay
+ * valid until finish(). The caller owns the returned object. The kernels
+ * are those of the current SIMD level of Faiss (SIMDConfig, 04_simd.md). */
+OptimalKMeansBlockCombiner* optimal_kmeans_block_combiner(
+        int n,
+        int L,
+        uint64_t s_hi,
+        const float* A,
+        const float* B,
+        bool sym,
+        float* acc_cost,
+        uint64_t* acc_split,
+        const OptimalKMeansCombineParams& params);
+
 /** Combine two whole tables: C[S], split[S] for all 2^n groups (the block
  * combination with L = n, starting from (+inf, 0)). */
 void optimal_kmeans_combine(

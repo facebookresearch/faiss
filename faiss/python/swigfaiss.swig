@@ -628,6 +628,7 @@ void gpu_sync_all_devices()
 %include  <faiss/IndexHNSW.h>
 
 %include <faiss/impl/kmeans1d.h>
+%newobject faiss::optimal_kmeans_block_combiner;
 %include <faiss/impl/optimal_kmeans/OptimalKMeans.h>
 
 %ignore faiss::nndescent::Nhood::lock;
