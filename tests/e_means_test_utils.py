@@ -1287,11 +1287,35 @@ def check_balanced_row_parity(test, model_class, rows, order, **options):
             streamed.step_batch(rows[:8])
 
 
-def check_balanced_batch_errors(test, model_class, rows, assignment_target, **options):
+def check_balanced_batch_errors(test, model_class, rows, assignment_target, *, invalid_rows=(), **options):
     """Admission, legacy/early readout and first/later execution failure contracts."""
     def model(nepochs=1, polish_epochs=0):
         return model_class(2, 4, nepochs=nepochs, polish_epochs=polish_epochs,
                            batch_size=8, **options)
+
+    for bad in invalid_rows:
+        with test.subTest(dtype=str(bad.dtype)):
+            for operation in ("train", "begin", "initial centroids"):
+                rejected = model()
+                with test.assertRaisesRegex(ValueError, "training requires"):
+                    if operation == "train":
+                        rejected.train(bad)
+                    elif operation == "begin":
+                        rejected.begin(len(rows), bad[:4])
+                    else:
+                        rejected.train(rows, init_centroids=bad[:4])
+                test.assertIsNone(rejected.recipe)
+                test.assertFalse(rejected._failed)
+            rejected = model()
+            rejected.begin(len(rows), rows[:4])
+            before = as_numpy(rejected._centroids).copy()
+            with test.assertRaisesRegex(ValueError, "training requires"):
+                rejected.step_batch(bad[:8])
+            test.assertEqual(rejected._step, 0)
+            test.assertFalse(rejected._failed)
+            np.testing.assert_array_equal(as_numpy(rejected._centroids), before)
+            rejected.step_batch(rows[:8])  # Admission failure leaves the live model usable.
+            rejected.finalize()
 
     fresh = model()
     with test.assertRaises(RuntimeError):

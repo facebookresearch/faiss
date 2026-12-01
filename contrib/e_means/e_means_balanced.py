@@ -41,11 +41,6 @@ from .balanced_recipe import (
 from .e_means_torch import Emeans, _torch_generator
 from .balanced_execution import run_batch, retire_batches
 
-try:
-    from .balanced_triton import row_norms
-except ImportError:  # No Triton: the host path only.
-    row_norms = None
-
 
 __all__ = [
     "EmeansBalanced",
@@ -521,7 +516,22 @@ class EmeansBalanced(Emeans):
         device = 0 if self._inplace_device is None else int(self._inplace_device)
         return self._inplace_host + device
 
+    def _check_training_input(self, rows):
+        supported = (torch.float32, torch.float16, torch.bfloat16)
+        if rows.dtype not in supported:
+            raise ValueError("EmeansBalanced training requires FP32, FP16 or BF16 rows/initial centroids")
+        if any(dtype is not None and dtype not in supported
+               for dtype in (self._input_dtype, self._cast_dtype)):
+            raise ValueError("EmeansBalanced input policy requires FP32, FP16 or BF16")
+
+    def train(self, x, init_centroids=None):
+        self._check_training_input(x)
+        if init_centroids is not None:
+            self._check_training_input(init_centroids)
+        return super().train(x, init_centroids)
+
     def begin(self, global_n, init_centroids):
+        self._check_training_input(init_centroids)
         super().begin(global_n, init_centroids)
         zeros = self._usage.new_zeros(self.k)
         self.bias, self._lam, self._mu = zeros.clone(), zeros.clone(), zeros.clone()
@@ -576,12 +586,12 @@ class EmeansBalanced(Emeans):
 
     def _row_norms(self, rows):
         """Squared row norms summed in FP32 (on CUDA without a copy of the rows)."""
-        if rows.is_cuda and row_norms is not None:
+        if rows.is_cuda:
+            from .balanced_triton import row_norms
+
             norms = torch.empty(len(rows), dtype=torch.float32, device=rows.device)
             row_norms(rows, norms)
             return norms
-        if rows.is_cuda:
-            return torch.linalg.vector_norm(rows, dim=1, dtype=torch.float32).square_()
         return rows.float().square().sum(dim=1)
 
     # --------------------------------------------------------------- step
@@ -1000,6 +1010,7 @@ class EmeansBalanced(Emeans):
         Their source dtype binds at the first call; later calls must match it.
         GPU execution gathers once into fixed represented rows for graph replay.
         """
+        self._check_training_input(rows)
         _check_balanced_batch(self, len(rows))
         if rows.ndim != 2 or rows.shape[1] != self.d:
             raise ValueError("rows must have shape (batch_size, d)")

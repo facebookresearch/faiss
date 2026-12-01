@@ -912,9 +912,22 @@ class TestBalancedRowBatches(unittest.TestCase):
 
     def test_batch_errors_and_execution_failure(self):
         rows = torch.arange(32).float().reshape(16, 2)
-        check_balanced_batch_errors(
-            self, EmeansBalanced, rows,
-            lambda model: (model._execution_backend, "assign"), assignment_backend="native")
+        for device in ("cpu", "cuda") if torch.cuda.is_available() else ("cpu",):
+            actual = rows.to(device)
+            check_balanced_batch_errors(
+                self, EmeansBalanced, actual,
+                lambda model: (model._execution_backend, "assign"), assignment_backend="native",
+                invalid_rows=[torch.empty(actual.shape, dtype=dtype, device=device)
+                              for dtype in (torch.float64, torch.int8, torch.float8_e4m3fn,
+                                            torch.complex64, torch.bool)])
+        for name, dtype in (("_input_dtype", torch.float64), ("_cast_dtype", torch.int8)):
+            with self.subTest(policy=name):
+                rejected = EmeansBalanced(2, 4, nepochs=1, polish_epochs=0, batch_size=8)
+                setattr(rejected, name, dtype)
+                with self.assertRaisesRegex(ValueError, "input policy"):
+                    rejected.train(rows)
+                self.assertIsNone(rejected.recipe)
+                self.assertFalse(rejected._failed)
         model = EmeansBalanced(2, 4, nepochs=1, polish_epochs=0, batch_size=8)
         model.begin(len(rows), rows[:4])
         model.step_batch(rows[:8])

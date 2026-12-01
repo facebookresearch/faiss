@@ -2417,8 +2417,24 @@ sys.meta_path.insert(0, NoTriton())
 assert "triton" not in sys.modules
 model = Emeans(1, 1, nepochs=1, batch_size=2, alpha0=0.5)
 model.train(torch.zeros((2, 1)))
+from faiss.contrib.e_means import EmeansBalanced, NumpyEmeansBalanced
+import numpy as np
+for cls, rows in ((EmeansBalanced, torch.zeros((2, 1))),
+                  (NumpyEmeansBalanced, np.zeros((2, 1), dtype="float32"))):
+    balanced = cls(1, 1, nepochs=1, polish_epochs=0, batch_size=2)
+    balanced.train(rows)
+    assert float(balanced.centroids[0, 0]) == 0
 assert "triton" not in sys.modules
+assert "faiss.contrib.e_means.balanced_triton" not in sys.modules
 if cuda_supported:
+    balanced = EmeansBalanced(1, 1, nepochs=1, polish_epochs=0, batch_size=2,
+                              assignment_backend="native")
+    try:
+        balanced.train(torch.zeros((2, 1), dtype=torch.bfloat16, device="cuda"))
+    except ImportError as error:
+        assert "test blocks optional Triton" in str(error)
+    else:
+        raise AssertionError("selected balanced helper silently fell back without Triton")
     tiled = Emeans(1, 1, assignment_backend="triton", nepochs=1, batch_size=2, alpha0=0.5)
     try:
         tiled.train(torch.zeros((2, 1), device="cuda"))
@@ -2431,6 +2447,25 @@ if cuda_supported:
         tiled = Emeans(1, 1, assignment_backend="triton", nepochs=1, batch_size=2, alpha0=0.5)
         tiled.train(torch.zeros((2, 1), device="cuda"))
         assert float(tiled.centroids[0, 0]) == 0
+    class BrokenBalanced(importlib.abc.MetaPathFinder):
+        def find_spec(self, fullname, path=None, target=None):
+            if fullname == "faiss.contrib.e_means.balanced_triton":
+                raise ImportError("broken selected balanced helper sentinel")
+    sys.meta_path.insert(0, BrokenBalanced())
+    rows = torch.zeros((2, 1), dtype=torch.bfloat16, device="cuda")
+    for caller in (False, True):
+        balanced = EmeansBalanced(1, 1, nepochs=1, polish_epochs=0, batch_size=2,
+                                  assignment_backend="native")
+        try:
+            if caller:
+                balanced.begin(2, rows[:1])
+                balanced.step_batch(rows)
+            else:
+                balanced.train(rows)
+        except ImportError as error:
+            assert "broken selected balanced helper sentinel" in str(error)
+        else:
+            raise AssertionError("broken selected helper silently fell back")
 '''
         subprocess.run([sys.executable, "-c", script, str(Path(e_means.__file__).resolve())],
                        check=True, timeout=60)

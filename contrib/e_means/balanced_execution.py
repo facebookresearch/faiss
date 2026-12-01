@@ -10,16 +10,13 @@ import sys
 
 import torch
 
-try:
-    from .balanced_triton import FusedBias, FusedCap, gather_rows
-except ImportError:  # Preserve the existing native host path without Triton.
-    FusedBias = FusedCap = gather_rows = None
-
 _FIRST_PLAN_STEP = 5
 _EXACT_ROUNDS_WORK = 2**38
 
 
 def _device_workspace(model, device):
+    from .balanced_triton import FusedBias, FusedCap
+
     recipe = model.recipe
     batch = recipe["batch_size"]
     steps = [model._schedule(s) for s in range(recipe["total_steps"])]
@@ -51,6 +48,8 @@ def _device_workspace(model, device):
 
 def _launch(model, source, batches, training, revive, state):
     if batches is not None:  # Resident: exactly the original fused gather/norm.
+        from .balanced_triton import gather_rows
+
         torch.index_select(batches, 0, state["position"], out=state["index"].unsqueeze(0))
         gather_rows(source, state["index"], state["rows"], state["row_norm"])
     row = state["table"].index_select(0, state["step"])[0]
@@ -100,8 +99,7 @@ def run_batch(model, rows, batches=None, position=0):
     revive = model._revives(step)
     if model._batch_state is None:
         model._device_mode = (rows.device.type == "cuda" and
-                              model._input_dtype in (torch.bfloat16, torch.float16) and
-                              FusedCap is not None)
+                              model._input_dtype in (torch.bfloat16, torch.float16))
         state = _device_workspace(model, rows.device) if model._device_mode else None
         starts, used = set(), 0
         for count in model.recipe["epoch_rows"]:
@@ -134,6 +132,8 @@ def _run_device_batch(model, rows, batches, position, step, training, revive):
     # Caller: one fused conversion/gather/norm into final graph-bound workspace.
     # Graph replay does not read or retain the caller's changing allocation.
     if batches is None:
+        from .balanced_triton import gather_rows
+
         if not execution["identity"]:
             torch.arange(len(rows), out=state["index"])
             execution["identity"] = True
