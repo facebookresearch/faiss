@@ -11,6 +11,7 @@
 #include <faiss/impl/scalar_quantizer/distance_computers.h>
 #include <faiss/impl/scalar_quantizer/quantizers.h>
 #include <faiss/impl/scalar_quantizer/similarities.h>
+#include <faiss/impl/scalar_quantizer/sq8_coefficients.h>
 #include <faiss/impl/simdlib/simdlib_avx512.h>
 #include <cstring>
 
@@ -152,10 +153,10 @@ struct Codec6bit<THE_LEVEL_TO_DISPATCH> : Codec6bit<SIMDLevel::NONE> {
         // 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F
         // 00          01          02          03
         const __m256i shuffle_mask = _mm256_setr_epi16(
-                0xFF00, 0x0100, 0x0201, 0xFF02,
-                0xFF03, 0x0403, 0x0504, 0xFF05,
-                0xFF06, 0x0706, 0x0807, 0xFF08,
-                0xFF09, 0x0A09, 0x0B0A, 0xFF0B);
+                short(0xFF00), 0x0100, 0x0201, short(0xFF02),
+                short(0xFF03), 0x0403, 0x0504, short(0xFF05),
+                short(0xFF06), 0x0706, 0x0807, short(0xFF08),
+                short(0xFF09), 0x0A09, 0x0B0A, short(0xFF0B));
         const __m256i shuffled = _mm256_shuffle_epi8(bit_6v_256, shuffle_mask);
 
         // 0: xxxxxxxx xx543210
@@ -197,12 +198,12 @@ struct QuantizerTemplate<
                   Codec,
                   scalar_quantizer::QuantizerTemplateScaling::UNIFORM,
                   SIMDLevel::NONE> {
-    QuantizerTemplate(size_t d, const std::vector<float>& trained)
+    QuantizerTemplate(size_t d_in, const std::vector<float>& trained)
             : QuantizerTemplate<
                       Codec,
                       scalar_quantizer::QuantizerTemplateScaling::UNIFORM,
-                      SIMDLevel::NONE>(d, trained) {
-        assert(d % 16 == 0);
+                      SIMDLevel::NONE>(d_in, trained) {
+        assert(d_in % 16 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd16float32
@@ -228,12 +229,12 @@ struct QuantizerTemplate<
                   Codec,
                   scalar_quantizer::QuantizerTemplateScaling::NON_UNIFORM,
                   SIMDLevel::NONE> {
-    QuantizerTemplate(size_t d, const std::vector<float>& trained)
+    QuantizerTemplate(size_t d_in, const std::vector<float>& trained)
             : QuantizerTemplate<
                       Codec,
                       scalar_quantizer::QuantizerTemplateScaling::NON_UNIFORM,
-                      SIMDLevel::NONE>(d, trained) {
-        assert(d % 16 == 0);
+                      SIMDLevel::NONE>(d_in, trained) {
+        assert(d_in % 16 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd16float32
@@ -257,9 +258,9 @@ struct QuantizerLloydMax<1, THE_LEVEL_TO_DISPATCH>
         : QuantizerLloydMaxBase<1, THE_LEVEL_TO_DISPATCH> {
     using Base = QuantizerLloydMaxBase<1, THE_LEVEL_TO_DISPATCH>;
 
-    QuantizerLloydMax(size_t d, const std::vector<float>& trained)
-            : Base(d, trained) {
-        assert(d % 16 == 0);
+    QuantizerLloydMax(size_t d_in, const std::vector<float>& trained)
+            : Base(d_in, trained) {
+        assert(d_in % 16 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd16float32
@@ -296,9 +297,9 @@ struct QuantizerLloydMax<1, THE_LEVEL_TO_DISPATCH>
             : QuantizerLloydMaxBase<NBITS, THE_LEVEL_TO_DISPATCH> {           \
         using Base = QuantizerLloydMaxBase<NBITS, THE_LEVEL_TO_DISPATCH>;     \
                                                                               \
-        QuantizerLloydMax(size_t d, const std::vector<float>& trained)        \
-                : Base(d, trained) {                                          \
-            assert(d % 16 == 0);                                              \
+        QuantizerLloydMax(size_t d_in, const std::vector<float>& trained)     \
+                : Base(d_in, trained) {                                       \
+            assert(d_in % 16 == 0);                                           \
         }                                                                     \
                                                                               \
         FAISS_ALWAYS_INLINE simd16float32                                     \
@@ -328,9 +329,9 @@ struct QuantizerLloydMax<8, THE_LEVEL_TO_DISPATCH>
         : QuantizerLloydMaxBase<8, THE_LEVEL_TO_DISPATCH> {
     using Base = QuantizerLloydMaxBase<8, THE_LEVEL_TO_DISPATCH>;
 
-    QuantizerLloydMax(size_t d, const std::vector<float>& trained)
-            : Base(d, trained) {
-        assert(d % 16 == 0);
+    QuantizerLloydMax(size_t d_in, const std::vector<float>& trained)
+            : Base(d_in, trained) {
+        assert(d_in % 16 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd16float32
@@ -358,14 +359,21 @@ struct QuantizerLloydMax<8, THE_LEVEL_TO_DISPATCH>
 template <>
 struct QuantizerFP16<THE_LEVEL_TO_DISPATCH>
         : QuantizerFP16Base<THE_LEVEL_TO_DISPATCH> {
-    QuantizerFP16(size_t d, const std::vector<float>& trained)
-            : QuantizerFP16Base<THE_LEVEL_TO_DISPATCH>(d, trained) {
-        assert(d % 16 == 0);
-    }
+    using QuantizerFP16Base<THE_LEVEL_TO_DISPATCH>::QuantizerFP16Base;
 
     FAISS_ALWAYS_INLINE simd16float32
     reconstruct_16_components(const uint8_t* code, int i) const {
         __m256i codei = _mm256_loadu_si256((const __m256i*)(code + 2 * i));
+        return simd16float32(_mm512_cvtph_ps(codei));
+    }
+
+    /// Components i .. i + 15 selected by mask, the others 0. Reads no byte
+    /// past the selected components.
+    FAISS_ALWAYS_INLINE simd16float32 reconstruct_16_components_masked(
+            const uint8_t* code,
+            int i,
+            __mmask16 mask) const {
+        __m256i codei = _mm256_maskz_loadu_epi16(mask, code + 2 * i);
         return simd16float32(_mm512_cvtph_ps(codei));
     }
 };
@@ -377,14 +385,24 @@ struct QuantizerFP16<THE_LEVEL_TO_DISPATCH>
 template <>
 struct QuantizerBF16<THE_LEVEL_TO_DISPATCH>
         : QuantizerBF16Base<THE_LEVEL_TO_DISPATCH> {
-    QuantizerBF16(size_t d, const std::vector<float>& trained)
-            : QuantizerBF16Base<THE_LEVEL_TO_DISPATCH>(d, trained) {
-        assert(d % 16 == 0);
-    }
+    using QuantizerBF16Base<THE_LEVEL_TO_DISPATCH>::QuantizerBF16Base;
 
     FAISS_ALWAYS_INLINE simd16float32
     reconstruct_16_components(const uint8_t* code, int i) const {
         __m256i code_256i = _mm256_loadu_si256((const __m256i*)(code + 2 * i));
+        return widen(code_256i);
+    }
+
+    /// Components i .. i + 15 selected by mask, the others 0. Reads no byte
+    /// past the selected components.
+    FAISS_ALWAYS_INLINE simd16float32 reconstruct_16_components_masked(
+            const uint8_t* code,
+            int i,
+            __mmask16 mask) const {
+        return widen(_mm256_maskz_loadu_epi16(mask, code + 2 * i));
+    }
+
+    static FAISS_ALWAYS_INLINE simd16float32 widen(__m256i code_256i) {
         __m512i code_512i = _mm512_cvtepu16_epi32(code_256i);
         code_512i = _mm512_slli_epi32(code_512i, 16);
         return simd16float32(_mm512_castsi512_ps(code_512i));
@@ -398,9 +416,9 @@ struct QuantizerBF16<THE_LEVEL_TO_DISPATCH>
 template <>
 struct Quantizer8bitDirect<THE_LEVEL_TO_DISPATCH>
         : Quantizer8bitDirectBase<THE_LEVEL_TO_DISPATCH> {
-    Quantizer8bitDirect(size_t d, const std::vector<float>& trained)
-            : Quantizer8bitDirectBase<THE_LEVEL_TO_DISPATCH>(d, trained) {
-        assert(d % 16 == 0);
+    Quantizer8bitDirect(size_t d_in, const std::vector<float>& trained)
+            : Quantizer8bitDirectBase<THE_LEVEL_TO_DISPATCH>(d_in, trained) {
+        assert(d_in % 16 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd16float32
@@ -418,9 +436,11 @@ struct Quantizer8bitDirect<THE_LEVEL_TO_DISPATCH>
 template <>
 struct Quantizer8bitDirectSigned<THE_LEVEL_TO_DISPATCH>
         : Quantizer8bitDirectSignedBase<THE_LEVEL_TO_DISPATCH> {
-    Quantizer8bitDirectSigned(size_t d, const std::vector<float>& trained)
-            : Quantizer8bitDirectSignedBase<THE_LEVEL_TO_DISPATCH>(d, trained) {
-        assert(d % 16 == 0);
+    Quantizer8bitDirectSigned(size_t d_in, const std::vector<float>& trained)
+            : Quantizer8bitDirectSignedBase<THE_LEVEL_TO_DISPATCH>(
+                      d_in,
+                      trained) {
+        assert(d_in % 16 == 0);
     }
 
     FAISS_ALWAYS_INLINE simd16float32
@@ -445,7 +465,7 @@ struct SimilarityL2<THE_LEVEL_TO_DISPATCH> {
 
     const float *y, *yi;
 
-    explicit SimilarityL2(const float* y) : y(y), yi(nullptr) {}
+    explicit SimilarityL2(const float* y_in) : y(y_in), yi(nullptr) {}
 
     simd16float32 accu16;
 
@@ -466,6 +486,13 @@ struct SimilarityL2<THE_LEVEL_TO_DISPATCH> {
             simd16float32 y_2) {
         simd16float32 tmp = y_2 - x;
         accu16 = accu16 + tmp * tmp;
+    }
+
+    FAISS_ALWAYS_INLINE void fmadd_16_components_2(
+            simd16float32 x,
+            simd16float32 y_2) {
+        simd16float32 tmp = y_2 - x;
+        accu16 = fmadd(tmp, tmp, accu16);
     }
 
     FAISS_ALWAYS_INLINE float result_16() {
@@ -497,7 +524,7 @@ struct SimilarityIP<THE_LEVEL_TO_DISPATCH> {
 
     const float *y, *yi;
 
-    explicit SimilarityIP(const float* y) : y(y), yi(nullptr) {}
+    explicit SimilarityIP(const float* y_in) : y(y_in), yi(nullptr) {}
 
     simd16float32 accu16;
 
@@ -516,6 +543,12 @@ struct SimilarityIP<THE_LEVEL_TO_DISPATCH> {
             simd16float32 x1,
             simd16float32 x2) {
         accu16 = accu16 + x1 * x2;
+    }
+
+    FAISS_ALWAYS_INLINE void fmadd_16_components_2(
+            simd16float32 x1,
+            simd16float32 x2) {
+        accu16 = fmadd(x1, x2, accu16);
     }
 
     FAISS_ALWAYS_INLINE float result_16() {
@@ -544,8 +577,20 @@ struct SimilarityIP<THE_LEVEL_TO_DISPATCH> {
  * Distance Computers
  **********************************************************/
 
-template <class Quantizer, class Similarity>
-struct DCTemplate<Quantizer, Similarity, THE_LEVEL_TO_DISPATCH>
+namespace {
+
+/// 16 lanes to 4: lanes j, j + 4, j + 8 and j + 12 summed into lane j.
+FAISS_ALWAYS_INLINE __m128 reduce_16_to_4(__m512 a) {
+    const __m256 hi =
+            _mm256_castpd_ps(_mm512_extractf64x4_pd(_mm512_castps_pd(a), 1));
+    const __m256 s8 = _mm256_add_ps(_mm512_castps512_ps256(a), hi);
+    return _mm_add_ps(_mm256_castps256_ps128(s8), _mm256_extractf128_ps(s8, 1));
+}
+
+} // namespace
+
+template <class Quantizer, class Similarity, bool four_acc>
+struct DCTemplate<Quantizer, Similarity, THE_LEVEL_TO_DISPATCH, four_acc>
         : SQDistanceComputer {
     using Sim = Similarity;
 
@@ -569,13 +614,75 @@ struct DCTemplate<Quantizer, Similarity, THE_LEVEL_TO_DISPATCH>
         }
     }
 
+    /// The quantizer can decode a partial block, so d need not be a
+    /// multiple of 16.
+    static constexpr bool has_masked_tail() {
+        return requires(const Quantizer& q, const uint8_t* c) {
+            { q.reconstruct_16_components_masked(c, 0, __mmask16(0)) };
+        };
+    }
+
+    /// Adds the partial last block, from component i, of a d that is not a
+    /// multiple of 16.
+    FAISS_ALWAYS_INLINE void add_tail(
+            Similarity& sim,
+            const float* x,
+            const uint8_t* code,
+            size_t i) const {
+        if constexpr (has_masked_tail()) {
+            if (i < quant.d) {
+                const __mmask16 mask = __mmask16((1u << (quant.d - i)) - 1);
+                sim.fmadd_16_components_2(
+                        quant.reconstruct_16_components_masked(
+                                code, static_cast<int>(i), mask),
+                        simd16float32(_mm512_maskz_loadu_ps(mask, x + i)));
+            }
+        }
+    }
+
+    /// Similarity terms of one code with four accumulators.
+    FAISS_ALWAYS_INLINE __m512
+    accumulate_4(const float* x, const uint8_t* code) const {
+        struct Acc : Similarity {
+            Acc() : Similarity(nullptr) {}
+        };
+        Acc s[4];
+        for (int j = 0; j < 4; j++) {
+            s[j].begin_16();
+        }
+        const size_t d = quant.d;
+        size_t i = 0;
+        for (; i + 64 <= d; i += 64) {
+            for (int j = 0; j < 4; j++) {
+                s[j].fmadd_16_components_2(
+                        quant.reconstruct_16_components(
+                                code, static_cast<int>(i + 16 * j)),
+                        simd16float32(x + i + 16 * j));
+            }
+        }
+        for (; i + 16 <= d; i += 16) {
+            s[0].fmadd_16_components_2(
+                    quant.reconstruct_16_components(code, static_cast<int>(i)),
+                    simd16float32(x + i));
+        }
+        add_tail(s[0], x, code, i);
+        return _mm512_add_ps(
+                _mm512_add_ps(s[0].accu16.f, s[1].accu16.f),
+                _mm512_add_ps(s[2].accu16.f, s[3].accu16.f));
+    }
+
     float compute_distance(const float* x, const uint8_t* code) const {
+        if constexpr (four_acc) {
+            return reduce_4(reduce_16_to_4(accumulate_4(x, code)));
+        }
         Similarity sim(x);
         sim.begin_16();
-        for (size_t i = 0; i < quant.d; i += 16) {
+        const size_t d16 = quant.d & ~size_t(15);
+        for (size_t i = 0; i < d16; i += 16) {
             simd16float32 xi = quant.reconstruct_16_components(code, i);
             sim.add_16_components(xi);
         }
+        add_tail(sim, x, code, d16);
         return sim.result_16();
     }
 
@@ -583,10 +690,20 @@ struct DCTemplate<Quantizer, Similarity, THE_LEVEL_TO_DISPATCH>
             const {
         Similarity sim(nullptr);
         sim.begin_16();
-        for (size_t i = 0; i < quant.d; i += 16) {
+        const size_t d16 = quant.d & ~size_t(15);
+        for (size_t i = 0; i < d16; i += 16) {
             simd16float32 x1 = quant.reconstruct_16_components(code1, i);
             simd16float32 x2 = quant.reconstruct_16_components(code2, i);
             sim.add_16_components_2(x1, x2);
+        }
+        if constexpr (has_masked_tail()) {
+            if (d16 < quant.d) {
+                const __mmask16 mask = __mmask16((1u << (quant.d - d16)) - 1);
+                const int i = static_cast<int>(d16);
+                sim.add_16_components_2(
+                        quant.reconstruct_16_components_masked(code1, i, mask),
+                        quant.reconstruct_16_components_masked(code2, i, mask));
+            }
         }
         return sim.result_16();
     }
@@ -637,6 +754,21 @@ struct DCTemplate<Quantizer, Similarity, THE_LEVEL_TO_DISPATCH>
             float& dis1,
             float& dis2,
             float& dis3) const final {
+        if constexpr (four_acc) {
+            alignas(16) float dis[4];
+            _mm_store_ps(
+                    dis,
+                    reduce_4x4(
+                            reduce_16_to_4(accumulate_4(q, code_0)),
+                            reduce_16_to_4(accumulate_4(q, code_1)),
+                            reduce_16_to_4(accumulate_4(q, code_2)),
+                            reduce_16_to_4(accumulate_4(q, code_3))));
+            dis0 = dis[0];
+            dis1 = dis[1];
+            dis2 = dis[2];
+            dis3 = dis[3];
+            return;
+        }
         Similarity sim0(q);
         Similarity sim1(q);
         Similarity sim2(q);
@@ -647,7 +779,8 @@ struct DCTemplate<Quantizer, Similarity, THE_LEVEL_TO_DISPATCH>
         sim2.begin_16();
         sim3.begin_16();
 
-        for (size_t i = 0; i < quant.d; i += 16) {
+        const size_t d16 = quant.d & ~size_t(15);
+        for (size_t i = 0; i < d16; i += 16) {
             simd16float32 xi0 = quant.reconstruct_16_components(code_0, i);
             simd16float32 xi1 = quant.reconstruct_16_components(code_1, i);
             simd16float32 xi2 = quant.reconstruct_16_components(code_2, i);
@@ -657,11 +790,142 @@ struct DCTemplate<Quantizer, Similarity, THE_LEVEL_TO_DISPATCH>
             sim2.add_16_components(xi2);
             sim3.add_16_components(xi3);
         }
+        add_tail(sim0, q, code_0, d16);
+        add_tail(sim1, q, code_1, d16);
+        add_tail(sim2, q, code_2, d16);
+        add_tail(sim3, q, code_3, d16);
 
         dis0 = sim0.result_16();
         dis1 = sim1.result_16();
         dis2 = sim2.result_16();
         dis3 = sim3.result_16();
+    }
+};
+
+// QT_8bit + IP: the precomputed form of the AVX2 specialization, 16 dims per
+// convert and FMA.
+template <bool four_acc>
+struct DCTemplate<
+        QuantizerTemplate<
+                Codec8bit<THE_LEVEL_TO_DISPATCH>,
+                QuantizerTemplateScaling::NON_UNIFORM,
+                THE_LEVEL_TO_DISPATCH>,
+        SimilarityIP<THE_LEVEL_TO_DISPATCH>,
+        THE_LEVEL_TO_DISPATCH,
+        four_acc> : SQDistanceComputer {
+    using Quantizer = QuantizerTemplate<
+            Codec8bit<THE_LEVEL_TO_DISPATCH>,
+            QuantizerTemplateScaling::NON_UNIFORM,
+            THE_LEVEL_TO_DISPATCH>;
+    using Sim = SimilarityIP<THE_LEVEL_TO_DISPATCH>;
+
+    Quantizer quant;
+    std::vector<float> a, rmin, qa;
+    float bias = 0;
+
+    DCTemplate(size_t d, const std::vector<float>& trained)
+            : quant(d, trained), a(d), rmin(d), qa(d) {
+        sq8::make_coefficients(trained.data(), d, a.data(), rmin.data());
+    }
+
+    void set_query(const float* x) final {
+        q = x;
+        bias = 0;
+        for (size_t i = 0; i < quant.d; i++) {
+            qa[i] = x[i] * a[i];
+            bias += x[i] * rmin[i];
+        }
+    }
+
+    static FAISS_ALWAYS_INLINE __m512 codes_16(const uint8_t* code) {
+        return _mm512_cvtepi32_ps(
+                _mm512_cvtepu8_epi32(_mm_loadu_si128((const __m128i*)code)));
+    }
+
+    /// sum_i qa[i] * code[i] of N codes, in 4 lanes each. The N codes share
+    /// each qa load. With four_acc, dims i + 16 * j of each 64 go to
+    /// accumulator j of the code, so a code sums the same way for any N.
+    template <size_t N>
+    FAISS_ALWAYS_INLINE void accumulate(
+            const uint8_t* const* code_ptrs,
+            __m128* sums) const {
+        constexpr size_t n_acc = four_acc ? 4 : 1;
+        __m512 acc[N][n_acc];
+        for (size_t n = 0; n < N; n++) {
+            for (size_t j = 0; j < n_acc; j++) {
+                acc[n][j] = _mm512_setzero_ps();
+            }
+        }
+        const size_t d = quant.d;
+        size_t i = 0;
+        if constexpr (four_acc) {
+            for (; i + 64 <= d; i += 64) {
+                for (size_t j = 0; j < 4; j++) {
+                    const __m512 qa16 = _mm512_loadu_ps(qa.data() + i + 16 * j);
+                    for (size_t n = 0; n < N; n++) {
+                        acc[n][j] = _mm512_fmadd_ps(
+                                qa16,
+                                codes_16(code_ptrs[n] + i + 16 * j),
+                                acc[n][j]);
+                    }
+                }
+            }
+        }
+        for (; i < d; i += 16) {
+            const __m512 qa16 = _mm512_loadu_ps(qa.data() + i);
+            for (size_t n = 0; n < N; n++) {
+                acc[n][0] = _mm512_fmadd_ps(
+                        qa16, codes_16(code_ptrs[n] + i), acc[n][0]);
+            }
+        }
+        for (size_t n = 0; n < N; n++) {
+            __m512 sum = acc[n][0];
+            if constexpr (four_acc) {
+                sum = _mm512_add_ps(
+                        _mm512_add_ps(acc[n][0], acc[n][1]),
+                        _mm512_add_ps(acc[n][2], acc[n][3]));
+            }
+            sums[n] = reduce_16_to_4(sum);
+        }
+    }
+
+    float query_to_code(const uint8_t* code) const final {
+        __m128 sum;
+        accumulate<1>(&code, &sum);
+        return bias + reduce_4(sum);
+    }
+
+    void query_to_codes_batch_4(
+            const uint8_t* code_0,
+            const uint8_t* code_1,
+            const uint8_t* code_2,
+            const uint8_t* code_3,
+            float& dis0,
+            float& dis1,
+            float& dis2,
+            float& dis3) const final {
+        const uint8_t* code_ptrs[4] = {code_0, code_1, code_2, code_3};
+        __m128 sums[4];
+        accumulate<4>(code_ptrs, sums);
+        alignas(16) float dis[4];
+        _mm_store_ps(dis, reduce_4x4(sums[0], sums[1], sums[2], sums[3]));
+        dis0 = bias + dis[0];
+        dis1 = bias + dis[1];
+        dis2 = bias + dis[2];
+        dis3 = bias + dis[3];
+    }
+
+    float symmetric_dis(idx_t i, idx_t j) override {
+        const uint8_t* c1 = codes + i * code_size;
+        const uint8_t* c2 = codes + j * code_size;
+        Sim sim(nullptr);
+        sim.begin_16();
+        for (size_t k = 0; k < quant.d; k += 16) {
+            simd16float32 x1 = quant.reconstruct_16_components(c1, k);
+            simd16float32 x2 = quant.reconstruct_16_components(c2, k);
+            sim.add_16_components_2(x1, x2);
+        }
+        return sim.result_16();
     }
 };
 
