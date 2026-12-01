@@ -27,6 +27,7 @@
 #include <faiss/utils/simd_levels.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -442,6 +443,9 @@ struct BlockCombiner : OptimalKMeansBlockCombiner {
     OptimalKMeansCombineParams P;
     const ChildTable& tab = child_table();
 
+    // output tables of the whole combination, for the context guesses
+    const uint64_t* ctx_s = nullptr;
+
     // state
     bool pruned = false;
     std::vector<float> snap_c;
@@ -474,7 +478,8 @@ struct BlockCombiner : OptimalKMeansBlockCombiner {
     // other pairs are sampled again against the improved accumulator
     bool resample = false;
     int phase = 0;
-    std::vector<Item> items; // of the current phase
+    std::vector<Item> items;          // of the current phase
+    std::atomic<size_t> next_item{0}; // first item not claimed yet
 
     BlockCombiner(
             int n_in,
@@ -504,8 +509,15 @@ struct BlockCombiner : OptimalKMeansBlockCombiner {
 
     /*********************** guess pass */
 
+    /* For a group S and each of its gbits highest points p, the best known
+     * division of S \ {p} with p added on either side. Block points: the
+     * division is read in the accumulator (already improved for the smaller
+     * z). Context points: in the output of the block s_hi ^ (bit of p), if
+     * set_context gave it. With the context and >= 2 context points, the
+     * context guesses are good enough: gbits = guess_bits_ctx. */
     void guess_pass() {
-        const int gbits = P.guess_bits;
+        const int gbits = ctx_s && popcount64(s_hi) >= 2 ? P.guess_bits_ctx
+                                                         : P.guess_bits;
         uint64_t ncand = 0, nimp = 0;
         for (uint64_t z = 0; z < N(); z++) {
             const uint64_t S = (s_hi << L) | z;
@@ -517,11 +529,16 @@ struct BlockCombiner : OptimalKMeansBlockCombiner {
                 const int p = highbit(bits);
                 const uint64_t bit = uint64_t(1) << p;
                 bits ^= bit;
-                if (p >= L) {
-                    continue; // context point: no finished table to read
-                }
                 const uint64_t Tm = S ^ bit;
-                const uint64_t Lt = acc_s[z ^ bit] & Tm;
+                uint64_t Lt;
+                if (p >= L) {
+                    if (!ctx_s) {
+                        continue;
+                    }
+                    Lt = ctx_s[Tm] & Tm;
+                } else {
+                    Lt = acc_s[z ^ bit] & Tm;
+                }
                 const uint64_t Rt = Tm ^ Lt;
                 ncand += 2;
                 if (lex_update(A[Lt | bit] + B[Rt], Lt | bit, &bc, &bs)) {
@@ -941,6 +958,10 @@ struct BlockCombiner : OptimalKMeansBlockCombiner {
 
     /*********************** OptimalKMeansBlockCombiner */
 
+    void set_context(const uint64_t* split) override {
+        ctx_s = split;
+    }
+
     void setup() override {
         snap_c.assign(acc_c, acc_c + N());
         snap_s.assign(acc_s, acc_s + N());
@@ -968,6 +989,7 @@ struct BlockCombiner : OptimalKMeansBlockCombiner {
 
     size_t next_phase() override {
         items.clear();
+        next_item = 0;
         const size_t np = pairs.size();
         if (phase == 0) {
             make_items(0, resample ? 1 : np, P.nthreads_hint);
@@ -1067,14 +1089,18 @@ struct BlockCombiner : OptimalKMeansBlockCombiner {
         }
     }
 
-    void run_items(size_t i0, size_t i1, OptimalKMeansStats* stats) override {
-        FAISS_THROW_IF_NOT(i0 <= i1 && i1 <= items.size());
-        Worker W;
+    void init_worker(Worker& W) const {
         if (pruned) {
             W.ut.resize(usz);
             W.us.resize(usz);
             W.um.resize(usz);
         }
+    }
+
+    void run_items(size_t i0, size_t i1, OptimalKMeansStats* stats) override {
+        FAISS_THROW_IF_NOT(i0 <= i1 && i1 <= items.size());
+        Worker W;
+        init_worker(W);
         for (size_t i = i0; i < i1; i++) {
             run_item(W, items[i]);
             W.st.items++;
@@ -1082,6 +1108,25 @@ struct BlockCombiner : OptimalKMeansBlockCombiner {
         if (stats) {
             stats->add(W.st);
         }
+    }
+
+    size_t run_pending_items(OptimalKMeansStats* stats) override {
+        Worker W;
+        init_worker(W);
+        size_t nrun = 0;
+        for (;;) {
+            const size_t i = next_item.fetch_add(1);
+            if (i >= items.size()) {
+                break;
+            }
+            run_item(W, items[i]);
+            W.st.items++;
+            nrun++;
+        }
+        if (stats) {
+            stats->add(W.st);
+        }
+        return nrun;
     }
 
     void finish(OptimalKMeansStats* stats) override {

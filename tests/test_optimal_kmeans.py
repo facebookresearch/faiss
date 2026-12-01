@@ -420,3 +420,118 @@ class TestCpp(CppTests, unittest.TestCase):
 @for_all_simd_levels
 class TestPruned(PrunedTests, unittest.TestCase):
     pass
+
+
+class TestThreads(unittest.TestCase):
+    """Version "C,pruned,threads": blocks in waves, Python threads."""
+
+    def setUp(self):
+        self.errstate = np.errstate(over="ignore")
+        self.errstate.__enter__()
+
+    def tearDown(self):
+        self.errstate.__exit__(None, None, None)
+
+    def subtest_engine_items(self, n, L, kind, seed):
+        """The items of a phase run in any order, by ranges, from several
+        threads; with context guesses read from the finished blocks."""
+        from concurrent.futures import ThreadPoolExecutor
+        rs = np.random.RandomState(seed)
+        pool = ThreadPoolExecutor(4)
+        A = random_table(1 << n, kind, rs)
+        sym = rs.rand() < 0.5
+        B = A if sym else random_table(1 << n, kind, rs)
+        C0, s0 = reference.combine(A, B)
+        for kw in ({}, {"region_level": 4, "nthreads_hint": 4},
+                   {"region_level": 4, "nthreads_hint": 1},
+                   {"dense_rate": 0.0, "nthreads_hint": 3}):
+            C = np.full(1 << n, np.inf, dtype="float32")
+            split = np.zeros(1 << n, dtype="uint64")
+            # predecessors first (blocks.block_deps)
+            order = sorted(range(1 << (n - L)), key=lambda s: bin(s).count("1"))
+            for s_hi in order:
+                sl = slice(s_hi << L, (s_hi + 1) << L)
+                c, sp = C[sl], split[sl]
+                bc = faiss.optimal_kmeans_block_combiner(
+                    n, L, s_hi, faiss.swig_ptr(A), faiss.swig_ptr(B), sym,
+                    faiss.swig_ptr(c), faiss.swig_ptr(sp), pruned_params(**kw))
+                bc.set_context(faiss.swig_ptr(split))
+                bc.setup()
+                while True:
+                    ni = bc.next_phase()
+                    if ni == 0:
+                        break
+                    sts = [faiss.OptimalKMeansStats() for _ in range(3)]
+                    if rs.rand() < 0.5:     # items claimed dynamically
+                        nrun = list(pool.map(bc.run_pending_items, sts))
+                        self.assertEqual(sum(nrun), ni)
+                        continue
+                    cuts = sorted(set(rs.randint(0, ni + 1, size=3)) | {0, ni})
+                    ranges = list(zip(cuts[:-1], cuts[1:]))
+                    rs.shuffle(ranges)
+                    sts = [faiss.OptimalKMeansStats() for _ in ranges]
+                    list(pool.map(lambda r: bc.run_items(int(r[0][0]), int(r[0][1]), r[1]),
+                                  zip(ranges, sts)))
+                bc.finish(faiss.OptimalKMeansStats())
+            self.assertTrue(same_bits(C, C0), kw)
+            self.assertTrue(np.array_equal(split.astype(np.int64), s0), kw)
+
+    def subtest_vs_py(self, n, k, seed, bb):
+        x = random_points(n, seed=seed)
+        for nt in (1, 3, 8):
+            opts = {"nthreads": nt, "block_bits": bb,
+                    "region_level": [0, 4, 8][nt % 3]}
+            check_same_result(self, x, k, "C,pruned,threads", options=opts)
+        check_same_result(self, x, k, "C,threads", options={"block_bits": bb})
+
+    def subtest_vs_py_duplicates(self, k):
+        x = random_points(12, seed=5)
+        x[6:] = x[:6]
+        check_same_result(self, x, k, "C,pruned,threads",
+                          options={"nthreads": 4, "block_bits": 5})
+
+    def test_context_guesses(self):
+        """Blocks get guesses for their context points: most entries are at
+        their optimum before the search."""
+        x = random_points(16, d=8, seed=1)
+        _, stats = optimal_kmeans(x, 4, version="C,pruned,threads",
+                                  options={"block_bits": 10},
+                                  return_what="cost,stats")
+        st = stats["combinations"][0]
+        self.assertLess(st["candidates_evaluated"], st["candidates_total"] / 10)
+        _, stats0 = optimal_kmeans(x, 4, version="C,pruned,threads",
+                                   options={"block_bits": 10, "guess_bits_ctx": 0},
+                                   return_what="cost,stats")
+        self.assertLess(st["candidates_evaluated"],
+                        stats0["combinations"][0]["candidates_evaluated"])
+
+    def test_run_tasks_errors(self):
+        from faiss.contrib.optimal_kmeans import blocks
+        done = []
+
+        def ok(add):
+            done.append(1)
+            add(lambda add: done.append(2))
+
+        def bad(add):
+            raise RuntimeError("boom")
+
+        blocks.run_tasks(4, [ok] * 10)
+        self.assertEqual(len(done), 20)
+        done.clear()
+        blocks.run_tasks(1, [ok] * 10)
+        self.assertEqual(len(done), 20)
+        blocks.run_tasks(4, [])
+        with self.assertRaises(RuntimeError):
+            blocks.run_tasks(4, [ok, bad, ok])
+
+
+for n, L, kind in ((10, 6, "ties"), (11, 4, "monotone"), (12, 8, "offset"),
+                   (9, 9, "normal")):
+    add_test(TestThreads, f"engine_items_n{n}_L{L}", "subtest_engine_items",
+             n, L, kind, 12 + n)
+for n, k, seed, bb in ((10, 3, 0, 4), (12, 5, 1, 6), (13, 4, 2, 8),
+                       (11, 7, 3, 11), (14, 6, 4, 10)):
+    add_test(TestThreads, f"vs_py_n{n}_k{k}", "subtest_vs_py", n, k, seed, bb)
+for k in (2, 5, 7):
+    add_test(TestThreads, f"vs_py_duplicates_k{k}", "subtest_vs_py_duplicates", k)

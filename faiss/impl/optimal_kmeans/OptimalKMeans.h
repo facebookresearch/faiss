@@ -61,6 +61,9 @@ struct OptimalKMeansCombineParams {
     bool pruned = false;
     /// guess pass: leave out each of the guess_bits highest points of a group
     int guess_bits = 3;
+    /// ... guess_bits_ctx instead for the blocks with >= 2 context points
+    /// when their context is given (OptimalKMeansBlockCombiner::set_context)
+    int guess_bits_ctx = 2;
     /// a pair is evaluated densely if the sampled fraction of its candidates
     /// that are below the accumulator exceeds dense_rate (>= 1: never)
     double dense_rate = 0.3;
@@ -137,8 +140,9 @@ void optimal_kmeans_combine_block(
  *
  *     c->setup();
  *     while (size_t n = c->next_phase()) {
- *         c->run_items(i0, i1, stats) for ranges covering [0, n), from one
- *         or several threads at the same time
+ *         c->run_items(i0, i1, stats) for ranges covering [0, n), or
+ *         c->run_pending_items(stats), from one or several threads at the
+ *         same time
  *     }
  *     c->finish(stats);
  *
@@ -146,6 +150,11 @@ void optimal_kmeans_combine_block(
  * next_phase() is called. The stats objects passed to concurrent calls must
  * be different. */
 struct OptimalKMeansBlockCombiner {
+    /** Optional, before setup(): the split table of the whole output
+     * (2^n entries). For each context point b of the block, the entries of
+     * the block s_hi ^ (1 << (b - L)) must be final; they are used as
+     * guesses. */
+    virtual void set_context(const uint64_t* split) = 0;
     /// guess pass, offsets, trees, list of pairs
     virtual void setup() = 0;
     /// start the next phase, return its number of items (0: done)
@@ -155,6 +164,12 @@ struct OptimalKMeansBlockCombiner {
             size_t i0,
             size_t i1,
             OptimalKMeansStats* stats = nullptr) = 0;
+    /** run the items of the current phase that no other call has claimed
+     * (items are claimed one by one, from an atomic counter), until there
+     * are none left. Several threads can call it at the same time; do not
+     * mix with run_items in the same phase. Returns the number of items
+     * run. */
+    virtual size_t run_pending_items(OptimalKMeansStats* stats = nullptr) = 0;
     /// add the counters of the setup and of the result to stats
     virtual void finish(OptimalKMeansStats* stats = nullptr) = 0;
     virtual ~OptimalKMeansBlockCombiner() {}
