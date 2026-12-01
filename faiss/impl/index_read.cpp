@@ -10,6 +10,7 @@
 
 #include <faiss/impl/io_macros.h>
 
+#include <cerrno>
 #include <cinttypes>
 #include <cmath>
 #include <cstdio>
