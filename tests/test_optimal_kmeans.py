@@ -709,6 +709,34 @@ class TestCompressed(unittest.TestCase):
         C, split = reference.combine(tables[1], tables[1])
         self.check_level(levels[2], C, split)
 
+    def test_serialize(self):
+        """blocks sent to another machine (chapter 10): RAM -> disk -> RAM"""
+        x = random_points(11, d=4, seed=6)
+        _, tables, levels = compressed_levels(x, 5, 6, f=0.1)
+        with tempfile.TemporaryDirectory() as tmp:
+            dc = faiss.OptimalKMeansDiskCache(1 << 20)
+            for c, lv in levels.items():
+                lv2 = faiss.OptimalKMeansCompressedLevel(c, lv.a, lv.b, 11, lv.codec)
+                lv2.set_offsets(faiss.swig_ptr(faiss.vector_to_array(lv.o)))
+                os.makedirs(f"{tmp}/{c}")
+                lv2.set_disk_cache(f"{tmp}/{c}", dc)
+                lv3 = faiss.OptimalKMeansCompressedLevel(c, lv.a, lv.b, 11, lv.codec)
+                lv3.set_offsets(faiss.swig_ptr(faiss.vector_to_array(lv.o)))
+                for s in range(1 << 5):
+                    v = faiss.UInt8Vector()
+                    lv.serialize_block(s, v)
+                    a = faiss.vector_to_array(v)
+                    lv2.store_serialized_block(s, len(a), faiss.swig_ptr(a))
+                    v2 = faiss.UInt8Vector()
+                    lv2.serialize_block(s, v2)
+                    self.assertTrue(np.array_equal(faiss.vector_to_array(v),
+                                                   faiss.vector_to_array(v2)))
+                    a2 = faiss.vector_to_array(v2)
+                    lv3.store_serialized_block(s, len(a2), faiss.swig_ptr(a2))
+                C, split = reference.combine(tables[lv.a], tables[lv.b])
+                self.check_level(lv2, C, split)
+                self.check_level(lv3, C, split)
+
     def subtest_exact_engine(self, n, k, L, f, seed, nt):
         """Final row and recomputed entries equal to the exact tables, also
         when few entries are exact"""

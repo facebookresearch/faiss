@@ -273,6 +273,20 @@ def stream_combine(A, B, sym, L, params, nbatch=3):
         return C.cpu().numpy(), split.cpu().numpy()
 
 
+def distributed_worker(rank, world, init_file, x, k, options, out_file):
+    """one rank of a distributed run (chapter 10), in its own process"""
+    import torch.distributed as dist
+    dist.init_process_group("gloo", init_method="file://" + init_file,
+                            rank=rank, world_size=world)
+    try:
+        version = "multigpu,distributed" + (
+            ",disk_cache" if "cache_dir" in options else "")
+        c, a = optimal_kmeans(x, k, version=version, options=options)
+        np.savez(out_file, cost=c, assign=a)
+    finally:
+        dist.destroy_process_group()
+
+
 def two_devices():
     """two GPU workers: on two GPUs, or both on the same one"""
     return [0, 1] if torch.cuda.device_count() >= 2 else [0, 0]
@@ -399,6 +413,32 @@ class TestGpuCompressed(unittest.TestCase):
             for cc in st["combinations"][:-1]:
                 self.assertEqual(cc["disk_cache_bytes"], cc["level_bytes"])
 
+    @needs_kernels
+    def subtest_distributed(self, n, k, bb, disk):
+        """chapter 10: two processes (one GPU each, or the same GPU)"""
+        ngpu = torch.cuda.device_count()
+        ctx = torch.multiprocessing.get_context("spawn")
+        with tempfile.TemporaryDirectory() as tmp:
+            x = random_points(n, seed=n)
+            c0, a0 = optimal_kmeans(x, k, version="C,pruned")
+            procs = []
+            for r in range(2):
+                opts = {"devices": [r % ngpu], "block_bits": bb,
+                        "dense_work_log2": 0, "fit_blocks": 3}
+                if disk:
+                    opts.update(cache_dir=tmp, disk_cache_bytes=1 << 13)
+                procs.append(ctx.Process(target=distributed_worker, args=(
+                    r, 2, f"{tmp}/init", x, k, opts, f"{tmp}/out_{r}.npz")))
+            for p in procs:
+                p.start()
+            for p in procs:
+                p.join(600)
+                self.assertEqual(p.exitcode, 0)
+            for r in range(2):
+                res = np.load(f"{tmp}/out_{r}.npz")
+                self.assertTrue(same_bits(c0, res["cost"]), r)
+                self.assertTrue(np.array_equal(a0, res["assign"]), r)
+
 
 for name in ("dense", "pruned", "auto"):
     add_test(TestGpuCompressed, f"streaming_{name}", "subtest_streaming",
@@ -420,6 +460,10 @@ for n, k, bb in ((14, 5, 11), (16, 8, 12), (15, 6, 11)):
 for n, k, bb in ((16, 8, 11), (15, 5, 11)):
     add_test(TestGpuCompressed, f"disk_release_n{n}_k{k}", "subtest_disk_release",
              n, k, bb)
+for n, k, bb, disk in ((14, 5, 11, False), (16, 8, 11, True),
+                       (15, 6, 11, False), (13, 9, 11, False)):
+    add_test(TestGpuCompressed, f"distributed_n{n}_k{k}", "subtest_distributed",
+             n, k, bb, disk)
 
 
 if __name__ == "__main__":

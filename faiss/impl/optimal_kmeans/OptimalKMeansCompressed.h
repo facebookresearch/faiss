@@ -161,6 +161,12 @@ struct OptimalKMeansCompressedLevel {
 
     /// split of the exact entry i of block s
     uint64_t exact_split(uint64_t s, int64_t i) const;
+
+    /** Block s with the splits of its exact entries, serialized (to send it
+     * to another machine, 10_distributed.md). */
+    void serialize_block(uint64_t s, std::vector<uint8_t>& data) const;
+    /// store block s from the nbytes of data of serialize_block
+    void store_serialized_block(uint64_t s, size_t nbytes, const uint8_t* data);
     /// sum of the point offsets of the bits of z (low half + high half)
     double low_sum(uint32_t z) const;
 

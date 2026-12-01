@@ -16,6 +16,8 @@
 #include <faiss/impl/io.h>
 #include <faiss/impl/io_macros.h>
 #include <faiss/impl/platform_macros.h>
+#include <faiss/impl/zerocopy_io.h>
+#include <faiss/utils/popcount.h>
 
 #include <omp.h>
 
@@ -564,6 +566,43 @@ uint64_t OptimalKMeansCompressedLevel::exact_split(uint64_t s, int64_t i)
     IOReader* f = &fr;
     READ1(v);
     return v;
+}
+
+void OptimalKMeansCompressedLevel::serialize_block(
+        uint64_t s,
+        std::vector<uint8_t>& data) const {
+    FAISS_THROW_IF_NOT(s < block_k.size());
+    VectorIOWriter vw;
+    IOWriter* f = &vw;
+    const auto blk = get_block(s);
+    blk->write(f);
+    if (!storage) {
+        WRITEVECTOR(blk->e_split);
+    } else {
+        std::vector<uint64_t> e_split(blk->k);
+        FileIOReader fr(storage->path(s, ".spl").c_str());
+        IOReader* r = &fr;
+        if (blk->k) {
+            size_t ret = (*r)(e_split.data(), 8, blk->k);
+            FAISS_THROW_IF_NOT_FMT(
+                    ret == blk->k, "cannot read the splits of block %zd", s);
+        }
+        WRITEVECTOR(e_split);
+    }
+    data.swap(vw.data);
+}
+
+void OptimalKMeansCompressedLevel::store_serialized_block(
+        uint64_t s,
+        size_t nbytes,
+        const uint8_t* data) {
+    ZeroCopyIOReader zr(data, nbytes);
+    IOReader* f = &zr;
+    OptimalKMeansCompressedBlock blk;
+    blk.read(f);
+    READVECTOR(blk.e_split);
+    FAISS_THROW_IF_NOT(blk.e_split.size() == blk.k);
+    store_block(s, blk);
 }
 
 double OptimalKMeansCompressedLevel::low_sum(uint32_t z) const {

@@ -57,6 +57,7 @@ a base name followed by comma-separated flags.
 | [7. Compressed tables](07_compressed.md) | `"GPU,compressed"` | T1 generated on demand, intermediate tables compressed in RAM (exact entries + lower bounds), streaming combinations, exact recomputation of the last step |
 | [8. Several GPUs](08_multigpu.md) | `"multigpu"` | the compressed version on all the GPUs of a machine, one worker thread per GPU |
 | [9. Levels on disk](09_disk_cache.md) | `"multigpu,disk_cache"` | the compressed levels in files of a scratch directory, loaded within a memory budget |
+| [10. Several machines](10_distributed.md) | `"multigpu,distributed"` | one process per machine (torch.distributed), each computes a share of the blocks, the blocks are exchanged during the combinations |
 
 ## Code layout
 

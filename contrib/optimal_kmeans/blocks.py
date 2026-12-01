@@ -128,6 +128,30 @@ def paired_order(m, kfit):
     return out
 
 
+def rank_orders(order, m, kfit, world, paired, chunk=8):
+    """Distributed run (chapter 10): the output blocks of each rank, in
+    processing order. Rank 0 starts with the kfit blocks of the offsets fit;
+    the other blocks are dealt in chunks of `chunk` consecutive units (a
+    block, or a block followed by its complement when paired), round robin:
+    neighbor blocks share their input blocks."""
+    M = (1 << m) - 1
+    units, i = [], 0
+    while i < len(order):
+        n_ = 2 if paired and order[i] != M ^ order[i] else 1
+        units.append(order[i:i + n_])
+        i += n_
+    own = [[] for _ in range(world)]
+    u = nfit = 0
+    while nfit < kfit:
+        own[0] += units[u]
+        nfit += len(units[u])
+        u += 1
+    for j, i in enumerate(range(u, len(units), chunk)):
+        for un in units[i:i + chunk]:
+            own[j % world] += un
+    return own
+
+
 def fit_offsets(L, costs, nsample=1 << 16):
     """Point offsets o (L values) of a level, fitted by least squares on
     samples of the blocks in costs: cost[z] ~ C[popcount(z)] + sum of o[j]

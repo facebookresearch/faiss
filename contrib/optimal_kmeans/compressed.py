@@ -30,7 +30,8 @@ import torch
 import faiss
 
 from . import blocks
-from .blocks import block_order, block_pairs, fit_offsets, paired_order
+from .blocks import (block_order, block_pairs, fit_offsets, paired_order,
+                     rank_orders)
 from .cpu import make_params, stats_to_dict
 from .gpu import fptr, u64ptr, using_stream
 
@@ -148,8 +149,8 @@ class GpuWorker:
 
 class CompressedGpuBackend:
     """Versions ``"GPU,compressed"`` (one GPU) and ``"multigpu"`` (several
-    GPUs, chapter 8, flag ``disk_cache``: chapter 9): see the module
-    docstring."""
+    GPUs, chapter 8; flags ``disk_cache``: chapter 9, ``distributed``:
+    chapter 10): see the module docstring."""
 
     # options of the driver, the others are fields of GpuOptimalKMeansParams
     driver_options = ("device", "devices", "block_bits", "g", "q", "f",
@@ -161,6 +162,7 @@ class CompressedGpuBackend:
     def __init__(self, flags, options, multi=False):
         o = dict(options)
         self.disk = "disk_cache" in flags
+        self.distributed = "distributed" in flags
         self.cache_dir = o.pop("cache_dir", None)
         self.disk_cache_bytes = o.pop("disk_cache_bytes", None)
         self.keep_cache = bool(o.pop("keep_cache", False))
@@ -213,6 +215,11 @@ class CompressedGpuBackend:
         ops = chain_schedule(k)
         stats["schedule"] = ops
         stats["devices"] = self.devices
+        comm = None
+        if self.distributed:
+            from .distributed import Comm
+            comm = Comm()
+            stats["ranks"] = comm.world
         L = min(self.block_bits, n)
         run_dir = None
         if self.disk and len(ops) > 1:
@@ -226,12 +233,14 @@ class CompressedGpuBackend:
             disk_cache = faiss.OptimalKMeansDiskCache(int(budget))
         try:
             return self.run_levels(gen, n, k, ops, L, run_dir,
-                                   disk_cache if run_dir else None, stats, verbose)
+                                   disk_cache if run_dir else None, comm, stats,
+                                   verbose and (comm is None or comm.rank == 0))
         finally:
             if run_dir and not self.keep_cache:
                 shutil.rmtree(run_dir, ignore_errors=True)
 
-    def run_levels(self, gen, n, k, ops, L, run_dir, disk_cache, stats, verbose):
+    def run_levels(self, gen, n, k, ops, L, run_dir, disk_cache, comm, stats,
+                   verbose):
         U = (1 << n) - 1
         levels = {}
         made = {}
@@ -260,7 +269,7 @@ class CompressedGpuBackend:
             release = [levels[x] for x in {a, b}
                        if run_dir and x != 1 and x not in later]
             st = self.combine(workers, lv, levels.get(a), levels.get(b), final,
-                              n, L, release, verbose)
+                              n, L, release, comm, verbose)
             levels[c] = lv
             made[c] = (a, b)
             eng.add_level(lv)
@@ -323,20 +332,26 @@ class CompressedGpuBackend:
         return np.float32(cost[0]), assign
 
     def combine(self, workers, lv, in_a, in_b, final, n, L, release=(),
-                verbose=False):
+                comm=None, verbose=False):
         """Combination a + b -> c: the output blocks are combined by the GPU
         workers (one thread per GPU, taking the blocks from a shared queue)
         and compressed into lv by a pool of CPU threads. final: None, or the
         final combination when lv is the last stored level, "t1" (1 + c) or
         "pair" (c + c). release: input levels whose blocks are dropped from
-        memory as soon as no remaining output block reads them."""
+        memory as soon as no remaining output block of this rank reads
+        them. comm: distributed run, this rank computes its share of the
+        blocks and receives the others."""
         a, b, c = lv.a, lv.b, lv.c
         m = n - L
         M = (1 << m) - 1
         kfit = min(self.fit_blocks, 1 << m)
         order = paired_order(m, kfit) if final == "pair" else block_order(m, kfit)
-        queue = order[::-1]             # popped from the end
-        nblocks = len(order)
+        rank, world = (comm.rank, comm.world) if comm else (0, 1)
+        own = rank_orders(order, m, kfit, world, final == "pair")
+        queue = own[rank][::-1]             # popped from the end
+        nblocks = len(own[rank])
+        ready = []          # encoded blocks not sent to the other ranks yet
+        o_ready = threading.Event()
         held = {}       # final == "pair": blocks waiting for their complement
         fit = []        # blocks waiting for the offsets of the level
         hm0 = [(w.cache.hits, w.cache.misses) for w in workers]
@@ -351,14 +366,16 @@ class CompressedGpuBackend:
         futures = []
         errors = []
         lock = threading.Lock()
-        tm = dict(wait_encoder=0.0, gpu_and_copy=0.0, fit=0.0, encode=0.0)
+        tm = dict(wait_encoder=0.0, gpu_and_copy=0.0, fit=0.0, encode=0.0,
+                  exchanged_bytes=0, x_header_s=0.0, x_concat_s=0.0,
+                  x_bcast_s=0.0, x_idle_s=0.0, x_store_wait_s=0.0)
         state = dict(done=0)
         t0 = time.time()
         # output block s reads the input blocks l contained in s: the input
         # layer of popcount p is dead once the output blocks of popcount >= p
-        # are encoded (they are processed by decreasing popcount)
+        # of this rank are encoded (they are processed by decreasing popcount)
         popc = np.bitwise_count(np.arange(1 << m))
-        layer_size = np.bincount(popc[order], minlength=m + 1)
+        layer_size = np.bincount(popc[own[rank]], minlength=m + 1)
         layer_done = np.zeros(m + 1, dtype=int)
         next_layer = [m]
 
@@ -387,6 +404,14 @@ class CompressedGpuBackend:
                     in_a, in_b, self.f,
                     None if other is None else faiss.swig_ptr(other))
                 block_encoded(s)
+                if comm:
+                    # serialized here, in parallel, for the exchange thread
+                    v = faiss.UInt8Vector()
+                    lv.serialize_block(s, v)
+                    data = faiss.vector_to_array(v)
+                    del v
+                    with lock:
+                        ready.append((s, data))
             finally:
                 with lock:
                     self.host_bufs.append(buf)
@@ -399,7 +424,8 @@ class CompressedGpuBackend:
             nonlocal fit
             if lv.o.size() == 0:
                 fit += items
-                if len(fit) < kfit:
+                # (the other ranks receive the offsets of rank 0)
+                if len(fit) < kfit or rank > 0:
                     return
                 # by block number (not completion order): the same offsets in
                 # every run
@@ -408,8 +434,93 @@ class CompressedGpuBackend:
                 o = fit_offsets(L, [it[1][0].numpy() for it in fit])
                 tm["fit"] += time.time() - t
                 lv.set_offsets(faiss.swig_ptr(np.ascontiguousarray(o)))
+                o_ready.set()
                 items, fit = fit, []
             futures.extend(pool.submit(encode, *it) for it in items)
+
+        def store_remote(s, data):
+            lv.store_serialized_block(s, len(data), faiss.swig_ptr(data))
+
+        def exchange(min_blocks=32, batch_bytes=1 << 30, idle_s=1.0):
+            """Distributed run: the only thread of this rank that issues
+            collectives during the combination. The offsets of rank 0 are
+            broadcast, then the encoded blocks, in rounds: in each round,
+            every rank in turn broadcasts the blocks it encoded since its last
+            turn (at most batch_bytes, at least min_blocks or all its
+            remaining ones, else nothing)."""
+            nonlocal fit
+            try:
+                comm.thread_setup()
+                if rank == 0:
+                    while not o_ready.wait(0.5):
+                        if errors:
+                            raise RuntimeError("rank 0 failed")
+                    comm.broadcast_bytes(faiss.vector_to_array(lv.o).copy(), 0)
+                else:
+                    o = comm.broadcast_bytes(np.empty(L), 0)
+                    with lock:
+                        lv.set_offsets(faiss.swig_ptr(o))
+                        items, fit = fit, []
+                        futures.extend(pool.submit(encode, *it) for it in items)
+                sent = [0] * world
+                total = [len(ow) for ow in own]
+                received = []
+                while any(sent[r] < total[r] for r in range(world)):
+                    moved = False
+                    for src in range(world):
+                        if sent[src] == total[src]:
+                            continue
+                        hdr = None
+                        if src == rank:
+                            with lock:
+                                cand = list(ready)
+                            if len(cand) < min(min_blocks, total[rank] - sent[rank]):
+                                cand = []
+                            datas, tot = [], 0
+                            for s_, arr in cand:
+                                if datas and tot + len(arr) > batch_bytes:
+                                    break
+                                datas.append((s_, arr))
+                                tot += len(arr)
+                            with lock:
+                                del ready[:len(datas)]
+                            hdr = [(s_, len(arr)) for s_, arr in datas]
+                        t = time.time()
+                        hdr = comm.broadcast_object(hdr, src)
+                        tm["x_header_s"] += time.time() - t
+                        if not hdr:
+                            continue
+                        moved = True
+                        t = time.time()
+                        if src == rank:
+                            raw = np.concatenate([arr for _, arr in datas])
+                            del datas
+                        else:
+                            raw = np.empty(sum(nb for _, nb in hdr), dtype=np.uint8)
+                        tm["x_concat_s"] += time.time() - t
+                        t = time.time()
+                        comm.broadcast_bytes(raw, src)
+                        tm["x_bcast_s"] += time.time() - t
+                        sent[src] += len(hdr)
+                        tm["exchanged_bytes"] += len(raw)
+                        if src != rank:
+                            off = 0
+                            for s_, nb in hdr:
+                                received.append(pool.submit(store_remote, s_,
+                                                            raw[off:off + nb]))
+                                off += nb
+                    if not moved:
+                        tm["x_idle_s"] += idle_s
+                        time.sleep(idle_s)
+                t = time.time()
+                for fu in received:
+                    fu.result()
+                tm["x_store_wait_s"] += time.time() - t
+                tm["x_end_s"] = time.time() - t0
+                comm.release()
+            except BaseException as e:      # noqa: BLE001
+                with lock:
+                    errors.append(e)
 
         def worker(w):
             try:
@@ -459,14 +570,26 @@ class CompressedGpuBackend:
 
         try:
             threads = [threading.Thread(target=worker, args=(w,)) for w in workers]
+            if comm:
+                threads.append(threading.Thread(target=exchange))
             for t in threads:
                 t.start()
-            while any(t.is_alive() for t in threads):
-                for t in threads:
-                    t.join(10 if verbose else None)
-                if verbose and any(t.is_alive() for t in threads):
-                    print(f"  combine {a}+{b} -> {c}: {state['done']}/{nblocks} "
-                          f"blocks, {time.time() - t0:.0f} s", flush=True)
+            t_print = time.time()
+            for t in threads[:len(workers)]:
+                while t.is_alive():
+                    t.join(1)
+                    if verbose and time.time() - t_print > 10:
+                        t_print = time.time()
+                        print(f"  combine {a}+{b} -> {c}: {state['done']}/{nblocks} "
+                              f"blocks, {t_print - t0:.0f} s", flush=True)
+            tm["gpu_done_s"] = time.time() - t0
+            for t in threads[len(workers):]:
+                while t.is_alive():
+                    t.join(1)
+                    if verbose and time.time() - t_print > 10:
+                        t_print = time.time()
+                        print(f"  combine {a}+{b} -> {c}: {state['done']}/{nblocks} "
+                              f"blocks, {t_print - t0:.0f} s", flush=True)
             tm["loop"] = time.time() - t0
             if errors:
                 raise errors[0]
@@ -479,7 +602,15 @@ class CompressedGpuBackend:
         for w in workers:
             with w.ctx():
                 w.comb.get_stats(st, True)
-        return dict(stats_to_dict(st), block_bits=L, encode_time_s=tm["encode"],
-                    timings_s=tm,
-                    cache_hits=sum(w.cache.hits - h for w, (h, _) in zip(workers, hm0)),
-                    cache_misses=sum(w.cache.misses - mm for w, (_, mm) in zip(workers, hm0)))
+        out = dict(stats_to_dict(st), block_bits=L, encode_time_s=tm["encode"],
+                   timings_s=tm,
+                   cache_hits=sum(w.cache.hits - h for w, (h, _) in zip(workers, hm0)),
+                   cache_misses=sum(w.cache.misses - mm for w, (_, mm) in zip(workers, hm0)))
+        if comm:
+            # counters summed over the ranks, timings per rank
+            allr = comm.all_gather_object(out)
+            out = {kk: (sum(r[kk] for r in allr)
+                        if isinstance(vv, (int, float)) and kk != "block_bits"
+                        else vv) for kk, vv in out.items()}
+            out["timings_s"] = [r["timings_s"] for r in allr]
+        return out

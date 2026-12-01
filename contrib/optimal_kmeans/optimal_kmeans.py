@@ -19,7 +19,7 @@ from . import reference
 # version string -> backend; the flags of a version are its comma-separated words
 _BASES = ("py", "C", "GPU", "multigpu")
 _FLAGS = {"py": (), "C": ("pruned", "threads"), "GPU": ("compressed",),
-          "multigpu": ("disk_cache",)}
+          "multigpu": ("disk_cache", "distributed")}
 
 
 def chain_schedule(k):
@@ -178,7 +178,8 @@ def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py"
             counters). Default ``"cost,assign"``.
         version: implementation and its flags, e.g. ``"py"``, ``"C"`` or
             ``"C,pruned"``, ``"C,pruned,threads"``, ``"GPU"``,
-            ``"GPU,compressed"``, ``"multigpu"``, ``"multigpu,disk_cache"``.
+            ``"GPU,compressed"``, ``"multigpu"``, ``"multigpu,disk_cache"``,
+            ``"multigpu,distributed"``.
         options: dict of parameters of the chosen version (see the chapter of
             the version in the documentation). Unknown keys raise an error.
 
