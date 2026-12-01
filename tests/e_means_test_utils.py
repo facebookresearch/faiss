@@ -1302,6 +1302,11 @@ def check_balanced_batch_errors(test, model_class, rows, assignment_target, *, i
             test.assertIsNone(rejected._input_dtype)
             test.assertFalse(rejected._failed)
             rejected = model()
+            rejected.max_points_per_centroid = 1
+            with test.assertRaisesRegex(ValueError, "GPU input requires"):
+                rejected.train(bad)  # Subset indexing must not obscure admission.
+            test.assertIsNone(rejected._input_dtype)
+            rejected = model()
             rejected.begin(len(rows), rows[:4])
             before = as_numpy(rejected._centroids).copy()
             with test.assertRaisesRegex(ValueError, "GPU input requires"):

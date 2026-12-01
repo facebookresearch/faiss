@@ -953,14 +953,9 @@ class TestBalancedRowBatches(unittest.TestCase):
                 model.train(actual, init_centroids=actual[:1].double())
                 self.assertTrue(model._device_mode)
                 self.assertTrue(torch.equal(model.centroids[0], actual.float().mean(0)))
-        for name, dtype in (("_input_dtype", torch.float64), ("_cast_dtype", torch.int8)):
-            with self.subTest(policy=name):
-                rejected = EmeansBalanced(2, 4, nepochs=1, polish_epochs=0, batch_size=8)
-                setattr(rejected, name, dtype)
-                with self.assertRaisesRegex(ValueError, "input policy"):
-                    rejected.train(rows)
-                self.assertIsNone(rejected.recipe)
-                self.assertFalse(rejected._failed)
+        for option in ("input_dtype", "quantizer"):
+            with self.subTest(explicit_mode=option), self.assertRaises(TypeError):
+                EmeansBalanced(2, 4, **{option: "fp8"})
         model = EmeansBalanced(2, 4, nepochs=1, polish_epochs=0, batch_size=8)
         model.begin(len(rows), rows[:4])
         model.step_batch(rows[:8])
