@@ -17,8 +17,9 @@ import numpy as np
 from . import reference
 
 # version string -> backend; the flags of a version are its comma-separated words
-_BASES = ("py", "C", "GPU")
-_FLAGS = {"py": (), "C": ("pruned", "threads"), "GPU": ("compressed",)}
+_BASES = ("py", "C", "GPU", "multigpu")
+_FLAGS = {"py": (), "C": ("pruned", "threads"), "GPU": ("compressed",),
+          "multigpu": ()}
 
 
 def chain_schedule(k):
@@ -145,7 +146,18 @@ _gpu_backend.options = ("mode", "dense_rate", "dense_work_log2", "guess_low",
                         "batch", "nthreads", "max_candidates",
                         "engine_cache_bytes", "max_pending_bytes")
 
-_BACKENDS = {"py": _PyBackend, "C": _c_backend, "GPU": _gpu_backend}
+
+def _multigpu_backend(flags, options):
+    from .compressed import CompressedGpuBackend
+    return CompressedGpuBackend(flags, options, multi=True)
+
+
+# the options of "GPU,compressed", with the list of GPUs instead of one
+_multigpu_backend.options = tuple(
+    o for o in _gpu_backend.options if o != "device") + ("devices",)
+
+_BACKENDS = {"py": _PyBackend, "C": _c_backend, "GPU": _gpu_backend,
+             "multigpu": _multigpu_backend}
 
 
 def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py",
@@ -164,7 +176,7 @@ def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py"
             counters). Default ``"cost,assign"``.
         version: implementation and its flags, e.g. ``"py"``, ``"C"`` or
             ``"C,pruned"``, ``"C,pruned,threads"``, ``"GPU"``,
-            ``"GPU,compressed"``.
+            ``"GPU,compressed"``, ``"multigpu"``.
         options: dict of parameters of the chosen version (see the chapter of
             the version in the documentation). Unknown keys raise an error.
 

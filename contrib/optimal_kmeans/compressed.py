@@ -3,7 +3,8 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-"""Compressed intermediate tables (``"GPU,compressed"``, chapter 7).
+"""Compressed intermediate tables (``"GPU,compressed"``, chapter 7), on one
+or several GPUs (``"multigpu"``, chapter 8).
 
 T1 is never stored: its blocks are generated on the GPU when a combination
 needs them. The intermediate tables are compressed block by block in RAM
@@ -11,10 +12,12 @@ needs them. The intermediate tables are compressed block by block in RAM
 each output block through a cache of blocks on the GPU (generated or
 decoded there) and the output blocks are compressed by CPU threads. The last
 combination (one row) and the splits of the backtracking are computed
-exactly on the CPU by OptimalKMeansExactEngine.
+exactly on the CPU by OptimalKMeansExactEngine. With several GPUs, one
+thread per GPU takes the output blocks from a shared queue.
 """
 
 import concurrent.futures
+import contextlib
 import threading
 import time
 
@@ -79,18 +82,88 @@ class BlockCache:
         raise RuntimeError("block cache too small for one batch")
 
 
+class GpuWorker:
+    """The objects of one GPU: Faiss resources, combiner, block loader,
+    block cache, accumulators. Used by one thread at a time, on the torch
+    stream of its device (``ctx``)."""
+
+    def __init__(self, dev, gen, levels, n, L, params, cache_blocks):
+        self.dev = dev
+        self.L = L
+        self.res = faiss.StandardGpuResources()
+        with self.ctx():
+            self.comb = faiss.GpuOptimalKMeansCombiner(self.res, dev, L, n, params)
+            self.loader = faiss.GpuOptimalKMeansBlockLoader(self.res, dev, gen, L)
+            nslots = cache_blocks
+            if nslots is None:
+                # all the free memory but 4 GB for the workspace, at most the
+                # blocks of two tables
+                free = torch.cuda.mem_get_info(dev)[0]
+                nslots = min(int((free - (4 << 30)) // (4 << L)), 2 << (n - L))
+            self.cache = BlockCache(self.loader, levels, max(4, int(nslots)), L, dev)
+            d = torch.device("cuda", dev)
+            self.acc_c = torch.empty(1 << L, dtype=torch.float32, device=d)
+            self.acc_s = torch.empty(1 << L, dtype=torch.int64, device=d)
+            self.t1_tmp = torch.empty(1 << L, dtype=torch.float32, device=d)
+
+    @contextlib.contextmanager
+    def ctx(self):
+        with torch.cuda.device(self.dev), using_stream(self.res):
+            yield
+
+    def combine_block(self, s, a, b, n, batch):
+        """Output block s of the combination a + b into (acc_c, acc_s)."""
+        L, cache = self.L, self.cache
+        sym = a == b
+        self.acc_c.fill_(float("inf"))
+        self.acc_s.zero_()
+        self.comb.block_begin(n, L, s, sym, fptr(self.acc_c), u64ptr(self.acc_s))
+        prs = block_pairs(s, sym)
+        # a batch pins at most 2 slots per pair
+        bsize = max(1, min(max(batch, cache.nslots // 4), cache.nslots // 2))
+        for j in range(0, len(prs), bsize):
+            ch = prs[j:j + bsize]
+            busy = set()
+            aslots, bslots = [], []
+            for l, r in ch:
+                sa = cache.get(a, l, busy)
+                busy.add(sa)
+                sb = cache.get(b, r, busy)
+                busy.add(sb)
+                aslots.append(sa)
+                bslots.append(sb)
+            # (the arrays must outlive the call)
+            lh = np.array([p[0] for p in ch], dtype=np.uint64)
+            rh = np.array([p[1] for p in ch], dtype=np.uint64)
+            asl = np.array(aslots, dtype=np.int32)
+            bsl = np.array(bslots, dtype=np.int32)
+            self.comb.block_pairs(len(ch), faiss.swig_ptr(lh), faiss.swig_ptr(rh),
+                                  fptr(cache.slots), faiss.swig_ptr(asl),
+                                  faiss.swig_ptr(bsl))
+        self.comb.block_end()
+
+
 class CompressedGpuBackend:
-    """Version ``"GPU,compressed"``: see the module docstring."""
+    """Versions ``"GPU,compressed"`` (one GPU) and ``"multigpu"`` (several
+    GPUs, chapter 8): see the module docstring."""
 
     # options of the driver, the others are fields of GpuOptimalKMeansParams
-    driver_options = ("device", "block_bits", "g", "q", "f", "sub_bits",
-                      "fit_blocks", "cache_blocks", "batch", "nthreads",
-                      "max_candidates", "engine_cache_bytes",
+    driver_options = ("device", "devices", "block_bits", "g", "q", "f",
+                      "sub_bits", "fit_blocks", "cache_blocks", "batch",
+                      "nthreads", "max_candidates", "engine_cache_bytes",
                       "max_pending_bytes")
 
-    def __init__(self, flags, options):
+    def __init__(self, flags, options, multi=False):
         o = dict(options)
-        self.device = int(o.pop("device", torch.cuda.current_device()))
+        if multi:
+            if "device" in o:
+                raise ValueError("multigpu: use the option devices")
+            self.devices = [int(d) for d in o.pop(
+                "devices", range(torch.cuda.device_count()))]
+        else:
+            if "devices" in o:
+                raise ValueError("GPU,compressed: use the option device")
+            self.devices = [int(o.pop("device", torch.cuda.current_device()))]
         self.block_bits = int(o.pop("block_bits", 24))
         self.g = int(o.pop("g", 64))
         self.q = int(o.pop("q", 4))
@@ -107,7 +180,6 @@ class CompressedGpuBackend:
         ep.nthreads = self.nthreads
         self.engine_params = ep
         self.params = make_params(faiss.GpuOptimalKMeansParams(), o)
-        self.res = faiss.StandardGpuResources()
         self.host_bufs = []      # free pinned (cost, split) buffers of 2^L
 
     def host_buffer(self, L):
@@ -128,52 +200,43 @@ class CompressedGpuBackend:
         from .optimal_kmeans import chain_schedule
         ops = chain_schedule(k)
         stats["schedule"] = ops
+        stats["devices"] = self.devices
         L = min(self.block_bits, n)
-        m = n - L
-        dev = self.device
         levels = {}
         made = {}
         eng = faiss.OptimalKMeansExactEngine(gen, n, L, self.engine_params)
-        with torch.cuda.device(dev), using_stream(self.res):
-            if len(ops) > 1:
-                codec = faiss.OptimalKMeansCodec(L, self.g, self.q, self.sub_bits)
-                comb = faiss.GpuOptimalKMeansCombiner(self.res, dev, L, n, self.params)
-                loader = faiss.GpuOptimalKMeansBlockLoader(self.res, dev, gen, L)
-                nslots = self.cache_blocks
-                if nslots is None:
-                    # all the free memory but 4 GB for the workspace, at most
-                    # the blocks of two tables
-                    free = torch.cuda.mem_get_info(dev)[0]
-                    nslots = min(int((free - (4 << 30)) // (4 << L)), 2 << m)
-                cache = BlockCache(loader, levels, max(4, int(nslots)), L, dev)
-            for i, (a, b) in enumerate(ops[:-1]):
-                c = a + b
-                t0 = time.time()
-                lv = faiss.OptimalKMeansCompressedLevel(c, a, b, n, codec)
-                # last stored level: its exact entries are chosen by their
-                # value in the final combination, 1 + c or c + c
-                final = None
-                if i == len(ops) - 2:
-                    final = "t1" if ops[-1] == (1, c) else "pair"
-                st = self.combine(comb, cache, lv, levels.get(a), levels.get(b),
-                                  final, n, L, verbose)
-                levels[c] = lv
-                made[c] = (a, b)
-                eng.add_level(lv)
-                N = 1 << n
-                st.update(a=a, b=b, time_s=time.time() - t0,
-                          level_bytes=lv.nbytes(), bytes_per_entry=lv.nbytes() / N,
-                          exact_fraction=lv.nexact() / N,
-                          certified_fraction=lv.ncert() / N)
-                stats["combinations"].append(st)
-                if verbose:
-                    print(f"combine {a}+{b} -> {c}: {st['time_s']:.3f} s, "
-                          f"{st['bytes_per_entry']:.3f} B/entry, exact "
-                          f"{st['exact_fraction']:.2%}, certified "
-                          f"{st['certified_fraction']:.2%}, block cache hits "
-                          f"{st['cache_hits']} misses {st['cache_misses']}")
-            if len(ops) > 1:
-                del cache, comb, loader
+        workers = []
+        if len(ops) > 1:
+            codec = faiss.OptimalKMeansCodec(L, self.g, self.q, self.sub_bits)
+            workers = [GpuWorker(dev, gen, levels, n, L, self.params, self.cache_blocks)
+                       for dev in self.devices]
+        for i, (a, b) in enumerate(ops[:-1]):
+            c = a + b
+            t0 = time.time()
+            lv = faiss.OptimalKMeansCompressedLevel(c, a, b, n, codec)
+            # last stored level: its exact entries are chosen by their value
+            # in the final combination, 1 + c or c + c
+            final = None
+            if i == len(ops) - 2:
+                final = "t1" if ops[-1] == (1, c) else "pair"
+            st = self.combine(workers, lv, levels.get(a), levels.get(b), final,
+                              n, L, verbose)
+            levels[c] = lv
+            made[c] = (a, b)
+            eng.add_level(lv)
+            N = 1 << n
+            st.update(a=a, b=b, time_s=time.time() - t0,
+                      level_bytes=lv.nbytes(), bytes_per_entry=lv.nbytes() / N,
+                      exact_fraction=lv.nexact() / N,
+                      certified_fraction=lv.ncert() / N)
+            stats["combinations"].append(st)
+            if verbose:
+                print(f"combine {a}+{b} -> {c}: {st['time_s']:.3f} s, "
+                      f"{st['bytes_per_entry']:.3f} B/entry, exact "
+                      f"{st['exact_fraction']:.2%}, certified "
+                      f"{st['certified_fraction']:.2%}, block cache hits "
+                      f"{st['cache_hits']} misses {st['cache_misses']}")
+        del workers
 
         # last combination and backtracking: exact values on the CPU
         fa, fb = ops[-1]
@@ -213,36 +276,36 @@ class CompressedGpuBackend:
         stats["levels_bytes"] = sum(lv.nbytes() for lv in levels.values())
         return np.float32(cost[0]), assign
 
-    def combine(self, comb, cache, lv, in_a, in_b, final, n, L, verbose=False):
-        """Combination a + b -> c: the output blocks on the GPU, compressed
-        into lv by CPU threads. final: None, or the final combination when
-        lv is the last stored level, "t1" (1 + c) or "pair" (c + c)."""
+    def combine(self, workers, lv, in_a, in_b, final, n, L, verbose=False):
+        """Combination a + b -> c: the output blocks are combined by the GPU
+        workers (one thread per GPU, taking the blocks from a shared queue)
+        and compressed into lv by a pool of CPU threads. final: None, or the
+        final combination when lv is the last stored level, "t1" (1 + c) or
+        "pair" (c + c)."""
         a, b, c = lv.a, lv.b, lv.c
-        sym = a == b
         m = n - L
         M = (1 << m) - 1
-        dev = torch.device("cuda", self.device)
         kfit = min(self.fit_blocks, 1 << m)
         order = paired_order(m, kfit) if final == "pair" else block_order(m, kfit)
-        t1_tmp = torch.empty(1 << L, dtype=torch.float32, device=dev) \
-            if final == "t1" else None
+        queue = order[::-1]             # popped from the end
+        nblocks = len(order)
         held = {}       # final == "pair": blocks waiting for their complement
-        acc_c = torch.empty(1 << L, dtype=torch.float32, device=dev)
-        acc_s = torch.empty(1 << L, dtype=torch.int64, device=dev)
-        bsize = max(1, min(max(self.batch, cache.nslots // 4), cache.nslots // 2))
-        h0, m0 = cache.hits, cache.misses
-        comb.get_stats(None, True)
+        fit = []        # blocks waiting for the offsets of the level
+        hm0 = [(w.cache.hits, w.cache.misses) for w in workers]
+        for w in workers:
+            w.comb.get_stats(None, True)
         # output blocks waiting for the encoder: at most max_pending (and at
-        # least the blocks that wait for the fit, plus a held complement)
-        max_pending = max(kfit + 2, self.max_pending_bytes // (12 << L))
+        # least the blocks that wait for the fit, plus held complements)
+        max_pending = max(kfit + 2 * len(workers),
+                          self.max_pending_bytes // (12 << L))
         room = threading.Semaphore(max_pending)
         pool = concurrent.futures.ThreadPoolExecutor(self.nthreads)
         futures = []
-        fit = []
-        t_enc = [0.0]
+        errors = []
         lock = threading.Lock()
-        tm = dict(wait_encoder=0.0, gpu_and_copy=0.0, fit=0.0)
-        t0 = t_print = time.time()
+        tm = dict(wait_encoder=0.0, gpu_and_copy=0.0, fit=0.0, encode=0.0)
+        state = dict(done=0)
+        t0 = time.time()
 
         def encode(s, buf, other):
             t = time.time()
@@ -255,86 +318,96 @@ class CompressedGpuBackend:
             finally:
                 with lock:
                     self.host_bufs.append(buf)
+                    tm["encode"] += time.time() - t
                 room.release()
-            with lock:
-                t_enc[0] += time.time() - t
-        try:
-            for i, s in enumerate(order):
-                if verbose and time.time() - t_print > 10:
-                    t_print = time.time()
-                    print(f"  combine {a}+{b} -> {c}: {i}/{len(order)} blocks, "
-                          f"{t_print - t0:.0f} s", flush=True)
-                acc_c.fill_(float("inf"))
-                acc_s.zero_()
-                comb.block_begin(n, L, s, sym, fptr(acc_c), u64ptr(acc_s))
-                prs = block_pairs(s, sym)
-                for j in range(0, len(prs), bsize):
-                    ch = prs[j:j + bsize]
-                    busy = set()
-                    aslots, bslots = [], []
-                    for l, r in ch:
-                        sa = cache.get(a, l, busy)
-                        busy.add(sa)
-                        sb = cache.get(b, r, busy)
-                        busy.add(sb)
-                        aslots.append(sa)
-                        bslots.append(sb)
-                    # (the arrays must outlive the call)
-                    lh = np.array([p[0] for p in ch], dtype=np.uint64)
-                    rh = np.array([p[1] for p in ch], dtype=np.uint64)
-                    asl = np.array(aslots, dtype=np.int32)
-                    bsl = np.array(bslots, dtype=np.int32)
-                    comb.block_pairs(len(ch), faiss.swig_ptr(lh), faiss.swig_ptr(rh),
-                                     fptr(cache.slots), faiss.swig_ptr(asl),
-                                     faiss.swig_ptr(bsl))
-                comb.block_end()
+
+        def post(items):
+            """Encode the items (s, buf, other) once the offsets are known
+            (called with lock held)."""
+            nonlocal fit
+            if lv.o.size() == 0:
+                fit += items
+                if len(fit) < kfit:
+                    return
+                # by block number (not completion order): the same offsets in
+                # every run
+                fit.sort(key=lambda it: it[0])
                 t = time.time()
-                room.acquire()
-                tm["wait_encoder"] += time.time() - t
-                t = time.time()
+                o = fit_offsets(L, [it[1][0].numpy() for it in fit])
+                tm["fit"] += time.time() - t
+                lv.set_offsets(faiss.swig_ptr(np.ascontiguousarray(o)))
+                items, fit = fit, []
+            futures.extend(pool.submit(encode, *it) for it in items)
+
+        def worker(w):
+            try:
+                with w.ctx():
+                    while True:
+                        with lock:
+                            if not queue or errors:
+                                return
+                            s = queue.pop()
+                        t = time.time()
+                        room.acquire()
+                        with lock:
+                            tm["wait_encoder"] += time.time() - t
+                            buf = self.host_buffer(L)
+                        t = time.time()
+                        w.combine_block(s, a, b, n, self.batch)
+                        buf[0].copy_(w.acc_c, non_blocking=True)
+                        buf[1].copy_(w.acc_s, non_blocking=True)
+                        torch.cuda.current_stream().synchronize()
+                        hc = buf[0].numpy()
+                        # the other term of the final candidates, reversed:
+                        # entry z of block s pairs with entry mask ^ z of
+                        # block M ^ s
+                        other = None
+                        if final == "t1":
+                            w.loader.cost1_block(M ^ s, fptr(w.t1_tmp))
+                            other = w.t1_tmp.flip(0).cpu().numpy()
+                        with lock:
+                            tm["gpu_and_copy"] += time.time() - t
+                            state["done"] += 1
+                            if final == "pair":
+                                if M ^ s == s:
+                                    items = [(s, buf, hc[::-1].copy())]
+                                elif M ^ s in held:
+                                    buf2 = held.pop(M ^ s)
+                                    items = [(s, buf, buf2[0].numpy()[::-1].copy()),
+                                             (M ^ s, buf2, hc[::-1].copy())]
+                                else:
+                                    held[s] = buf
+                                    items = []
+                            else:
+                                items = [(s, buf, other)]
+                            post(items)
+            except BaseException as e:      # noqa: BLE001
                 with lock:
-                    buf = self.host_buffer(L)
-                buf[0].copy_(acc_c, non_blocking=True)
-                buf[1].copy_(acc_s, non_blocking=True)
-                torch.cuda.current_stream().synchronize()
-                hc = buf[0].numpy()
-                tm["gpu_and_copy"] += time.time() - t
-                # the other term of the final candidates, reversed: entry z of
-                # block s pairs with entry mask ^ z of block M ^ s
-                if final == "t1":
-                    cache.loader.cost1_block(M ^ s, fptr(t1_tmp))
-                    items = [(s, buf, t1_tmp.flip(0).cpu().numpy())]
-                elif final == "pair":
-                    if M ^ s == s:
-                        items = [(s, buf, hc[::-1].copy())]
-                    elif M ^ s in held:
-                        buf2 = held.pop(M ^ s)
-                        items = [(s, buf, buf2[0].numpy()[::-1].copy()),
-                                 (M ^ s, buf2, hc[::-1].copy())]
-                    else:
-                        held[s] = buf
-                        continue
-                else:
-                    items = [(s, buf, None)]
-                if lv.o.size() == 0:
-                    # the first kfit blocks wait for the offsets of the level
-                    fit += items
-                    if len(fit) < kfit:
-                        continue
-                    t = time.time()
-                    o = fit_offsets(L, [it[1][0].numpy() for it in fit])
-                    tm["fit"] += time.time() - t
-                    lv.set_offsets(faiss.swig_ptr(np.ascontiguousarray(o)))
-                    items, fit = fit, []
-                futures += [pool.submit(encode, *it) for it in items]
+                    errors.append(e)
+
+        try:
+            threads = [threading.Thread(target=worker, args=(w,)) for w in workers]
+            for t in threads:
+                t.start()
+            while any(t.is_alive() for t in threads):
+                for t in threads:
+                    t.join(10 if verbose else None)
+                if verbose and any(t.is_alive() for t in threads):
+                    print(f"  combine {a}+{b} -> {c}: {state['done']}/{nblocks} "
+                          f"blocks, {time.time() - t0:.0f} s", flush=True)
             tm["loop"] = time.time() - t0
+            if errors:
+                raise errors[0]
             for fu in futures:
                 fu.result()
             tm["tail"] = time.time() - t0 - tm["loop"]
         finally:
             pool.shutdown(wait=True)
         st = faiss.OptimalKMeansStats()
-        comb.get_stats(st, True)
-        return dict(stats_to_dict(st), block_bits=L, encode_time_s=t_enc[0],
+        for w in workers:
+            with w.ctx():
+                w.comb.get_stats(st, True)
+        return dict(stats_to_dict(st), block_bits=L, encode_time_s=tm["encode"],
                     timings_s=tm,
-                    cache_hits=cache.hits - h0, cache_misses=cache.misses - m0)
+                    cache_hits=sum(w.cache.hits - h for w, (h, _) in zip(workers, hm0)),
+                    cache_misses=sum(w.cache.misses - mm for w, (_, mm) in zip(workers, hm0)))

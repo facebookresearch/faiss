@@ -271,6 +271,11 @@ def stream_combine(A, B, sym, L, params, nbatch=3):
         return C.cpu().numpy(), split.cpu().numpy()
 
 
+def two_devices():
+    """two GPU workers: on two GPUs, or both on the same one"""
+    return [0, 1] if torch.cuda.device_count() >= 2 else [0, 0]
+
+
 class TestGpuCompressed(unittest.TestCase):
     """Chapter 7: streaming combination, block loader, "GPU,compressed"."""
 
@@ -362,6 +367,12 @@ class TestGpuCompressed(unittest.TestCase):
                           {"block_bits": bb, "dense_work_log2": 0, "f": f,
                            "fit_blocks": 3})
 
+    def subtest_multigpu(self, n, k, bb, f):
+        """chapter 8: several GPU workers"""
+        self.check_vs_cpu(n, k, "multigpu",
+                          {"devices": two_devices(), "block_bits": bb,
+                           "dense_work_log2": 0, "f": f, "fit_blocks": 3})
+
 
 for name in ("dense", "pruned", "auto"):
     add_test(TestGpuCompressed, f"streaming_{name}", "subtest_streaming",
@@ -373,6 +384,10 @@ for n, k, bb, f in ((12, 3, 8, 0.1), (14, 5, 11, 0.1), (16, 4, 12, 0.02),
                     (16, 7, 11, 0.1), (17, 8, 12, 0.05),
                     (15, 6, 11, 0.0), (13, 9, 11, 1.0)):
     add_test(TestGpuCompressed, f"vs_cpu_n{n}_k{k}", "subtest_vs_cpu", n, k, bb, f)
+for n, k, bb, f in ((14, 5, 11, 0.1), (16, 7, 11, 0.1), (17, 8, 12, 0.05),
+                    (15, 6, 11, 0.0)):
+    add_test(TestGpuCompressed, f"multigpu_n{n}_k{k}", "subtest_multigpu",
+             n, k, bb, f)
 
 
 if __name__ == "__main__":
