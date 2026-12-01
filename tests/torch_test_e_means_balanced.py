@@ -51,6 +51,10 @@ def _biased_assignment_diagnostic(error, model, results, operands, offsets, laun
         props = torch.cuda.get_device_properties(0)
         report["runtime"]["device"] = {"name": props.name, "major": props.major, "minor": props.minor,
                                           "processors": props.multi_processor_count}
+    try:
+        report["runtime"]["preferred_blas_library"] = str(torch.backends.cuda.preferred_blas_library())
+    except (AttributeError, RuntimeError) as exc:
+        report["runtime"]["preferred_blas_library_error"] = str(exc)
     report["imports"] = {}
     for name in ("faiss", "triton", "faiss.contrib.e_means.e_means_balanced", "faiss.contrib.e_means.e_means_torch",
                  "faiss.contrib.e_means.torch_backend", "faiss.contrib.e_means.triton_assignment",
@@ -73,8 +77,10 @@ def _biased_assignment_diagnostic(error, model, results, operands, offsets, laun
             if not chunks:
                 report["backends"][key] = {"status": "actual operands not captured"}
                 continue
+            if len(chunks) != 1 or any(value.ndim != 2 or value.shape[1] != 64 for value in chunks[0][:2]):
+                raise ValueError("scoped D64 diagnostic requires one unpadded represented query chunk")
             # Transfers preserve the actual dtype; widen before subtraction, never after reduction.
-            rows = torch.cat([chunk[0].detach().cpu() for chunk in chunks])
+            rows = chunks[0][0].detach().cpu()
             centers, norms = (value.detach().cpu() for value in chunks[0][1:3])
             d, lab = distance.detach().cpu(), labels.detach().cpu().long()
             supplied_offset = offsets.get((name, mode))
@@ -95,7 +101,13 @@ def _biased_assignment_diagnostic(error, model, results, operands, offsets, laun
                 "own_not_close": int((~torch.isclose(d.double(), own, rtol=1e-2, atol=1e-2)).sum()),
                 "norm_rounding_max_abs": float((reconstructed - own).abs().max()),
                 "completion_max_abs": float((d.double() - reconstructed).abs().max())}
-    torch.save(raw, out / "states.pt")
+            if name == "triton":
+                count = sum(tuple(launch["query"]) == (name, mode) for launch in launches)
+                report["backends"][key]["launch_observation"] = {
+                    "status": "observed" if count else "not-observed", "observer": "_assign_kernel only", "count": count}
+            # Preserve completed arms if a later observation or oracle cannot finish.
+            (out / "diagnostic.json").write_text(json.dumps(report, indent=2))
+            torch.save(raw, out / "states.pt")
     for mode in ("biased", "plain"):
         native, triton = (raw["queries"][name + "/" + mode] for name in ("native", "triton"))
         nd, td = native["distance"], triton["distance"]
