@@ -1,0 +1,58 @@
+# Optimal k-means
+
+This package computes the **exact** solution of k-means for small point sets: among all
+the ways of dividing n points into k non-empty clusters, the one with the smallest sum of
+squared distances of the points to their cluster centroid (the SSE). The usual k-means
+algorithms (Lloyd, `faiss.Kmeans`) only find a local minimum; this package finds the global
+one, which is useful to measure how far from the optimum the heuristics are.
+
+The number of ways of dividing n points into k clusters grows like k<sup>n</sup> / k!, so
+the search cannot enumerate them. Instead, the method is a dynamic program over the
+2<sup>n</sup> subsets of the points: its cost grows like 3<sup>n</sup> (and much less
+with pruning), which makes n = 30 – 40 points reachable with enough hardware.
+
+The method is OptiKM, described in appendix O of the paper *e-means: outperforming
+k-means (in one-tenth the epochs)*, S. Bessa, P.-E. Mazaré, G. Szilvasy, L. Cabannes,
+H. Touvron, D. Picard, M. Douze, H. Jégou. The paper uses it to measure how often k-means
+and e-means reach the global optimum. This documentation explains the implementation in
+more detail; each chapter gives the corresponding part of the appendix.
+
+```python
+from faiss.contrib.optimal_kmeans import optimal_kmeans
+
+cost, assign = optimal_kmeans(xt, k)                    # xt: (n, d) float32
+cost, assign, stats = optimal_kmeans(xt, k, version="py", return_what="cost,assign,stats")
+```
+
+## The entry point
+
+`optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py", options=None)`
+
+| argument | meaning |
+|---|---|
+| `xt` | `(n, d)` float32 array of n points, n ≤ 40 |
+| `k` | number of clusters, 1 ≤ k ≤ n |
+| `verbose` | print the progress |
+| `return_what` | comma-separated items among `cost` (optimal SSE, float32), `assign` (cluster of each point, int64), `stats` (timings and counters) |
+| `version` | implementation and flags, e.g. `"py"`, see the table below |
+| `options` | dict of parameters of the version (documented in its chapter); unknown keys raise an error |
+
+**All versions return the same result**: the same cost and the same
+assignment. They differ only in speed and in the size of problem they can handle. The
+tests compare every version with the Python reference.
+
+## Versions and documentation
+
+Each chapter explains one version, which adds to the previous ones. The version string is
+a base name followed by comma-separated flags.
+
+| chapter | version | what it adds |
+|---|---|---|
+| [1. Reference](01_reference.md) | `"py"` | the problem, the dynamic program, the exact rules (ties, rounding), a NumPy implementation |
+
+## Code layout
+
+| directory | content |
+|---|---|
+| `contrib/optimal_kmeans/` | Python driver and reference implementation, this documentation |
+| `tests/test_optimal_kmeans.py` | tests of the CPU versions |
