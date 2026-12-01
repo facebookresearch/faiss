@@ -11,6 +11,10 @@ import unittest.mock
 import numpy as np
 import faiss
 
+from e_means_test_utils import (
+    check_balanced_batch_errors, check_balanced_begin_batch_laws, check_balanced_row_parity,
+)
+
 from faiss.contrib.e_means.e_means_balanced_numpy import (
     NumpyEmeansBalanced,
     cap_first_pass,
@@ -130,6 +134,8 @@ class TestBalancedCap(unittest.TestCase):
                     ((40, 2), (34, 2), (34, 0), (34, 1), (40, 5), (80, 2)), (False, True)):
                 model = self._model(x, centroids, cap_rounds=rounds)
                 codes, dist = run_cap(model, x, centroids, bias, cap, lazy)
+                expected_moved = np.maximum(np.bincount(scores.argmin(1), minlength=len(centroids)) - cap, 0).sum()
+                self.assertEqual((model.cap_stats["steps"], model.cap_stats["moved"]), (1, expected_moved))
                 ref = rounds_reference(scores, row_norms, cap, rounds)
                 np.testing.assert_array_equal(codes, ref, err_msg=str((seed, cap, rounds, lazy)))
                 # The distances are the biased scores of the final codes (+ shift).
@@ -346,12 +352,17 @@ class TestPerCallNormSearch(unittest.TestCase):
 
 class TestBalancedTraining(unittest.TestCase):
     def test_defaults_are_the_recipe(self):
+        check_balanced_begin_batch_laws(self, NumpyEmeansBalanced, np.asarray)
         # Only d and k: 25 passes, 15 training and 10 polish, and the recipe's settings.
         km = NumpyEmeansBalanced(16, 64)
         self.assertEqual((km.nepochs, km.train_epochs, km.polish_epochs), (25, 15, 10))
         self.assertEqual((km.u, km.polish_u_cap, km.cap_mode, km.cap_factor, km.cap_rounds),
                          (0.02, 0.02, "rounds", 2.0, 2))
         self.assertEqual((km.inplace_quantile, km.donor_rule), (0.5, "proportional"))
+        self.assertEqual((km.lower_factor, km.upper_factor), (1.0, 1.0))
+        for lower, upper in ((0, 1), (-0.5, 1), (1.1, 2), (0.8, 0.9), (float("nan"), 1), (0.5, float("inf"))):
+            with self.subTest(lower=lower, upper=upper), self.assertRaises(ValueError):
+                NumpyEmeansBalanced(4, 4, lower_factor=lower, upper_factor=upper)
         # A budget is split 60 / 40 between training and polish unless polish_epochs is given.
         self.assertEqual(split_epochs(10), (6, 4))
         self.assertEqual(split_epochs(1), (1, 0))
@@ -397,7 +408,7 @@ class TestBalancedTraining(unittest.TestCase):
                                  batch_size=1024)
         steps = []
         real = km._train_step
-        km._train_step = lambda xx, index, step: steps.append(len(index)) or real(xx, index, step)
+        km._train_step = lambda rows, step: steps.append(len(rows)) or real(rows, step)
         _, labels = km.train(x)
         recipe = km.recipe
         self.assertEqual(recipe["epoch_rows"], [4096] * 3)
@@ -454,19 +465,43 @@ class TestBalancedTraining(unittest.TestCase):
             np.testing.assert_allclose(ref_u, km._usage, rtol=1e-6)
 
     def test_bias_step_is_the_exact_band(self):
-        km = NumpyEmeansBalanced(4, 4, nepochs=2, polish_epochs=1, u=0.5, batch_size=100)
-        km.begin(400, np.eye(4, dtype="float32"))
         counts = np.array([40, 0, 30, 30], dtype="float32")
-        km._bias_step(counts, 2.0, 1.0, True)
-        # eta = u * D * s = 0.5 * 2.0 * 1, r = (m - 25) / 25
-        r = (counts - 25) / 25
-        np.testing.assert_allclose(km._lam, np.maximum(r, 0))
-        np.testing.assert_allclose(km._mu, np.maximum(-r, 0))
-        np.testing.assert_allclose(km.bias, km._mu - km._lam)
-        # D <- 0.9 D + 0.1 mean; the polish rate is min(u, 0.02).
-        km._bias_step(counts, 12.0, 0.5, False)
-        eta = 0.02 * 3.0 * 0.5
-        np.testing.assert_allclose(km._lam, np.maximum(r + eta * r, 0), rtol=1e-6)
+        for lower, upper in ((1.0, 1.0), (0.5, 1.5), (1e-8, 1.5), (1e-300, 1e300)):
+            with self.subTest(lower=lower, upper=upper):
+                km = NumpyEmeansBalanced(4, 4, nepochs=2, polish_epochs=1, u=0.5,
+                                         batch_size=100, lower_factor=lower, upper_factor=upper)
+                km.begin(400, np.eye(4, dtype="float32"))
+                self.assertEqual((km.recipe["lower_factor"], km.recipe["upper_factor"]), (lower, upper))
+                # begin freezes factors for eager steps and graph construction.
+                km.lower_factor, km.upper_factor = 0.9, 2.0
+                km._lam[:] = km._mu[:] = 1
+                # eta=1; independent B.3 oracle uses each bound's denominator.
+                hi = (counts.astype("float64") - upper * 25) / (upper * 25)
+                lo = (lower * 25 - counts.astype("float64")) / max(lower * 25, 1e-6)
+                km._bias_step(counts, 2.0, 1.0, True)
+                lam, mu = np.maximum(1 + hi, 0), np.maximum(1 + lo, 0)
+                np.testing.assert_allclose(km._lam, lam, rtol=1e-6)
+                np.testing.assert_allclose(km._mu, mu, rtol=1e-6)
+                np.testing.assert_allclose(km.bias, mu - lam, atol=1e-6)
+                from faiss.contrib.e_means.e_means_balanced_numpy import _band_step
+                l0, m0, b0 = km._lam.copy(), km._mu.copy(), km.bias.copy()
+                _band_step(l0, m0, b0, np.zeros_like(counts), 1.0, lower, upper)
+                np.testing.assert_array_equal(l0, km._lam)
+                np.testing.assert_array_equal(m0, km._mu)
+                # D=3; polish still freezes centroids and caps its bias rate.
+                km._bias_step(counts, 12.0, 0.5, False)
+                eta = 0.02 * 3.0 * 0.5
+                np.testing.assert_allclose(km._lam, np.maximum(lam + eta * hi, 0), rtol=1e-6)
+                np.testing.assert_allclose(km._mu, np.maximum(mu + eta * lo, 0), rtol=1e-6)
+                if upper < 2:
+                    real_cap = km._cap_rounds_step
+                    seen = []
+                    def observed(rows, distances, labels, cap, centers, norms):
+                        seen.append(cap)
+                        return real_cap(rows, distances, labels, cap, centers, norms)
+                    with unittest.mock.patch.object(km, "_cap_rounds_step", observed):
+                        km._train_step(np.zeros((100, 4), dtype="float32"), 0)
+                    self.assertEqual(seen, [int(np.ceil(2.0 * upper * 25))])
 
 
 class TestBalancedRevival(unittest.TestCase):
@@ -586,6 +621,19 @@ class TestBalancedRevival(unittest.TestCase):
         km._usage[:] = 10
         km._revive()
         self.assertEqual(km.n_inplace + km.n_splits, 0)
+
+
+class TestBalancedRowBatches(unittest.TestCase):
+    def test_same_order_resident_and_streamed(self):
+        check_balanced_row_parity(
+            self, NumpyEmeansBalanced,
+            np.random.RandomState(5).randn(51, 4).astype("float32"),
+            lambda n, seed: np.random.RandomState(seed).permutation(n))
+
+    def test_batch_errors_and_execution_failure(self):
+        check_balanced_batch_errors(
+            self, NumpyEmeansBalanced, np.arange(32, dtype="float32").reshape(16, 2),
+            lambda model: (model, "_knn"))
 
 
 if __name__ == "__main__":

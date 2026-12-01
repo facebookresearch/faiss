@@ -11,6 +11,13 @@ from unittest import mock
 
 import torch
 
+from e_means_test_utils import (
+    check_balanced_batch_errors, check_balanced_begin_batch_laws, check_balanced_row_parity,
+)
+
+from faiss.contrib.e_means import balanced_execution
+from faiss.contrib.e_means.balanced_execution import _device_workspace
+
 from faiss.contrib.e_means.e_means_balanced import (
     EmeansBalanced,
     band_step,
@@ -80,7 +87,7 @@ def _check_step_freshness(test, device, backend):
             model.bias.copy_(bias)
             before, objective = model._centroids.clone(), model._objective.clone()
             wanted = _scores(x.float(), before, bias).argmin(1)
-            labels = model._train_step(x, index, training, 1.0, 1.0, len(x), False, None)
+            labels = model._train_step(x, training, 1.0, 1.0, len(x), False, None)
             test.assertTrue(torch.equal(labels, wanted))
             test.assertEqual(float(model._objective - objective),
                              float((x.float() - before[wanted]).square().sum()))
@@ -208,15 +215,26 @@ class TestCapPieces(unittest.TestCase):
 class TestRecipePieces(unittest.TestCase):
 
     def test_band_step(self):
-        counts = torch.tensor([0.0, 2.0, 4.0, 6.0])  # share 3
-        lam, mu, bias = torch.zeros(4), torch.zeros(4), torch.zeros(4)
-        band_step(lam, mu, bias, counts, 0.6)
-        r = (counts - 3) / 3
-        self.assertTrue(torch.allclose(lam, (0.6 * r).clamp(min=0)))
-        self.assertTrue(torch.allclose(mu, (-0.6 * r).clamp(min=0)))
-        self.assertTrue(torch.equal(bias, mu - lam))
-        band_step(lam, mu, bias, torch.full((4,), 3.0), torch.tensor(1.0))
-        self.assertTrue(torch.equal(bias, mu - lam))
+        counts = torch.tensor([0.0, 2.0, 4.0, 6.0])  # share3: below, interior, above
+        for lower, upper in ((1.0, 1.0), (0.5, 1.5), (1e-8, 1.5), (1e-300, 1e300)):
+            with self.subTest(lower=lower, upper=upper):
+                lam, mu, bias = torch.ones(4), torch.ones(4), torch.zeros(4)
+                band_step(lam, mu, bias, counts, 0.6, lower, upper)
+                hi = (counts.double() - upper * 3) / (upper * 3)
+                lo = (lower * 3 - counts.double()) / max(lower * 3, 1e-6)
+                self.assertTrue(torch.allclose(lam, (1 + 0.6 * hi).clamp(min=0).float(), atol=1e-6))
+                self.assertTrue(torch.allclose(mu, (1 + 0.6 * lo).clamp(min=0).float(), atol=1e-6))
+                self.assertTrue(torch.equal(bias, mu - lam))
+                saved = (lam.clone(), mu.clone())
+                band_step(lam, mu, bias, counts, torch.tensor(0.0), lower, upper)
+                self.assertTrue(torch.equal(lam, saved[0]))
+                self.assertTrue(torch.equal(mu, saved[1]))
+                band_step(lam, mu, bias, torch.zeros_like(counts), 0.6, lower, upper)
+                self.assertTrue(torch.equal(lam, saved[0]))
+                self.assertTrue(torch.equal(mu, saved[1]))
+        # Shared domain validation is covered by NumPy; verify Torch forwarding.
+        with self.assertRaises(ValueError):
+            EmeansBalanced(4, 4, lower_factor=0)
 
     def test_inplace_reference_is_the_lower_median(self):
         bias = torch.tensor([5.0, 1.0, 3.0, -2.0, 0.0, 4.0])
@@ -321,7 +339,42 @@ def _donor_model(rule, usage, start, device, quantile=None, bias=None):
     return model
 
 
+def _check_cap_reporting(test, device):
+    """The existing cap-off fixture also covers completed train/polish cap batches."""
+    x = _blobs(6000, 4, 20, 2, device)
+    model = EmeansBalanced(4, 32, nepochs=2, polish_epochs=0, cap_mode=None, seed=1)
+    model.train(x)
+    test.assertEqual(model.cap_stats, dict(steps=0, moved=0, evicted=0))
+    test.assertEqual(len(model.iteration_stats), 2)
+    for phase in ("both", "train", "polish"):
+        model = EmeansBalanced(4, 32, nepochs=2, polish_epochs=1, seed=1,
+                               batch_size=512, alpha0=.5, cap_anneal=False,
+                               unused_threshold=0, cap_phase=phase)
+        prefixes = []
+        end_epoch = model.end_epoch
+
+        def report_prefix():
+            end_epoch()
+            state = model._batch_state["workspace"]
+            model._read_cap_stats(None if state is None else state["fused"])
+            prefixes.append(model.cap_stats["steps"])
+
+        with mock.patch.object(model, "end_epoch", report_prefix):
+            model.train(x)
+        steps = len(x) // 512
+        expected = {"both": [steps, 2 * steps], "train": [steps, steps], "polish": [0, steps]}
+        test.assertEqual(prefixes, expected[phase])
+        test.assertEqual(model.cap_stats["steps"], (len(x) // 512) * (2 if phase == "both" else 1))
+        test.assertGreater(model.cap_stats["moved"], 0, phase)
+    model = EmeansBalanced(4, 32, nepochs=2, polish_epochs=1, batch_size=512,
+                           cap_factor=32, cap_anneal=False, unused_threshold=0)
+    model.train(x)
+    test.assertEqual(model.cap_stats, dict(steps=0, moved=0, evicted=0))
+
+
 class TestEmeansBalancedCPU(unittest.TestCase):
+    def test_public_begin_batch_laws(self):
+        check_balanced_begin_batch_laws(self, EmeansBalanced, torch.from_numpy)
 
     def test_exact_step_freshness(self):
         _check_step_freshness(self, "cpu", "native")
@@ -367,11 +420,7 @@ class TestEmeansBalancedCPU(unittest.TestCase):
         self.assertFalse(torch.equal(a, b))
 
     def test_cap_off_and_no_polish(self):
-        x = _blobs(6000, 4, 20, 2)
-        model = EmeansBalanced(4, 32, nepochs=2, polish_epochs=0, cap_mode=None, seed=1)
-        model.train(x)
-        self.assertEqual(model.cap_stats["steps"], 0)
-        self.assertEqual(len(model.iteration_stats), 2)
+        _check_cap_reporting(self, "cpu")
 
     def test_donor_rules_in_the_class(self):
         """The revival draws donors by usage by default, or splits the largest live clusters."""
@@ -424,6 +473,15 @@ class TestEmeansBalancedCPU(unittest.TestCase):
 
     def test_class_cap_matches_reference(self):
         """One capped step of the class against the sequential reference (exact scores)."""
+        for upper in (1.0, 1.5):
+            model = EmeansBalanced(2, 16, nepochs=2, polish_epochs=1, batch_size=512,
+                                   lower_factor=0.5, upper_factor=upper)
+            model.begin(1024, torch.zeros(16, 2))
+            model.lower_factor, model.upper_factor = 0.9, 2.0
+            for step in (0, 1, 2):
+                training, scale, alpha, cap = model._schedule(step)
+                self.assertEqual(cap, cap_rows(512, 16, 2.0 * upper, scale))
+            self.assertEqual((model.recipe["lower_factor"], model.recipe["upper_factor"]), (0.5, upper))
         evicted = 0
         for seed in range(4):
             x, c, b = _integer_problem(512, 16, 4, seed)
@@ -436,10 +494,13 @@ class TestEmeansBalancedCPU(unittest.TestCase):
             cap = cap_rows(512, 16, 2.0, 1.0)
             view = _biased_view(model)
             d1, l1, d2, l2 = model._assign_chunk(x, view)
+            expected_moved = int((torch.bincount(l1, minlength=16) - cap).clamp_min(0).sum())
             index = torch.arange(512)
             main = view.ranking_norms.clone()
-            codes, _ = model._cap_rounds_step(x, index, x, l1, d1, d2, l2.long(),
+            codes, _ = model._cap_rounds_step(x, l1, d1, d2, l2.long(),
                                               model._row_norms(x), cap, view, None)
+            model._read_cap_stats()
+            self.assertEqual(model.cap_stats["moved"], expected_moved)
             evicted += model.cap_stats["evicted"]
             self.assertTrue(torch.equal(view.ranking_norms, main))
             # The class ranks arrivals by the kernel score (row norm dropped).
@@ -450,6 +511,8 @@ class TestEmeansBalancedCPU(unittest.TestCase):
 
 @unittest.skipUnless(torch.cuda.is_available(), "needs CUDA")
 class TestEmeansBalancedGPU(unittest.TestCase):
+    def test_cap_reporting_phases(self):
+        _check_cap_reporting(self, "cuda")
 
     def test_exact_step_freshness(self):
         for backend in self._backends():
@@ -479,7 +542,7 @@ class TestEmeansBalancedGPU(unittest.TestCase):
         # Natural overload reaches the real host repair search, not a bucket callback.
         with mock.patch.object(backend, "assign", side_effect=RuntimeError("host repair sentinel")):
             with self.assertRaisesRegex(RuntimeError, "host repair sentinel"):
-                model._cap_rounds_step(x, index, x, l1, d1, d2, l2.long(),
+                model._cap_rounds_step(x, l1, d1, d2, l2.long(),
                                       model._row_norms(x), 16, view, None)
         self.assertGreater(model.cap_stats["evicted"], 0)
         self.assertTrue(torch.equal(backend.cache.norms, plain))
@@ -622,11 +685,11 @@ class TestEmeansBalancedGPU(unittest.TestCase):
             index = torch.arange(len(x), device="cuda")
             rn = model._row_norms(x)
             cap = cap_rows(len(x), 256, 2.0, 1.0)
-            host, _ = model._cap_rounds_step(x, index, x, l1.clone(), d1.clone(), d2, l2.long(),
+            host, _ = model._cap_rounds_step(x, l1.clone(), d1.clone(), d2, l2.long(),
                                              rn, cap, view, None)
-            state = model._device_state(len(x), "cuda")
+            state = _device_workspace(model, "cuda")
             state["rows"].copy_(x)
-            device, _ = model._cap_rounds_step(x, index, x, l1.clone(), d1.clone(), d2, l2.long(),
+            device, _ = model._cap_rounds_step(x, l1.clone(), d1.clone(), d2, l2.long(),
                                                rn, torch.tensor(cap, device="cuda"), view, state)
             agree = float((host == device).float().mean())
             self.assertGreater(agree, 0.999, name)
@@ -644,7 +707,7 @@ class TestEmeansBalancedGPU(unittest.TestCase):
             for plan in plans:
                 model._cap_plan = plan
                 other, _ = model._cap_rounds_step(
-                    x, index, x, l1.clone(), d1.clone(), d2, l2.long(), rn,
+                    x, l1.clone(), d1.clone(), d2, l2.long(), rn,
                     torch.tensor(cap, device="cuda"), view, state)
                 if plan["bucket"][0] == 0:
                     self.assertTrue(torch.equal(other, device), (name, plan))
@@ -655,7 +718,7 @@ class TestEmeansBalancedGPU(unittest.TestCase):
             # the same decisions up to near-ties between two kernels.
             model._cap_plan = dict(first="pair", round=["pair", "pair"], bucket=[0, 0])
             lazy, _ = model._cap_rounds_step(
-                x, index, x, l1.clone(), d1.clone(), d2, None, rn,
+                x, l1.clone(), d1.clone(), d2, None, rn,
                 torch.tensor(cap, device="cuda"), view, state)
             self.assertGreater(float((lazy == device).float().mean()), 0.999, name)
             self.assertTrue(torch.equal(held.long(), torch.bincount(lazy, minlength=256)))
@@ -675,20 +738,38 @@ class TestEmeansBalancedGPU(unittest.TestCase):
         view = _biased_view(model)
         index = torch.arange(n, device="cuda")
         rows = model._prepare_rows(x)
-        l1, d1, d2, l2, rn = model._assign_batch(x, index, rows, view, True)
+        l1, d1, d2, l2, rn = model._assign_batch(rows, view, True)
         for cap in (20, 32, 50):
-            host, _ = model._cap_rounds_step(x, index, rows, l1.clone(), d1.clone(), d2, l2,
+            host, _ = model._cap_rounds_step(rows, l1.clone(), d1.clone(), d2, l2,
                                              rn, cap, view, None)
             self.assertGreater(int(model.cap_stats["evicted"]), 0)
-            state = model._device_state(n, "cuda")
+            state = _device_workspace(model, "cuda")
             state["rows"].copy_(rows)
             for first, second in itertools.product(("pair", "sort"), ("labels", "lazy")):
                 model._cap_plan = dict(first=first, round=[first, "pair"], bucket=[0, 0])
+                before_moved = state["fused"].totals[0].clone()
                 device, _ = model._cap_rounds_step(
-                    x, index, rows, l1.clone(), d1.clone(), d2,
+                    rows, l1.clone(), d1.clone(), d2,
                     l2 if second == "labels" else None, rn, torch.tensor(cap, device="cuda"),
                     view, state)
+                expected_moved = (torch.bincount(l1, minlength=k) - cap).clamp_min(0).sum()
+                self.assertEqual(int(state["fused"].totals[0] - before_moved), int(expected_moved))
                 self.assertTrue(torch.equal(device, host), (cap, first, second))
+        # With no repair round, the host-CUDA path needs no compaction sync;
+        # collecting its moved count must remain asynchronous too.
+        previous, rounds = torch.cuda.get_sync_debug_mode(), model.cap_rounds
+        counts = torch.bincount(l1, minlength=k)
+        expected_total = sum(int((counts - bound).clamp_min(0).sum()) for bound in (20, 32, 50, cap))
+        try:
+            model.cap_rounds = 0
+            torch.cuda.set_sync_debug_mode("error")
+            model._cap_rounds_step(rows, l1.clone(), d1.clone(), d2, l2,
+                                  rn, cap, view, None)
+        finally:
+            torch.cuda.set_sync_debug_mode(previous)
+            model.cap_rounds = rounds
+        model._read_cap_stats()
+        self.assertEqual(model.cap_stats["moved"], expected_total)
 
     def test_fixed_revival_matches_host_revival(self):
         """The graph-safe revival takes the host revival's decisions, for both donor rules."""
@@ -730,25 +811,30 @@ class TestEmeansBalancedGPU(unittest.TestCase):
         self.assertTrue(torch.equal(fused.counts, counts))
         true = dist - (shift - bias[codes])
         self.assertTrue(torch.allclose(fused.batch_sum, true.sum(dtype=torch.float64), rtol=1e-6))
-        for first in (True, False):
-            D = torch.tensor(3.0, device="cuda")
-            scale = torch.tensor(0.7, device="cuda")
-            l1, m1, b1 = lam.clone(), mu.clone(), bias.clone()
-            fused.band(counts, l1, m1, b1, D, scale, 0.02, first, 0.1)
-            mean = (true.sum(dtype=torch.float64) / n).float()
-            D_ref = mean if first else torch.tensor(3.0, device="cuda") * 0.9 + 0.1 * mean
-            self.assertTrue(torch.allclose(D, D_ref, rtol=1e-6))
-            l2, m2, b2 = lam.clone(), mu.clone(), bias.clone()
-            band_step(l2, m2, b2, counts, 0.02 * D_ref * scale)
-            self.assertTrue(torch.allclose(l1, l2, rtol=1e-5, atol=1e-6))
-            self.assertTrue(torch.allclose(m1, m2, rtol=1e-5, atol=1e-6))
-            self.assertTrue(torch.allclose(b1, b2, rtol=1e-5, atol=1e-6))
+        for lower, upper in ((1.0, 1.0), (0.8, 1.2), (1e-300, 1e300)):
+            fused = FusedBias(n, k, "cuda", lower_factor=lower, upper_factor=upper)
+            fused.distances(dist, codes, bias, shift, epoch, True)
+            for first in (True, False):
+                D = torch.tensor(3.0, device="cuda")
+                scale = torch.tensor(0.7, device="cuda")
+                l1, m1, b1 = lam.clone(), mu.clone(), bias.clone()
+                fused.band(counts, l1, m1, b1, D, scale, 0.02, first, 0.1)
+                mean = (true.sum(dtype=torch.float64) / n).float()
+                D_ref = mean if first else torch.tensor(3.0, device="cuda") * 0.9 + 0.1 * mean
+                self.assertTrue(torch.allclose(D, D_ref, rtol=1e-6))
+                l2, m2, b2 = lam.clone(), mu.clone(), bias.clone()
+                band_step(l2, m2, b2, counts, 0.02 * D_ref * scale, lower, upper)
+                self.assertTrue(torch.allclose(l1, l2, rtol=1e-5, atol=1e-6))
+                self.assertTrue(torch.allclose(m1, m2, rtol=1e-5, atol=1e-6))
+                self.assertTrue(torch.allclose(b1, b2, rtol=1e-5, atol=1e-6))
 
     def test_graphs_match_eager(self):
         x = _blobs(60000, 32, 64, 7, "cuda")
         # Restore the original automatic FP32 input/default proportional/default batch pair.
-        cases = [("triton", x, {})]
-        cases += [(name, x.bfloat16(), dict(batch_size=8192, donor_rule="largest"))
+        cases = [("triton", x, {}),
+                 ("triton", x, dict(lower_factor=0.8, upper_factor=1.2))]
+        cases += [(name, x.bfloat16(), dict(batch_size=8192, donor_rule="largest",
+                                          lower_factor=0.8, upper_factor=1.2))
                   for name in self._backends()[1:]]
         replay, reset = torch.cuda.CUDAGraph.replay, torch.cuda.CUDAGraph.reset
         for backend, rows, options in cases:
@@ -758,11 +844,11 @@ class TestEmeansBalancedGPU(unittest.TestCase):
                     model = EmeansBalanced(32, 512, nepochs=5, polish_epochs=2, seed=4,
                                            assignment_backend=backend, cuda_graphs=graphs, **options)
                     records, active = [], {}
-                    capture = model._capture
+                    capture = balanced_execution._capture
 
                     def observe_capture(*args, **kwargs):
                         entry = capture(*args, **kwargs)
-                        record = dict(training=args[2], revival=args[3], replays=0, resets=0)
+                        record = dict(training=args[3], revival=args[4], replays=0, resets=0)
                         records.append(record)  # Retain history even if graph IDs are reused.
                         active[id(entry["graph"])] = record
                         return entry
@@ -778,7 +864,7 @@ class TestEmeansBalancedGPU(unittest.TestCase):
                         if record is not None:
                             record["resets"] += 1
 
-                    with mock.patch.object(model, "_capture", new=observe_capture), \
+                    with mock.patch.object(balanced_execution, "_capture", new=observe_capture), \
                          mock.patch.object(torch.cuda.CUDAGraph, "replay", new=observe_replay), \
                          mock.patch.object(torch.cuda.CUDAGraph, "reset", new=observe_reset):
                         centroids, labels = model.train(rows)
@@ -813,6 +899,108 @@ class TestEmeansBalancedGPU(unittest.TestCase):
         values = list(mse.values())
         self.assertLess(max(values) / min(values), 1.02, mse)
 
+
+class TestBalancedRowBatches(unittest.TestCase):
+    def test_same_order_resident_and_streamed(self):
+        from faiss.contrib.e_means.e_means_torch import _torch_generator
+
+        check_balanced_row_parity(
+            self, EmeansBalanced,
+            torch.randn(51, 4, generator=torch.Generator().manual_seed(5)),
+            lambda n, seed: torch.randperm(n, generator=_torch_generator("cpu", seed)),
+            assignment_backend="native")
+
+    def test_batch_errors_and_execution_failure(self):
+        rows = torch.arange(32).float().reshape(16, 2)
+        check_balanced_batch_errors(
+            self, EmeansBalanced, rows,
+            lambda model: (model._execution_backend, "assign"), assignment_backend="native")
+        model = EmeansBalanced(2, 4, nepochs=1, polish_epochs=0, batch_size=8)
+        model.begin(len(rows), rows[:4])
+        model.step_batch(rows[:8])
+        error = RuntimeError("counter read sentinel")
+        with mock.patch.object(model, "_read_cap_stats", side_effect=error):
+            with self.assertRaises(RuntimeError) as caught:
+                model.finalize()
+        self.assertIs(caught.exception, error)
+        self.assertTrue(model._failed)
+        self.assertIsNone(model._batch_state)
+        with self.assertRaisesRegex(RuntimeError, "create a new object"):
+            model.finalize()
+
+    @unittest.skipUnless(torch.cuda.is_available(), "needs CUDA")
+    def test_streaming_resident_replay_and_custody(self):
+        from faiss.contrib.e_means.base import _epoch_seed
+        from faiss.contrib.e_means.e_means_torch import _torch_generator
+        backends = ["native", "triton"]
+        if torch.cuda.get_device_capability() == (9, 0):
+            backends.append("cute")
+        replay = torch.cuda.CUDAGraph.replay
+        counts = [0]
+        def observed(graph):
+            replay(graph)
+            counts[0] += 1
+        # Pinned CuTe operation matrix admits BF16, not FP16.
+        cases = [(backend, torch.bfloat16) for backend in backends]
+        cases += [(backend, torch.float16) for backend in ("native", "triton")]
+        for backend, dtype in cases:
+            with self.subTest(backend=backend, dtype=dtype), \
+                 mock.patch.object(torch.cuda.CUDAGraph, "replay", new=observed):
+                # Integer rows keep unordered FP32 atomic sums exact; Gaussian
+                # resident A/A reduction variability is recorded in qualification.
+                x = _integer_problem(16384, 64, 32, 8, spread=3)[0].cuda().to(dtype)
+                init = x[:64].float().clone()
+                init[-1] += 32  # One dead center, exactly representable, under the default recipe.
+                options = dict(nepochs=5, polish_epochs=2, batch_size=4096, alpha0=0.5,
+                               seed=7, assignment_backend=backend)
+                resident = EmeansBalanced(32, 64, **options)
+                before = counts[0]
+                c, labels = resident.train(x, init)
+                self.assertGreater(counts[0], before)
+                streamed = EmeansBalanced(32, 64, **options)
+                streamed.begin(len(x), init)
+                bad = x.t().contiguous().t()[:4096]
+                with self.assertRaises(ValueError):
+                    streamed.step_batch(bad)
+                self.assertEqual(streamed._step, 0)
+                sink = torch.empty(len(x), dtype=torch.int64, device=x.device)
+                previous = saved = None
+                current = torch.cuda.current_stream()
+                side = torch.cuda.Stream()
+                side.wait_stream(current)
+                before = counts[0]
+                with torch.cuda.stream(side):
+                    for epoch, used in enumerate(streamed.recipe["epoch_rows"]):
+                        order = torch.randperm(len(x), device=x.device,
+                                               generator=_torch_generator(x.device, _epoch_seed(7, epoch)))
+                        for start in range(0, used, 4096):
+                            ids = order[start:start + 4096]
+                            rows = x[ids]
+                            out = streamed.step_batch(rows)
+                            if previous is not None:
+                                self.assertTrue(torch.equal(previous, saved))
+                            previous, saved = out, out.clone()
+                            sink[ids] = out
+                            del rows
+                            self.assertIsNone(streamed.assignments)
+                        with self.assertRaises(RuntimeError):
+                            streamed.step_batch(x[:4096])
+                        streamed.end_epoch()
+                    streamed.finalize()
+                current.wait_stream(side)
+                self.assertGreater(counts[0], before)
+                self.assertIsNone(streamed._batch_state)
+                self.assertTrue(torch.equal(streamed.centroids, c))
+                self.assertTrue(torch.equal(streamed.bias, resident.bias))
+                self.assertTrue(torch.equal(streamed.obj, resident.obj))
+                self.assertTrue(torch.equal(sink, labels))
+                self.assertEqual(streamed.cap_stats, resident.cap_stats)
+                for model in (resident, streamed):
+                    self.assertGreater(model.cap_stats["moved"], 0)
+                    self.assertGreater(model.n_splits + model.n_inplace, 0)
+                    self.assertEqual(model._step, model.recipe["total_steps"])
+                self.assertEqual((streamed.n_splits, streamed.n_inplace),
+                                 (resident.n_splits, resident.n_inplace))
 
 if __name__ == "__main__":
     unittest.main()

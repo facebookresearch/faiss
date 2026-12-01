@@ -26,6 +26,7 @@ from .base import _CHECK_UNUSED_EVERY, _epoch_seed
 from .balanced_recipe import (
     _DISTANCE_SCALE_RATE, _POLISH_U_CAP, _SPLIT_EPS,
     _balanced_run_recipe, _balanced_schedule, _validate_balanced_options,
+    _check_balanced_batch, _check_balanced_epoch,
     cap_rows as _cap_rows, split_epochs,
 )
 from .e_means import NumpyEmeans, _numpy_unused_threshold
@@ -136,14 +137,19 @@ def cap_round_evict(codes, arrived, score, cap, k):
     return evict, counts >= cap
 
 
-def _band_step(lam, mu, bias, counts, eta):
-    """The exact band, both bounds at the fair share Q = mean count, in place."""
+def _band_step(lam, mu, bias, counts, eta, lower_factor=1.0, upper_factor=1.0):
+    """B.3 projected bias update; default [1, 1] retains exact-band arithmetic."""
     counts = counts.astype("float32", copy=False)
     share = counts.mean(dtype="float32")
-    relative = (counts - share) / max(share, np.float32(1e-6))  # (k,)
-    step = np.float32(eta) * relative
-    np.maximum(lam + step, 0, out=lam)
-    np.maximum(mu - step, 0, out=mu)
+    # At [1, 1], hi == -lo, so lam/mu equal the exact-band update.
+    lower = np.float32(lower_factor) * share
+    with np.errstate(over="ignore", invalid="ignore"):
+        upper = np.float32(0) if share == 0 else np.float32(upper_factor) * share
+        hi = (counts - upper) / max(upper, np.float32(1e-6))
+    hi = np.where(np.isinf(upper), np.float32(-1), hi)
+    lo = (lower - counts) / max(lower, np.float32(1e-6))
+    np.maximum(lam + np.float32(eta) * hi, 0, out=lam)
+    np.maximum(mu + np.float32(eta) * lo, 0, out=mu)
     np.subtract(mu, lam, out=bias)
 
 
@@ -207,11 +213,11 @@ class NumpyEmeansBalanced(NumpyEmeans):
     """Balanced E-means on NumPy arrays: ``NumpyEmeans`` plus a per-centroid bias.
 
     Assignment is argmin_j (||x - c_j||^2 - b_j). After every batch the bias
-    follows the exact band: with m_j the rows the batch sent to cluster j and
+    follows the B.3 size band: with m_j the rows the batch sent to cluster j and
     Q = B / k the fair share,
 
-        lam_j <- max(0, lam_j + eta (m_j - Q) / Q)    pushes rows out
-        mu_j  <- max(0, mu_j  + eta (Q - m_j) / Q)    pulls rows in
+        lam_j <- max(0, lam_j + eta (m_j - upper_factor*Q) / (upper_factor*Q))    pushes rows out
+        mu_j  <- max(0, mu_j  + eta (lower_factor*Q - m_j) / (lower_factor*Q))    pulls rows in
         b_j    = mu_j - lam_j
 
     with eta = u * D * s(t): ``u`` the balancing rate, D the running mean
@@ -224,14 +230,21 @@ class NumpyEmeansBalanced(NumpyEmeans):
     centroid EMA at step alpha = alpha0 s(t) (``alpha_min_factor`` 0: down to
     zero, not to the public 0.1 floor).
 
+    With lower_factor < 0.1, the default low-usage revival threshold can
+    reseed clusters admitted by the band; revival policy is unchanged.
+
     Capacity cap (``cap_mode="rounds"``, the default): no cluster keeps more
-    than ceil(cap_factor / s(t) * B / k) rows of a batch. An over-full
+    than ceil(cap_factor * upper_factor / s(t) * B / k) rows of a batch. An over-full
     cluster keeps its rows of largest biased margin over their runner-up; the
     others move to their runner-up. Then up to ``cap_rounds`` repair rounds:
     clusters still over the cap evict their arrivals (own rows keep priority,
     then lowest score), and the evicted rows are searched again with every
     full cluster masked out of the norms. ``cap_mode=None`` turns the cap
     off. ``cap_phase`` is "both" (training and polish), "train" or "polish".
+
+    ``cap_stats`` counts completed batches with an active cap phase and
+    cap < B (``steps``), first-pass relocations (``moved``), and repair
+    evictions (``evicted``).
 
     Revival (every 5 training steps): a cluster is dead when its usage is
     below ``unused_threshold`` times the mean usage. A dead cluster whose
@@ -256,11 +269,14 @@ class NumpyEmeansBalanced(NumpyEmeans):
     and alpha0 come from the public laws at T = ``train_epochs`` with the
     quality law by default (``batch_law="quality"``), which is what the
     validated recipe used at every dimension.
+    ``batch_law="auto"`` uses this same quality default at every dimension;
+    an explicit ``batch_size`` overrides the law.
 
     ``assign(x, biased=True)`` returns the deployed routing (bias kept) and
     the true squared distances to the chosen centroids; ``biased=False`` is
     plain nearest-centroid assignment. ``bias`` holds b after training.
-    Training goes through ``train`` only: the cap ranks whole batches.
+    Use ``train`` or ``begin``/``step_batch``/``end_epoch``/``finalize``;
+    the cap ranks complete row batches.
     """
 
     def __init__(
@@ -278,6 +294,8 @@ class NumpyEmeansBalanced(NumpyEmeans):
         spherical=False,
         *,
         u=0.02,
+        lower_factor=1.0,
+        upper_factor=1.0,
         polish_epochs=None,
         polish_u_cap=_POLISH_U_CAP,
         cap_mode="rounds",
@@ -294,9 +312,10 @@ class NumpyEmeansBalanced(NumpyEmeans):
     ):
         if spherical:
             raise ValueError("NumpyEmeansBalanced supports Euclidean clustering only")
-        train_epochs, polish_epochs = _validate_balanced_options(
+        train_epochs, polish_epochs, lower_factor, upper_factor = _validate_balanced_options(
             nepochs, polish_epochs, cap_mode, cap_phase, donor_rule, u,
-            alpha_min_factor, unused_threshold, inplace_quantile)
+            alpha_min_factor, unused_threshold, inplace_quantile, batch_law,
+            lower_factor, upper_factor)
         super().__init__(
             d, k, train_epochs, batch_size, alpha0, batch_law, seed, verbose,
             assignment_chunk_size, capture_assignments, False,
@@ -308,6 +327,7 @@ class NumpyEmeansBalanced(NumpyEmeans):
         self.train_epochs = train_epochs
         self.polish_epochs = polish_epochs
         self.u = float(u)
+        self.lower_factor, self.upper_factor = lower_factor, upper_factor
         self.polish_u_cap = None if polish_u_cap is None else float(polish_u_cap)
         self.cap_mode = cap_mode
         self.cap_factor = float(cap_factor)
@@ -458,18 +478,17 @@ class NumpyEmeansBalanced(NumpyEmeans):
 
     # --------------------------------------------------------------- step
 
-    def _train_step(self, x, index, step):
-        """One full training or polish step on the rows ``x[index]``."""
+    def _train_step(self, rows, step):
+        """One complete FP32 training or polish batch."""
         timings = self.timings
         t0 = time.perf_counter()
         training, scale, alpha = self._schedule(step)
-        k, n = self.k, len(index)
+        k, n = self.k, len(rows)
         bias = self.bias.copy()
         centroids = self._centroids
         norms, shift = self._biased_norms(centroids, bias)
-        rows = np.ascontiguousarray(x[index], dtype="float32")
         capping = self._cap_active(training)
-        cap = _cap_rows(n, k, self.cap_factor, scale, self.cap_anneal) if capping else n
+        cap = _cap_rows(n, k, self.cap_factor * self.recipe["upper_factor"], scale, self.cap_anneal) if capping else n
         capping = capping and cap < n
         lazy = (capping and self._over_fraction is not None
                 and self._over_fraction < _LAZY_RUNNER_UP_FRACTION)
@@ -652,7 +671,7 @@ class NumpyEmeansBalanced(NumpyEmeans):
                 + batch_mean * np.float32(_DISTANCE_SCALE_RATE))
         u = self.u if training else self.recipe["polish_u"]
         eta = u * float(self._distance_scale) * scale
-        _band_step(self._lam, self._mu, self.bias, counts, eta)
+        _band_step(self._lam, self._mu, self.bias, counts, eta, self.recipe["lower_factor"], self.recipe["upper_factor"])
 
     def _revive(self):
         """Dead test, then in-place revival below the median, splits above."""
@@ -730,7 +749,6 @@ class NumpyEmeansBalanced(NumpyEmeans):
         batch = recipe["batch_size"]
         assignments = None
         try:
-            step = 0
             for epoch, rows in enumerate(recipe["epoch_rows"]):
                 order = np.random.RandomState(_epoch_seed(self.seed, epoch)).permutation(n)
                 last = epoch == len(recipe["epoch_rows"]) - 1
@@ -738,13 +756,9 @@ class NumpyEmeansBalanced(NumpyEmeans):
                     assignments = np.full(n, -1, dtype="int64")
                 for begin in range(0, rows, batch):
                     index = order[begin:begin + batch]
-                    codes = self._train_step(x, index, step)
+                    codes = self.step_batch(x[index])
                     if assignments is not None and last:
                         assignments[index] = codes
-                    step += 1
-                    self._step = step
-                    self._epoch_steps += 1
-                    self._epoch_rows += len(index)
                 self.end_epoch()
             if assignments is not None and rows < n:
                 tail = order[rows:]
@@ -757,7 +771,32 @@ class NumpyEmeansBalanced(NumpyEmeans):
         self.assignments = assignments
         return self.centroids, self.assignments
 
+    def step_batch(self, rows):
+        """Apply one complete recipe batch, returning owned labels in row order.
+
+        The caller owns loading/order and any global label sink. Call end_epoch
+        after the recipe's pass_rows; incomplete batches are rejected, retaining
+        the current drop-tail policy. The model does not retain input rows.
+        """
+        _check_balanced_batch(self, len(rows))
+        if rows.ndim != 2 or rows.shape[1] != self.d:
+            raise ValueError("rows must have shape (batch_size, d)")
+        rows = np.ascontiguousarray(rows, dtype="float32")
+        try:
+            codes = self._train_step(rows, self._step)
+            self._step += 1
+            self._epoch_steps += 1
+            self._epoch_rows += len(rows)
+            return codes
+        except BaseException:
+            self._failed = True
+            self.assignments = None
+            raise
+
     def end_epoch(self):
+        self._require_running()
+        if self._step:
+            _check_balanced_epoch(self)
         inplace = self.n_inplace - self._inplace_before
         epoch = self._epoch
         verbose, self.verbose = self.verbose, False
@@ -775,11 +814,11 @@ class NumpyEmeansBalanced(NumpyEmeans):
 
     def accumulate(self, x):
         raise NotImplementedError(
-            "NumpyEmeansBalanced trains through train(): the capacity cap ranks whole batches")
+            "NumpyEmeansBalanced needs whole row batches for the capacity cap; use step_batch()")
 
     def update(self, stats):
         raise NotImplementedError(
-            "NumpyEmeansBalanced trains through train(): the capacity cap ranks whole batches")
+            "NumpyEmeansBalanced needs whole row batches for the capacity cap; use step_batch()")
 
     def finalize(self):
         """Return the trained centroids (moving averages); the bias stays in ``bias``."""

@@ -46,6 +46,37 @@ def as_numpy(value):
     )
 
 
+def check_balanced_begin_batch_laws(test, cls, array):
+    """Both balanced public begin paths use quality for auto, at either side of D16."""
+    from faiss.contrib.e_means.base import _resolve_recipe
+
+    for d in (16, 17):
+        initial = array(np.zeros((16, d), dtype="float32"))
+        recipes = {}
+        for law in ("quality", "throughput", "auto"):
+            model = cls(d, 16, nepochs=2, polish_epochs=1, batch_law=law)
+            model.begin(4096, initial)
+            recipes[law] = model.recipe
+            resolved = "quality" if law == "auto" else law
+            batch, alpha = _resolve_recipe(4096, 16, 1, resolved, None, None)
+            test.assertEqual((model.recipe["batch_size"], model.recipe["alpha0"]), (batch, alpha))
+            test.assertEqual(model.recipe["batch_law"], resolved)
+            test.assertEqual(model.recipe["batch_law_requested"], law)
+            test.assertEqual(model.recipe["batch_law_reason"],
+                             "balanced auto uses the quality law" if law == "auto" else "requested")
+            model = cls(d, 16, nepochs=2, polish_epochs=1, batch_law=law,
+                        batch_size=123, alpha0=.37)
+            model.begin(4096, initial)
+            test.assertEqual((model.recipe["batch_size"], model.recipe["alpha0"]), (123, .37))
+            test.assertIsNone(model.recipe["batch_law"])
+            test.assertEqual(model.recipe["batch_law_reason"], "requested")
+        auto = dict(recipes["auto"], batch_law_requested="quality", batch_law_reason="requested")
+        test.assertEqual(auto, recipes["quality"])
+    for batch in (None, 123):
+        with test.assertRaisesRegex(ValueError, "batch_law.*auto.*quality.*throughput"):
+            cls(16, 16, batch_law="unknown", batch_size=batch)
+
+
 def known_torch_centroids(centroids, *, model_class=None, **kwargs):
     """Install fixed means through the documented external-statistics API."""
     import torch
@@ -1206,3 +1237,105 @@ class EmeansReferenceContracts:
                     atol=atol,
                 )
                 self.assertEqual(caller.n_splits, matrix.n_splits)
+
+
+def check_balanced_row_parity(test, model_class, rows, order, **options):
+    """Resident/caller identity with complete batches, weakref custody and tails."""
+    for cap in (None, "rounds"):
+        args = dict(nepochs=3, polish_epochs=1, batch_size=8, alpha0=0.5,
+                    seed=7, cap_mode=cap, **options)
+        resident = model_class(4, 4, **args)
+        snapshots = []
+        operation = resident._train_step
+
+        def observe(*args):
+            labels = operation(*args)
+            snapshots.append(tuple(as_numpy(v).copy() for v in (
+                resident._centroids, resident.bias, resident._lam,
+                resident._mu, resident._usage)))
+            return labels
+
+        resident._train_step = observe
+        expected, labels = resident.train(rows, rows[:4])
+        streamed = model_class(4, 4, **args)
+        streamed.begin(len(rows), rows[:4])
+        last = np.full(len(rows), -1, dtype="int64")
+        for epoch, used in enumerate(streamed.recipe["epoch_rows"]):
+            indices = order(len(rows), e_means._epoch_seed(7, epoch))
+            for start in range(0, used, 8):
+                ids = indices[start:start + 8]
+                batch = rows[ids]
+                reference = weakref.ref(batch)
+                last[as_numpy(ids)] = as_numpy(streamed.step_batch(batch))
+                del batch
+                test.assertIsNone(reference())
+                for actual, wanted in zip((streamed._centroids, streamed.bias,
+                                           streamed._lam, streamed._mu, streamed._usage),
+                                          snapshots[streamed._step - 1]):
+                    np.testing.assert_array_equal(as_numpy(actual), wanted)
+                test.assertIsNone(streamed.assignments)
+            streamed.end_epoch()
+        streamed.finalize()
+        for actual, wanted in ((streamed.centroids, expected),
+                               (streamed.bias, resident.bias), (streamed.obj, resident.obj)):
+            np.testing.assert_array_equal(as_numpy(actual), as_numpy(wanted))
+        ids = as_numpy(indices[:used])
+        np.testing.assert_array_equal(last[ids], as_numpy(labels)[ids])
+        test.assertEqual(streamed.cap_stats, resident.cap_stats)
+        test.assertIsNone(getattr(streamed, "_batch_state", None))
+        with test.assertRaises(RuntimeError):
+            streamed.step_batch(rows[:8])
+
+
+def check_balanced_batch_errors(test, model_class, rows, assignment_target, **options):
+    """Admission, legacy/early readout and first/later execution failure contracts."""
+    def model(nepochs=1, polish_epochs=0):
+        return model_class(2, 4, nepochs=nepochs, polish_epochs=polish_epochs,
+                           batch_size=8, **options)
+
+    fresh = model()
+    with test.assertRaises(RuntimeError):
+        fresh.step_batch(rows[:8])
+    fresh.begin(len(rows), rows[:4])
+    for bad in (rows[:0], rows[:7], rows[:8, :1]):
+        with test.assertRaises(ValueError):
+            fresh.step_batch(bad)
+    test.assertEqual(fresh._step, 0)
+    fresh.step_batch(rows[:8])
+    with test.assertRaises(ValueError):
+        fresh.end_epoch()
+    if hasattr(rows, "double"):
+        with test.assertRaises(ValueError):
+            fresh.step_batch(rows[:8].double())
+        test.assertEqual(fresh._step, 1)
+    result = fresh.finalize()
+    test.assertIs(fresh.finalize(), result)
+    test.assertIsNone(getattr(fresh, "_batch_state", None))
+
+    legacy = model(2, 1)
+    legacy.begin(len(rows), rows[:4])
+    legacy.end_epoch()
+    with test.assertRaises(RuntimeError):
+        legacy.step_batch(rows[:8])
+    np.testing.assert_array_equal(as_numpy(legacy.finalize()), as_numpy(rows[:4]))
+
+    for completed in (0, 1):
+        failed = model()
+        failed.begin(len(rows), rows[:4])
+        if completed:
+            failed.step_batch(rows[:8])
+        target, name = assignment_target(failed)
+        with mock.patch.object(target, name, side_effect=RuntimeError("batch sentinel")):
+            with test.assertRaisesRegex(RuntimeError, "batch sentinel"):
+                failed.step_batch(rows[:8])
+        test.assertEqual(failed._step, completed)
+        test.assertTrue(failed._failed)
+        test.assertIsNone(getattr(failed, "_batch_state", None))
+        with mock.patch.object(type(failed), "n_inplace", create=True,
+                               new_callable=mock.PropertyMock,
+                               side_effect=AssertionError("counter read before refusal")) as counter:
+            with test.assertRaisesRegex(RuntimeError, "new object"):
+                failed.end_epoch()
+            counter.assert_not_called()
+        with test.assertRaises(RuntimeError):
+            failed.finalize()

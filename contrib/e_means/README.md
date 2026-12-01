@@ -580,6 +580,34 @@ print(em.bias.shape)                        # one bias per cluster
 
 **The training budget.** `nepochs` is the whole budget, in passes over the data (default 25). The last `polish_epochs` of them (default round(0.4 × `nepochs`), so 10 of 25) are the polish: the centroids are frozen and only the bias keeps learning, which is what makes the clusters even. The other `nepochs - polish_epochs` passes (15 of 25) train the centroids and the bias together. The batch size and step size come from the scaling laws at the training passes (the quality law, 8 times smaller than the default throughput law at high dimension). So `EmeansBalanced(d, k, nepochs=10)` trains for 6 passes and polishes for 4.
 
+**Caller-driven complete batches.** Both balanced classes also support
+`begin(n, initial_centroids)`, `step_batch(rows)`, `end_epoch()`, then `finalize()`.
+`step_batch` consumes exactly `recipe["batch_size"]` rows and returns their capped,
+biased labels in batch order. Call `end_epoch` after exactly the recipe's
+`epoch_rows[epoch]` rows. Loading, shuffling, transfers, global row IDs and storing
+labels are caller responsibilities. Short final batches are omitted, as in `train`;
+there is no independent cap applied to a fragment. The model retains only batch
+workspace, not the dataset or a global label array. GPU calls stage a fixed slot
+for graph replay; returned labels remain valid after another batch. Torch binds
+source dtype at the first batch. Later batches must match it and the initial
+device; GPU rows need unit stride along D (row-strided views are supported).
+NumPy continues normalizing numeric inputs to FP32. `finalize`
+retains its existing moving-average readout; it does not recenter, reroute or fill
+omitted labels. `assign` after finalization supplies fresh biased or plain queries.
+The existing statistics-only `accumulate`/`update` remain unsupported by balanced
+models because repair needs the batch rows.
+
+```python
+model.begin(n, initial_centroids)
+for epoch, rows_in_pass in enumerate(model.recipe["epoch_rows"]):
+    # The reader supplies a caller-chosen shuffle of complete B-row batches.
+    for rows, row_ids in read_batches(epoch, rows_in_pass, model.recipe["batch_size"]):
+        labels = model.step_batch(rows)
+        write_labels(epoch, row_ids, labels)  # Optional caller-owned output.
+    model.end_epoch()
+centroids = model.finalize()
+```
+
 **The recipe.** The defaults are the recipe of the e-means paper (Appendix "Balanced e-means"):
 
 | Setting | Default | What it does |
@@ -597,6 +625,25 @@ print(em.bias.shape)                        # one bias per cluster
 - Training goes through `train` only: the cap ranks whole batches, so there is no `accumulate` / `update` loop and the data must fit on the device.
 - Euclidean distance only (no spherical mode), and `nepochs` must be a whole number of passes.
 - The bias tunes the partition of the training data; vectors from another distribution routed with it balance less well.
+
+### Balanced size bands
+
+`EmeansBalanced` and `NumpyEmeansBalanced` accept keyword-only
+`lower_factor` and `upper_factor`, finite numbers satisfying
+`0 < lower_factor <= 1 <= upper_factor`. The default `[1, 1]` preserves
+existing equal-share B.3 behavior. For example, `lower_factor=0.9,
+upper_factor=1.2` uses projected counters for bounds `0.9 * B/k` and
+`1.2 * B/k`, with each relative violation divided by its own bound.
+A cluster inside that band decays both counters. With `lower_factor < 0.1`,
+default low-usage revival can reseed clusters admitted by the band;
+revival policy is unchanged.
+
+The existing cap uses `cap_factor * upper_factor * B/k` before its
+cosine annealing, rounding and floor. This is the same fixed-round repair,
+not a strict final partition quota or a lower keeper minimum. Resolved
+factors are included in `model.recipe`; choose them at construction.
+Nonuniform targets, exact auction and literal zero/infinite bounds are not
+provided by this extension.
 
 ## Demos and tests
 

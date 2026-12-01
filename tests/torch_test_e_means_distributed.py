@@ -840,8 +840,9 @@ def _revival_worker(rank, world_size, rendezvous, backend):
 
 def _shared_codec_route(check, device, name, backend, capabilities, rows, initial, codec):
     """Agree numerical admission; unavailable local models must fail loudly."""
-    def admitted(capability):
-        if backend == 'cute' and capability != (9, 0):
+    def admitted(admission):
+        capability = admission[:2]
+        if backend == 'cute' and (not admission[2] or capability != (9, 0)):
             return False
         if name in ('fp8', 'native_fp8'):
             return capability in ((9, 0), (10, 0), (10, 3))
@@ -851,12 +852,15 @@ def _shared_codec_route(check, device, name, backend, capabilities, rows, initia
 
     if all(admitted(cap) for cap in capabilities):
         return True
-    if not admitted(torch.cuda.get_device_capability(device)):
+    from faiss.contrib.e_means.cute import _stack_status
+    local_admission = (*torch.cuda.get_device_capability(device), _stack_status()[0])
+    if not admitted(local_admission):
         # Use a local model here: an unsupported peer must not strand a
         # supported peer inside owner collectives. Both omit the same arm.
         model = QuantizedEmeans(1, 4, quantizer=codec, assignment_backend=backend,
                                 nepochs=1, batch_size=4, unused_threshold=.1)
-        message = ('exactly SM90' if backend == 'cute' else
+        message = ('requires quack-kernels==' if backend == 'cute' and not local_admission[2] else
+                   'exactly SM90' if backend == 'cute' else
                    'SM80, SM90, or SM100' if name in ('int8', 'raw_int8', 'raw_uint8') else
                    'SM90, SM100, or SM103')
         with check.assertRaisesRegex(RuntimeError, message):
@@ -874,7 +878,9 @@ def _shared_codec_contracts(group, device):
     check, rank = unittest.TestCase(), dist.get_rank(group)
     base = torch.tensor([1+2**-10, 1+2**-9, 3+2**-10, 3+2**-9], device=device)[:, None].repeat(3, 1)
     anchors = torch.tensor([1., 3., 4., 8.], device=device)[:, None]
-    capability = torch.tensor(torch.cuda.get_device_capability(device), dtype=torch.int64, device=device)
+    from faiss.contrib.e_means.cute import _stack_status
+    capability = torch.tensor((*torch.cuda.get_device_capability(device), _stack_status()[0]),
+                              dtype=torch.int64, device=device)
     peers = [torch.empty_like(capability) for _ in range(dist.get_world_size(group))]
     dist.all_gather(peers, capability, group=group)
     capabilities = [tuple(peer.cpu().tolist()) for peer in peers]

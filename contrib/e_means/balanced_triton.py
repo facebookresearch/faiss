@@ -685,7 +685,8 @@ def _batch_distance_kernel(dist, codes, bias, shift_ptr, batch_sum, epoch_sum, c
 
 @triton.jit
 def _band_kernel(counts, counts_stride, lam, mu, bias, distance, distance_next, batch_sum, inv_n,
-                 scale_ptr, u, share, rate, k, FIRST: tl.constexpr, BLOCK: tl.constexpr):
+                 scale_ptr, u, share, rate, lower_factor, upper_factor, k,
+                 FIRST: tl.constexpr, BLOCK: tl.constexpr):
     pid = tl.program_id(0)
     offs = pid * BLOCK + tl.arange(0, BLOCK)
     mask = offs < k
@@ -696,9 +697,13 @@ def _band_kernel(counts, counts_stride, lam, mu, bias, distance, distance_next, 
         d_new = tl.load(distance) * (1.0 - rate) + rate * mean
     eta = (u * d_new) * tl.load(scale_ptr)
     m = tl.load(counts + offs * counts_stride, mask=mask, other=0.0)
-    relative = (m - share) / share
-    lam_new = tl.maximum(tl.load(lam + offs, mask=mask, other=0.0) + eta * relative, 0.0)
-    mu_new = tl.maximum(tl.load(mu + offs, mask=mask, other=0.0) - eta * relative, 0.0)
+    lower = lower_factor * share
+    upper = tl.where(share == 0, 0.0, upper_factor * share)
+    hi = (m - upper) / tl.maximum(upper, 1e-6)
+    hi = tl.where(upper == float("inf"), -1.0, hi)
+    lo = (lower - m) / tl.maximum(lower, 1e-6)
+    lam_new = tl.maximum(tl.load(lam + offs, mask=mask, other=0.0) + eta * hi, 0.0)
+    mu_new = tl.maximum(tl.load(mu + offs, mask=mask, other=0.0) + eta * lo, 0.0)
     tl.store(lam + offs, lam_new, mask=mask)
     tl.store(mu + offs, mu_new, mask=mask)
     tl.store(bias + offs, mu_new - lam_new, mask=mask)
@@ -711,8 +716,12 @@ class FusedBias:
 
     BLOCK = 1024
 
-    def __init__(self, n, k, device):
+    def __init__(self, n, k, device, *, lower_factor=1.0, upper_factor=1.0):
         self.n, self.k = n, k
+        self.lower_factor = lower_factor
+        # Runtime packing uses FP32; preserve its overflow rounding for the
+        # same B.3 limit handled in the kernel, without changing the recipe.
+        self.upper_factor = upper_factor if upper_factor <= torch.finfo(torch.float32).max else float("inf")
         self.batch_sum = torch.zeros((), dtype=torch.float64, device=device)
         self.distance_next = torch.zeros((), dtype=torch.float32, device=device)
         self.counts = torch.zeros(k, dtype=torch.float32, device=device)
@@ -730,10 +739,10 @@ class FusedBias:
         return self.batch_sum
 
     def band(self, counts, lam, mu, bias, distance, scale, u, first, rate):
-        """lam, mu, b <- the exact band step; ``distance`` (D) updated in place."""
+        """lam, mu, b <- the configured B.3 band step; ``distance`` (D) updated in place."""
         _band_kernel[(triton.cdiv(self.k, self.BLOCK),)](
             counts, counts.stride(0), lam, mu, bias, distance, self.distance_next,
             self.batch_sum, 1.0 / self.n, scale, float(u),
-            float(self.n) / self.k, float(rate),
+            float(self.n) / self.k, float(rate), self.lower_factor, self.upper_factor,
             self.k, FIRST=first, BLOCK=self.BLOCK)
         distance.copy_(self.distance_next)

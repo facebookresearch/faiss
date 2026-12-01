@@ -13,7 +13,7 @@ import torch
 from faiss.contrib.e_means.e_means_quantized import QuantizedEmeans
 from faiss.contrib.e_means.e_means_torch import Emeans
 from faiss.contrib.e_means.quantizer import CastQuantizer
-from faiss.contrib.e_means.quantizer_int8 import Int8Quantizer
+from faiss.contrib.e_means.quantizer_int8 import Int8Quantizer, _check_int8_support
 from faiss.contrib.e_means.quantizer_fp8 import Fp8Quantizer
 from faiss.contrib.e_means.torch_backend import CuteBackend, TritonBackend
 
@@ -482,9 +482,18 @@ class TestFloatingRevivalCUDA(unittest.TestCase):
                 self.split_positions = self._centroids.clone()
                 return super().finalize()
 
+        int8_supported = True
+        try:
+            _check_int8_support(rows.device)
+        except RuntimeError as error:
+            if str(error) != "INT8 assignment requires an NVIDIA SM80, SM90, or SM100 GPU":
+                raise
+            int8_supported = False
         backends = ("native", "triton", "cute") if torch.cuda.get_device_capability() == (9, 0) else ("native", "triton")
         for backend in backends:
             kinds = ("centered", "cast", "int8_cal", "int8", "custom") if backend != "native" else ("centered", "cast")
+            if not int8_supported:
+                kinds = tuple(kind for kind in kinds if kind not in ("int8", "int8_cal"))
             for kind in kinds:
                 with self.subTest(backend=backend, kind=kind):
                     q = (Int8Quantizer(2) if kind == "int8_cal" else None if kind == "int8" else

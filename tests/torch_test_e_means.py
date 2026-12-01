@@ -3778,34 +3778,59 @@ if cuda_supported:
     @unittest.skipUnless(TRITON_BF16, "BF16 Triton GPU required")
     def test_balanced_final_reset_failure_poisoned(self):
         rows = (torch.arange(93, device="cuda").float() / 8).reshape(31, 3).bfloat16()
-        model = _balanced_failure_model(3, 4, nepochs=3, seed=7, assignment_backend="triton")
         reset, replay = torch.cuda.CUDAGraph.reset, torch.cuda.CUDAGraph.replay
-        replays, final_resets = [], []
-        error = RuntimeError("final reset sentinel")
+        for phase in ("final", "plan"):
+            with self.subTest(phase=phase):
+                model = _balanced_failure_model(3, 4, nepochs=3, seed=7, assignment_backend="triton")
+                replays, resets = [], []
+                error = RuntimeError("reset sentinel")
+                update_plan = model._update_cap_plan
 
-        def counted_replay(graph):
-            replay(graph)
-            replays.append(True)
+                def counted_replay(graph):
+                    replay(graph)
+                    replays.append(True)
 
-        def fail_final_reset(graph):
-            reset(graph)
-            if model._step == model.recipe["total_steps"]:
-                final_resets.append(id(graph))
-                if len(final_resets) == 1:
-                    raise error
+                def change_plan(*args):
+                    update_plan(*args)
+                    if phase == "plan":
+                        model._cap_plan = dict(model._cap_plan, first="sort")
 
-        with mock.patch.object(torch.cuda.CUDAGraph, "replay", new=counted_replay), \
-             mock.patch.object(torch.cuda.CUDAGraph, "reset", new=fail_final_reset):
-            with self.assertRaises(RuntimeError) as caught:
-                model.train(rows, rows[[0, 5, 10, 16]])
-        self.assertIs(caught.exception, error)
-        self.assertTrue(replays, "fixture must execute actual replay before final reset")
-        self.assertGreater(len(final_resets), 1, "remaining graphs must be retired after reset failure")
-        self.assertTrue(model._failed)
-        self.assertIsNone(model.assignments)
-        for operation in (model.finalize, lambda: model.assign(rows)):
-            with self.assertRaisesRegex(RuntimeError, "create a new object"):
-                operation()
+                def fail_reset(graph):
+                    reset(graph)
+                    if model._step == (5 if phase == "plan" else model.recipe["total_steps"]):
+                        resets.append(id(graph))
+                        if len(resets) == 1:
+                            raise error
+
+                with mock.patch.object(torch.cuda.CUDAGraph, "replay", new=counted_replay), \
+                     mock.patch.object(torch.cuda.CUDAGraph, "reset", new=fail_reset), \
+                     mock.patch.object(model, "_update_cap_plan", new=change_plan):
+                    # Library cleanup must not adopt a caller's handled exception.
+                    try:
+                        raise KeyError("unrelated caller exception")
+                    except KeyError:
+                        with self.assertRaises(RuntimeError) as caught:
+                            if phase == "plan":
+                                model.begin(len(rows), rows[[0, 5, 10, 16]])
+                                for _ in range(6):
+                                    model.step_batch(rows[:4])
+                            else:
+                                model.train(rows, rows[[0, 5, 10, 16]])
+                self.assertIs(caught.exception, error)
+                self.assertIsNone(error.__cause__)
+                self.assertTrue(replays, "fixture must execute actual replay before reset")
+                self.assertEqual(len(resets), len(set(resets)), "one reset per graph")
+                if phase == "final":
+                    self.assertGreater(len(resets), 1, "remaining graphs must be retired after reset failure")
+                else:
+                    self.assertEqual(model._step, 5)
+                self.assertTrue(model._batch_state["retirement_failed"])
+                self.assertTrue(model._batch_state["graphs"])
+                self.assertTrue(model._failed)
+                self.assertIsNone(model.assignments)
+                for operation in (model.finalize, lambda: model.assign(rows)):
+                    with self.assertRaisesRegex(RuntimeError, "create a new object"):
+                        operation()
 
     def _check_cuda_replay_failure(self, dtype, quantizer, backend="native", model_factory=None):
         x = (torch.arange(93, device="cuda", dtype=torch.float32) / 8).reshape(31, 3)

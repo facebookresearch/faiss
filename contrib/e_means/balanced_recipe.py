@@ -7,7 +7,7 @@
 
 import math
 
-from .base import _CHECK_UNUSED_EVERY, _INIT_USAGE, _resolve_recipe
+from .base import _BATCH_LAWS, _CHECK_UNUSED_EVERY, _INIT_USAGE, _resolve_recipe
 
 
 # D <- (1 - rate) * D + rate * the batch's mean assigned squared distance.
@@ -35,6 +35,18 @@ def cap_rows(batch, k, factor, scale=1.0, anneal=True):
     return max(1, int(math.ceil(min(factor, 1e9) * batch / k)))
 
 
+def validate_size_band(lower_factor, upper_factor):
+    """Finite factors of the equal share: 0 < lower <= 1 <= upper."""
+    try:
+        lower_factor, upper_factor = float(lower_factor), float(upper_factor)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError("size-band factors must be finite numbers") from error
+    if not (math.isfinite(lower_factor) and math.isfinite(upper_factor)
+            and 0 < lower_factor <= 1 <= upper_factor):
+        raise ValueError("size-band factors must satisfy finite 0 < lower_factor <= 1 <= upper_factor")
+    return lower_factor, upper_factor
+
+
 def split_epochs(nepochs, polish_epochs=None):
     """Split the pass budget into training and polish, defaulting to 40% polish."""
     if float(nepochs) != int(nepochs) or int(nepochs) < 1:
@@ -48,7 +60,10 @@ def split_epochs(nepochs, polish_epochs=None):
 
 
 def _validate_balanced_options(nepochs, polish_epochs, cap_mode, cap_phase, donor_rule,
-                               u, alpha_min_factor, unused_threshold, inplace_quantile):
+                               u, alpha_min_factor, unused_threshold, inplace_quantile,
+                               batch_law, lower_factor=1.0, upper_factor=1.0):
+    _balanced_batch_law(batch_law)
+    lower_factor, upper_factor = validate_size_band(lower_factor, upper_factor)
     train_epochs, polish_epochs = split_epochs(nepochs, polish_epochs)
     if cap_mode not in ("rounds", None):
         raise ValueError('cap_mode must be "rounds" or None')
@@ -64,11 +79,19 @@ def _validate_balanced_options(nepochs, polish_epochs, cap_mode, cap_phase, dono
         raise ValueError("unused_threshold must be >= 0 (0 disables revival)")
     if inplace_quantile is not None and not 0 <= inplace_quantile <= 1:
         raise ValueError("inplace_quantile must be in [0, 1] or None")
-    return train_epochs, polish_epochs
+    return train_epochs, polish_epochs, lower_factor, upper_factor
+
+
+def _balanced_batch_law(batch_law):
+    """Balanced auto uses the quality default, independently of dimension."""
+    if batch_law not in ("auto", *_BATCH_LAWS):
+        raise ValueError('batch_law must be "auto", "quality" or "throughput"')
+    return ("quality", "balanced auto uses the quality law") if batch_law == "auto" else (batch_law, "requested")
 
 
 def resolve_balanced_recipe(n, k, train_epochs, polish_epochs, batch_law, batch_size, alpha0):
     """Apply the existing batch/step laws at the training budget, dropping each pass's tail."""
+    batch_law, _ = _balanced_batch_law(batch_law)
     batch, alpha0 = _resolve_recipe(n, k, train_epochs, batch_law, batch_size, alpha0)
     steps_per_pass = n // batch
     return dict(
@@ -79,17 +102,18 @@ def resolve_balanced_recipe(n, k, train_epochs, polish_epochs, batch_law, batch_
 
 
 def _balanced_run_recipe(model, n):
+    batch_law, reason = _balanced_batch_law(model.batch_law)
     plan = resolve_balanced_recipe(
-        n, model.k, model.train_epochs, model.polish_epochs, model.batch_law,
+        n, model.k, model.train_epochs, model.polish_epochs, batch_law,
         model.batch_size, model.alpha0)
     if plan["steps_per_pass"] < 1:
         raise ValueError("the batch (%d rows) exceeds the %d training rows"
                          % (plan["batch_size"], n))
     return dict(
         name="balanced_v1",
-        batch_law=None if model.batch_size is not None else model.batch_law,
+        batch_law=None if model.batch_size is not None else batch_law,
         batch_law_requested=model.batch_law,
-        batch_law_reason="requested",
+        batch_law_reason=reason if model.batch_size is None else "requested",
         batch_size=plan["batch_size"],
         alpha0=plan["alpha0"],
         alpha0_source="given" if model.alpha0 is not None else "step_law",
@@ -110,7 +134,9 @@ def _balanced_run_recipe(model, n):
         seed=model.seed,
         backend=model._backend,
         assignment_chunk_size=model._get_assignment_chunk_size(),
-        balance="exact_band",
+        balance="exact_band" if model.lower_factor == model.upper_factor == 1 else "size_band",
+        lower_factor=model.lower_factor,
+        upper_factor=model.upper_factor,
         u=model.u,
         polish_u=(model.u if model.polish_u_cap is None
                   else min(model.u, model.polish_u_cap)),
@@ -136,3 +162,29 @@ def _balanced_schedule(recipe, step, alpha_min_factor):
         alpha = recipe["alpha0"] * (alpha_min_factor + (1 - alpha_min_factor) * scale)
         return True, scale, alpha
     return False, cosine_scale(step - recipe["train_steps"], recipe["polish_steps"]), 0.0
+
+
+def _check_balanced_batch(model, rows):
+    if model._failed:
+        raise RuntimeError("create a new object after execution failure")
+    if model.recipe is None or model._centroids is None:
+        raise RuntimeError("step_batch requires a running model initialized by begin")
+    if model._epoch >= len(model.recipe["epoch_rows"]):
+        raise RuntimeError("all prescribed epochs are complete; finalize the model")
+    if model._epoch_rows >= model.recipe["epoch_rows"][model._epoch]:
+        raise RuntimeError("call end_epoch before supplying another batch")
+    completed_rows = sum(model.recipe["epoch_rows"][:model._epoch]) + model._epoch_rows
+    if model._step * model.recipe["batch_size"] != completed_rows:
+        raise RuntimeError("step_batch requires complete row accounting for preceding epochs")
+    if rows != model.recipe["batch_size"]:
+        raise ValueError("step_batch requires exactly %d rows; partial batches are dropped" %
+                         model.recipe["batch_size"])
+
+
+def _check_balanced_epoch(model):
+    if model._failed or model.recipe is None or model._centroids is None:
+        raise RuntimeError("end_epoch requires a running model")
+    if model._epoch >= len(model.recipe["epoch_rows"]):
+        raise RuntimeError("all prescribed epochs are already complete")
+    if model._epoch_rows != model.recipe["epoch_rows"][model._epoch]:
+        raise ValueError("end_epoch requires the complete recipe pass")
