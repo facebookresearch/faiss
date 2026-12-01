@@ -6,6 +6,8 @@
 """Tests of contrib/optimal_kmeans (CPU versions)."""
 
 import itertools
+import os
+import tempfile
 import unittest
 
 import numpy as np
@@ -537,9 +539,11 @@ for k in (2, 5, 7):
     add_test(TestThreads, f"vs_py_duplicates_k{k}", "subtest_vs_py_duplicates", k)
 
 
-def compressed_levels(x, k, L, f=0.1, q=4, g=8, sub_bits=6, seed=0):
+def compressed_levels(x, k, L, f=0.1, q=4, g=8, sub_bits=6, seed=0,
+                      disk=None):
     """The intermediate levels of the chain of k, compressed from the exact
-    tables of the reference (CPU only: the GPU combines decoded blocks)."""
+    tables of the reference (CPU only: the GPU combines decoded blocks).
+    disk: (directory, OptimalKMeansDiskCache) to store the levels on disk."""
     from faiss.contrib.optimal_kmeans.blocks import fit_offsets
     n, d = x.shape
     gen = faiss.OptimalKMeansCost1(n, d, faiss.swig_ptr(x))
@@ -553,6 +557,10 @@ def compressed_levels(x, k, L, f=0.1, q=4, g=8, sub_bits=6, seed=0):
         C, split = reference.combine(tables[a], tables[b])
         tables[c] = C
         lv = faiss.OptimalKMeansCompressedLevel(c, a, b, n, codec)
+        if disk is not None:
+            d = os.path.join(disk[0], f"L{c}")
+            os.makedirs(d)
+            lv.set_disk_cache(d, disk[1])
         o = fit_offsets(L, [C[:1 << L]])
         lv.set_offsets(faiss.swig_ptr(o))
         U = (1 << n) - 1
@@ -610,20 +618,19 @@ class TestCompressed(unittest.TestCase):
             self.assertTrue(np.all(out <= cc))
             exact = ex.astype(bool)
             self.assertTrue(same_bits(out[exact], cc[exact]))
-            blk = lv.blocks.at(s)
-            self.assertEqual(exact.sum(), blk.k)
+            self.assertEqual(exact.sum(), lv.block_k.at(s))
             eo = np.flatnonzero(exact)
             for z in range(1 << L):
                 Y = (s << L) | z
                 self.assertEqual(lv.is_exact(Y), exact[z])
                 self.assertTrue(same_bits(lv.lower(Y), out[z]))
-                i = blk.find(z)
-                if exact[z]:
-                    self.assertEqual(eo[i], z)
-                    self.assertEqual(faiss.rev_swig_ptr(
-                        blk.e_split.data(), blk.k)[i], split[Y])
-                else:
-                    self.assertEqual(i, -1)
+            for i in range(0, len(eo), 7):
+                self.assertEqual(lv.exact_split(s, i), split[(s << L) | eo[i]])
+            if not lv.dir:
+                blk = lv.blocks.at(s)
+                for z in range(1 << L):
+                    i = blk.find(z)
+                    self.assertEqual(i, np.searchsorted(eo, z) if exact[z] else -1)
 
     def subtest_encode_decode(self, q, f):
         x = random_points(11, d=4, seed=2)
@@ -647,6 +654,60 @@ class TestCompressed(unittest.TestCase):
                 lv, s, faiss.swig_ptr(cc), faiss.swig_ptr(ss), None, None,
                 0.2, None)
         self.check_level(lv, C, split)
+
+    def test_disk_cache(self):
+        """levels stored on disk, with a budget smaller than the levels
+        (chapter 9)"""
+        x = random_points(12, d=4, seed=5)
+        k, L = 7, 7
+        with tempfile.TemporaryDirectory() as tmp:
+            dc = faiss.OptimalKMeansDiskCache(3000)
+            gen, tables, levels = compressed_levels(x, k, L, f=0.05,
+                                                    disk=(tmp, dc))
+            self.assertTrue(os.path.exists(os.path.join(tmp, "L2", "b3.blk")))
+            self.assertLessEqual(dc.bytes(), 3000 + 2000)
+            for c, lv in levels.items():
+                C, split = reference.combine(tables[lv.a], tables[lv.b])
+                self.check_level(lv, C, split)
+            self.assertGreater(dc.loads(), 0)
+            eng = faiss.OptimalKMeansExactEngine(gen, 12, L)
+            for lv in levels.values():
+                eng.add_level(lv)
+            fa, fb = chain_schedule(k)[-1]
+            cost = np.zeros(1, dtype="float32")
+            split = np.zeros(1, dtype="uint64")
+            eng.row((1 << 12) - 1, fa, fb, faiss.swig_ptr(cost),
+                    faiss.swig_ptr(split))
+            c0, s0 = reference.combine_full_set(tables[fa], tables[fb])
+            self.assertTrue(same_bits(cost[0], c0))
+            self.assertEqual(split[0], s0)
+            del eng
+
+    def test_drop_block(self):
+        """dead blocks released from memory, read back from their files
+        (chapter 9)"""
+        x = random_points(12, d=4, seed=5)
+        with tempfile.TemporaryDirectory() as tmp:
+            dc = faiss.OptimalKMeansDiskCache(1 << 30)
+            _, tables, levels = compressed_levels(x, 7, 7, f=0.05,
+                                                  disk=(tmp, dc))
+            lv = levels[2]
+            nb = int(faiss.vector_to_array(lv.block_nbytes).sum())
+            b0 = dc.bytes()
+            for s in range(1 << 5):
+                lv.drop_block(s)
+            self.assertEqual(dc.bytes(), b0 - nb)
+            lv.drop_block(3)         # already released
+            self.assertEqual(dc.bytes(), b0 - nb)
+            loads = dc.loads()
+            C, split = reference.combine(tables[1], tables[1])
+            self.check_level(lv, C, split)
+            self.assertGreater(dc.loads(), loads)
+        # RAM mode: nothing to release
+        _, tables, levels = compressed_levels(x, 3, 7, f=0.05)
+        levels[2].drop_block(3)
+        C, split = reference.combine(tables[1], tables[1])
+        self.check_level(levels[2], C, split)
 
     def subtest_exact_engine(self, n, k, L, f, seed, nt):
         """Final row and recomputed entries equal to the exact tables, also

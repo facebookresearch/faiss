@@ -18,6 +18,9 @@ thread per GPU takes the output blocks from a shared queue.
 
 import concurrent.futures
 import contextlib
+import os
+import shutil
+import tempfile
 import threading
 import time
 
@@ -145,16 +148,25 @@ class GpuWorker:
 
 class CompressedGpuBackend:
     """Versions ``"GPU,compressed"`` (one GPU) and ``"multigpu"`` (several
-    GPUs, chapter 8): see the module docstring."""
+    GPUs, chapter 8, flag ``disk_cache``: chapter 9): see the module
+    docstring."""
 
     # options of the driver, the others are fields of GpuOptimalKMeansParams
     driver_options = ("device", "devices", "block_bits", "g", "q", "f",
                       "sub_bits", "fit_blocks", "cache_blocks", "batch",
                       "nthreads", "max_candidates", "engine_cache_bytes",
-                      "max_pending_bytes")
+                      "max_pending_bytes",
+                      "cache_dir", "disk_cache_bytes", "keep_cache")
 
     def __init__(self, flags, options, multi=False):
         o = dict(options)
+        self.disk = "disk_cache" in flags
+        self.cache_dir = o.pop("cache_dir", None)
+        self.disk_cache_bytes = o.pop("disk_cache_bytes", None)
+        self.keep_cache = bool(o.pop("keep_cache", False))
+        if not self.disk and (self.cache_dir or self.disk_cache_bytes or self.keep_cache):
+            raise ValueError("the options cache_dir, disk_cache_bytes and "
+                             "keep_cache need the flag disk_cache")
         if multi:
             if "device" in o:
                 raise ValueError("multigpu: use the option devices")
@@ -202,6 +214,25 @@ class CompressedGpuBackend:
         stats["schedule"] = ops
         stats["devices"] = self.devices
         L = min(self.block_bits, n)
+        run_dir = None
+        if self.disk and len(ops) > 1:
+            # one directory per run, deleted at the end unless keep_cache
+            run_dir = tempfile.mkdtemp(prefix="optimal_kmeans_",
+                                       dir=self.cache_dir or tempfile.gettempdir())
+            stats["cache_dir"] = run_dir
+            budget = self.disk_cache_bytes
+            if budget is None:      # half of the available memory
+                budget = os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") // 2
+            disk_cache = faiss.OptimalKMeansDiskCache(int(budget))
+        try:
+            return self.run_levels(gen, n, k, ops, L, run_dir,
+                                   disk_cache if run_dir else None, stats, verbose)
+        finally:
+            if run_dir and not self.keep_cache:
+                shutil.rmtree(run_dir, ignore_errors=True)
+
+    def run_levels(self, gen, n, k, ops, L, run_dir, disk_cache, stats, verbose):
+        U = (1 << n) - 1
         levels = {}
         made = {}
         eng = faiss.OptimalKMeansExactEngine(gen, n, L, self.engine_params)
@@ -214,13 +245,22 @@ class CompressedGpuBackend:
             c = a + b
             t0 = time.time()
             lv = faiss.OptimalKMeansCompressedLevel(c, a, b, n, codec)
+            if run_dir:
+                d = os.path.join(run_dir, f"L{c}")
+                os.makedirs(d)
+                lv.set_disk_cache(d, disk_cache)
             # last stored level: its exact entries are chosen by their value
             # in the final combination, 1 + c or c + c
             final = None
             if i == len(ops) - 2:
                 final = "t1" if ops[-1] == (1, c) else "pair"
+            # disk mode: the input levels that no later combination reads
+            # are released block by block during this one
+            later = {x for op in ops[i + 1:-1] for x in op}
+            release = [levels[x] for x in {a, b}
+                       if run_dir and x != 1 and x not in later]
             st = self.combine(workers, lv, levels.get(a), levels.get(b), final,
-                              n, L, verbose)
+                              n, L, release, verbose)
             levels[c] = lv
             made[c] = (a, b)
             eng.add_level(lv)
@@ -229,6 +269,9 @@ class CompressedGpuBackend:
                       level_bytes=lv.nbytes(), bytes_per_entry=lv.nbytes() / N,
                       exact_fraction=lv.nexact() / N,
                       certified_fraction=lv.ncert() / N)
+            if run_dir:
+                st["disk_bytes"] = sum(e.stat().st_size for e in os.scandir(lv.dir))
+                st["disk_cache_bytes"] = disk_cache.bytes()
             stats["combinations"].append(st)
             if verbose:
                 print(f"combine {a}+{b} -> {c}: {st['time_s']:.3f} s, "
@@ -274,14 +317,19 @@ class CompressedGpuBackend:
             print(f"combine {fa}+{fb} (full set): {time.time() - t0:.3f} s, "
                   f"recomputed rows {rows}")
         stats["levels_bytes"] = sum(lv.nbytes() for lv in levels.values())
+        if disk_cache is not None:
+            stats.update(disk_cache_peak_bytes=disk_cache.peak_bytes(),
+                         disk_cache_loads=disk_cache.loads())
         return np.float32(cost[0]), assign
 
-    def combine(self, workers, lv, in_a, in_b, final, n, L, verbose=False):
+    def combine(self, workers, lv, in_a, in_b, final, n, L, release=(),
+                verbose=False):
         """Combination a + b -> c: the output blocks are combined by the GPU
         workers (one thread per GPU, taking the blocks from a shared queue)
         and compressed into lv by a pool of CPU threads. final: None, or the
         final combination when lv is the last stored level, "t1" (1 + c) or
-        "pair" (c + c)."""
+        "pair" (c + c). release: input levels whose blocks are dropped from
+        memory as soon as no remaining output block reads them."""
         a, b, c = lv.a, lv.b, lv.c
         m = n - L
         M = (1 << m) - 1
@@ -306,6 +354,29 @@ class CompressedGpuBackend:
         tm = dict(wait_encoder=0.0, gpu_and_copy=0.0, fit=0.0, encode=0.0)
         state = dict(done=0)
         t0 = time.time()
+        # output block s reads the input blocks l contained in s: the input
+        # layer of popcount p is dead once the output blocks of popcount >= p
+        # are encoded (they are processed by decreasing popcount)
+        popc = np.bitwise_count(np.arange(1 << m))
+        layer_size = np.bincount(popc[order], minlength=m + 1)
+        layer_done = np.zeros(m + 1, dtype=int)
+        next_layer = [m]
+
+        def block_encoded(s):
+            if not release:
+                return
+            dead = []
+            with lock:
+                layer_done[popc[s]] += 1
+                p = next_layer[0]
+                while p >= 0 and layer_done[p] == layer_size[p]:
+                    dead.append(p)
+                    p -= 1
+                next_layer[0] = p
+            for p in dead:
+                for l in np.flatnonzero(popc == p):
+                    for lv_in in release:
+                        lv_in.drop_block(int(l))
 
         def encode(s, buf, other):
             t = time.time()
@@ -315,6 +386,7 @@ class CompressedGpuBackend:
                     lv, s, faiss.swig_ptr(hc), faiss.swig_ptr(hs.view(np.uint64)),
                     in_a, in_b, self.f,
                     None if other is None else faiss.swig_ptr(other))
+                block_encoded(s)
             finally:
                 with lock:
                     self.host_bufs.append(buf)

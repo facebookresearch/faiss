@@ -245,8 +245,10 @@ void GpuOptimalKMeansBlockLoader::decode_block(
     FAISS_THROW_IF_NOT(out);
     FAISS_THROW_IF_NOT_FMT(
             c.L == L, "level in blocks of 2^%d, loader of 2^%d", c.L, L);
-    FAISS_THROW_IF_NOT(s < level.blocks.size());
-    const OptimalKMeansCompressedBlock& b = level.blocks[s];
+    FAISS_THROW_IF_NOT(s < level.block_k.size());
+    // held until the block is staged (it may be released by a disk cache)
+    const auto bp = level.get_block(s);
+    const OptimalKMeansCompressedBlock& b = *bp;
     FAISS_THROW_IF_NOT_MSG(
             b.C.size() == size_t(L + 1) && level.o.size() == size_t(L),
             "block not encoded");

@@ -19,7 +19,7 @@ from . import reference
 # version string -> backend; the flags of a version are its comma-separated words
 _BASES = ("py", "C", "GPU", "multigpu")
 _FLAGS = {"py": (), "C": ("pruned", "threads"), "GPU": ("compressed",),
-          "multigpu": ()}
+          "multigpu": ("disk_cache",)}
 
 
 def chain_schedule(k):
@@ -152,9 +152,11 @@ def _multigpu_backend(flags, options):
     return CompressedGpuBackend(flags, options, multi=True)
 
 
-# the options of "GPU,compressed", with the list of GPUs instead of one
+# the options of "GPU,compressed", with the list of GPUs instead of one, and
+# the options of the flag "disk_cache"
 _multigpu_backend.options = tuple(
-    o for o in _gpu_backend.options if o != "device") + ("devices",)
+    o for o in _gpu_backend.options if o != "device") + (
+        "devices", "cache_dir", "disk_cache_bytes", "keep_cache")
 
 _BACKENDS = {"py": _PyBackend, "C": _c_backend, "GPU": _gpu_backend,
              "multigpu": _multigpu_backend}
@@ -176,7 +178,7 @@ def optimal_kmeans(xt, k, verbose=False, return_what="cost,assign", version="py"
             counters). Default ``"cost,assign"``.
         version: implementation and its flags, e.g. ``"py"``, ``"C"`` or
             ``"C,pruned"``, ``"C,pruned,threads"``, ``"GPU"``,
-            ``"GPU,compressed"``, ``"multigpu"``.
+            ``"GPU,compressed"``, ``"multigpu"``, ``"multigpu,disk_cache"``.
         options: dict of parameters of the chosen version (see the chapter of
             the version in the documentation). Unknown keys raise an error.
 

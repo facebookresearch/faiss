@@ -6,6 +6,8 @@
 """Tests of the GPU version of contrib/optimal_kmeans (version "GPU")."""
 
 import functools
+import os
+import tempfile
 import unittest
 
 import numpy as np
@@ -373,6 +375,30 @@ class TestGpuCompressed(unittest.TestCase):
                           {"devices": two_devices(), "block_bits": bb,
                            "dense_work_log2": 0, "f": f, "fit_blocks": 3})
 
+    def subtest_disk_cache(self, n, k, bb):
+        """chapter 9: levels in files, a budget smaller than the levels"""
+        with tempfile.TemporaryDirectory() as tmp:
+            st = self.check_vs_cpu(
+                n, k, "multigpu,disk_cache",
+                {"devices": two_devices(), "block_bits": bb,
+                 "dense_work_log2": 0, "fit_blocks": 3,
+                 "cache_dir": tmp, "disk_cache_bytes": 1 << 13})
+            self.assertGreater(st["disk_cache_loads"], 0)
+            self.assertFalse(os.path.exists(st["cache_dir"]))
+
+    def subtest_disk_release(self, n, k, bb):
+        """chapter 9: with a budget larger than the levels, the dead input
+        blocks are released anyway: after each combination, only the new
+        level is in memory"""
+        with tempfile.TemporaryDirectory() as tmp:
+            st = self.check_vs_cpu(
+                n, k, "multigpu,disk_cache",
+                {"devices": two_devices(), "block_bits": bb,
+                 "dense_work_log2": 0, "fit_blocks": 3,
+                 "cache_dir": tmp, "disk_cache_bytes": 1 << 40})
+            for cc in st["combinations"][:-1]:
+                self.assertEqual(cc["disk_cache_bytes"], cc["level_bytes"])
+
 
 for name in ("dense", "pruned", "auto"):
     add_test(TestGpuCompressed, f"streaming_{name}", "subtest_streaming",
@@ -388,6 +414,12 @@ for n, k, bb, f in ((14, 5, 11, 0.1), (16, 7, 11, 0.1), (17, 8, 12, 0.05),
                     (15, 6, 11, 0.0)):
     add_test(TestGpuCompressed, f"multigpu_n{n}_k{k}", "subtest_multigpu",
              n, k, bb, f)
+for n, k, bb in ((14, 5, 11), (16, 8, 12), (15, 6, 11)):
+    add_test(TestGpuCompressed, f"disk_cache_n{n}_k{k}", "subtest_disk_cache",
+             n, k, bb)
+for n, k, bb in ((16, 8, 11), (15, 5, 11)):
+    add_test(TestGpuCompressed, f"disk_release_n{n}_k{k}", "subtest_disk_release",
+             n, k, bb)
 
 
 if __name__ == "__main__":

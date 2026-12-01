@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 /** Compressed intermediate tables of the optimal k-means
@@ -31,6 +32,9 @@
  */
 
 namespace faiss {
+
+struct IOReader;
+struct IOWriter;
 
 /** Fixed layout of the blocks of 2^L entries: groups and code size.
  *
@@ -86,7 +90,31 @@ struct OptimalKMeansCompressedBlock {
     std::vector<uint32_t> exact_offsets() const;
     /// memory used by the block
     size_t nbytes() const;
+
+    /// serialization (without e_split)
+    void write(IOWriter* f) const;
+    void read(IOReader* f);
 };
+
+struct OptimalKMeansDiskCacheState;
+
+/** Memory budget of the blocks of levels stored on disk (09_disk_cache.md),
+ * shared by the levels of a run: the blocks loaded from their files (or
+ * just encoded) stay in memory until the budget is exceeded, then the
+ * oldest ones are released. */
+struct OptimalKMeansDiskCache {
+    explicit OptimalKMeansDiskCache(size_t max_bytes = size_t(64) << 30);
+
+    size_t max_bytes;
+
+    size_t bytes() const;      ///< blocks in memory
+    size_t peak_bytes() const; ///< maximum of bytes()
+    uint64_t loads() const;    ///< blocks read from their files
+
+    std::shared_ptr<OptimalKMeansDiskCacheState> state;
+};
+
+struct OptimalKMeansLevelStorage;
 
 /** A compressed table: the combination a + b -> c, 2^n entries in blocks
  * of 2^codec.L. The blocks are filled by optimal_kmeans_encode_block
@@ -96,7 +124,8 @@ struct OptimalKMeansCompressedLevel {
     int n = 0, L = 0;
     OptimalKMeansCodec codec;
     std::vector<double> o; ///< point offsets of the offset model (L)
-    std::vector<OptimalKMeansCompressedBlock> blocks; ///< 2^(n - L)
+    /// the 2^(n - L) blocks, if the level is in RAM
+    std::vector<OptimalKMeansCompressedBlock> blocks;
 
     OptimalKMeansCompressedLevel() {}
     OptimalKMeansCompressedLevel(
@@ -108,6 +137,30 @@ struct OptimalKMeansCompressedLevel {
 
     /// point offsets of the level, before the first block is encoded
     void set_offsets(const double* o);
+
+    /** Store the blocks in files of the directory dir (it must exist) instead
+     * of RAM: block s in dir/b<s>.blk, the splits of its exact entries in
+     * dir/b<s>.spl. The blocks are loaded on demand, within the budget of
+     * the cache. Before the first block is stored. */
+    void set_disk_cache(const char* dir, OptimalKMeansDiskCache* cache);
+    std::string dir; ///< empty: the level is in RAM
+
+    /// store block s (called by optimal_kmeans_encode_block; blk is moved)
+    void store_block(uint64_t s, OptimalKMeansCompressedBlock& blk);
+
+#ifndef SWIG
+    /** Block s (read from its file if needed). The block stays valid while
+     * the pointer is held, even if the cache releases it. */
+    std::shared_ptr<const OptimalKMeansCompressedBlock> get_block(
+            uint64_t s) const;
+#endif
+    /** Release block s from memory (disk mode, no-op in RAM mode): the
+     * combinations do not read it any more. It is read again from its file
+     * if needed (final step). */
+    void drop_block(uint64_t s);
+
+    /// split of the exact entry i of block s
+    uint64_t exact_split(uint64_t s, int64_t i) const;
     /// sum of the point offsets of the bits of z (low half + high half)
     double low_sum(uint32_t z) const;
 
@@ -123,6 +176,11 @@ struct OptimalKMeansCompressedLevel {
 
     /// tables of low_sum (low and high halves of z)
     std::vector<double> tlo, thi;
+    /// per block, set by store_block: exact entries, certified entries,
+    /// bytes, clamp flag
+    std::vector<uint64_t> block_k, block_ncert, block_nbytes;
+    std::vector<uint8_t> block_clamp;
+    std::shared_ptr<OptimalKMeansLevelStorage> storage; ///< disk mode
 };
 
 /** Lower bound of an entry from its offset, group bounds and code. */

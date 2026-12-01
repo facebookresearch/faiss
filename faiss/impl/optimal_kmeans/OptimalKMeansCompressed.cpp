@@ -13,6 +13,8 @@
 #include <faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h>
 
 #include <faiss/impl/FaissAssert.h>
+#include <faiss/impl/io.h>
+#include <faiss/impl/io_macros.h>
 #include <faiss/impl/platform_macros.h>
 
 #include <omp.h>
@@ -285,6 +287,134 @@ size_t OptimalKMeansCompressedBlock::nbytes() const {
             e_cost.size() * 4 + e_split.size() * 8;
 }
 
+void OptimalKMeansCompressedBlock::write(IOWriter* f) const {
+    uint32_t magic = 0x424d4b4f; // "OKMB"
+    WRITE1(magic);
+    WRITEVECTOR(C);
+    WRITEVECTOR(gmin);
+    WRITEVECTOR(step);
+    WRITEVECTOR(codes);
+    WRITE1(k);
+    WRITE1(ef_lbits);
+    WRITEVECTOR(ef_lo);
+    WRITEVECTOR(ef_hi);
+    WRITEVECTOR(ef_samples);
+    WRITEVECTOR(e_cost);
+    uint8_t cl = clamp;
+    WRITE1(cl);
+    WRITE1(ncert);
+}
+
+void OptimalKMeansCompressedBlock::read(IOReader* f) {
+    uint32_t magic;
+    READ1(magic);
+    FAISS_THROW_IF_NOT_MSG(magic == 0x424d4b4f, "not a compressed block");
+    READVECTOR(C);
+    READVECTOR(gmin);
+    READVECTOR(step);
+    READVECTOR(codes);
+    READ1(k);
+    READ1(ef_lbits);
+    READVECTOR(ef_lo);
+    READVECTOR(ef_hi);
+    READVECTOR(ef_samples);
+    READVECTOR(e_cost);
+    READ1_BOOL(clamp);
+    READ1(ncert);
+    e_split.clear();
+}
+
+/*********************************************************
+ * Levels on disk
+ *********************************************************/
+
+struct OptimalKMeansDiskCacheState {
+    std::mutex mu;
+    size_t bytes = 0, peak = 0;
+    uint64_t loads = 0;
+    struct Entry {
+        std::weak_ptr<OptimalKMeansLevelStorage> storage;
+        uint64_t s;
+        size_t nbytes;
+    };
+    std::list<Entry> fifo; // blocks in memory, oldest first
+};
+
+/// the blocks of a level in memory (disk mode)
+struct OptimalKMeansLevelStorage {
+    std::string dir;
+    OptimalKMeansDiskCache* cache = nullptr;
+    std::vector<std::shared_ptr<const OptimalKMeansCompressedBlock>> resident;
+    /// entry of block s in the FIFO of the cache, if queued[s] (both under
+    /// the mutex of the cache)
+    std::vector<std::list<OptimalKMeansDiskCacheState::Entry>::iterator>
+            fifo_pos;
+    std::vector<uint8_t> queued;
+    std::mutex stripes[256];
+
+    std::mutex& stripe(uint64_t s) {
+        return stripes[s & 255];
+    }
+    std::string path(uint64_t s, const char* ext) const {
+        return dir + "/b" + std::to_string(s) + ext;
+    }
+};
+
+namespace {
+
+// block s of the storage is in memory: count it in the cache and release the
+// oldest blocks beyond the budget (their readers keep them alive)
+void cache_insert(
+        const std::shared_ptr<OptimalKMeansLevelStorage>& st,
+        uint64_t s,
+        size_t nbytes) {
+    OptimalKMeansDiskCacheState& cs = *st->cache->state;
+    std::vector<std::pair<std::shared_ptr<OptimalKMeansLevelStorage>, uint64_t>>
+            evict;
+    {
+        std::lock_guard<std::mutex> g(cs.mu);
+        st->fifo_pos[s] = cs.fifo.insert(cs.fifo.end(), {st, s, nbytes});
+        st->queued[s] = 1;
+        cs.bytes += nbytes;
+        cs.peak = std::max(cs.peak, cs.bytes);
+        while (cs.bytes > st->cache->max_bytes && cs.fifo.size() > 1) {
+            auto e = cs.fifo.front();
+            cs.fifo.pop_front();
+            cs.bytes -= e.nbytes;
+            if (auto st2 = e.storage.lock()) {
+                st2->queued[e.s] = 0;
+                evict.emplace_back(st2, e.s);
+            }
+        }
+    }
+    for (auto& [st2, s2] : evict) {
+        std::shared_ptr<const OptimalKMeansCompressedBlock> old;
+        std::lock_guard<std::mutex> g(st2->stripe(s2));
+        old.swap(st2->resident[s2]); // freed when the last reader is done
+    }
+}
+
+} // namespace
+
+OptimalKMeansDiskCache::OptimalKMeansDiskCache(size_t max_bytes_in)
+        : max_bytes(max_bytes_in),
+          state(std::make_shared<OptimalKMeansDiskCacheState>()) {}
+
+size_t OptimalKMeansDiskCache::bytes() const {
+    std::lock_guard<std::mutex> g(state->mu);
+    return state->bytes;
+}
+
+size_t OptimalKMeansDiskCache::peak_bytes() const {
+    std::lock_guard<std::mutex> g(state->mu);
+    return state->peak;
+}
+
+uint64_t OptimalKMeansDiskCache::loads() const {
+    std::lock_guard<std::mutex> g(state->mu);
+    return state->loads;
+}
+
 OptimalKMeansCompressedLevel::OptimalKMeansCompressedLevel(
         int c_in,
         int a_in,
@@ -294,7 +424,12 @@ OptimalKMeansCompressedLevel::OptimalKMeansCompressedLevel(
         : c(c_in), a(a_in), b(b_in), n(n_in), L(codec_in.L), codec(codec_in) {
     FAISS_THROW_IF_NOT_FMT(
             n >= L && n <= 40, "n = %d out of range (L = %d)", n, L);
-    blocks.resize(size_t(1) << (n - L));
+    const size_t nb = size_t(1) << (n - L);
+    blocks.resize(nb);
+    block_k.assign(nb, 0);
+    block_ncert.assign(nb, 0);
+    block_nbytes.assign(nb, 0);
+    block_clamp.assign(nb, 1);
 }
 
 void OptimalKMeansCompressedLevel::set_offsets(const double* o_in) {
@@ -315,12 +450,129 @@ void OptimalKMeansCompressedLevel::set_offsets(const double* o_in) {
     }
 }
 
+void OptimalKMeansCompressedLevel::set_disk_cache(
+        const char* dir_in,
+        OptimalKMeansDiskCache* cache) {
+    FAISS_THROW_IF_NOT(dir_in && cache);
+    dir = dir_in;
+    storage = std::make_shared<OptimalKMeansLevelStorage>();
+    storage->dir = dir;
+    storage->cache = cache;
+    storage->resident.resize(block_k.size());
+    storage->fifo_pos.resize(block_k.size());
+    storage->queued.assign(block_k.size(), 0);
+    blocks.clear();
+    blocks.shrink_to_fit();
+}
+
+void OptimalKMeansCompressedLevel::store_block(
+        uint64_t s,
+        OptimalKMeansCompressedBlock& blk) {
+    FAISS_THROW_IF_NOT(s < block_k.size());
+    block_k[s] = blk.k;
+    block_ncert[s] = blk.ncert;
+    block_clamp[s] = blk.clamp;
+    if (!storage) {
+        block_nbytes[s] = blk.nbytes();
+        blocks[s] = std::move(blk);
+        return;
+    }
+    {
+        FileIOWriter fw(storage->path(s, ".spl").c_str());
+        IOWriter* f = &fw;
+        WRITEANDCHECK(blk.e_split.data(), blk.e_split.size());
+    }
+    blk.e_split.clear();
+    blk.e_split.shrink_to_fit();
+    {
+        FileIOWriter fw(storage->path(s, ".blk").c_str());
+        blk.write(&fw);
+    }
+    block_nbytes[s] = blk.nbytes();
+    auto p = std::make_shared<const OptimalKMeansCompressedBlock>(
+            std::move(blk));
+    {
+        std::lock_guard<std::mutex> g(storage->stripe(s));
+        storage->resident[s] = p;
+    }
+    cache_insert(storage, s, block_nbytes[s]);
+}
+
+void OptimalKMeansCompressedLevel::drop_block(uint64_t s) {
+    FAISS_THROW_IF_NOT(s < block_k.size());
+    if (!storage) {
+        return;
+    }
+    OptimalKMeansDiskCacheState& cs = *storage->cache->state;
+    {
+        std::lock_guard<std::mutex> g(cs.mu);
+        if (storage->queued[s]) {
+            cs.bytes -= storage->fifo_pos[s]->nbytes;
+            cs.fifo.erase(storage->fifo_pos[s]);
+            storage->queued[s] = 0;
+        }
+    }
+    std::shared_ptr<const OptimalKMeansCompressedBlock> old;
+    std::lock_guard<std::mutex> g(storage->stripe(s));
+    old.swap(storage->resident[s]); // freed when the last reader is done
+}
+
+std::shared_ptr<const OptimalKMeansCompressedBlock>
+OptimalKMeansCompressedLevel::get_block(uint64_t s) const {
+    if (!storage) {
+        // aliasing pointer without ownership: no reference counting
+        return std::shared_ptr<const OptimalKMeansCompressedBlock>(
+                std::shared_ptr<const OptimalKMeansCompressedBlock>(),
+                &blocks[s]);
+    }
+    OptimalKMeansLevelStorage& st = *storage;
+    {
+        std::lock_guard<std::mutex> g(st.stripe(s));
+        if (st.resident[s]) {
+            return st.resident[s];
+        }
+    }
+    auto blk = std::make_shared<OptimalKMeansCompressedBlock>();
+    {
+        FileIOReader fr(st.path(s, ".blk").c_str());
+        blk->read(&fr);
+    }
+    std::shared_ptr<const OptimalKMeansCompressedBlock> p = blk;
+    {
+        std::lock_guard<std::mutex> g(st.stripe(s));
+        if (st.resident[s]) { // loaded by another thread in the meantime
+            return st.resident[s];
+        }
+        st.resident[s] = p;
+    }
+    {
+        std::lock_guard<std::mutex> g(st.cache->state->mu);
+        st.cache->state->loads++;
+    }
+    cache_insert(storage, s, p->nbytes());
+    return p;
+}
+
+uint64_t OptimalKMeansCompressedLevel::exact_split(uint64_t s, int64_t i)
+        const {
+    if (!storage) {
+        return blocks[s].e_split.at(i);
+    }
+    FileIOReader fr(storage->path(s, ".spl").c_str());
+    FAISS_THROW_IF_NOT(fseek(fr.f, long(i) * 8, SEEK_SET) == 0);
+    uint64_t v;
+    IOReader* f = &fr;
+    READ1(v);
+    return v;
+}
+
 double OptimalKMeansCompressedLevel::low_sum(uint32_t z) const {
     return tlo[z & ((uint32_t(1) << codec.L1) - 1)] + thi[z >> codec.L1];
 }
 
 float OptimalKMeansCompressedLevel::lower(uint64_t Y, bool* exact) const {
-    const OptimalKMeansCompressedBlock& blk = blocks[Y >> L];
+    const auto p = get_block(Y >> L);
+    const OptimalKMeansCompressedBlock& blk = *p;
     const uint32_t z = uint32_t(Y & ((uint64_t(1) << L) - 1));
     const int64_t ix = blk.find(z);
     if (exact) {
@@ -340,36 +592,36 @@ float OptimalKMeansCompressedLevel::lower(uint64_t Y, bool* exact) const {
 }
 
 bool OptimalKMeansCompressedLevel::is_exact(uint64_t Y) const {
-    return blocks[Y >> L].find(uint32_t(Y & ((uint64_t(1) << L) - 1))) >= 0;
+    return get_block(Y >> L)->find(uint32_t(Y & ((uint64_t(1) << L) - 1))) >= 0;
 }
 
 size_t OptimalKMeansCompressedLevel::nbytes() const {
     size_t s = 0;
-    for (const auto& b : blocks) {
-        s += b.nbytes();
+    for (auto v : block_nbytes) {
+        s += v;
     }
     return s;
 }
 
 uint64_t OptimalKMeansCompressedLevel::nexact() const {
     uint64_t s = 0;
-    for (const auto& b : blocks) {
-        s += b.k;
+    for (auto v : block_k) {
+        s += v;
     }
     return s;
 }
 
 uint64_t OptimalKMeansCompressedLevel::ncert() const {
     uint64_t s = 0;
-    for (const auto& b : blocks) {
-        s += b.ncert;
+    for (auto v : block_ncert) {
+        s += v;
     }
     return s;
 }
 
 bool OptimalKMeansCompressedLevel::nonneg() const {
-    for (const auto& b : blocks) {
-        if (!b.clamp) {
+    for (auto v : block_clamp) {
+        if (!v) {
             return false;
         }
     }
@@ -415,19 +667,34 @@ void optimal_kmeans_encode_block(
     const uint32_t S = uint32_t(1) << L;
     FAISS_THROW_IF_NOT_MSG(
             level->o.size() == size_t(L), "set_offsets was not called");
-    FAISS_THROW_IF_NOT(s < level->blocks.size());
-    OptimalKMeansCompressedBlock& blk = level->blocks[s];
-    blk = OptimalKMeansCompressedBlock();
+    FAISS_THROW_IF_NOT(s < level->block_k.size());
+    OptimalKMeansCompressedBlock blk;
 
-    // certification: the winning split uses two exact entries
+    // certification: the winning split uses two exact entries. The input
+    // blocks are taken once per block (they may be loaded from disk).
     std::vector<uint8_t> cert(S);
     uint64_t ncert = 0;
-    for (uint32_t z = 0; z < S; z++) {
-        const uint64_t Sx = (s << L) | z, l = split[z];
-        const bool ok = (!in_a || in_a->is_exact(l)) &&
-                (!in_b || in_b->is_exact(Sx ^ l));
-        cert[z] = ok;
-        ncert += ok;
+    {
+        using BlockPtr = std::shared_ptr<const OptimalKMeansCompressedBlock>;
+        std::unordered_map<uint64_t, BlockPtr> ba, bb;
+        auto exact = [&](const OptimalKMeansCompressedLevel* lv,
+                         std::unordered_map<uint64_t, BlockPtr>& m,
+                         uint64_t Y) {
+            if (!lv) {
+                return true;
+            }
+            auto it = m.find(Y >> L);
+            if (it == m.end()) {
+                it = m.emplace(Y >> L, lv->get_block(Y >> L)).first;
+            }
+            return it->second->find(uint32_t(Y & (S - 1))) >= 0;
+        };
+        for (uint32_t z = 0; z < S; z++) {
+            const uint64_t Sx = (s << L) | z, l = split[z];
+            const bool ok = exact(in_a, ba, l) && exact(in_b, bb, Sx ^ l);
+            cert[z] = ok;
+            ncert += ok;
+        }
     }
     blk.ncert = ncert;
 
@@ -625,6 +892,7 @@ void optimal_kmeans_encode_block(
         }
     }
     ef_encode(e_off, L, blk);
+    level->store_block(s, blk);
 }
 
 void optimal_kmeans_decode_block(
@@ -633,7 +901,9 @@ void optimal_kmeans_decode_block(
         float* out,
         uint8_t* exact) {
     const OptimalKMeansCodec& c = level.codec;
-    const OptimalKMeansCompressedBlock& blk = level.blocks.at(s);
+    FAISS_THROW_IF_NOT(s < level.block_k.size());
+    const auto p = level.get_block(s);
+    const OptimalKMeansCompressedBlock& blk = *p;
     const uint32_t S = uint32_t(1) << c.L;
     FAISS_THROW_IF_NOT_MSG(blk.C.size() == size_t(c.L + 1), "empty block");
     GroupIterator gi(c);
@@ -848,10 +1118,12 @@ struct OptimalKMeansExactEngineState {
             return {t1->entry(Y), 0};
         }
         const OptimalKMeansCompressedLevel& lv = level(c);
-        const OptimalKMeansCompressedBlock& b = lv.blocks[Y >> L];
-        const int64_t ix = b.find(uint32_t(Y & mask()));
-        if (ix >= 0) {
-            return {b.e_cost[ix], b.e_split[ix]};
+        {
+            const auto b = lv.get_block(Y >> L);
+            const int64_t ix = b->find(uint32_t(Y & mask()));
+            if (ix >= 0) { // (the split is only needed by the backtracking)
+                return {b->e_cost[ix], lv.exact_split(Y >> L, ix)};
+            }
         }
         std::pair<float, uint64_t> r;
         if (memo[c]->get(Y, r)) {

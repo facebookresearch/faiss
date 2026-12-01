@@ -56,6 +56,7 @@ a base name followed by comma-separated flags.
 | [6. GPU](06_gpu.md) | `"GPU"` | the block combination in CUDA, all the tables in the memory of one GPU |
 | [7. Compressed tables](07_compressed.md) | `"GPU,compressed"` | T1 generated on demand, intermediate tables compressed in RAM (exact entries + lower bounds), streaming combinations, exact recomputation of the last step |
 | [8. Several GPUs](08_multigpu.md) | `"multigpu"` | the compressed version on all the GPUs of a machine, one worker thread per GPU |
+| [9. Levels on disk](09_disk_cache.md) | `"multigpu,disk_cache"` | the compressed levels in files of a scratch directory, loaded within a memory budget |
 
 ## Code layout
 
