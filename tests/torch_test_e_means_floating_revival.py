@@ -229,10 +229,9 @@ class TestFloatingRevivalCUDA(unittest.TestCase):
             encoded += [(torch.float8_e4m3fn, "fp8"), (torch.float8_e4m3fn, "fp8_cal")]
         cases += [(backend, dtype, kind) for dtype, kind in encoded
                   for backend in (("triton", "cute") if cap == (9, 0) else ("triton",))]
+        cases = [case for case in cases if case[1] is not torch.bfloat16 or cap >= (8, 0)]
         for backend, dtype, kind in cases:
             with self.subTest(backend=backend, dtype=dtype, kind=kind):
-                if dtype == torch.bfloat16 and torch.cuda.get_device_capability() < (8, 0):
-                    self.skipTest("BF16 requires NVIDIA SM80 or later")
                 q = None if kind in ("native", "int8", "fp8", "int8_cal", "fp8_cal") else (
                     _DecodedOffset(3, dtype) if kind == "custom" else CastQuantizer(3, dtype, center=kind == "centered"))
                 source, seeds = (rows * 8, initial * 8) if kind == "int8" else (rows, initial)
@@ -302,10 +301,9 @@ class TestFloatingRevivalCUDA(unittest.TestCase):
 
     def test_live_split_hooks_are_honored_after_device_admission(self):
         initial = torch.tensor([[-4., 0.], [0., 0.], [4., 0.], [12., 0.]], device="cuda")
-        for dtype in (torch.float32, torch.bfloat16):
+        dtypes = (torch.float32,) + ((torch.bfloat16,) if torch.cuda.get_device_capability() >= (8, 0) else ())
+        for dtype in dtypes:
             with self.subTest(dtype=dtype):
-                if dtype == torch.bfloat16 and torch.cuda.get_device_capability() < (8, 0):
-                    self.skipTest("BF16 requires NVIDIA SM80 or later")
                 model = QuantizedEmeans(2, 4, nepochs=1, batch_size=4, quantizer=None,
                                         assignment_backend="triton")
                 model.begin(20, initial)

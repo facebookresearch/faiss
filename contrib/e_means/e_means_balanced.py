@@ -400,6 +400,9 @@ class EmeansBalanced(Emeans):
     replays each kind of step (training, training with the revival check,
     polish) as one CUDA graph.
 
+    Training returns the last pass's capped, biased labels; dropped tail rows
+    take the final biased routing, and rows outside a training subset keep -1.
+
     ``assign(x, biased=True)`` returns the deployed routing (bias kept) and
     the true squared distances to the chosen centroids; ``biased=False`` is
     plain nearest-centroid assignment. ``bias`` holds b after training.
@@ -944,24 +947,6 @@ class EmeansBalanced(Emeans):
 
     # ------------------------------------------------------------ training
 
-    def train(self, x, init_centroids=None):
-        """Train on x; return centroids and last-pass labels (-1 outside the subset).
-
-        The labels are the last pass's capped, biased labels. Rows that pass
-        dropped (the n mod B tail of its shuffle) take the final biased
-        assignment.
-        """
-        keep = self._training_subset(len(x))
-        if keep is None:
-            return self._train_rows(x, init_centroids)
-        index = torch.as_tensor(keep, device=x.device)
-        _, sampled = self._train_rows(x[index], init_centroids)
-        if sampled is not None:
-            labels = torch.full((len(x),), -1, dtype=sampled.dtype, device=sampled.device)
-            labels[index.to(sampled.device)] = sampled
-            self.assignments = labels
-        return self.centroids, self.assignments
-
     # A data-parallel subclass trains on a rank-local shard of the rows: it
     # returns the global row count here and splits every batch into shards.
     _batch_shards = 1
@@ -1084,6 +1069,7 @@ class EmeansBalanced(Emeans):
             self._cap_plan = dict(self._cap_plan, bucket=[-1] * self.cap_rounds)
             self._cap_plans = [(0, self._cap_plan)]
         assignments = order = None
+        failure = None
         try:
             step = 0
             for epoch, global_rows in enumerate(recipe["epoch_rows"]):
@@ -1152,15 +1138,39 @@ class EmeansBalanced(Emeans):
                 tail = order[rows:]
                 _, labels = self._assign_biased(x[tail])
                 assignments[tail] = labels
-        except BaseException:
+        except BaseException as error:
             self._failed = True
             self.assignments = None
+            failure = error
             raise
         finally:
-            for entry in graphs.values():
-                if entry is not None:
-                    entry["graph"].reset()
-            graphs = None
+            try:
+                cleanup_error = None
+                if failure is not None and state is not None:
+                    try:
+                        torch.cuda.current_stream(device).synchronize()
+                    except BaseException as error:
+                        cleanup_error = error
+                for entry in graphs.values():
+                    if entry is not None:
+                        try:
+                            entry["graph"].reset()
+                        except BaseException as error:
+                            if cleanup_error is None:
+                                cleanup_error = error
+                if cleanup_error is not None:
+                    self._failed = True
+                    self.assignments = None
+                    if failure is not None:
+                        # Keep execution primary; show cleanup and the prior visible chain.
+                        original = failure.__cause__
+                        if original is None and not failure.__suppress_context__:
+                            original = failure.__context__
+                        cleanup_error.__cause__ = original
+                        raise failure from cleanup_error
+                    raise cleanup_error
+            finally:
+                graphs = None
         if state is not None:
             fused = state["fused"]
             self.cap_stats.update(moved=int(fused.totals[0]),
@@ -1197,10 +1207,10 @@ class EmeansBalanced(Emeans):
             "EmeansBalanced trains through train(): the capacity cap ranks whole batches")
 
     def finalize(self):
-        if self.centroids is not None:
-            return self.centroids
         if self._failed:
             raise RuntimeError("create a new object after execution failure")
+        if self.centroids is not None:
+            return self.centroids
         self._failed = True
         self.centroids = self._centroids.clone()
         self.obj = torch.tensor([s["obj"] for s in self.iteration_stats], dtype=torch.float64,

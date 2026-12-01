@@ -20,6 +20,7 @@ import numpy as np
 from faiss.contrib.e_means import DistributedEmeans, DistributedNumpyEmeans, NumpyEmeans
 from faiss.contrib.e_means.e_means_quantized import QuantizedEmeans
 from faiss.contrib.e_means.e_means_torch import Emeans
+from faiss.contrib.e_means.e_means_balanced import EmeansBalanced
 from faiss.contrib.e_means import torch_backend
 from faiss.contrib.e_means.e_means import _epoch_seed
 from faiss.contrib.e_means.quantizer import CastQuantizer
@@ -30,13 +31,22 @@ from e_means_test_utils import (
     EmeansReferenceContracts, backend_class, native_options, highest_fp32, known_torch_centroids,
 )
 
-TRITON_CUDA = (torch.cuda.is_available() and not torch.version.hip
-               and torch.cuda.get_device_capability() >= (8, 0)
-               and importlib.util.find_spec("triton") is not None)
+TRITON_GPU = (torch.cuda.is_available()
+              and importlib.util.find_spec("triton") is not None)
+TRITON_CUDA = (TRITON_GPU and not torch.version.hip
+               and torch.cuda.get_device_capability() >= (8, 0))
+TRITON_BF16 = (TRITON_GPU and (torch.version.hip is not None
+                               or torch.cuda.get_device_capability() >= (8, 0)))
 FP8_CUDA = (TRITON_CUDA and torch.cuda.get_device_capability()
             in ((9, 0), (10, 0), (10, 3)))
 INT8_CUDA = (TRITON_CUDA and torch.cuda.get_device_capability()
              in ((8, 0), (9, 0), (10, 0)))
+
+
+def _balanced_failure_model(d, k, **options):
+    # The shared helper uses an explicit chunk override for its eager reference.
+    return EmeansBalanced(d, k, batch_size=4, polish_epochs=1, unused_threshold=0,
+                          cuda_graphs="assignment_chunk_size" not in options, **options)
 
 
 def _cpu_gloo_replica(rank, rendezvous, numpy_state=False):
@@ -431,7 +441,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
                 self.assertEqual([] if s is None else s.tolist(), sources)
                 self.assertEqual([] if v is None else v.tolist(), victims)
 
-    @unittest.skipUnless(TRITON_CUDA, 'Triton CUDA required')
+    @unittest.skipUnless(TRITON_GPU and not torch.version.hip, "NVIDIA Triton required for removal arithmetic")
     def test_device_removal_pairs_match_host_choice(self):
         rng = np.random.RandomState(20261119)
         for k in (5, 64, 2049):
@@ -456,7 +466,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
                 self.assertEqual(v[:n].tolist(), [] if victims is None else victims.tolist())
                 self.assertEqual(s[:n].tolist(), [] if sources is None else sources.tolist())
 
-    @unittest.skipUnless(TRITON_CUDA, 'Triton CUDA required')
+    @unittest.skipUnless(TRITON_GPU and not torch.version.hip, "NVIDIA Triton required for removal arithmetic")
     def test_device_removal_membership_and_replay(self):
         centers = torch.tensor([[0., 0.], [1., 0.], [10., 0.], [20., 0.]])
         # Name, U, R, usage, independent expected sources/victims.
@@ -789,7 +799,7 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
         finally:
             torch.use_deterministic_algorithms(previous, warn_only=warn)
 
-    @unittest.skipUnless(TRITON_CUDA, "qualified Triton CUDA required")
+    @unittest.skipUnless(TRITON_GPU and not torch.version.hip, "Triton NVIDIA GPU required")
     def test_raw_integer_full_population_accumulation_boundaries(self):
         # FP16 is supported on floating targets even when byte assignment is not.
         cases = [(torch.float16, 1, 2**24 + 2)]
@@ -831,24 +841,24 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
                           time.monotonic()-start, 'seconds, peak', torch.cuda.max_memory_allocated(), 'bytes')
                     del rows, stats, model
 
-    @unittest.skipUnless(INT8_CUDA, "qualified INT8 CUDA required")
     def test_raw_integer_nonpower_two_closing_division(self):
-        for backend in self._byte_backends():
+        # INT64 caller statistics use native state/closing arithmetic, not byte assignment.
+        for device, _ in self.reference_arrays():
             n = 1048577
             for total in (266199830, 132023843, -134153956):
-                with self.subTest(total=total):
+                with self.subTest(device=device, total=total):
                     model = QuantizedEmeans(
                         1,
                         1,
                         nepochs=1,
                         batch_size=n,
                         alpha0=0.5,
-                        assignment_backend=backend,
+                        assignment_backend="native",
                     )
-                    model.begin(n, torch.zeros(1, 1, device='cuda'))
-                    stats = dict(sums=torch.tensor([[total]], dtype=torch.int64, device='cuda'),
-                                 counts=torch.tensor([n], dtype=torch.int64, device='cuda'),
-                                 objective=torch.zeros((), dtype=torch.float64, device='cuda'), n=n)
+                    model.begin(n, torch.zeros(1, 1, device=device))
+                    stats = dict(sums=torch.tensor([[total]], dtype=torch.int64, device=device),
+                                 counts=torch.tensor([n], dtype=torch.int64, device=device),
+                                 objective=torch.zeros((), dtype=torch.float64, device=device), n=n)
                     model.update(stats)
                     self.assertEqual((model._pass_counts.dtype, model._pass_sums.dtype),
                                      (torch.int64, torch.int64))
@@ -2504,7 +2514,7 @@ if cuda_supported:
     def _floating_backends(self):
         return ("native", "triton") if TRITON_CUDA else ("native",)
 
-    @unittest.skipUnless(TRITON_CUDA, "Triton NVIDIA SM80 required")
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
     def test_triton_planted_ragged_and_long_assignments(self):
         # Large searches use separated planted winners, not another expanded
         # matmul as a supposedly independent ranking oracle.
@@ -2514,6 +2524,7 @@ if cuda_supported:
                  (torch.bfloat16, 2, 8193, 511), (torch.float16, 2, 4097, 512),
                  (torch.bfloat16, 2, 8193, 513), (torch.float16, 1025, 257, 65),
                  (torch.bfloat16, 3, 257, 128))
+        cases = [case for case in cases if case[0] is not torch.bfloat16 or TRITON_BF16]
         with highest_fp32("cuda"):
             for dtype, b, k, d in cases:
                 with self.subTest(dtype=dtype, shape=(b, k, d)):
@@ -2533,13 +2544,15 @@ if cuda_supported:
                     torch.testing.assert_close(rows, saved, rtol=0, atol=0)
                     self.assertEqual((distance.dtype, labels.dtype), (torch.float32, torch.int64))
 
-    @unittest.skipUnless(TRITON_CUDA, "Triton NVIDIA SM80 required")
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
     def test_triton_global_ties_ieee_and_large_half_norms(self):
-        for dtype, b, k, d, first, second in (
+        cases = (
             (torch.bfloat16, 1025, 257, 65, 3, 130),
             (torch.float16, 2, 3969, 128, 255, 256),
             (torch.float32, 1, 257, 17, 124, 125),
-        ):
+        )
+        cases = [case for case in cases if case[0] is not torch.bfloat16 or TRITON_BF16]
+        for dtype, b, k, d, first, second in cases:
             with self.subTest(dtype=dtype, shape=(b, k, d)):
                 rows = torch.ones((b, d), device="cuda", dtype=dtype)
                 centroids = torch.full((k, d), 10., device="cuda")
@@ -2570,11 +2583,12 @@ if cuda_supported:
             _, labels = self._known_centroids(centroids, assignment_backend="triton").assign(rows)
             self.assertEqual(int(labels[0]), 1)
 
-    @unittest.skipUnless(TRITON_CUDA, "Triton NVIDIA SM80 required")
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
     def test_triton_strided_current_stream_and_tensor_device(self):
         current = torch.cuda.current_device()
         device = torch.device("cuda", (current+1) % torch.cuda.device_count())
-        for dtype in (torch.float32, torch.float16, torch.bfloat16):
+        dtypes = (torch.float32, torch.float16) + ((torch.bfloat16,) if TRITON_BF16 else ())
+        for dtype in dtypes:
             with self.subTest(dtype=dtype), highest_fp32("cuda"):
                 # Pitched rows and transposed/offset centroid views exercise
                 # real public layouts, not synthetic enormous address strides.
@@ -2604,7 +2618,7 @@ if cuda_supported:
                 self.assertEqual(distance.device, device)
                 self.assertEqual(labels.device, device)
                 self.assertEqual(torch.cuda.current_device(), current)
-                if dtype == torch.float32:
+                if dtype == torch.float32 and TRITON_BF16:
                     # The exported wrapper also accepts FP32 rows with reduced
                     # centroid operands; model.assign's preparation is distinct.
                     from faiss.contrib.e_means.triton_assignment import (
@@ -2624,7 +2638,7 @@ if cuda_supported:
                     self.assertEqual((distance.device, labels.device), (device, device))
                     self.assertEqual(torch.cuda.current_device(), current)
 
-    @unittest.skipUnless(TRITON_CUDA, "Triton NVIDIA SM80 required")
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
     def test_triton_second_output_metadata_rejects_before_launch(self):
         from faiss.contrib.e_means import triton_assignment as backend
 
@@ -2660,11 +2674,12 @@ if cuda_supported:
                 for actual, expected in zip((rows, centers, norms), saved_inputs):
                     torch.testing.assert_close(actual, expected, rtol=0, atol=0)
 
-    @unittest.skipUnless(TRITON_CUDA, "Triton NVIDIA SM80 required")
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
     def test_triton_second_output_owned_views_and_score_modes(self):
         from faiss.contrib.e_means.triton_assignment import assign_rows
 
-        for dtype in (torch.float32, torch.float16, torch.bfloat16):
+        dtypes = (torch.float32, torch.float16) + ((torch.bfloat16,) if TRITON_BF16 else ())
+        for dtype in dtypes:
             for mode in ('l2', 'score', 'spherical'):
                 with self.subTest(dtype=dtype, mode=mode):
                     rows = torch.zeros((3, 3), device='cuda')
@@ -2689,7 +2704,7 @@ if cuda_supported:
         distance, labels = assign_rows(rows[:0], centers, norms, second_out=empty)
         self.assertEqual((distance.shape, labels.shape, empty.shape), ((0,), (0,), (0,)))
 
-    @unittest.skipUnless(TRITON_CUDA, "Triton NVIDIA SM80 required")
+    @unittest.skipUnless(TRITON_GPU and not torch.version.hip, "NVIDIA Triton required for removal arithmetic")
     def test_triton_exact_half_lattice_statistics(self):
         # Every partial sum is representable: per-slot absolute 2**-24
         # lattice units are 2**23 and 8, both <=2**24, in any atomic order.
@@ -2721,7 +2736,7 @@ if cuda_supported:
         finally:
             torch.use_deterministic_algorithms(deterministic, warn_only=warn_only)
 
-    @unittest.skipUnless(TRITON_CUDA, "Triton NVIDIA SM80 required")
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
     def test_triton_long_segment_sums_poisoned_partials(self):
         from faiss.contrib.e_means import triton_assignment as backend
 
@@ -2759,7 +2774,7 @@ if cuda_supported:
         col = (torch.arange(d, device='cuda') % 5 - 2).float()
         return ((row[:, None] + col[None, :]) / 8).to(dtype), labels
 
-    @unittest.skipUnless(TRITON_CUDA, "Triton NVIDIA SM80 required")
+    @unittest.skipUnless(TRITON_GPU and not torch.version.hip, "NVIDIA Triton required for removal arithmetic")
     def test_triton_long_segment_removal_poisoned_partials(self):
         from faiss.contrib.e_means import triton_assignment as backend
 
@@ -2815,81 +2830,79 @@ if cuda_supported:
                         else:
                             torch.testing.assert_close(axes, before_axes, rtol=0, atol=0)
 
-    @unittest.skipUnless(TRITON_CUDA, "Triton NVIDIA SM80 required")
-    def test_triton_external_statistics_rounding_and_revival(self):
-        objective = torch.zeros((), device="cuda", dtype=torch.float64)
-        for alpha, zero_mass, value in ((0.5, False, 3.), (1., False, 1e8),
-                                        (0.5, True, 1e8)):
-            for strided in (False, True):
-                with self.subTest(alpha=alpha, zero_mass=zero_mass, strided=strided):
-                    initial = torch.tensor([[value, value], [8.25, 8.25]], device="cuda")
-                    models = [
-                        Emeans(
-                            2,
-                            2,
-                            nepochs=2,
-                            batch_size=2,
-                            alpha0=alpha,
-                            assignment_backend=backend,
-                            unused_threshold=0.1,
-                        )
-                        for backend in ("native", "triton")
-                    ]
-                    backing = torch.zeros((2, 4 if strided else 2), device="cuda")
-                    sums = backing[:, ::2] if strided else backing
-                    sums[0] = 2
-                    counts = torch.tensor([2., 0.], device="cuda")
-                    saved = sums.clone()
-                    for model in models:
-                        model.begin(2, initial)
-                        if zero_mass:
-                            model._usage[0] = 0  # Isolate documented zero-mass reentry.
-                        model.update(dict(sums=sums, counts=counts, objective=objective, n=2))
-                    torch.testing.assert_close(models[0]._centroids, models[1]._centroids, rtol=0, atol=0)
-                    torch.testing.assert_close(models[0]._usage, models[1]._usage, rtol=0, atol=0)
-                    mass = 0 if zero_mass else 2**-16
-                    weight = alpha*2/((1-alpha)*mass+alpha*2)
-                    expected = 1 if weight == 1 else value+weight*(1-value)
-                    torch.testing.assert_close(models[1]._centroids[0], torch.full((2,), expected, device="cuda", dtype=torch.float32),
-                                               rtol=2e-7, atol=0)
-                    torch.testing.assert_close(sums, saved, rtol=0, atol=0)
-                    del models
-        models = [Emeans(1, 2, nepochs=1, batch_size=1, alpha0=0.9,
-                         assignment_backend=backend, unused_threshold=0)
-                  for backend in ("native", "triton")]
-        for model in models:
-            model.begin(400, torch.tensor([[0.], [8.25]], device="cuda"))
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
+    def test_triton_dense_ema_rounding_and_subnormals(self):
+        from faiss.contrib.e_means.triton_assignment import ema_update
+
+        backend = torch_backend.TorchBackend(4096)
+        expected_c = torch.tensor([[0.], [8.25]], device="cuda")
+        expected_u = torch.full((2,), 2**-16, device="cuda")
+        actual_c, actual_u = expected_c.clone(), expected_u.clone()
         mass, position = 2**-16, 0.
         saw_subnormal = False
-        # Revival has separate actual controls; this probe isolates RN decay,
-        # including subnormals. Identical RN operations on identical external
-        # inputs justify equality here, not on arbitrary assignment trajectories.
-        with mock.patch.object(models[0], "_revive_unused", return_value=0), \
-             mock.patch.object(models[1], "_revive_unused", return_value=0):
-            for step in range(400):
-                value = (step % 7-3)/8
-                alpha = e_means._scheduled_alpha(0.9, step, 400)
-                mass = (1-alpha)*mass+alpha
-                position += alpha/mass*(value-position)
-                stats = dict(sums=torch.tensor([[value], [0.]], device="cuda"),
-                             counts=torch.tensor([1., 0.], device="cuda"), objective=objective, n=1)
-                for model in models:
-                    model.update(stats)
-                torch.testing.assert_close(models[0]._centroids, models[1]._centroids, rtol=0, atol=0)
-                torch.testing.assert_close(models[0]._usage, models[1]._usage, rtol=0, atol=0)
-                np.testing.assert_allclose(float(models[1]._centroids[0, 0]), position, rtol=3e-6, atol=3e-7)
-                saw_subnormal |= 0 < float(models[1]._usage[1]) < torch.finfo(torch.float32).tiny
+        # Identical FP32 inputs and ordered operations justify exact equality;
+        # this directly exercises dense EMA without model revival/removal kernels.
+        for step in range(400):
+            value = (step % 7-3)/8
+            alpha = e_means._scheduled_alpha(0.9, step, 400)
+            mass = (1-alpha)*mass+alpha
+            position += alpha/mass*(value-position)
+            sums = torch.tensor([[value], [0.]], device="cuda")
+            counts = torch.tensor([1., 0.], device="cuda")
+            backend.update(expected_c, expected_u, None, sums, counts, alpha, 1-alpha, False)
+            self.assertTrue(ema_update(sums, counts, actual_c, actual_u, alpha, 1-alpha, False))
+            torch.testing.assert_close(actual_c, expected_c, rtol=0, atol=0)
+            torch.testing.assert_close(actual_u, expected_u, rtol=0, atol=0)
+            np.testing.assert_allclose(float(actual_c[0, 0]), position, rtol=3e-6, atol=3e-7)
+            saw_subnormal |= 0 < float(actual_u[1]) < torch.finfo(torch.float32).tiny
         self.assertTrue(saw_subnormal)
-        self.assertLessEqual(float(models[1]._usage[1]), torch.finfo(torch.float32).tiny)
-        for model in models:
-            model.end_epoch()
-            model.finalize()
+        self.assertLessEqual(float(actual_u[1]), torch.finfo(torch.float32).tiny)
+        n, k, d = 256, 256, 32
+        row = torch.arange(n, device="cuda")
+        labels = torch.cat((row[:128], 128 + row[:128] // 2))
+        values = ((row[:, None] + 3 * torch.arange(d, device="cuda")) % 17 - 8) / 8
+        stats = torch.zeros((k, d + 1), device="cuda")
+        stats.index_add_(0, labels, torch.cat((values, torch.ones((n, 1), device="cuda")), 1))
+        initial = ((torch.arange(k * d, device="cuda").reshape(k, d) % 11 - 5) / 4).float()
+        usage = torch.where(stats[:, -1] > 0, stats[:, -1], 2**-16)
+        usage[-1] = torch.finfo(torch.float32).tiny  # Decay must retain a subnormal.
+        saved = stats.clone()
+        for replace, zero_mass in ((False, False), (True, False), (False, True)):
+            for device_rates in (False, True):
+                with self.subTest(replace=replace, zero_mass=zero_mass, device_rates=device_rates):
+                    alpha = 1. if replace else 0.5
+                    decay = 1-alpha
+                    if device_rates:
+                        alpha, decay = initial.new_tensor(alpha), initial.new_tensor(decay)
+                    case_c, case_u = initial.clone(), usage.clone()
+                    if zero_mass:
+                        case_c[0], case_u[0] = 1e8, 0  # Exact weight-one reentry.
+                    expected_c, expected_u = case_c.clone(), case_u.clone()
+                    backend.update(expected_c, expected_u, None, stats[:, :-1], stats[:, -1],
+                                   alpha, decay, replace)
+                    actual_c, actual_u = case_c.clone(), case_u.clone()
+                    self.assertTrue(ema_update(stats[:, :-1], stats[:, -1], actual_c, actual_u,
+                                               alpha, decay, replace))
+                    torch.testing.assert_close(actual_c, expected_c, rtol=0, atol=0)
+                    torch.testing.assert_close(actual_u, expected_u, rtol=0, atol=0)
+                    torch.testing.assert_close(stats, saved, rtol=0, atol=0)
+                    if replace or zero_mass:
+                        torch.testing.assert_close(actual_c[0], stats[0, :-1] / stats[0, -1], rtol=0, atol=0)
+                    self.assertEqual(int((actual_u < actual_u.mean() * 0.1).sum()), 64)
+                    self.assertEqual(float(actual_u[-1]), torch.finfo(torch.float32).tiny / (1 if replace else 2))
+
+    @unittest.skipUnless(TRITON_GPU and not torch.version.hip, "Triton NVIDIA GPU required")
+    def test_triton_external_statistics_split_writer(self):
+        from faiss.contrib.e_means import triton_assignment
+
+        objective = torch.zeros((), device="cuda", dtype=torch.float64)
         # Same bounded donor/seed/represented arithmetic on one device; this
         # compares the real split writer, not an arbitrary floating trajectory.
-        for dtype in (None, torch.bfloat16):
+        dtypes = (None,) + ((torch.bfloat16,) if torch.cuda.get_device_capability() >= (8, 0) else ())
+        for dtype in dtypes:
             with self.subTest(writer_dtype=dtype):
                 models = [
-                    Emeans(
+                    QuantizedEmeans(
                         1,
                         3,
                         nepochs=1,
@@ -2897,25 +2910,37 @@ if cuda_supported:
                         alpha0=0.5,
                         seed=7,
                         assignment_backend=backend,
+                        quantizer=None,
                         unused_threshold=0.1,
                     )
                     for backend in ("native", "triton")
                 ]
+                written = []
+                write = triton_assignment._write_float_splits
+
+                def observed_write(*args, **kwargs):
+                    result = write(*args, **kwargs)
+                    self.assertTrue(result)
+                    written.append(True)
+                    return result
+
                 for model in models:
                     model.begin(50, torch.tensor([[0.], [10.], [30.]], device="cuda"))
-                    if dtype is not None:
-                        model.accumulate(torch.empty((0, 1), device="cuda", dtype=dtype))
-                    for _ in range(5):
-                        model.update(dict(sums=torch.tensor([[0.], [0.], [300.]], device="cuda"),
-                                          counts=torch.tensor([0., 0., 10.], device="cuda"), objective=objective, n=10))
+                    # Resolve the requested backend before caller-made updates.
+                    model.accumulate(torch.empty((0, 1), device="cuda", dtype=dtype or torch.float32))
+                    with mock.patch.object(triton_assignment, "_write_float_splits", observed_write):
+                        for _ in range(5):
+                            model.update(dict(sums=torch.tensor([[0.], [0.], [300.]], device="cuda"),
+                                              counts=torch.tensor([0., 0., 10.], device="cuda"), objective=objective, n=10))
                     self.assertGreater(model.n_splits, 0)
+                self.assertTrue(written, "Triton split writer must execute for this representation")
                 torch.testing.assert_close(models[0]._centroids, models[1]._centroids, rtol=0, atol=0)
                 torch.testing.assert_close(models[0]._usage, models[1]._usage, rtol=0, atol=0)
                 for model in models:
                     model.end_epoch()
                     model.finalize()
 
-    @unittest.skipUnless(TRITON_CUDA, "Triton NVIDIA SM80 required")
+    @unittest.skipUnless(TRITON_BF16, "BF16 Triton GPU required")
     def test_triton_warmed_streaming_workspace(self):
         for k, seed in ((4097, 321), (16384, 654)):
             with self.subTest(k=k):
@@ -2935,16 +2960,11 @@ if cuda_supported:
                 self.assertEqual(labels.shape, (512,))
                 self.assertLess(extra, 512*k*4//4)
 
-    @unittest.skipUnless(
-        torch.cuda.is_available()
-        and getattr(torch.version, "hip", None) is None
-        and torch.cuda.get_device_capability() >= (8, 0)
-        and importlib.util.find_spec("triton") is not None,
-        "Triton CUDA required",
-    )
+    @unittest.skipUnless(TRITON_GPU and not torch.version.hip, "NVIDIA Triton required for removal arithmetic")
     def test_triton_matches_represented_training(self):
         initial = torch.tensor([[0.], [3.]], device="cuda")
-        for dtype in (torch.float32, torch.float16, torch.bfloat16):
+        dtypes = (torch.float32, torch.float16) + ((torch.bfloat16,) if TRITON_BF16 else ())
+        for dtype in dtypes:
             with self.subTest(dtype=dtype):
                 x = torch.tensor([[0.125], [0.25], [3.125], [3.25], [3.5]],
                                  dtype=dtype, device="cuda")
@@ -3313,8 +3333,11 @@ if cuda_supported:
         reference.train(rows, centers)
         for backend, array in self.reference_arrays():
             with self.subTest(backend=backend):
-                model = QuantizedEmeans(6, 4, quantizer=None, **args)
-                model.train(array(rows), array(centers))
+                model = QuantizedEmeans(6, 4, quantizer=None, assignment_backend="native", **args)
+                with mock.patch.object(torch_backend.TorchBackend, "assign", autospec=True,
+                                       side_effect=torch_backend.TorchBackend.assign) as assigned:
+                    model.train(array(rows), array(centers))
+                self.assertGreater(assigned.call_count, 0)
                 np.testing.assert_allclose(model.centroids.cpu().numpy(), reference.centroids,
                                            atol=2e-5, rtol=1e-6)
                 np.testing.assert_allclose(model.obj.cpu().numpy(), reference.obj,
@@ -3723,7 +3746,68 @@ if cuda_supported:
         self.assertEqual(model._centroids[1, 0].item(), 42.)
         torch.testing.assert_close(model._usage[:2], mass.expand(2)/2, rtol=0, atol=0)
 
-    def _check_cuda_replay_failure(self, dtype, quantizer, backend="native"):
+    def test_subset_label_publication_failure_poisoned(self):
+        rows = torch.arange(8, dtype=torch.float32).reshape(-1, 1)
+        full = torch.full
+        for cls in (Emeans, EmeansBalanced):
+            with self.subTest(model=cls.__name__):
+                model = cls(1, 2, nepochs=1, batch_size=4, max_points_per_centroid=2,
+                            assignment_backend="native")
+                error = RuntimeError("full label publication sentinel")
+
+                def fail_publication(shape, *args, **kwargs):
+                    if shape == (len(rows),):
+                        raise error
+                    return full(shape, *args, **kwargs)
+
+                with mock.patch.object(torch, "full", new=fail_publication):
+                    with self.assertRaises(RuntimeError) as caught:
+                        model.train(rows, rows[[0, 6]])
+                self.assertIs(caught.exception, error)
+                self.assertTrue(model._failed)
+                self.assertIsNone(model.assignments)
+                for operation in (model.finalize, lambda: model.assign(rows)):
+                    with self.assertRaisesRegex(RuntimeError, "create a new object"):
+                        operation()
+
+    @unittest.skipUnless(TRITON_BF16, "BF16 Triton GPU required")
+    def test_balanced_cuda_replay_failure_drains(self):
+        self._check_cuda_replay_failure(torch.bfloat16, None, "triton",
+                                        model_factory=_balanced_failure_model)
+
+    @unittest.skipUnless(TRITON_BF16, "BF16 Triton GPU required")
+    def test_balanced_final_reset_failure_poisoned(self):
+        rows = (torch.arange(93, device="cuda").float() / 8).reshape(31, 3).bfloat16()
+        model = _balanced_failure_model(3, 4, nepochs=3, seed=7, assignment_backend="triton")
+        reset, replay = torch.cuda.CUDAGraph.reset, torch.cuda.CUDAGraph.replay
+        replays, final_resets = [], []
+        error = RuntimeError("final reset sentinel")
+
+        def counted_replay(graph):
+            replay(graph)
+            replays.append(True)
+
+        def fail_final_reset(graph):
+            reset(graph)
+            if model._step == model.recipe["total_steps"]:
+                final_resets.append(id(graph))
+                if len(final_resets) == 1:
+                    raise error
+
+        with mock.patch.object(torch.cuda.CUDAGraph, "replay", new=counted_replay), \
+             mock.patch.object(torch.cuda.CUDAGraph, "reset", new=fail_final_reset):
+            with self.assertRaises(RuntimeError) as caught:
+                model.train(rows, rows[[0, 5, 10, 16]])
+        self.assertIs(caught.exception, error)
+        self.assertTrue(replays, "fixture must execute actual replay before final reset")
+        self.assertGreater(len(final_resets), 1, "remaining graphs must be retired after reset failure")
+        self.assertTrue(model._failed)
+        self.assertIsNone(model.assignments)
+        for operation in (model.finalize, lambda: model.assign(rows)):
+            with self.assertRaisesRegex(RuntimeError, "create a new object"):
+                operation()
+
+    def _check_cuda_replay_failure(self, dtype, quantizer, backend="native", model_factory=None):
         x = (torch.arange(93, device="cuda", dtype=torch.float32) / 8).reshape(31, 3)
         initial = x[[0, 5, 10, 16]].clone()
         x = x.to(dtype)
@@ -3733,8 +3817,9 @@ if cuda_supported:
             quantizer.train(x)
             x = quantizer.compute_codes(x)
         saved_input, saved_initial = x.clone(), initial.clone()
-        model_class = QuantizedEmeans
-        codec = {"quantizer": quantizer}
+        model_class = model_factory or QuantizedEmeans
+        codec = {} if model_factory else {"quantizer": quantizer}
+        closeness = {} if model_factory else dict(rtol=0, atol=0)
         replay, reset = torch.cuda.CUDAGraph.replay, torch.cuda.CUDAGraph.reset
 
         class InjectedFailure(BaseException):
@@ -3752,6 +3837,9 @@ if cuda_supported:
                     capture_assignments=True,
                 )
                 events, retired = [], []
+                errors = []
+                cleanup_error = (RuntimeError("reset cleanup sentinel")
+                                 if model_factory and error_type is RuntimeError else None)
 
                 def fail_after_replay(
                     graph,
@@ -3767,7 +3855,11 @@ if cuda_supported:
                     done.record()
                     _events.append(done)
                     self.assertFalse(done.query())
-                    raise _error_type("injected replay failure")
+                    error = _error_type("injected replay failure")
+                    if cleanup_error is not None:
+                        error.__cause__ = ValueError("original execution cause sentinel")
+                    errors.append(error)
+                    raise error
 
                 def checked_reset(
                     graph,
@@ -3780,14 +3872,25 @@ if cuda_supported:
                         _retired.append(complete)
                         self.assertTrue(complete)  # BEFORE pool retirement.
                     _reset(graph)
+                    if cleanup_error is not None:
+                        raise cleanup_error
 
                 with mock.patch.object(torch.cuda.CUDAGraph, "replay", fail_after_replay), \
                      mock.patch.object(torch.cuda.CUDAGraph, "reset", checked_reset):
-                    with self.assertRaisesRegex(error_type, "injected replay failure"):
+                    with self.assertRaisesRegex(error_type, "injected replay failure") as caught:
                         model.train(x, initial)
+                self.assertIs(caught.exception, errors[0])
+                if cleanup_error is not None:
+                    self.assertIs(caught.exception.__cause__, cleanup_error)
+                    self.assertIsInstance(cleanup_error.__cause__, ValueError)
+                    self.assertEqual(str(cleanup_error.__cause__), "original execution cause sentinel")
                 self.assertEqual(len(events), 1)  # No retry.
                 self.assertTrue(retired)
                 self.assertIsNone(model.assignments)
+                if model_factory:
+                    self.assertTrue(model._failed)
+                    with self.assertRaisesRegex(RuntimeError, "create a new object"):
+                        model.assign(x)
                 model = model_class(
                     3,
                     4,
@@ -3818,12 +3921,15 @@ if cuda_supported:
                 )
                 # The explicit override keeps this reference eager.
                 reference.train(x, initial)
-                torch.testing.assert_close(model.centroids, reference.centroids, rtol=0, atol=0)
-                torch.testing.assert_close(model.obj, reference.obj, rtol=0, atol=0)
-                torch.testing.assert_close(model.assignments, reference.assignments, rtol=0, atol=0)
+                torch.testing.assert_close(model.centroids, reference.centroids, **closeness)
+                torch.testing.assert_close(model.obj, reference.obj, **closeness)
+                torch.testing.assert_close(model.assignments, reference.assignments, **closeness)
                 self.assertEqual(model.n_splits, reference.n_splits)
                 torch.testing.assert_close(x, saved_input, rtol=0, atol=0)
                 torch.testing.assert_close(initial, saved_initial, rtol=0, atol=0)
+
+        if model_factory:
+            return  # Ordinary closing-sum ownership is a separate contract.
 
         # A one-epoch capture already owns closing sums at capture time.
         recovered = []
@@ -4268,11 +4374,8 @@ def _handover_mixture():
     return torch.from_numpy(x), torch.from_numpy(x[rs.choice(len(x), 64, replace=False)])
 
 
-def _check_twin_rule(case, numpy_class):
-    """Twin reassignment on hand-made closing-pass records: rows the stale
-    rule relabels keep that label, any other row moves only to the child of a
-    split made after it and only when that child is nearer, and both ends of
-    every split close from their final rows."""
+def _twin_problem():
+    """Existing deterministic closing state, with repeated donor/child splits."""
     rs = np.random.RandomState(1)
     k, d, n = 6, 3, 80
     x = rs.randn(n, d).astype("float32")
@@ -4284,6 +4387,17 @@ def _check_twin_rule(case, numpy_class):
     events = [(np.array([1]), np.array([0]), 20), (np.array([2]), np.array([1]), 40),
               (np.array([4]), np.array([0]), 50), (np.array([4]), np.array([3]), 70)]
     moved_at = np.array([-1, 20, 40, -1, 70, -1])
+    return x, centroids, labels, second, order, events, moved_at
+
+
+def _check_twin_rule(case, numpy_class):
+    """Twin reassignment on hand-made closing-pass records: rows the stale
+    rule relabels keep that label, any other row moves only to the child of a
+    split made after it and only when that child is nearer, and both ends of
+    every split close from their final rows."""
+    x, centroids, labels, second, order, events, moved_at = _twin_problem()
+    k, d = centroids.shape
+    n = len(x)
     moved = np.isin(np.arange(k), [0, 1, 2, 3, 4])
     if numpy_class:
         km = NumpyEmeans(d, k, nepochs=1, batch_size=500)
@@ -4320,7 +4434,7 @@ def _check_twin_rule(case, numpy_class):
     np.testing.assert_array_equal(counts[moved], np.bincount(final, minlength=k)[moved])
 
 
-@unittest.skipUnless(TRITON_CUDA, "CUDA with Triton required")
+@unittest.skipUnless(TRITON_GPU, "Triton GPU required")
 class TestClosingSums(unittest.TestCase):
     def test_sums_of_grouped_rows_including_one_large_group(self):
         from faiss.contrib.e_means.triton_assignment import closing_sums
@@ -4522,17 +4636,31 @@ class TestClosingHandoverCpu(unittest.TestCase):
         _check_closing_handover(self, x, init, ("auto",))
 
 
-@unittest.skipUnless(TRITON_CUDA, "CUDA with Triton required")
-class TestClosingHandover(unittest.TestCase):
+@unittest.skipUnless(TRITON_GPU and not torch.version.hip, "Triton NVIDIA GPU required")
+class TestClosingLayouts(unittest.TestCase):
     def test_strided_twin_closing_matches_contiguous_with_actual_moves(self):
-        # Reuse the closing-mixture fixture and one real training trajectory.
-        # Replaying its identical closing state isolates layout from atomic sums.
-        x, initial = _handover_mixture()
-        x, initial = x.cuda(), initial.cuda()
-        for cls, options in ((QuantizedEmeans, {"quantizer": None}), (Emeans, {})):
+        # Reuse the hand-made twin state: actual closing moves are guaranteed,
+        # independently of floating training/atomic accumulation trajectories.
+        x, initial, owner, second, order, events, moved_at = _twin_problem()
+        k, d = initial.shape
+        x, initial = torch.from_numpy(x).cuda(), torch.from_numpy(initial).cuda()
+        order = torch.from_numpy(order).cuda()
+        models = [(QuantizedEmeans, {"quantizer": None})]
+        if torch.cuda.get_device_capability() >= (8, 0):
+            models.append((Emeans, {}))  # Automatic FP32 input represents BF16.
+        for cls, options in models:
             with self.subTest(model=cls.__name__):
-                model = cls(8, 64, nepochs=1.6, batch_size=500,
+                model = cls(d, k, nepochs=1, batch_size=500,
                             assignment_backend="triton", **options)
+                model.begin(len(x), initial)
+                model._prepare_input(x)
+                labels = torch.from_numpy(owner.copy()).cuda()
+                model._handover_start(labels, x, second=True)
+                model._handover["second"].copy_(torch.from_numpy(second).cuda())
+                model._handover["moved_at"].copy_(torch.from_numpy(moved_at).cuda())
+                model._handover["events"] = [(torch.from_numpy(t).cuda(), torch.from_numpy(s).cuda(), None, b)
+                                             for t, s, b in events]
+                model._pass_sums, model._pass_counts = torch.zeros(k, d, device="cuda"), torch.zeros(k, device="cuda")
                 close = model._close_split_centroids
                 witnessed = []
 
@@ -4570,9 +4698,12 @@ class TestClosingHandover(unittest.TestCase):
                     witnessed.append(len(events))
 
                 model._close_split_centroids = compare
-                model.train(x, initial)
+                model._handover_finish(order, len(x))
                 self.assertTrue(witnessed)
 
+
+@unittest.skipUnless(TRITON_CUDA, "CUDA with Triton required")
+class TestClosingHandover(unittest.TestCase):
     def test_triton_second_labels_match_reference(self):
         from faiss.contrib.e_means.triton_assignment import _use_split_k, assign_rows
         torch.manual_seed(0)
@@ -4666,19 +4797,21 @@ class TestTritonFullDSharedMemory(unittest.TestCase):
         finally:
             backend._cuda_assignment_device_properties.cache_clear()
 
-    @unittest.skipUnless(torch.cuda.is_available() and not torch.version.hip,
-                         "NVIDIA CUDA required")
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
     def test_full_d_tiles_exact_outputs_ties_and_second_labels(self):
         from faiss.contrib.e_means import triton_assignment as backend
 
         device = torch.device("cuda", torch.cuda.current_device())
-        capability, limit = backend._cuda_assignment_device_properties(device.index)
+        hip = torch.version.hip is not None
+        capability, limit = ((None, None) if hip
+                             else backend._cuda_assignment_device_properties(device.index))
         dtypes = [torch.float16]
-        if capability >= (8, 0):
+        if hip or capability >= (8, 0):
             dtypes.append(torch.bfloat16)
         # The real low-memory route runs K64. Compare both shapes only where
         # K128 is legal; never try to launch the known oversized T4 config.
-        tiles = [64] if capability < (8, 0) and limit < 98304 else [128, 64]
+        tiles = ([backend._full_d_config(device)[1]] if hip
+                 else [64] if capability < (8, 0) and limit < 98304 else [128, 64])
         generator = torch.Generator(device=device).manual_seed(5918)
         for dtype in dtypes:
             for d in (65, 96, 100, 128):

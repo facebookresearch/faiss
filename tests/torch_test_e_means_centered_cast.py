@@ -10,7 +10,6 @@ GPU tests are small synthetic contracts, not accuracy or performance claims.
 """
 import datetime
 import gc
-import importlib.metadata
 import importlib.util
 import json
 import os
@@ -21,12 +20,14 @@ import weakref
 from unittest import mock
 
 import torch
+import torch.distributed as dist
 
 from faiss.contrib.e_means import QuantizedEmeans, DistributedEmeans
 from faiss.contrib.e_means.base import _resolve_recipe
 from faiss.contrib.e_means.torch_backend import _separate_splits
 from faiss.contrib.e_means.quantizer import CastQuantizer
 from e_means_test_utils import known_torch_centroids
+from torch_test_e_means_cute import _ready as _cute_ready
 
 _DISTRIBUTED_EVIDENCE = []
 
@@ -34,17 +35,6 @@ _DISTRIBUTED_EVIDENCE = []
 def _cuda_ready():
     return (torch.cuda.is_available() and not torch.version.hip
             and torch.cuda.get_device_capability() >= (8, 0))
-
-
-def _cute_ready():
-    if not _cuda_ready() or torch.cuda.get_device_capability() != (9, 0):
-        return False
-    try:
-        return (importlib.metadata.version("quack-kernels") == "0.6.5"
-                and importlib.metadata.version("nvidia-cutlass-dsl") == "4.7.1"
-                and importlib.metadata.version("cuda-python").startswith("13."))
-    except importlib.metadata.PackageNotFoundError:
-        return False
 
 
 def _fit(shift, dtype, device="cpu"):
@@ -508,8 +498,9 @@ def _distributed_worker(rank, rendezvous):
         dist.destroy_process_group()
 
 
-@unittest.skipUnless(_cuda_ready() and torch.cuda.device_count() >= 2,
-                     "two NVIDIA SM80 or later devices required")
+@unittest.skipUnless(_cuda_ready() and torch.cuda.device_count() >= 2
+                     and dist.is_available() and dist.is_nccl_available(),
+                     "two NVIDIA SM80 or later devices and NCCL required")
 class TestCenteredCastDistributed(unittest.TestCase):
     def test_two_rank_original_statistics_dense_sparse(self):
         with tempfile.TemporaryDirectory() as folder:

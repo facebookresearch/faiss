@@ -51,7 +51,7 @@ class TestTiledCompleteSecond(unittest.TestCase):
                 self.assertTrue(torch.equal(top1_ids,ids))
 
     def test_integer_second_across_blocks(self):
-        _integer_second(385)
+        _integer_second(385, "launch_tiled_gemm")
 
     def test_normalized_random_euclidean_and_spherical(self):
         from faiss.contrib.e_means.torch_backend import CuteBackend

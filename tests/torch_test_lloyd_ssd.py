@@ -6,6 +6,7 @@
 """Lloyd epoch updates and the SSD demo's exact/IVF sharded integration."""
 
 from pathlib import Path
+import importlib.util
 import sys
 import tempfile
 import unittest
@@ -130,6 +131,7 @@ def _gpu_worker(rank, rendezvous):
 
 
 class TestLloydSSD(unittest.TestCase):
+    @unittest.skipUnless(dist.is_available() and dist.is_gloo_available(), "requires Gloo")
     def test_epoch_means_and_fractional_tail(self):
         with tempfile.TemporaryDirectory() as directory:
             dist.init_process_group("gloo", init_method="file://" + directory + "/group",
@@ -144,6 +146,7 @@ class TestLloydSSD(unittest.TestCase):
             finally:
                 dist.destroy_process_group()
 
+    @unittest.skipUnless(dist.is_available() and dist.is_gloo_available(), "requires Gloo")
     def test_incomplete_epoch_keeps_centroids(self):
         with tempfile.TemporaryDirectory() as directory:
             dist.init_process_group("gloo", init_method="file://" + directory + "/group",
@@ -160,7 +163,12 @@ class TestLloydSSD(unittest.TestCase):
             finally:
                 dist.destroy_process_group()
 
-    @unittest.skipUnless(torch.cuda.device_count() >= 2, "requires two CUDA GPUs")
+    @unittest.skipUnless(torch.cuda.device_count() >= 2 and dist.is_available()
+                         and dist.is_nccl_available()
+                         and (torch.version.hip is not None
+                              or torch.cuda.get_device_capability() >= (8, 0))
+                         and importlib.util.find_spec("triton") is not None,
+                         "requires two BF16 GPUs, NCCL and Triton")
     def test_sharded_exact_and_ivf(self):
         with tempfile.TemporaryDirectory() as directory:
             torch.multiprocessing.spawn(_gpu_worker, nprocs=2,

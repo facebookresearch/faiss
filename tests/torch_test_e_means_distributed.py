@@ -17,6 +17,7 @@ from faiss.contrib.e_means import DistributedEmeans
 from faiss.contrib.e_means.e_means_quantized import QuantizedEmeans
 from faiss.contrib.e_means.quantizer import CastQuantizer
 from faiss.contrib.e_means.quantizer_int8 import Int8Quantizer
+from torch_test_e_means_ivf_fine import _cuda_bf16_gemm_supported
 
 # The GPU contracts use the automatic BF16 representation and the Triton,
 # CuTe and FP8 paths, so they need NVIDIA SM80 or later.
@@ -224,14 +225,14 @@ def _training(group, transport, device, alpha=0.5, quantizer=None, backend="nati
 
 
 def _integer_external_totals(group, transport, device):
-    """Odd counts above FP32 exactness discriminate typed transport by values."""
+    """Native state with odd INT64 counts; typed transport, no byte assignment."""
     c, rank = 2**24 + 1, dist.get_rank(group)
     model = DistributedEmeans(
         1,
         3,
         group=group,
         transport=transport,
-        assignment_backend="triton",
+        assignment_backend="native",
         nepochs=1,
         batch_size=2 * c,
         alpha0=1,
@@ -571,9 +572,14 @@ def _all_gather_contracts(group, device):
 
     rank = dist.get_rank(group)
     generator = torch.Generator(device=device).manual_seed(37)
-    # INT8 assignment needs an NVIDIA SM80, SM90 or SM100 GPU.
-    modes = ["float", "ivf", "spherical"]
-    if torch.cuda.get_device_capability(device) in ((8, 0), (9, 0), (10, 0)):
+    # Native FP32 transport is independent of IVF fine BF16 and byte assignment.
+    triton_available = importlib.util.find_spec("triton") is not None
+    modes = ["float", "spherical"]
+    ivf_supported = triton_available and _cuda_bf16_gemm_supported(device)
+    if ivf_supported:
+        modes.insert(1, "ivf")
+    if (triton_available and not torch.version.hip
+            and torch.cuda.get_device_capability(device) in ((8, 0), (9, 0), (10, 0))):
         modes += ["int8", "uint8"]
     for mode in modes:
         data = torch.randn((34, 8), device=device, generator=generator)
@@ -680,6 +686,9 @@ def _all_gather_contracts(group, device):
         assert stats["removal"] is cost._batch_removal
         cost.update(stats)
 
+    if not ivf_supported:
+        return  # The native transport controls above remain independent of IVF.
+
     # Every reader queries only lists owned by the other centroid shard.
     # Routing must use global occupancy, not discard locally empty lists.
     from faiss.contrib.e_means.ivf_flat import IndexIVFFlat
@@ -767,6 +776,9 @@ def _revival_worker(rank, world_size, rendezvous, backend):
     dist.init_process_group(backend, init_method=rendezvous, rank=rank,
                             world_size=world_size, timeout=datetime.timedelta(seconds=60))
     try:
+        if backend == "gloo":
+            for transport in ("dense", "sparse"):
+                _integer_external_totals(dist.group.WORLD, transport, device)
         # Unique sources/targets cross owners in both directions. The first
         # and last chunks have empty senders and empty receivers; the middle
         # chunk exercises mixed ownership and a partial tail for chunk_rows=4.
@@ -1098,8 +1110,8 @@ def _nccl_worker(rank, world_size, rendezvous, subgroup_only, sharder_only=False
                 _training(dist.group.WORLD, transport, device,
                           quantizer=CastQuantizer(2, torch.bfloat16))
                 _training(dist.group.WORLD, transport, device, backend="triton")
+                _integer_external_totals(dist.group.WORLD, transport, device)
                 if torch.cuda.get_device_capability(device) in ((8, 0), (9, 0), (10, 0)):
-                    _integer_external_totals(dist.group.WORLD, transport, device)
                     for dtype in (torch.int8, torch.uint8):
                         _training(dist.group.WORLD, transport, device,
                                   backend="triton", byte_dtype=dtype)
@@ -1148,9 +1160,8 @@ class TestDistributedEmeans(unittest.TestCase):
             torch.multiprocessing.spawn(_nccl_worker,
                                         args=(2, 'file://' + directory + '/group', False, 'codecs'), nprocs=2, join=True)
 
-    @unittest.skipUnless(NCCL_SM80 and torch.cuda.device_count() >= 2,
-                         "NCCL and two NVIDIA SM80+ GPUs required")
-    @unittest.skipUnless(_nvidia_sm80_triton(), "NVIDIA SM80 or later GPU and Triton required")
+    @unittest.skipUnless(torch.cuda.device_count() >= 2 and dist.is_available()
+                         and dist.is_nccl_available(), "NCCL and two GPUs required")
     def test_two_gpu_all_gather_batches(self):
         with tempfile.TemporaryDirectory() as directory:
             torch.multiprocessing.spawn(

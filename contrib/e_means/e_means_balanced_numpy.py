@@ -385,38 +385,36 @@ class NumpyEmeansBalanced(NumpyEmeans):
         return norms + (shift - bias), shift
 
     def _knn(self, x, centroids, norms, nearest):
-        """faiss.knn_L2sqr with precomputed (biased) centroid norms.
+        """Search authoritative biased norms without changing global policy.
 
-        knn_L2sqr computes ||x||^2 + y_norm2_j - 2 x.c_j on its BLAS paths,
-        so passing the biased norms gives the biased argmin at the cost of a
-        plain search. Its sequential path computes ||x - c_j||^2 directly and
-        ignores y_norm2; it is chosen when nx * d is below
-        distance_compute_blas_threshold, so the threshold is set to 0 for this
-        call (and the centroid block widened for a wide search, see
-        _WIDE_SEARCH_ROWS). Returns (distance (n, nearest), labels (n,
-        nearest)), biased distances plus the shift.
+        The native entry uses ||x||^2 + y_norm2_j - 2 x.c_j and the same
+        norm-expansion kernels as a forced-BLAS plain search. Returns
+        (distance (n, nearest), labels (n, nearest)), biased distances plus
+        the shift. Wide searches retain their per-call centroid block.
         """
         n = len(x)
         distance = np.empty((n, nearest), dtype="float32")
         labels = np.empty((n, nearest), dtype="int64")
         if n == 0:
             return distance, labels
+        knn = getattr(faiss, "knn_L2sqr_with_norms", None)
+        if knn is None:
+            raise RuntimeError(
+                "NumpyEmeansBalanced requires faiss.knn_L2sqr_with_norms; "
+                "this Faiss build predates the per-call supplied-norm interface. "
+                "Build Faiss from the matching source before using balanced NumPy search.")
         x = np.ascontiguousarray(x, dtype="float32")
-        cvar = faiss.cvar
-        saved = cvar.distance_compute_blas_threshold, cvar.distance_compute_blas_database_bs
-        cvar.distance_compute_blas_threshold = 0
+        query_block = faiss.cvar.distance_compute_blas_query_bs
+        database_block = faiss.cvar.distance_compute_blas_database_bs
         if n >= _WIDE_SEARCH_ROWS:
-            cvar.distance_compute_blas_database_bs = max(
-                saved[1], len(centroids) // _DATABASE_BLOCK_DIVISOR)
-        try:
-            faiss.knn_L2sqr(
-                faiss.swig_ptr(x), faiss.swig_ptr(centroids),
-                self.d, n, len(centroids), nearest,
-                faiss.swig_ptr(distance), faiss.swig_ptr(labels),
-                faiss.swig_ptr(norms),
-            )
-        finally:
-            cvar.distance_compute_blas_threshold, cvar.distance_compute_blas_database_bs = saved
+            database_block = max(
+                database_block, len(centroids) // _DATABASE_BLOCK_DIVISOR)
+        knn(
+            faiss.swig_ptr(x), faiss.swig_ptr(centroids),
+            self.d, n, len(centroids), nearest,
+            faiss.swig_ptr(distance), faiss.swig_ptr(labels),
+            faiss.swig_ptr(norms), query_block, database_block,
+        )
         return distance, labels
 
     def _check_biased_search(self, x, centroids, labels, plain, rows=4):

@@ -3,7 +3,7 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-"""Shared NumPy/native-Torch reference contracts; no optional imports at load."""
+"""Shared NumPy/unquantized-Torch reference contracts; no optional imports at load."""
 import numpy as np
 from contextlib import contextmanager
 from unittest import mock
@@ -26,7 +26,7 @@ def backend_class(backend):
 
 
 def native_options(backend):
-    """Explicit native CUDA configuration for the reference fixtures."""
+    """Unquantized CUDA inputs for array laws; execution backend still selects automatically."""
     return {"quantizer": None} if backend == "cuda" else {}
 
 
@@ -926,9 +926,9 @@ class EmeansReferenceContracts:
                     backend=backend, alpha=alpha, zero_mass=zero_mass
                 ):
                     # Caller-made statistics need mass-based revival.
-                    model = Emeans(1, 2, nepochs=2, batch_size=2, alpha0=alpha, unused_threshold=0,
+                    model = Emeans(2, 2, nepochs=2, batch_size=2, alpha0=alpha, unused_threshold=0,
                                    **native_options(backend))
-                    model.begin(2, array([[position], [8.25]]))
+                    model.begin(2, array([[position, position], [8.25, 8.25]]))
                     self.assertEqual(model.recipe["init_usage"], 2**-16)
                     # First-step state is not exposed before closing. Inject
                     # zero mass only to isolate the documented reentry case.
@@ -944,9 +944,12 @@ class EmeansReferenceContracts:
                         if weight == 1
                         else position + weight * (1 - position)
                     )
+                    # Strided caller-owned sums must remain read-only.
+                    sums = array([[2., 0., 2., 0.], [0., 0., 0., 0.]])[:, ::2]
+                    saved = as_numpy(sums).copy()
                     model.update(
                         {
-                            "sums": array([[2.0], [0.0]]),
+                            "sums": sums,
                             "counts": array([2.0, 0.0]),
                             "objective": array(7.0, "float64"),
                             "n": 2,
@@ -954,9 +957,10 @@ class EmeansReferenceContracts:
                     )
                     np.testing.assert_allclose(
                         as_numpy(model._centroids),
-                        [[expected], [8.25]],
+                        [[expected, expected], [8.25, 8.25]],
                         rtol=2e-7,
                     )
+                    np.testing.assert_array_equal(as_numpy(sums), saved)
                     unused_mass = 2**-16 if alpha == 1 else (1 - alpha) * 2**-16
                     self.assertEqual(float(model._usage[1]), unused_mass)
                     del model

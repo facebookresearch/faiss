@@ -54,7 +54,7 @@ class TestRowOwnedSecond(unittest.TestCase):
                 self.assertTrue(torch.equal(first,old))
 
     def test_integer_second_across_blocks(self):
-        _integer_second(384)
+        _integer_second(384, "launch_row_owned")
 
     def test_normalized_random_represented_fp64_oracle(self):
         from faiss.contrib.e_means import cute, cute_row_owned as row

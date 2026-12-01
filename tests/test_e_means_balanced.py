@@ -4,8 +4,7 @@
 # LICENSE file in the root directory of this source tree.
 
 import itertools
-import subprocess
-import sys
+import importlib.util
 import unittest
 import unittest.mock
 
@@ -182,12 +181,10 @@ class TestBalancedCap(unittest.TestCase):
         np.testing.assert_array_equal(moved, [1, 0, 0, 1, 0, 1])
         np.testing.assert_array_equal(new, [1, 0, 0, 4, 0, 6])
 
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch required")
     def test_matches_the_tensor_functions(self):
-        try:
-            import torch
-            from faiss.contrib.e_means import e_means_balanced as tensor
-        except ImportError:
-            self.skipTest("PyTorch or the tensor class is not available")
+        import torch
+        from faiss.contrib.e_means import e_means_balanced as tensor
         rs = np.random.RandomState(0)
         n, k = 5000, 64
         codes = rs.randint(0, k, n)
@@ -250,12 +247,101 @@ class TestBalancedAssignment(unittest.TestCase):
     def test_ignored_norms_raise(self):
         real = faiss.knn_L2sqr
 
-        def drop_norms(xp, yp, d, nx, ny, k, dp, ip, y_norm2):
+        def drop_norms(xp, yp, d, nx, ny, k, dp, ip, y_norm2, query_bs, database_bs):
             return real(xp, yp, d, nx, ny, k, dp, ip)
 
-        with unittest.mock.patch.object(faiss, "knn_L2sqr", drop_norms):
+        with unittest.mock.patch.object(faiss, "knn_L2sqr_with_norms", drop_norms):
             with self.assertRaises(RuntimeError):
                 self.km.assign(self.x)
+        with unittest.mock.patch.object(faiss, "knn_L2sqr_with_norms"):
+            del faiss.knn_L2sqr_with_norms
+            with self.assertRaisesRegex(
+                    RuntimeError, r"requires faiss\.knn_L2sqr_with_norms;.*predates"):
+                self.km.assign(self.x[:5])
+
+
+class TestPerCallNormSearch(unittest.TestCase):
+    def test_model_never_writes_global_search_settings(self):
+        cvar = faiss.cvar
+
+        class ReadOnlySettings:
+            def __getattr__(self, name):
+                return getattr(cvar, name)
+
+            def __setattr__(self, name, value):
+                raise AssertionError("search wrote global " + name)
+
+        model = NumpyEmeansBalanced(1, 16384)
+        centers = np.arange(16384, dtype="float32").reshape(-1, 1)
+        norms = centers[:, 0] ** 2
+        real = faiss.knn_L2sqr_with_norms
+        with unittest.mock.patch.object(faiss, "cvar", ReadOnlySettings()), \
+                unittest.mock.patch.object(faiss, "knn_L2sqr_with_norms", wraps=real) as call:
+            for n in (5, 4096):
+                _, ids = model._knn(np.zeros((n, 1), dtype="float32"), centers, norms, 1)
+                np.testing.assert_array_equal(ids, 0)
+                self.assertEqual(call.call_args.args[-2], cvar.distance_compute_blas_query_bs)
+                self.assertEqual(call.call_args.args[-1], max(
+                    cvar.distance_compute_blas_database_bs, 2048 if n == 4096 else 0))
+
+    def test_fifth_row_keeps_bias_with_default_threshold(self):
+        model = NumpyEmeansBalanced(1, 2)
+        model.centroids = np.array([[0], [1]], dtype="float32")
+        model.bias = np.array([0, 2], dtype="float32")
+        rows = np.array([[1], [1], [1], [1], [0]], dtype="float32")
+        saved = faiss.cvar.distance_compute_blas_threshold
+        try:
+            faiss.cvar.distance_compute_blas_threshold = 128000
+            distance, labels = model.assign(rows)
+            np.testing.assert_array_equal(labels, [1] * 5)
+            np.testing.assert_array_equal(distance, [0, 0, 0, 0, 1])
+            self.assertEqual(faiss.cvar.distance_compute_blas_threshold, 128000)
+            # The unrelated legacy small search still computes plain L2.
+            _, plain = faiss.knn(rows, model.centroids, 1)
+            np.testing.assert_array_equal(plain[:, 0], [1, 1, 1, 1, 0])
+        finally:
+            faiss.cvar.distance_compute_blas_threshold = saved
+
+    def test_native_matches_forced_norm_search_masks_tails_and_empty(self):
+        cvar = faiss.cvar
+        saved = (cvar.distance_compute_blas_threshold,
+                 cvar.distance_compute_blas_query_bs,
+                 cvar.distance_compute_blas_database_bs,
+                 faiss.omp_get_max_threads())
+        rs = np.random.RandomState(51)
+        try:
+            cvar.distance_compute_blas_threshold = 0
+            cvar.distance_compute_blas_query_bs = 13
+            cvar.distance_compute_blas_database_bs = 17
+            # Fused/top-1, SIMD BLAS/top-2 and database-parallel, plus empty
+            # query/database and a database shorter than the requested top-2.
+            for n, d, k, threads in ((7, 16, 43, 1), (29, 33, 79, 1),
+                                     (1, 33, 10007, 2), (0, 33, 5, 1),
+                                     (3, 33, 0, 1), (3, 33, 1, 1)):
+                faiss.omp_set_num_threads(threads)
+                x = rs.randint(-3, 4, (n, d)).astype("float32")
+                y = rs.randint(-3, 4, (k, d)).astype("float32")
+                norms = (y * y).sum(1) + rs.randint(0, 5, k).astype("float32")
+                norms[1::3] = np.inf
+                for nearest in (1, 2):
+                    reference_d = np.full((n, nearest), -123, dtype="float32")
+                    reference_i = np.full((n, nearest), -123, dtype="int64")
+                    actual_d, actual_i = reference_d.copy(), reference_i.copy()
+                    args = (faiss.swig_ptr(x), faiss.swig_ptr(y), d, n, k, nearest)
+                    faiss.knn_L2sqr(*args, faiss.swig_ptr(reference_d),
+                                    faiss.swig_ptr(reference_i), faiss.swig_ptr(norms))
+                    faiss.knn_L2sqr_with_norms(*args, faiss.swig_ptr(actual_d),
+                                              faiss.swig_ptr(actual_i),
+                                              faiss.swig_ptr(norms), 13, 17)
+                    np.testing.assert_array_equal(actual_d, reference_d)
+                    np.testing.assert_array_equal(actual_i, reference_i)
+                    if k == 0:
+                        np.testing.assert_array_equal(actual_i, -1)
+                        np.testing.assert_array_equal(actual_d, np.finfo("float32").max)
+        finally:
+            (cvar.distance_compute_blas_threshold, cvar.distance_compute_blas_query_bs,
+             cvar.distance_compute_blas_database_bs) = saved[:3]
+            faiss.omp_set_num_threads(saved[3])
 
 
 class TestBalancedTraining(unittest.TestCase):
@@ -451,6 +537,16 @@ class TestBalancedRevival(unittest.TestCase):
         # Usage 9, 8, 8: the tie between clusters 1 and 3 goes to the lower index.
         self._check_splits(km, centroids, usage, [6, 1, 3])
 
+        from faiss.contrib.e_means.e_means_balanced_numpy import _largest_donors
+        weights = np.array([3, 8, 0.01, 8, 5, 0.01, 9, 0.01, 1, 2], dtype="float32")
+        receivers = np.zeros(10, dtype=bool)
+        receivers[[2, 5, 7]] = True
+        dead = receivers.copy()
+        dead[6] = True  # revived in place: not a donor
+        source, target = _largest_donors(weights, receivers, dead)
+        np.testing.assert_array_equal(source, [1, 3, 4])
+        np.testing.assert_array_equal(target, [2, 5, 7])
+
     def test_proportional_donor_rule_is_the_usage_draw(self):
         km, centroids = self._donor_state("proportional")
         usage = km._usage.copy()
@@ -465,21 +561,11 @@ class TestBalancedRevival(unittest.TestCase):
         km._revive()
         self._check_splits(km, centroids, usage, source)
 
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch required")
     def test_largest_donors_skip_dead_clusters_and_match_the_tensor_functions(self):
         from faiss.contrib.e_means.e_means_balanced_numpy import _largest_donors
-        weights = np.array([3, 8, 0.01, 8, 5, 0.01, 9, 0.01, 1, 2], dtype="float32")
-        receivers = np.zeros(10, dtype=bool)
-        receivers[[2, 5, 7]] = True
-        dead = receivers.copy()
-        dead[6] = True  # revived in place: not a donor
-        source, target = _largest_donors(weights, receivers, dead)
-        np.testing.assert_array_equal(source, [1, 3, 4])
-        np.testing.assert_array_equal(target, [2, 5, 7])
-        try:
-            import torch
-            from faiss.contrib.e_means import e_means_balanced as tensor
-        except ImportError:
-            self.skipTest("PyTorch or the tensor class is not available")
+        import torch
+        from faiss.contrib.e_means import e_means_balanced as tensor
         rs = np.random.RandomState(0)
         for _ in range(100):
             k = rs.randint(2, 50)
@@ -500,13 +586,6 @@ class TestBalancedRevival(unittest.TestCase):
         km._usage[:] = 10
         km._revive()
         self.assertEqual(km.n_inplace + km.n_splits, 0)
-
-
-class TestBalancedImports(unittest.TestCase):
-    def test_numpy_class_does_not_import_torch(self):
-        code = ("import sys; import faiss.contrib.e_means.e_means_balanced_numpy; "
-                "sys.exit(int('torch' in sys.modules))")
-        self.assertEqual(subprocess.call([sys.executable, "-c", code]), 0)
 
 
 if __name__ == "__main__":

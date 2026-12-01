@@ -40,7 +40,7 @@ def _ready():
         return False
 
 
-def _integer_second(k):
+def _integer_second(k, expected_launcher):
     from faiss.contrib.e_means import cute
 
     for dtype in (torch.int8, torch.uint8, torch.float8_e4m3fn):
@@ -53,6 +53,7 @@ def _integer_second(k):
         second = torch.empty_like(first)
         other = torch.empty(129, device="cuda", dtype=torch.int64)
         _, ids = cute._assign_rows(rows, prepared, first, second_out=second, second_labels_out=other)
+        assert next(iter(prepared.bindings.values())).launcher.__name__ == expected_launcher
         for actual, value in ((first, 0), (second, 1), (ids, 0), (other, 128)):
             torch.testing.assert_close(actual, torch.full_like(actual, value), rtol=0, atol=0)
 
@@ -126,6 +127,8 @@ class TestEmeansCute(unittest.TestCase):
                         gc.collect()
                         self.assertIsNotNone(norms())
                         self.assertTrue(all(owner() is not None for owner in owners))
+                        labels.fill_(-1)
+                        distance.fill_(float("nan"))
                         graph.replay()
                         torch.cuda.synchronize()
                         torch.testing.assert_close(labels, torch.ones_like(labels), rtol=0, atol=0)
@@ -617,7 +620,7 @@ class TestEmeansCute(unittest.TestCase):
                 self.assertIsNone(prepared_owner())
 
     @unittest.skipUnless(_ready(), "pinned CuTe stack on SM90 required")
-    def test_native_and_jit_training(self):
+    def test_precast_and_jit_training(self):
         x = torch.tensor([[0.], [2.], [10.], [12.]], device='cuda')
         initial = x[[0, 2]]
         native = Emeans(
@@ -1148,7 +1151,7 @@ if cuda:
                 torch.testing.assert_close(observed, reference, rtol=0, atol=0)
 
     @unittest.skipUnless(_ready(), "pinned CuTe stack on SM90 required")
-    def test_fp8_native_and_jit_share_decoded_state_and_output_units(self):
+    def test_fp8_preencoded_and_jit_share_decoded_state_and_output_units(self):
         x = torch.tensor([[0.], [2.], [10.], [12.]], device='cuda')
         q = Fp8Quantizer(1)
         q.train(x)

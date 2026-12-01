@@ -1648,17 +1648,10 @@ def _ema_update_kernel(
     count = tl.load(counts + row * count_stride, mask=valid, other=0.0).to(tl.float32)
     old_usage = tl.load(usage + row, mask=valid, other=0.0)
     touched = count > 0
-    # Explicit RN operations preserve subnormals without FMA/reassociation.
-    retained = tl.inline_asm_elementwise(
-        "mul.rn.f32 $0, $1, $2;", constraints="=f,f,f",
-        args=[old_usage, decay], dtype=tl.float32, is_pure=True, pack=1,
-    ) if DECAY else 0.0
-    step, mass = tl.inline_asm_elementwise(
-        "{ .reg .f32 increment, total; mul.rn.f32 increment, $2, $3; "
-        "add.rn.f32 total, $4, increment; mov.b32 $0, increment; mov.b32 $1, total; }",
-        constraints="=f,=f,f,f,f", args=[alpha, count, retained],
-        dtype=(tl.float32, tl.float32), is_pure=True, pack=1,
-    )
+    # Keep FP32 operation order; the launch disables fusion and denormal flushing.
+    retained = old_usage * decay if DECAY else 0.0
+    step = alpha * count
+    mass = retained + step
     weight = tl.math.div_rn(step, tl.where(touched, mass, 1.0))
     divisor = tl.where(touched, count, 1.0)[:, None]
     for begin in range(0, d, BLOCK_D):
@@ -1669,12 +1662,9 @@ def _ema_update_kernel(
         offset = row[:, None] * d + col[None, :]
         centroid = tl.load(centroids + offset, mask=moving, other=0.0)
         mean = tl.math.div_rn(value, divisor)
-        position = tl.inline_asm_elementwise(
-            "{ .reg .f32 delta, scaled; sub.rn.f32 delta, $1, $2; "
-            "mul.rn.f32 scaled, delta, $3; add.rn.f32 $0, scaled, $2; }",
-            constraints="=f,f,f,f", args=[mean, centroid, weight[:, None]],
-            dtype=tl.float32, is_pure=True, pack=1,
-        )
+        delta = mean - centroid
+        scaled = delta * weight[:, None]
+        position = scaled + centroid
         tl.store(centroids + offset, tl.where((weight == 1)[:, None], mean, position),
                  mask=moving)
     # Retained usage can be reloaded per layout: finish every read before writing.
@@ -1707,6 +1697,7 @@ def ema_update(sums, counts, centroids, usage, alpha, decay, replace_usage):
             alpha, decay, DECAY=not replace_usage, SCALARS=isinstance(alpha, torch.Tensor),
             BLOCK_K=block_k, BLOCK_D=block_d,
             num_warps=4, enable_fp_fusion=False,
+            **({"allow_flush_denorm": False} if torch.version.hip is not None else {}),
         )
     torch.autograd.graph.increment_version((centroids, usage))
     return True

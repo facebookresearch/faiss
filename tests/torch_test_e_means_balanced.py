@@ -397,10 +397,7 @@ class TestEmeansBalancedCPU(unittest.TestCase):
             EmeansBalanced(2, 10, donor_rule="random")
 
     def test_numpy_class_takes_the_same_donors(self):
-        try:
-            from faiss.contrib.e_means.e_means_balanced_numpy import NumpyEmeansBalanced
-        except ImportError:
-            self.skipTest("the NumPy class is not available")
+        from faiss.contrib.e_means.e_means_balanced_numpy import NumpyEmeansBalanced
         for seed in range(20):
             g = torch.Generator().manual_seed(seed)
             usage = torch.randint(1, 6, (24,), generator=g).float()
@@ -574,8 +571,8 @@ class TestEmeansBalancedGPU(unittest.TestCase):
             self.assertGreater(float((lu == base[1][1]).float().mean()), 0.999, name)
             self.assertTrue(torch.allclose(d, base[0][0], rtol=1e-2, atol=1e-2), name)
 
-    def test_cap_step_on_every_backend(self):
-        """From one state, each backend's capped codes respect the cap after the rounds."""
+    def test_large_batch_bf16_training_on_every_backend(self):
+        """Explicit BF16 large-batch training includes Native and default donors."""
         x = _blobs(32768, 32, 50, 4, "cuda").bfloat16()
         for name in self._backends():
             model = EmeansBalanced(32, 512, nepochs=2, polish_epochs=1, batch_size=8192, seed=1,
@@ -779,9 +776,6 @@ class TestEmeansBalancedGPU(unittest.TestCase):
                 torch.testing.assert_close(o1, o2, rtol=1e-2, atol=1e-2)
 
     def test_train_on_every_backend(self):
-        import balanced_amd_diagnostic as diagnostic
-        snapshots = {} if diagnostic.enabled() else None
-        capture_errors = {}
         x = _blobs(40000, 32, 64, 5, "cuda")
         mse = {}
         for name in self._backends():
@@ -792,21 +786,8 @@ class TestEmeansBalancedGPU(unittest.TestCase):
             counts = torch.bincount(lb, minlength=256).double()
             mse[name] = float(d.mean())
             self.assertLess(float((counts ** 2).mean() / counts.mean() ** 2), 1.1, name)
-            if snapshots is not None:
-                try:
-                    snapshots[name] = diagnostic.capture(model, d, lb)
-                except Exception as error:
-                    capture_errors[name] = repr(error)
-                    print("BALANCED_AMD_DIAGNOSTIC snapshot failed:", name, repr(error))
         values = list(mse.values())
-        try:
-            self.assertLess(max(values) / min(values), 1.02, mse)
-        finally:
-            if snapshots is not None:
-                try:
-                    diagnostic.run(x, snapshots, mse, capture_errors)
-                except Exception as error:
-                    print("BALANCED_AMD_DIAGNOSTIC could not write artifacts:", repr(error))
+        self.assertLess(max(values) / min(values), 1.02, mse)
 
 
 if __name__ == "__main__":

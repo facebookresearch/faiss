@@ -20,6 +20,7 @@ import torch.distributed as dist
 from faiss.contrib.e_means.ivf_flat import IndexIVFFlat, _bucket_sort, _check_int32_count
 from faiss.contrib.e_means.sharded_centroids import EmeansShardedCentroids
 from faiss.contrib.e_means.sharded_centroids_ivf import EmeansShardedCentroidsIVF
+from torch_test_e_means_ivf_fine import _cuda_bf16_gemm_supported
 
 
 def represented_oracle(queries, candidates):
@@ -559,7 +560,7 @@ class TestIVFFlatCUDA(unittest.TestCase):
         for label, dtype, implem in (('fp16', 'fp16', 4),
                                      ('bf16', 'bf16', 4),
                                      ('native', 'fp16', 2)):
-            if dtype == 'bf16' and torch.cuda.get_device_capability() < (8, 0):
+            if dtype == 'bf16' and not _cuda_bf16_gemm_supported(torch.device('cuda')):
                 continue
             with self.subTest(dtype=label):
                 index = IndexIVFFlat(coarse_cpu.cuda(), nprobe=1, query_chunk=8)
