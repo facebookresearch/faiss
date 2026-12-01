@@ -27,6 +27,114 @@ from faiss.contrib.e_means.e_means_balanced import (
 )
 
 
+def _biased_assignment_diagnostic(error, model, results, operands, offsets, launches, observation_errors):
+    """Failure-only evidence; direct CPU FP64 distances to each selected representation."""
+    import hashlib
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    out = Path(os.environ.get("EMEANS_BALANCED_DIAGNOSTIC_DIR", "test-results/biased-assignment"))
+    out.mkdir(parents=True, exist_ok=True)
+    report = {"status": "incomplete", "original_failure": str(error), "launches": launches,
+              "observation_errors": observation_errors, "backends": {}, "partitions": {}}
+    (out / "diagnostic.json").write_text(json.dumps(report, indent=2))
+    raw = {"centroids": model.centroids.detach().cpu(), "bias": model.bias.detach().cpu(), "queries": {}}
+    bias = raw["bias"].double()
+    report["runtime"] = {"torch": torch.__version__, "hip": torch.version.hip,
+                         "cuda": torch.version.cuda, "float32_matmul_precision": torch.get_float32_matmul_precision()}
+    report["runtime"]["matmul_flags"] = {key: getattr(torch.backends.cuda.matmul, key, "unavailable") for key in
+        ("allow_tf32", "allow_fp16_reduced_precision_reduction", "allow_bf16_reduced_precision_reduction")}
+    if torch.cuda.is_available():
+        props = torch.cuda.get_device_properties(0)
+        report["runtime"]["device"] = {"name": props.name, "major": props.major, "minor": props.minor,
+                                          "processors": props.multi_processor_count}
+    report["imports"] = {}
+    for name in ("faiss", "triton", "faiss.contrib.e_means.e_means_balanced", "faiss.contrib.e_means.e_means_torch",
+                 "faiss.contrib.e_means.torch_backend", "faiss.contrib.e_means.triton_assignment",
+                 *[name for name in sys.modules if name.startswith("faiss._swigfaiss")]):
+        module = sys.modules.get(name)
+        path = getattr(module, "__file__", None)
+        report["imports"][name] = {"path": path, "version": getattr(module, "__version__", None)}
+        if path:
+            try: report["imports"][name]["sha256"] = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+            except OSError as exc: report["imports"][name]["error"] = str(exc)
+    report["test_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    try:
+        report["git"] = subprocess.check_output(["git", "show", "-s", "--format=%H %T %P"],
+                                                cwd=Path(__file__).resolve().parents[1], text=True).strip()
+    except (OSError, subprocess.SubprocessError) as exc: report["git_error"] = str(exc)
+    for name, pairs in results.items():
+        for mode, (distance, labels) in zip(("biased", "plain"), pairs):
+            key = name + "/" + mode
+            chunks = operands.get((name, mode), [])
+            if not chunks:
+                report["backends"][key] = {"status": "actual operands not captured"}
+                continue
+            # Transfers preserve the actual dtype; widen before subtraction, never after reduction.
+            rows = torch.cat([chunk[0].detach().cpu() for chunk in chunks])
+            centers, norms = (value.detach().cpu() for value in chunks[0][1:3])
+            d, lab = distance.detach().cpu(), labels.detach().cpu().long()
+            supplied_offset = offsets.get((name, mode))
+            offset = supplied_offset.detach().cpu() if supplied_offset is not None else torch.zeros_like(raw["bias"])
+            shift = chunks[0][3].detach().cpu() if chunks[0][3] is not None else None
+            if not bool(((lab >= 0) & (lab < len(centers))).all()):
+                raise ValueError("invalid selected ID; direct oracle must not use negative indexing")
+            x64, c64 = rows.double(), centers.double()
+            own = (x64 - c64[lab]).square().sum(1)
+            reconstructed = x64.square().sum(1) + norms.double()[lab] - 2 * (x64 * c64[lab]).sum(1) - offset.double()[lab]
+            raw["queries"][key] = {"rows": rows, "centroids": centers, "norms": norms, "offset": offset,
+                                    "distance": d, "labels": lab, "shift": shift, "own_fp64": own, "reconstructed_fp64": reconstructed}
+            report["backends"][key] = {"rows_dtype": str(rows.dtype), "centroid_dtype": str(centers.dtype),
+                "norm_dtype": str(norms.dtype), "distance_dtype": str(d.dtype), "labels_dtype": str(lab.dtype), "rows_stride": rows.stride(), "centroid_stride": centers.stride(),
+                "nonfinite": int((~torch.isfinite(d)).sum()), "negative": int((d < 0).sum()),
+                "distance_range": [float(d.min()), float(d.max())],
+                "own_max_abs_error": float((d.double() - own).abs().max()),
+                "own_not_close": int((~torch.isclose(d.double(), own, rtol=1e-2, atol=1e-2)).sum()),
+                "norm_rounding_max_abs": float((reconstructed - own).abs().max()),
+                "completion_max_abs": float((d.double() - reconstructed).abs().max())}
+    torch.save(raw, out / "states.pt")
+    for mode in ("biased", "plain"):
+        native, triton = (raw["queries"][name + "/" + mode] for name in ("native", "triton"))
+        nd, td = native["distance"], triton["distance"]
+        same = native["labels"] == triton["labels"]
+        bad = ~torch.isclose(nd, td, rtol=1e-2, atol=1e-2)
+        delta = (nd.double() - td.double()).abs()
+        ids = torch.nonzero(~same).flatten()
+        rows = []
+        # The original 0.999 gate bounds expected disagreements; disclose truncation if it failed.
+        for i in ids[:64].tolist():
+            x64, c64 = native["rows"][i].double(), native["centroids"].double()
+            score = (x64[None] - c64).square().sum(1) - (bias if mode == "biased" else 0)
+            order = torch.argsort(score, stable=True)
+            gamma = len(x64) * torch.finfo(torch.float32).eps / (1 - len(x64) * torch.finfo(torch.float32).eps)
+            selected = torch.stack((native["labels"][i], triton["labels"][i]))
+            norm_error = (native["norms"][selected].double() - c64[selected].square().sum(1)
+                          - native["offset"][selected].double()).abs().sum()
+            dot_scale = (x64[None] * c64[selected]).abs().sum()
+            rounding_bound = norm_error + 2 * gamma * dot_scale + torch.finfo(torch.float32).eps * (
+                native["norms"][selected].double().abs().sum() + 2 * dot_scale)
+            rows.append({"row": i, "winner": int(order[0]), "fp32_pair_rounding_bound": float(rounding_bound), "gap": float(score[order[1]] - score[order[0]]),
+                "native_excess": float(score[native["labels"][i]] - score[order[0]]),
+                "triton_excess": float(score[triton["labels"][i]] - score[order[0]])})
+        top = torch.argsort(delta, descending=True, stable=True)[:16].tolist()
+        report["partitions"][mode] = {"label_disagreements": int((~same).sum()),
+            "bad_matched": int((bad & same).sum()), "bad_unmatched": int((bad & ~same).sum()),
+            "max_abs_matched": float(delta[same].max()) if same.any() else None,
+            "unmatched_oracle_examined": len(rows), "unmatched_oracle": rows,
+            "top_rows": [{"row": i, "native_id": int(native["labels"][i]), "triton_id": int(triton["labels"][i]),
+                "native_distance": float(nd[i]), "triton_distance": float(td[i]),
+                "native_own_fp64": float(native["own_fp64"][i]), "triton_own_fp64": float(triton["own_fp64"][i]),
+                "bad": bool(bad[i])} for i in top]}
+    report["rounding_bound_assumption"] = "FP32 dot accumulation plus norm/add rounding; diagnostic estimate, not an assertion or changed tolerance"
+    report["bias_range"] = [float(bias.min()), float(bias.max())]
+    report["status"] = "complete"
+    (out / "diagnostic.json").write_text(json.dumps(report, indent=2))
+    print("BIASED_ASSIGNMENT_DIAGNOSTIC", json.dumps(report))
+
+
 def _integer_problem(n, k, d, seed, spread=6):
     """Rows, centroids and a bias with small integer values: every score is exact in FP32."""
     g = torch.Generator().manual_seed(seed)
@@ -560,16 +668,57 @@ class TestEmeansBalancedGPU(unittest.TestCase):
         model = EmeansBalanced(64, 256, nepochs=3, polish_epochs=1, seed=0,
                                assignment_backend="triton")
         centroids, _ = model.train(x)
-        results = {}
-        for name in self._backends():
-            model.assignment_backend = name
-            model._query_backend = None
-            results[name] = (model.assign(x), model.assign(x, biased=False))
+        from faiss.contrib.e_means import triton_assignment, torch_backend
+
+        results, operands, offsets, launches, observation_errors = {}, {}, {}, [], []
+        active = None
+        assign_rows, run = EmeansBalanced._assign_rows, triton_assignment._assign_kernel.run
+        prepare = torch_backend.TorchBackend.prepare_assignment
+
+        def observe_prepare(backend, centers, dtype, offset=None, **kwargs):
+            try: offsets[active] = offset
+            except Exception as exc: observation_errors.append(str(exc))
+            return prepare(backend, centers, dtype, offset, **kwargs)
+
+        def observe_rows(query, rows, centers, norms, *args, **kwargs):
+            try:
+                if isinstance(centers, torch.Tensor):
+                    operands.setdefault(active, []).append((rows, centers, norms, getattr(query, "_query_shift", None)))
+            except Exception as exc: observation_errors.append(str(exc))
+            return assign_rows(query, rows, centers, norms, *args, **kwargs)
+
+        def observe_kernel(*args, **kwargs):
+            kernel = run(*args, **kwargs)
+            try:
+                launches.append({"query": active, "kernel": kernel.name, "compiled_hash": getattr(kernel, "hash", None),
+                    "config": {key: value for key, value in kwargs.items()
+                               if isinstance(value, (bool, int, float, str, tuple))}})
+            except Exception as exc: observation_errors.append(str(exc))
+            return kernel
+
+        with mock.patch.object(torch_backend.TorchBackend, "prepare_assignment", observe_prepare), \
+             mock.patch.object(EmeansBalanced, "_assign_rows", observe_rows), \
+             mock.patch.object(triton_assignment._assign_kernel, "run", observe_kernel):
+            for name in self._backends():
+                model.assignment_backend = name
+                model._query_backend = None
+                pairs = []
+                for mode, biased in (("biased", True), ("plain", False)):
+                    active = name, mode
+                    pairs.append(model.assign(x, biased=biased))
+                results[name] = tuple(pairs)
         base = results["triton"]
-        for name, ((d, lb), (du, lu)) in results.items():
-            self.assertGreater(float((lb == base[0][1]).float().mean()), 0.999, name)
-            self.assertGreater(float((lu == base[1][1]).float().mean()), 0.999, name)
-            self.assertTrue(torch.allclose(d, base[0][0], rtol=1e-2, atol=1e-2), name)
+        try:
+            for name, ((d, lb), (du, lu)) in results.items():
+                self.assertGreater(float((lb == base[0][1]).float().mean()), 0.999, name)
+                self.assertGreater(float((lu == base[1][1]).float().mean()), 0.999, name)
+                self.assertTrue(torch.allclose(d, base[0][0], rtol=1e-2, atol=1e-2), name)
+        except AssertionError as error:
+            try:
+                _biased_assignment_diagnostic(error, model, results, operands, offsets, launches, observation_errors)
+            except Exception as exc:
+                print("BIASED_ASSIGNMENT_DIAGNOSTIC_INCOMPLETE", repr(exc))
+            raise
 
     def test_large_batch_bf16_training_on_every_backend(self):
         """Explicit BF16 large-batch training includes Native and default donors."""
