@@ -1373,6 +1373,9 @@ class Emeans(_EmeansBase):
                         backend.finish_capture(cached, captured)
                     except BaseException as cleanup:
                         self._raise_cleanup_error(primary, cleanup)
+            entry["result"] = result
+            if backend_capture:
+                entry["bindings"] = backend.capture_bindings(cached)
         except BaseException as primary:
             try:
                 stream.synchronize()
@@ -1383,9 +1386,6 @@ class Emeans(_EmeansBase):
                 self.assignments = None
                 self._raise_cleanup_error(primary, cleanup)
             raise
-        entry["result"] = result
-        if backend_capture:
-            entry["bindings"] = backend.capture_bindings(cached)
         return entry
 
     def _replay_graph(self, entry, *, validate=True):
