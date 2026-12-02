@@ -1501,6 +1501,7 @@ class Emeans(_EmeansBase):
             if self._reports():
                 self._report_preprocessing(start, given_init, n)
             self._run_epochs(x, state)
+            assignments = state["assignments"]
         except BaseException:
             self._failed = True
             self.assignments = None
@@ -1509,8 +1510,10 @@ class Emeans(_EmeansBase):
             raise
         finally:
             self._retire_resident(state)
+            if state is not None:
+                state.clear()
         self.finalize()
-        self.assignments = state["assignments"]
+        self.assignments = assignments
         return self.centroids, self.assignments
 
     def _prepare_training_input(self, x):
@@ -1569,19 +1572,17 @@ class Emeans(_EmeansBase):
                     batch_second = torch.empty_like(index, dtype=torch.int32)
         if self._handover_planned:
             self._handover_start(assignments, x, second_route)
-        return dict(rates=rates, alphas=alphas, order=order, index=index, rate=rate, epoch_rates=epoch_rates, position=position, batches=batches, graph_has_sums=graph_has_sums, graph=graph, closing=closing, assignments=assignments, batch_labels=batch_labels, batch_second=batch_second, graph_second=graph_second, primed=primed)
+        return dict(rates=rates, alphas=alphas, order=order, index=index,
+                    rate=rate, epoch_rates=epoch_rates, position=position,
+                    batches=batches, graph_has_sums=graph_has_sums, graph=graph,
+                    closing=closing, assignments=assignments, batch_labels=batch_labels,
+                    batch_second=batch_second, graph_second=graph_second, primed=primed)
 
     def _begin_resident_epoch(self, x, epoch, rows, state):
         n, device = len(x), x.device
-        order = state["order"]
-        rates = state["rates"]
-        graph = state["graph"]
-        index = state["index"]
-        epoch_rates = state["epoch_rates"]
-        position = state["position"]
-        closing_pass = epoch == len(self.recipe["epoch_rows"]) - 1
-        handover = closing_pass and self._handover_planned
-        if handover:
+        state["closing_pass"] = epoch == len(self.recipe["epoch_rows"]) - 1
+        state["handover"] = state["closing_pass"] and self._handover_planned
+        if state["handover"]:
             # Records from earlier passes do not count.
             self._handover["moved_at"].fill_(-1)
             self._handover["events"] = []
@@ -1596,91 +1597,71 @@ class Emeans(_EmeansBase):
             ),
             device=device,
         )
-        if rates is None or order is None:
-            order = shuffled
+        if state["rates"] is None or state["order"] is None:
+            state["order"] = shuffled
         else:
             # Capture reads this storage; eager primes/tails use its new
             # values.
-            order.copy_(shuffled)
+            state["order"].copy_(shuffled)
         shuffled = None
-        primed = graph is not None
-        if rates is not None:
+        state["primed"] = state["graph"] is not None
+        if state["rates"] is not None:
             # Stable storage, original epoch order and independently
             # rounded rates.
-            batches = order[: n - n % len(index)].view(-1, len(index))
+            state["batches"] = state["order"][: n - n % len(state["index"])].view(-1, len(state["index"]))
             # Fixed full-N tables survive graph reuse; only the active
             # prefix is indexed during a shorter epoch.
             steps = self.recipe["epoch_steps"][epoch]
-            epoch_rates[:steps].copy_(
-                rates[self._step : self._step + steps]
+            state["epoch_rates"][:steps].copy_(
+                state["rates"][self._step : self._step + steps]
             )
-            position.zero_()
-        state.update(order=order, batches=batches if rates is not None else None,
-                     primed=primed, closing_pass=closing_pass, handover=handover,
-                     epoch=epoch)
-        return order
+            state["position"].zero_()
+        return state["order"]
 
     def _execute_resident_batch(self, x, batch, batch_position, state):
-        rates = state["rates"]
-        alphas = state["alphas"]
-        index = state["index"]
-        rate = state["rate"]
-        epoch_rates = state["epoch_rates"]
-        position = state["position"]
-        batches = state["batches"]
-        graph_has_sums = state["graph_has_sums"]
-        graph = state["graph"]
-        closing = state["closing"]
-        assignments = state["assignments"]
-        batch_labels = state["batch_labels"]
-        batch_second = state["batch_second"]
-        graph_second = state["graph_second"]
-        primed = state["primed"]
-        epoch = state["epoch"]
-        closing_pass, handover = state["closing_pass"], state["handover"]
         replay = (
-            rates is not None
-            and len(batch) == len(index)
-            and alphas[self._step] != 1
+            state["rates"] is not None
+            and len(batch) == len(state["index"])
+            and state["alphas"][self._step] != 1
         )
         if (
             replay
-            and graph is not None
-            and not graph_second
-            and batch_second is not None
+            and state["graph"] is not None
+            and not state["graph_second"]
+            and state["batch_second"] is not None
             and self._second_labels_wanted()
         ):
             # The closing pass records second-nearest labels: re-capture once.
-            self._retire_graph(graph)
-            graph = closing = None
-        if replay and primed:
+            self._retire_graph(state["graph"])
+            state["graph"] = state["closing"] = None
+        if replay and state["primed"]:
             self._require_running()
-            if graph is None:
-                graph_has_sums = self._pass_sums is not None
-                graph_second = batch_second is not None and self._second_labels_wanted()
-                graph, _, _, closing = self._capture_step(
+            if state["graph"] is None:
+                state["graph_has_sums"] = self._pass_sums is not None
+                state["graph_second"] = state["batch_second"] is not None and self._second_labels_wanted()
+                state["graph"], _, _, state["closing"] = self._capture_step(
                     x,
-                    index,
-                    rate,
-                    batches,
-                    epoch_rates,
-                    position,
-                    batch_labels,
-                    batch_second if graph_second else None,
+                    state["index"],
+                    state["rate"],
+                    state["batches"],
+                    state["epoch_rates"],
+                    state["position"],
+                    state["batch_labels"],
+                    state["batch_second"] if state["graph_second"] else None,
                 )
-            self._replay_graph(graph)
+            self._replay_graph(state["graph"])
             if (
-                assignments is not None
-                and epoch == len(self.recipe["epoch_rows"]) - 1
+                state["assignments"] is not None
+                and state["closing_pass"]
             ):
                 # Consume captured row IDs before the next replay.
-                assignments[index] = batch_labels
-                if handover:
+                state["assignments"][state["index"]] = state["batch_labels"]
+                if state["handover"]:
                     self._handover["rows"] += len(batch)
-            if self._pass_sums is not None and not graph_has_sums:
+            if self._pass_sums is not None and not state["graph_has_sums"]:
                 # Same dense ATen closing add, before revival/next
                 # stats zero.
-                self._pass_sums.add_(closing)
+                self._pass_sums.add_(state["closing"])
             # Replay writes do not execute Python mutation
             # notifications.
             torch.autograd.graph.increment_version(
@@ -1689,9 +1670,9 @@ class Emeans(_EmeansBase):
             self._finish_step(len(batch))
         elif (
             self._chunked_capture_matches()
-            and rates is None
-            and assignments is not None
-            and epoch == len(self.recipe["epoch_rows"]) - 1
+            and state["rates"] is None
+            and state["assignments"] is not None
+            and state["closing_pass"]
         ):
             # Keep eager resident capture bounded by assignment
             # chunks.
@@ -1706,32 +1687,30 @@ class Emeans(_EmeansBase):
                 # Move this chunk's labels from pending statistics
                 # to the public result.
                 labels = stats.pop("labels")
-                assignments[chunk] = labels
+                state["assignments"][chunk] = labels
                 labels = None
                 second = stats.pop("second_labels", None)
                 if second is not None:
                     self._handover["second"][chunk] = second.to(self._handover["second"].dtype)
                 second = None
-            if handover:
+            if state["handover"]:
                 self._handover["rows"] += len(batch)
             self.update(stats)
         else:
-            stats = self._accumulate(x, batch, batch_labels)
-            if assignments is not None and closing_pass:
+            stats = self._accumulate(x, batch, state["batch_labels"])
+            if state["assignments"] is not None and state["closing_pass"]:
                 # Before update(): a revival there must see them.
-                assignments[batch] = stats["labels"]
-                if handover:
+                state["assignments"][batch] = stats["labels"]
+                if state["handover"]:
                     second = stats.pop("second_labels", None)
                     if second is not None:
                         self._handover["second"][batch] = second.to(
                             self._handover["second"].dtype)
                     self._handover["rows"] += len(batch)
             self.update(stats)
-            if rates is not None:
-                position.add_(1)
-            primed = primed or replay
-        state.update(graph=graph, closing=closing, graph_has_sums=graph_has_sums,
-                     graph_second=graph_second, primed=primed)
+            if state["rates"] is not None:
+                state["position"].add_(1)
+            state["primed"] = state["primed"] or replay
 
     def _finish_resident(self, x, order, rows, state):
         if self._handover is not None:
