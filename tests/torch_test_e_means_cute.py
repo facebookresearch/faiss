@@ -549,15 +549,15 @@ class TestEmeansCute(unittest.TestCase):
                 ):
                     nonlocal graph_owner, prepared_owner
                     captured = _capture_step(model, *args, **kwargs)
-                    prepared_owner = weakref.ref(captured[1])
+                    prepared_owner = weakref.ref(captured["cached"])
                     captured_keys.extend(  # noqa: B023
-                        key for key in captured[1].bindings
+                        key for key in captured["cached"].bindings
                         if (key[0] if isinstance(key, tuple) else key) == model.recipe['batch_size'])
                     _owners.extend(
                         weakref.ref(binding)
-                        for binding in captured[1].bindings.values()
+                        for binding in captured["cached"].bindings.values()
                     )
-                    graph_owner = weakref.ref(captured[0])
+                    graph_owner = weakref.ref(captured["graph"])
                     return captured
 
                 def finish_epoch(

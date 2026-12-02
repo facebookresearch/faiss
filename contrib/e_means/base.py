@@ -425,13 +425,16 @@ class _EmeansBase:
     def _run_epochs(self, x, state):
         """Resident orchestration shared by both arrays and both algorithms."""
         batch_size = self.recipe["batch_size"]
-        for epoch, rows in enumerate(self.recipe["epoch_rows"]):
-            order = self._begin_resident_epoch(x, epoch, rows, state)
-            for position, begin in enumerate(range(0, rows, batch_size)):
-                batch = order[begin:min(begin + batch_size, rows)]
-                self._execute_resident_batch(x, batch, position, state)
-            self.end_epoch()
-        self._finish_resident(x, order, rows, state)
+        try:
+            for epoch, rows in enumerate(self.recipe["epoch_rows"]):
+                order = self._begin_resident_epoch(x, epoch, rows, state)
+                for position, begin in enumerate(range(0, rows, batch_size)):
+                    batch = order[begin:min(begin + batch_size, rows)]
+                    self._execute_resident_batch(x, batch, position, state)
+                self.end_epoch()
+            self._finish_resident(x, order, rows, state)
+        finally:
+            order = batch = None
 
     def _initialize_algorithm(self):
         pass

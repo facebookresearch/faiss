@@ -28,6 +28,7 @@ definitions without importing PyTorch.
 import math
 import json
 import time
+import sys
 from functools import partial
 
 import torch
@@ -1023,6 +1024,27 @@ class EmeansBalanced(Emeans):
         pass
 
 
+    def _retire_batches(self, *, release=False):
+        if self._retirement_failed:
+            return
+        primary = sys.exc_info()[1] if self._failed else None
+        super()._retire_batches(release=release)
+        execution = self._batch_state
+        workspace = None if execution is None else execution["workspace"]
+        try:
+            if self._failed and workspace is not None:
+                torch.cuda.current_stream(self._centroids.device).synchronize()
+            self._execution_backend.invalidate_assignment(release=release)
+        except BaseException as error:
+            self._retirement_failed = self._failed = True
+            self.assignments = None
+            self._raise_cleanup_error(primary, error)
+        if execution is not None:
+            execution["graphs"].clear()
+            if release:
+                self._batch_state = None
+        return workspace
+
     def _read_cap_stats(self, fused=None):
         """Publish counters at a reporting boundary, with no per-batch CUDA read."""
         if fused is None:
@@ -1111,7 +1133,7 @@ class EmeansBalanced(Emeans):
                     _launch, (self, source, batches, training, revive, state), frozen=not training)
                 if training:
                     self._execution_backend.invalidate_assignment()
-            self._replay_graph(entry["graph"], entry["cached"], validate=training)
+            self._replay_graph(entry, validate=training)
             torch.autograd.graph.increment_version((self._centroids, self._usage))
             codes = entry["result"]
         return codes, state["index"]
@@ -1179,7 +1201,6 @@ class EmeansBalanced(Emeans):
     def _finish_algorithm(self):
         self._inplace_host, self._inplace_device = self.n_inplace, None
         self._cap_moved = None
-        self._execution_backend.invalidate_assignment(release=True)
 
 
     # ------------------------------------------------------------ queries

@@ -560,7 +560,7 @@ class Emeans(_EmeansBase):
                 self._check_graph = False  # Released capture-to-eager boundary.
             self._check_pairs = pairs
         elif self._check_graph:
-            self._replay_graph(self._check_graph, validate=False)
+            self._replay_graph(self._capture_entries[id(self._check_graph)], validate=False)
             self._check_pairs = self._graph_pairs
         else:
             self._removal_check()
@@ -1303,8 +1303,7 @@ class Emeans(_EmeansBase):
                       labels_out=None, second_labels_out=None):
         entry = self._capture_graph(self._captured_step_body,
             (x, index, rate, batches, epoch_rates, position, labels_out, second_labels_out))
-        stats = entry["result"]
-        return entry["graph"], entry["cached"], entry["pool"], stats and stats["sums"]
+        return entry
 
     def _captured_step_body(self, x, index, rate, batches, epoch_rates, position,
                             labels_out, second_labels_out):
@@ -1378,6 +1377,8 @@ class Emeans(_EmeansBase):
             try:
                 stream.synchronize()
                 self._retire_graph(graph)
+                entry.clear()
+                graph = pool = cached = result = operation = arguments = None
             except BaseException as cleanup:
                 self._retirement_failed = self._failed = True
                 self.assignments = None
@@ -1388,12 +1389,10 @@ class Emeans(_EmeansBase):
             entry["bindings"] = backend.capture_bindings(cached)
         return entry
 
-    def _replay_graph(self, graph, cached=None, *, validate=True):
+    def _replay_graph(self, entry, *, validate=True):
         if validate:
-            if cached is None:
-                cached = self._capture_entries[id(graph)]["cached"]
-            self._execution_backend.validate_capture(cached)
-        graph.replay()
+            self._execution_backend.validate_capture(entry["cached"])
+        entry["graph"].replay()
 
     def _retire_graph(self, graph):
         # Keep the owner until reset succeeds, including on recapture failure.
@@ -1419,14 +1418,13 @@ class Emeans(_EmeansBase):
         raise cleanup
 
     def _retire_batches(self, *, release=False):
-        """Retire recorded work before releasing bindings, preserving failures."""
-        if getattr(self, "_retirement_failed", False):
+        """Retire the common graph registry; failed retirement retains owners."""
+        if self._retirement_failed:
             return
         entries = self._capture_entries or {}
-        failure, error = sys.exc_info()[1] if self._failed else None, None
-        execution = getattr(self, "_batch_state", None)
-        workspace = None if execution is None else execution["workspace"]
-        if self._failed and (entries or workspace is not None):
+        primary = sys.exc_info()[1] if self._failed else None
+        error = None
+        if self._failed and entries:
             try:
                 torch.cuda.current_stream(self._centroids.device).synchronize()
             except BaseException as exc:
@@ -1437,24 +1435,11 @@ class Emeans(_EmeansBase):
             except BaseException as exc:
                 if error is None:
                     error = exc
-        if error is None and execution is not None:
-            try:
-                self._execution_backend.invalidate_assignment(release=release)
-            except BaseException as exc:
-                error = exc
         if error is not None:
             self._retirement_failed = self._failed = True
             self.assignments = None
-            if execution is not None:
-                execution["retirement_failed"] = True
-            self._raise_cleanup_error(failure, error)
+            self._raise_cleanup_error(primary, error)
         entries.clear()
-        if execution is not None:
-            execution["graphs"].clear()
-            if release:
-                self._batch_state = None
-        return workspace
-
 
     def train(self, x, init_centroids=None):
         """Train on x, or on a random subset when max_points_per_centroid binds.
@@ -1538,7 +1523,7 @@ class Emeans(_EmeansBase):
         rates = alphas = None
         order = index = rate = epoch_rates = position = batches = None
         graph_has_sums = graph_second = primed = False
-        graph = closing = None
+        entry = None
         assignments = batch_labels = batch_second = None
         self._early_labels = second_route and sum(self.recipe["epoch_steps"][:-1]) <= _EARLY_LABEL_STEPS
         if self._replay_eligible(x):
@@ -1574,8 +1559,8 @@ class Emeans(_EmeansBase):
             self._handover_start(assignments, x, second_route)
         return dict(rates=rates, alphas=alphas, order=order, index=index,
                     rate=rate, epoch_rates=epoch_rates, position=position,
-                    batches=batches, graph_has_sums=graph_has_sums, graph=graph,
-                    closing=closing, assignments=assignments, batch_labels=batch_labels,
+                    batches=batches, graph_has_sums=graph_has_sums, entry=entry,
+                    assignments=assignments, batch_labels=batch_labels,
                     batch_second=batch_second, graph_second=graph_second, primed=primed)
 
     def _begin_resident_epoch(self, x, epoch, rows, state):
@@ -1604,7 +1589,7 @@ class Emeans(_EmeansBase):
             # values.
             state["order"].copy_(shuffled)
         shuffled = None
-        state["primed"] = state["graph"] is not None
+        state["primed"] = state["entry"] is not None
         if state["rates"] is not None:
             # Stable storage, original epoch order and independently
             # rounded rates.
@@ -1626,20 +1611,20 @@ class Emeans(_EmeansBase):
         )
         if (
             replay
-            and state["graph"] is not None
+            and state["entry"] is not None
             and not state["graph_second"]
             and state["batch_second"] is not None
             and self._second_labels_wanted()
         ):
             # The closing pass records second-nearest labels: re-capture once.
-            self._retire_graph(state["graph"])
-            state["graph"] = state["closing"] = None
+            self._retire_graph(state["entry"]["graph"])
+            state["entry"] = None
         if replay and state["primed"]:
             self._require_running()
-            if state["graph"] is None:
+            if state["entry"] is None:
                 state["graph_has_sums"] = self._pass_sums is not None
                 state["graph_second"] = state["batch_second"] is not None and self._second_labels_wanted()
-                state["graph"], state["closing"] = self._capture_step(
+                state["entry"] = self._capture_step(
                     x,
                     state["index"],
                     state["rate"],
@@ -1648,8 +1633,8 @@ class Emeans(_EmeansBase):
                     state["position"],
                     state["batch_labels"],
                     state["batch_second"] if state["graph_second"] else None,
-                )[::3]
-            self._replay_graph(state["graph"])
+                )
+            self._replay_graph(state["entry"])
             if (
                 state["assignments"] is not None
                 and state["closing_pass"]
@@ -1661,7 +1646,7 @@ class Emeans(_EmeansBase):
             if self._pass_sums is not None and not state["graph_has_sums"]:
                 # Same dense ATen closing add, before revival/next
                 # stats zero.
-                self._pass_sums.add_(state["closing"])
+                self._pass_sums.add_(state["entry"]["result"]["sums"])
             # Replay writes do not execute Python mutation
             # notifications.
             torch.autograd.graph.increment_version(

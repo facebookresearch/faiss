@@ -329,17 +329,17 @@ class _GPUContracts:
                     **kwargs,
                 ):
                     result = _capture(model, *args, **kwargs)
-                    _graphs.append(weakref.ref(result[0]))
+                    _graphs.append(weakref.ref(result["graph"]))
                     _pools.append(
-                        weakref.ref(result[1] if len(result) == 2 else result[2])
+                        weakref.ref(result["pool"])
                     )
                     if _backend == "cute":
-                        _owners.append(weakref.ref(result[1]))
+                        _owners.append(weakref.ref(result["cached"]))
                         _bindings.extend(
                             weakref.ref(binding)
-                            for binding in result[1].bindings.values()
+                            for binding in result["cached"].bindings.values()
                         )
-                        self.assertIs(result[1].transform_bias, _q.shift)
+                        self.assertIs(result["cached"].transform_bias, _q.shift)
                     return result
 
                 def counted(
