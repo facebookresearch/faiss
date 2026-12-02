@@ -1607,7 +1607,10 @@ class Emeans(_EmeansBase):
                 capture = self._capture_step
                 arguments = (x, replay["index"], replay["rate"], replay["batches"], replay["epoch_rates"],
                              replay["position"], state["batch_labels"], state["batch_second"] if second else None)
-            entry = self._capture_or_replay(replay, "entry", capture, arguments)
+            try:
+                entry = self._capture_or_replay(replay, "entry", capture, arguments)
+            finally:
+                capture = arguments = None
             if state["assignments"] is not None and closing:
                 # Consume row IDs before replay overwrites them; revival sees these labels.
                 state["assignments"][replay["index"]] = state["batch_labels"]

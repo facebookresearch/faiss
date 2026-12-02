@@ -1129,7 +1129,10 @@ class EmeansBalanced(Emeans):
             if graphs[kind] is None:
                 capture = self._capture_balanced_batch
                 arguments = (source, batches, training, revive, state)
-            entry = self._capture_or_replay(graphs, kind, capture, arguments, validate=training)
+            try:
+                entry = self._capture_or_replay(graphs, kind, capture, arguments, validate=training)
+            finally:
+                capture = arguments = None
             torch.autograd.graph.increment_version((self._centroids, self._usage))
             codes = entry["result"]
         return codes, state["index"]
