@@ -638,7 +638,7 @@ class EmeansBalanced(Emeans):
         else:
             self._bias_step_device(counts, scale, training, state)
 
-    def _apply_statistics(self, ids, sums, counts, objective, alpha, decay, replace):
+    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace):
         if self._batch_update[0]:
             self._execution_backend.update(
                 self._centroids, self._usage, None, sums, counts, alpha, decay, replace)

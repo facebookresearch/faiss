@@ -366,9 +366,12 @@ class _EmeansBase:
                       replace, expected_n=None):
         """Commit collected statistics, retaining each algorithm's arithmetic."""
         self._before_update(counts)
-        self._apply_statistics(ids, sums, counts, objective, alpha, decay, replace)
+        self._apply_batch_statistics(ids, sums, counts, objective, alpha, decay, replace)
         if expected_n is not None:
             self._finish_step(expected_n)
+
+    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace):
+        self._apply_statistics(ids, sums, counts, objective, alpha, decay, replace)
 
     def _before_update(self, counts):
         # Ordinary revival follows EMA in _finish_step. Balanced updates its

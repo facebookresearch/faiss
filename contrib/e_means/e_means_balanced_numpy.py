@@ -539,7 +539,7 @@ class NumpyEmeansBalanced(NumpyEmeans):
         self.timings["bias"] += t5 - t4
         self._batch_update = training, scale, step, batch_mean, t5
 
-    def _apply_statistics(self, ids, sums, counts, objective, alpha, decay, replace):
+    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace):
         self._objective += objective
         self._pass_counts += counts
         if self._batch_update[0]:
