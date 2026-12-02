@@ -1125,19 +1125,21 @@ class EmeansBalanced(Emeans):
                 graphs[kind] = None
             codes = _launch(self, source, batches, training, revive, state)
         else:
-            entry = graphs[kind]
-            if entry is None:
-                if training:
-                    self._execution_backend.invalidate_assignment()
-                entry = graphs[kind] = self._capture_graph(
-                    _launch, (self, source, batches, training, revive, state), frozen=not training)
-                if training:
-                    self._execution_backend.invalidate_assignment()
-            self._replay_graph(entry, validate=training)
+            entry = self._capture_or_replay(graphs, kind, self._capture_balanced_batch,
+                (source, batches, training, revive, state), validate=training)
             torch.autograd.graph.increment_version((self._centroids, self._usage))
             codes = entry["result"]
         return codes, state["index"]
 
+
+    def _capture_balanced_batch(self, source, batches, training, revive, state):
+        if training:
+            self._execution_backend.invalidate_assignment()
+        entry = self._capture_graph(
+            _launch, (self, source, batches, training, revive, state), frozen=not training)
+        if training:
+            self._execution_backend.invalidate_assignment()
+        return entry
 
     def _run_batch(self, x, batches, position):
         codes, index = self._execute_balanced_batch(x, batches, position)
