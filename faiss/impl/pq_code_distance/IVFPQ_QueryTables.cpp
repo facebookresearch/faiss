@@ -108,13 +108,14 @@ void QueryTables::init_list(idx_t list_no, float coarse_dis_in, int mode) {
 }
 
 float QueryTables::precompute_list_tables_IP() {
-    // prepare the sim_table that will be used for accumulation
-    // and dis0, the initial value
-    ivfpq.quantizer->reconstruct(key, decoded_vec);
-    // decoded_vec = centroid
-    float local_dis0 = fvec_inner_product_dispatch(qi, decoded_vec, d);
+    // The coarse quantizer ranks the lists with the same inner product, so
+    // its distance to the centroid is already the initial value of the
+    // accumulator. The centroid itself is only needed to compute the
+    // polysemous code of the residual.
+    float local_dis0 = coarse_dis;
 
     if (polysemous_ht) {
+        ivfpq.quantizer->reconstruct(key, decoded_vec);
         for (int i = 0; i < d; i++) {
             residual_vec[i] = qi[i] - decoded_vec[i];
         }
