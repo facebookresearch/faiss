@@ -231,6 +231,8 @@ class Emeans(_EmeansBase):
         self.closing_handover_stats = None
         self._axis_norms = None
         self._check_graph = self._check_async = self._check_splits = None
+        self._capture_entries = None
+        self._retirement_failed = False
         self._pending_stats = None
         self._removal_folded = False
         self._failed = False
