@@ -16,6 +16,8 @@ __all__ = [
     "QuantizedEmeans",
     "DistributedEmeans",
     "DistributedNumpyEmeans",
+    "DistributedEmeansBalanced",
+    "DistributedNumpyEmeansBalanced",
     "EmeansShardedCentroids",
     "EmeansShardedCentroidsIVF",
 ]
@@ -42,6 +44,10 @@ def __getattr__(name):
         from .e_means_distributed import DistributedNumpyEmeans
 
         return DistributedNumpyEmeans
+    if name in ("DistributedEmeansBalanced", "DistributedNumpyEmeansBalanced"):
+        from . import e_means_distributed
+
+        return getattr(e_means_distributed, name)
     if name == "EmeansShardedCentroids":
         from .sharded_centroids import EmeansShardedCentroids
 

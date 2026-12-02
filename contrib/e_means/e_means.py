@@ -11,7 +11,7 @@ import numpy as np
 import faiss
 
 from .base import (
-    _FLOAT32_COUNT_LIMIT,
+    _wide_statistics,
     _EmeansBase,
     _INIT_USAGE,
     _UNUSED_THRESHOLD,
@@ -565,7 +565,7 @@ class NumpyEmeans(_EmeansBase):
             0 if self._pending_stats is None else self._pending_stats["n"]
         )
         target = self._local_batch_size()
-        wide = n > 0 and self._logical_batch_size() > _FLOAT32_COUNT_LIMIT
+        wide = n > 0 and _wide_statistics(self._logical_batch_size())
         if pending_n == 0:
             # Bound the whole contribution, not each supplied/assignment chunk.
             self._batch_stats.fill(0)

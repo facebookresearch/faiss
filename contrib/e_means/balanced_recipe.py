@@ -106,6 +106,9 @@ def _balanced_run_recipe(model, n):
     plan = resolve_balanced_recipe(
         n, model.k, model.train_epochs, model.polish_epochs, batch_law,
         model.batch_size, model.alpha0)
+    if max(plan["batch_size"], plan["pass_rows"]) > 2**53:
+        raise ValueError("balanced FP64 raw/epoch counts require batch and pass rows <= 2**53; got B=%d, pass=%d" %
+                         (plan["batch_size"], plan["pass_rows"]))
     if plan["steps_per_pass"] < 1:
         raise ValueError("the batch (%d rows) exceeds the %d training rows"
                          % (plan["batch_size"], n))
@@ -176,9 +179,10 @@ def _check_balanced_batch(model, rows):
     completed_rows = sum(model.recipe["epoch_rows"][:model._epoch]) + model._epoch_rows
     if model._step * model.recipe["batch_size"] != completed_rows:
         raise RuntimeError("step_batch requires complete row accounting for preceding epochs")
-    if rows != model.recipe["batch_size"]:
+    expected = model._local_batch_size()
+    if rows != expected:
         raise ValueError("step_batch requires exactly %d rows; partial batches are dropped" %
-                         model.recipe["batch_size"])
+                         expected)
 
 
 def _check_balanced_epoch(model):

@@ -77,6 +77,11 @@ _BATCH_LAWS = {
 _ALPHA_LAW = (0.8244, -0.4617, 0.9003, -0.4498, -0.1057)
 
 
+def _wide_statistics(batch_size):
+    """Choose accumulation width before any chunk of a logical batch."""
+    return batch_size > _FLOAT32_COUNT_LIMIT
+
+
 def _round_power_of_two(value):
     """Round a positive value to the nearest power of two."""
     if value <= 1:
@@ -341,8 +346,7 @@ class _EmeansBase:
         repair requires its complete recipe batch. Additive pending statistics
         cannot be implicitly consumed. Caller rows and labels remain caller-owned.
         """
-        self._validate_row_batch(len(rows))
-        self._validate_batch_rows(rows)
+        self._validate_step_rows(rows)
         try:
             rows = self._prepare_batch_rows(rows)
             return self._own_batch_labels(self._execute_row_batch(rows))
@@ -351,6 +355,10 @@ class _EmeansBase:
             self.assignments = None
             self._retire_batches(release=True)
             raise
+
+    def _validate_step_rows(self, rows):
+        self._validate_row_batch(len(rows))
+        self._validate_batch_rows(rows)
 
     def _validate_row_batch(self, n):
         self._require_running()

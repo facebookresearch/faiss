@@ -1639,6 +1639,7 @@ def _ema_update_kernel(
     sums, counts, centroids, usage, k, d, sum_stride, count_stride,
     alpha, decay, DECAY: tl.constexpr, BLOCK_K: tl.constexpr, BLOCK_D: tl.constexpr,
     SCALARS: tl.constexpr = False,
+    WIDE: tl.constexpr = False,
 ):
     if SCALARS:
         alpha = tl.load(alpha)
@@ -1654,6 +1655,16 @@ def _ema_update_kernel(
     mass = retained + step
     weight = tl.math.div_rn(step, tl.where(touched, mass, 1.0))
     divisor = tl.where(touched, count, 1.0)[:, None]
+    if WIDE:
+        raw_count = tl.load(counts + row * count_stride, mask=valid, other=0).to(tl.float64)
+        exact_step = tl.full((), alpha, tl.float64) * raw_count
+        if DECAY:
+            exact_retained = retained.to(tl.float64)
+        else:
+            exact_retained = tl.full((BLOCK_K,), 0.0, tl.float64)
+        exact_mass = exact_retained + exact_step
+        weight = (exact_step / tl.where(touched, exact_mass, 1.0)).to(tl.float32)
+        mass = exact_mass.to(tl.float32)
     for begin in range(0, d, BLOCK_D):
         col = (begin + tl.arange(0, BLOCK_D)).to(tl.int64)
         moving = valid[:, None] & touched[:, None] & (col < d)[None, :]
@@ -1662,6 +1673,10 @@ def _ema_update_kernel(
         offset = row[:, None] * d + col[None, :]
         centroid = tl.load(centroids + offset, mask=moving, other=0.0)
         mean = tl.math.div_rn(value, divisor)
+        if WIDE:
+            raw_value = tl.load(sums + row[:, None] * sum_stride + col[None, :],
+                                mask=moving, other=0.0).to(tl.float64)
+            mean = (raw_value / tl.where(touched, raw_count, 1.0)[:, None]).to(tl.float32)
         delta = mean - centroid
         scaled = delta * weight[:, None]
         position = scaled + centroid
@@ -1673,7 +1688,7 @@ def _ema_update_kernel(
              mask=valid)
 
 
-def ema_update(sums, counts, centroids, usage, alpha, decay, replace_usage):
+def ema_update(sums, counts, centroids, usage, alpha, decay, replace_usage, *, wide=False):
     """Apply FP32 CUDA EMA from FP32, raw INT64 or bounded INT32 replay statistics.
 
     State is owned/contiguous; statistics have checked shape/dtype/device.
@@ -1694,7 +1709,7 @@ def ema_update(sums, counts, centroids, usage, alpha, decay, replace_usage):
     with torch.cuda.device(centroids.device):
         _ema_update_kernel[(triton.cdiv(k, block_k),)](
             sums, counts, centroids, usage, k, d, sums.stride(0), counts.stride(0),
-            alpha, decay, DECAY=not replace_usage, SCALARS=isinstance(alpha, torch.Tensor),
+            alpha, decay, DECAY=not replace_usage, SCALARS=isinstance(alpha, torch.Tensor), WIDE=wide,
             BLOCK_K=block_k, BLOCK_D=block_d,
             num_warps=4, enable_fp_fusion=False,
             **({"allow_flush_denorm": False} if torch.version.hip is not None else {}),

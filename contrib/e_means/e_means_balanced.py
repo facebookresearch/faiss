@@ -33,7 +33,7 @@ from functools import partial
 
 import torch
 
-from .base import _CHECK_UNUSED_EVERY, _epoch_seed
+from .base import _CHECK_UNUSED_EVERY, _epoch_seed, _wide_statistics
 from .balanced_recipe import (
     _DISTANCE_SCALE_RATE, _POLISH_U_CAP, _SPLIT_EPS,
     _balanced_run_recipe, _balanced_schedule, _validate_balanced_options,
@@ -55,15 +55,17 @@ def _get_balanced_cuda_helpers():
     return balanced_triton
 
 
-def _device_workspace(model, device):
+def _device_workspace(model, device, *, batch_size=None, fused_cap=True):
     helpers = _get_balanced_cuda_helpers()
 
     recipe = model.recipe
-    batch = recipe["batch_size"]
+    batch = recipe["batch_size"] if batch_size is None else batch_size
+    if not 0 < batch <= torch.iinfo(torch.int32).max:
+        raise ValueError("balanced device row positions require 0 < local batch <= INT32_MAX; got %d" % batch)
     steps = [model._schedule(s) for s in range(recipe["total_steps"])]
     table = torch.tensor([[s, a, 1.0 - a] for _, s, a, _ in steps], dtype=torch.float32,
                          device=device)
-    caps = torch.tensor([c for _, _, _, c in steps], dtype=torch.int64, device=device)
+    caps = torch.tensor([min(c, recipe["batch_size"]) for _, _, _, c in steps], dtype=torch.int64, device=device)
     model._inplace_device = torch.zeros((), dtype=torch.int64, device=device)
     model._check_splits = torch.zeros((), dtype=torch.int64, device=device)
     step = torch.zeros(1, dtype=torch.int64, device=device)
@@ -77,9 +79,10 @@ def _device_workspace(model, device):
         dist=torch.empty(batch, dtype=torch.float32, device=device),
         second_d=torch.empty(batch, dtype=torch.float32, device=device),
         second_l=torch.empty(batch, dtype=torch.int32, device=device),
-        fused=helpers.FusedCap(batch, model.k, device, recipe["total_steps"], step),
+        fused=helpers.FusedCap(batch, model.k, device, recipe["total_steps"], step) if fused_cap else None,
+        cap_stats=(None if fused_cap else torch.zeros(recipe["total_steps"], 6, dtype=torch.float64, device=device)),
         bias=helpers.FusedBias(batch, model.k, device, lower_factor=recipe["lower_factor"],
-                       upper_factor=recipe["upper_factor"]),
+                       upper_factor=recipe["upper_factor"], logical_batch_size=recipe["batch_size"]),
         table=table, caps=caps[:, None],
         step=step,
         position=torch.zeros(1, dtype=torch.int64, device=device),
@@ -109,7 +112,6 @@ __all__ = [
     "cap_rows",
     "cap_first_pass",
     "cap_round_evict",
-    "cap_reference",
     "band_step",
     "select_inplace",
     "draw_donors",
@@ -217,63 +219,25 @@ def cap_round_evict(codes, arrived, score, cap, k):
     return evict, counts >= cap
 
 
-def cap_reference(scores, cap, rounds):
-    """Slow sequential reference of the rounds cap, for tests.
-
-    ``scores`` (n, k) FP64 biased scores (lower is better); ties go to the
-    lower centroid index. Mirrors ``cap_first_pass`` then ``rounds`` repair
-    rounds with explicit Python loops. Returns int64 codes.
-    """
-    n, k = scores.shape
-    scores = scores.double().cpu()
-    order = torch.argsort(scores, dim=1, stable=True)
-    best, second = order[:, 0], order[:, 1] if k > 1 else order[:, 0]
-    margin = (scores[torch.arange(n), second] - scores[torch.arange(n), best]).float()
-    codes = best.clone()
-    # Score at the current cluster, as the kernel reports it.
-    score = scores[torch.arange(n), second].float().clone()
-    arrived = torch.zeros(n, dtype=torch.bool)
-    for j in range(k):
-        rows = [i for i in range(n) if int(best[i]) == j]
-        rows.sort(key=lambda i: (-float(margin[i]), i))
-        for i in rows[cap:]:
-            codes[i] = second[i]
-            arrived[i] = True
-    for _ in range(rounds):
-        count = torch.bincount(codes, minlength=k)
-        if int(count.max()) <= cap:
-            break
-        evicted = []
-        for j in range(k):
-            rows = [i for i in range(n) if int(codes[i]) == j]
-            rows.sort(key=lambda i: (bool(arrived[i]), float(score[i]), i))
-            evicted += rows[cap:]
-        full = torch.bincount(codes, minlength=k) >= cap
-        for i in evicted:
-            masked = torch.where(full, float("inf"), scores[i])
-            j = int(torch.argmin(masked))
-            codes[i] = j
-            arrived[i] = True
-            score[i] = float(scores[i, j])
-    return codes
-
-
-def band_step(lam, mu, bias, counts, eta, lower_factor=1.0, upper_factor=1.0):
+def band_step(lam, mu, bias, counts, eta, lower_factor=1.0, upper_factor=1.0, *, wide=False):
     """B.3 projected bias update with bounds lower*Q and upper*Q, in place.
 
     The default [1, 1] retains the existing equal-share arithmetic.
     ``eta`` is a float or a 0-dim tensor (u * D * schedule).
     """
-    counts = counts.float()
+    counts = counts.double() if wide else counts.float()
     share = counts.mean()
+    if wide:
+        lower_factor = torch.tensor(lower_factor, dtype=torch.float32, device=counts.device).double()
+        upper_factor = torch.tensor(upper_factor, dtype=torch.float32, device=counts.device).double()
     # At [1, 1], hi == -lo, so lam/mu equal the exact-band update.
     lower = lower_factor * share
     upper = torch.where(share == 0, 0.0, upper_factor * share)
     hi = (counts - upper) / upper.clamp_min(1e-6)
     hi = torch.where(upper.isinf(), -1.0, hi)  # finite factor rounded beyond FP32
     lo = (lower - counts) / lower.clamp_min(1e-6)
-    lam.add_(eta * hi).clamp_(min=0.0)
-    mu.add_(eta * lo).clamp_(min=0.0)
+    lam.add_(eta * hi.float()).clamp_(min=0.0)
+    mu.add_(eta * lo.float()).clamp_(min=0.0)
     torch.sub(mu, lam, out=bias)
 
 
@@ -586,6 +550,8 @@ class EmeansBalanced(Emeans):
             raise ValueError(f"EmeansBalanced GPU input requires FP32, FP16 or BF16; got {rows.dtype}")
 
     def _initialize_algorithm(self):
+        if _wide_statistics(self.recipe["batch_size"]):
+            self._batch_stats = self._batch_stats.new_empty(self._batch_stats.shape, dtype=torch.float64)
         zeros = self._usage.new_zeros(self.k)
         self.bias, self._lam, self._mu = zeros.clone(), zeros.clone(), zeros.clone()
         self._distance_scale = None
@@ -663,7 +629,7 @@ class EmeansBalanced(Emeans):
             codes, dist, second_d, second_l, row_norm = self._assign_batch(
                 rows_all, view, capping)
         # The cap ranks the complete statistical batch.
-        if capping and (state is not None or cap < n):
+        if capping and (state is not None or cap < self._logical_batch_size()):
             codes, dist = self._cap_rounds_step(
                 rows_all, codes, dist, second_d, second_l, row_norm, cap, view, state)
         # Statistics from the capped codes, against the centroids the
@@ -676,6 +642,13 @@ class EmeansBalanced(Emeans):
         else:
             stats, counts = self._batch_statistics_device(
                 rows_all, codes, dist, shift, training, state)
+            objective = state["bias"].batch_sum
+        stats, counts, complete_objective = self._complete_balanced_statistics(stats, counts, objective)
+        if complete_objective is not objective:
+            if state is None:
+                batch_mean = complete_objective / self._logical_batch_size()
+            else:
+                state["bias"].batch_sum.copy_(complete_objective)
         self._pass_counts += counts
         self._commit_batch(None, None if stats is None else stats[:, :-1], counts,
                            None, alpha, 1.0 - alpha if state is None else state["decay"],
@@ -683,23 +656,27 @@ class EmeansBalanced(Emeans):
                            (training, scale, revive, state, batch_mean if state is None else None))
         return codes
 
+    def _complete_balanced_statistics(self, stats, counts, objective):
+        return stats, counts, objective
+
     def _before_update(self, counts, context):
         training, scale, revive, state, batch_mean = context
         if revive:
-            if state is not None:
-                self._revive_fixed()
-            else:
-                self._revive()
+            self._revive_step(state)
         if state is None:
             self._bias_step(counts, batch_mean, scale, training)
         else:
             self._bias_step_device(counts, scale, training, state)
         return context
 
+    def _revive_step(self, state):
+        self._revive_fixed() if state is not None else self._revive()
+
     def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace, context):
         if context[0]:
             self._execution_backend.update(
-                self._centroids, self._usage, None, sums, counts, alpha, decay, replace)
+                self._centroids, self._usage, None, sums, counts, alpha, decay, replace,
+                **({"wide": True} if _wide_statistics(self._logical_batch_size()) else {}))
             self._execution_backend.invalidate_assignment()
 
     def _assign_batch(self, rows_all, view, second):
@@ -753,7 +730,7 @@ class EmeansBalanced(Emeans):
         for begin in range(0, n, chunk):
             end = min(begin + chunk, n)
             rows = rows_all[begin:end]
-            self._execution_backend.accumulate(rows, codes[begin:end], stats, n)
+            self._execution_backend.accumulate(rows, codes[begin:end], stats, self._logical_batch_size())
         return stats, stats[:, -1]
 
     def _batch_statistics(self, rows_all, codes, true_dist, training):
@@ -768,8 +745,11 @@ class EmeansBalanced(Emeans):
         if training:
             stats, counts = self._training_statistics(rows_all, codes)
         else:
-            counts = torch.zeros(k, dtype=torch.float32, device=codes.device)
-            counts.index_add_(0, codes, torch.ones(n, dtype=torch.float32, device=codes.device))
+            if _wide_statistics(self._logical_batch_size()):
+                counts = torch.bincount(codes, minlength=k)
+            else:
+                counts = torch.zeros(k, dtype=torch.float32, device=codes.device)
+                counts.index_add_(0, codes, torch.ones(n, dtype=torch.float32, device=codes.device))
         return stats, counts, objective, objective / n
 
     def _batch_statistics_device(self, rows_all, codes, dist, shift, training, state):
@@ -797,7 +777,7 @@ class EmeansBalanced(Emeans):
                          cap, view, state):
         """The one-pass cap, then ``cap_rounds`` masked repair rounds."""
         k = self.k
-        if state is not None:
+        if state is not None and state["fused"] is not None:
             fused = state["fused"]
             plan = self._cap_plan
             mirror = view.represented_rows[:, :self.d]
@@ -811,7 +791,16 @@ class EmeansBalanced(Emeans):
                 fused.round(codes, dist, row_norm, cap, state["rows"], mirror, view.ranking_norms, r,
                             plan["round"][r], plan["bucket"][r], search)
             return codes, dist
-        codes, moved = cap_first_pass(codes, second_d - dist, second_l, cap, k)
+        codes, moved, _, total = self._select_cap_rows("first", codes, second_d - dist, None, cap, second_l)
+        if second_l is None:
+            ids = moved.nonzero().flatten()
+            if len(ids):
+                helpers = _get_balanced_cuda_helpers()
+                packed = torch.full_like(ids, torch.iinfo(torch.int64).max)
+                count = ids.new_tensor([len(ids)])
+                helpers._masked_search(rows_all, ids, count, view.represented_rows[:, :self.d],
+                                       view.ranking_norms, None, packed, len(rows_all), exclude=codes)
+                codes[ids] = packed & 0xFFFFFFFF
         dist = torch.where(moved, second_d, dist)
         # The kernel score at the current cluster (row norm dropped), which
         # ranks the arrivals: the runner-up's for every row.
@@ -819,13 +808,21 @@ class EmeansBalanced(Emeans):
         arrived = moved
         if self._cap_moved is None:
             self._cap_moved = codes.new_zeros(())
-        self._cap_moved.add_(moved.sum(dtype=torch.int64))
-        for _ in range(self.cap_rounds):
-            evict, full = cap_round_evict(codes, arrived, score, cap, k)
+        self._cap_moved.add_(moved.sum(dtype=torch.int64) if total is None else total)
+        for round_ in range(self.cap_rounds):
+            _, evict, full, total = self._select_cap_rows("round", codes, score, arrived, cap, round_=round_)
             ids = evict.nonzero().flatten()  # One host synchronization per round.
-            if len(ids) == 0:
+            moved_count = len(ids) if total is None else int(total)
+            if moved_count == 0:
                 break
-            self.cap_stats["evicted"] += len(ids)
+            self.cap_stats["evicted"] += moved_count
+            bucket = self._repair_bucket_quota(state, round_, len(ids)) if state is not None else 0
+            if len(ids) == 0:
+                continue
+            if state is not None:
+                self._host_device_search(rows_all, ids, codes, dist, score, arrived, row_norm,
+                                         full, cap, view, bucket)
+                continue
             masked = self._execution_backend.mask_assignment(view, full)
             width = max(_REPAIR_MIN_ROWS, 1 << (len(ids) - 1).bit_length())
             padded = torch.cat((ids, ids[-1:].expand(width - len(ids))))
@@ -838,6 +835,57 @@ class EmeansBalanced(Emeans):
             score[ids] = d1 - self._row_norms(rows[:len(ids)])
             arrived[ids] = True
         return codes, dist
+
+    def _select_cap_rows(self, phase, codes, values, arrived, cap, second=None, *, round_=0):
+        if phase == "first":
+            updated, moved = cap_first_pass(codes, values, second, cap, self.k)
+            return updated, moved, None, None
+        evicted, full = cap_round_evict(codes, arrived, values, cap, self.k)
+        return codes, evicted, full, None
+
+    def _repair_bucket_quota(self, state, round_, rows):
+        return self._cap_plan["bucket"][round_]
+
+    def _host_device_search(self, rows, ids, codes, dist, score, arrived, row_norm,
+                            full, cap, view, bucket):
+        """The current CuTe/Triton searches, scheduled by the host round."""
+        helpers = _get_balanced_cuda_helpers()
+        count = len(ids)
+        begin = 0
+        if self._execution_backend.name == "cute" and bucket:
+            if bucket < 0:
+                width = max(1024, 1 << (count - 1).bit_length())
+                width = min(len(rows), max(1024, -(-count // (width // 4)) * (width // 4)))
+            else:
+                low = 1 << (bucket - 1).bit_length()
+                half = low // 2
+                width = max(1024, half if bucket <= half else 3 * half // 2 if bucket <= 3 * half // 2 else low)
+                width = min(width, len(rows))
+            applied = count if bucket < 0 else min(count, bucket)
+            chosen = ids[:applied]
+            if len(chosen) < width:
+                chosen = torch.cat((chosen, chosen[-1:].expand(width - len(chosen))))
+            distance = torch.empty(width, dtype=torch.float32, device=rows.device)
+            labels = torch.empty(width, dtype=torch.int64, device=rows.device)
+            masked = self._execution_backend.mask_assignment(view, full)
+            self._execution_backend.assign(rows[chosen], masked.prepared, masked.norm_argument,
+                                           False, distance, labels)
+            begin = applied
+            picked = ids[:begin]
+            codes[picked], dist[picked] = labels[:begin], distance[:begin]
+            score[picked] = distance[:begin] - row_norm[picked]
+        if begin < count:
+            rest = ids[begin:]
+            packed = torch.full_like(rest, torch.iinfo(torch.int64).max)
+            remaining = rest.new_tensor([len(rest)])
+            helpers._masked_search(rows, rest, remaining, view.represented_rows[:, :self.d],
+                                   view.ranking_norms, full, packed, len(rows))
+            bits = (packed >> 32).to(torch.int32)
+            values = torch.where(bits < 0, bits ^ 0x7FFFFFFF, bits).view(torch.float32)
+            codes[rest] = packed & 0xFFFFFFFF
+            dist[rest] = values + row_norm[rest]
+            score[rest] = values
+        arrived[ids] = True
 
     def _bucket_search(self, view, rows, counts, cap, distances, labels):
         """CuTe top-1 of ``rows`` with the clusters holding >= cap rows masked out."""
@@ -868,7 +916,8 @@ class EmeansBalanced(Emeans):
         """
         if end <= begin or not self._device_mode:
             return
-        stats = state["fused"].stats[begin:end].double().cpu()
+        work = state["fused"].stats if state["fused"] is not None else state["cap_stats"]
+        stats = work[begin:end].double().cpu()
         n = self.recipe["batch_size"]
         cute = getattr(self._execution_backend, "name", None) == "cute"
         # The cap's work drifts within a pass (it grows early in training, then
@@ -904,7 +953,8 @@ class EmeansBalanced(Emeans):
                 batch_mean.float(), alpha=_DISTANCE_SCALE_RATE)
         u = self.u if training else self.recipe["polish_u"]
         eta = u * self._distance_scale * scale
-        band_step(self._lam, self._mu, self.bias, counts, eta, self.recipe["lower_factor"], self.recipe["upper_factor"])
+        band_step(self._lam, self._mu, self.bias, counts, eta, self.recipe["lower_factor"], self.recipe["upper_factor"],
+                  wide=_wide_statistics(self._logical_batch_size()))
 
     def _select_donors(self, usage, receivers, dead):
         """(source, target) of the splits that revive ``receivers``, by ``donor_rule``."""
@@ -912,72 +962,78 @@ class EmeansBalanced(Emeans):
             return largest_donors(usage, receivers, dead)
         return draw_donors(usage, receivers, self._split_rng)
 
-    def _revive(self):
-        """Dead test, then in-place revival below the median, splits above."""
+    def _revival_plan(self, fixed=False):
+        """Select current mass-policy actions without mutating replica state."""
         usage = self._usage
-        threshold = usage.sum() * self._unused_threshold / self.k
-        dead = usage < threshold
-        if not bool(dead.any()):
-            return
+        dead = usage < usage.sum() * self._unused_threshold / self.k
+        if not fixed and not bool(dead.any()):
+            return None
         if self.inplace_quantile is not None:
-            inplace, reference = select_inplace(dead, self.bias, self.inplace_quantile)
-            count = int(inplace.sum())
-            if count:
-                usage[inplace] = usage.mean()
-                self._lam[inplace] = (-reference).clamp(min=0.0)
-                self._mu[inplace] = reference.clamp(min=0.0)
-                self.bias[inplace] = reference
-                self._inplace_host += count
+            select = select_inplace_fixed if fixed else select_inplace
+            inplace, reference = select(dead, self.bias, self.inplace_quantile)
+            mean = usage.mean()
+            weights = torch.where(inplace, mean, usage)
             rest = dead & ~inplace
         else:
-            rest = dead
-        source, target = self._select_donors(usage, rest, dead)
+            inplace = reference = mean = None
+            weights, rest = usage, dead
+        if fixed:
+            choose = largest_donors_fixed if self.donor_rule == "largest" else draw_donors_fixed
+            source, target, count = (choose(weights, rest, dead) if self.donor_rule == "largest"
+                                     else choose(weights, rest, self._split_rng))
+        else:
+            source, target = self._select_donors(weights, rest, dead)
+            count = 0 if source is None else len(source)
+        return dict(inplace=inplace, reference=reference, mean=mean, weights=weights,
+                    source=source, target=target, count=count)
+
+    def _apply_revival_plan(self, plan, fixed=False):
+        if plan is None:
+            return
+        usage = self._usage
+        inplace, reference = plan["inplace"], plan["reference"]
+        if inplace is not None:
+            if fixed:
+                usage.copy_(plan["weights"])
+                self._lam.copy_(torch.where(inplace, (-reference).clamp(min=0.0), self._lam))
+                self._mu.copy_(torch.where(inplace, reference.clamp(min=0.0), self._mu))
+                self.bias.copy_(torch.where(inplace, reference, self.bias))
+                self._inplace_device += inplace.sum()
+            else:
+                count = int(inplace.sum())
+                if count:
+                    usage[inplace] = plan["mean"]
+                    self._lam[inplace] = (-reference).clamp(min=0.0)
+                    self._mu[inplace] = reference.clamp(min=0.0)
+                    self.bias[inplace] = reference
+                    self._inplace_host += count
+        source, target = plan["source"], plan["target"]
         if source is None:
             return
         donor, child = split_rows(self._centroids[source], self.split_eps)
         half = usage[source] / 2
-        self._centroids[source] = donor
-        self._centroids[target] = child
-        usage[source] = half
-        usage[target] = half
-        for state in (self.bias, self._lam, self._mu):
-            state[target] = state[source]
-        self._n_splits += len(source)
+        if fixed:
+            valid = torch.arange(len(source), device=usage.device) < plan["count"]
+            self._centroids.index_copy_(0, source, torch.where(valid[:, None], donor, self._centroids[source]))
+            usage.index_copy_(0, source, torch.where(valid, half, usage[source]))
+            self._centroids.index_copy_(0, target, torch.where(valid[:, None], child, self._centroids[target]))
+            usage.index_copy_(0, target, torch.where(valid, half, usage[target]))
+            for state in (self.bias, self._lam, self._mu):
+                state.index_copy_(0, target, torch.where(valid, state[source], state[target]))
+            self._check_splits.add_(plan["count"])
+        else:
+            self._centroids[source], self._centroids[target] = donor, child
+            usage[source], usage[target] = half, half
+            for state in (self.bias, self._lam, self._mu):
+                state[target] = state[source]
+            self._n_splits += len(source)
         torch.autograd.graph.increment_version((self._centroids, self._usage))
 
+    def _revive(self):
+        self._apply_revival_plan(self._revival_plan())
+
     def _revive_fixed(self):
-        """``_revive`` with fixed shapes and no host synchronization (CUDA graphs)."""
-        usage, k = self._usage, self.k
-        dead = usage < usage.sum() * self._unused_threshold / k
-        if self.inplace_quantile is not None:
-            inplace, reference = select_inplace_fixed(dead, self.bias, self.inplace_quantile)
-            usage.copy_(torch.where(inplace, usage.mean(), usage))
-            self._lam.copy_(torch.where(inplace, (-reference).clamp(min=0.0), self._lam))
-            self._mu.copy_(torch.where(inplace, reference.clamp(min=0.0), self._mu))
-            self.bias.copy_(torch.where(inplace, reference, self.bias))
-            self._inplace_device += inplace.sum()
-            rest = dead & ~inplace
-        else:
-            rest = dead
-        if self.donor_rule == "largest":
-            source, target, count = largest_donors_fixed(usage, rest, dead)
-        else:
-            source, target, count = draw_donors_fixed(usage, rest, self._split_rng)
-        valid = torch.arange(k, device=usage.device) < count
-        donor, child = split_rows(self._centroids[source], self.split_eps)
-        half = usage[source] / 2
-        # Donors first, then children: every write is a permutation, and the
-        # entries past ``count`` write back the value they read.
-        self._centroids.index_copy_(0, source, torch.where(valid[:, None], donor,
-                                                           self._centroids[source]))
-        usage.index_copy_(0, source, torch.where(valid, half, usage[source]))
-        self._centroids.index_copy_(0, target, torch.where(valid[:, None], child,
-                                                           self._centroids[target]))
-        usage.index_copy_(0, target, torch.where(valid, half, usage[target]))
-        for state in (self.bias, self._lam, self._mu):
-            state.index_copy_(0, target, torch.where(valid, state[source], state[target]))
-        self._check_splits.add_(count)
-        torch.autograd.graph.increment_version((self._centroids, self._usage))
+        self._apply_revival_plan(self._revival_plan(fixed=True), fixed=True)
 
     # ------------------------------------------------------------ training
 
@@ -1062,7 +1118,7 @@ class EmeansBalanced(Emeans):
         if self._batch_state is None:
             self._device_mode = (rows.device.type == "cuda" and
                                   self._input_dtype in (torch.bfloat16, torch.float16))
-            state = _device_workspace(self, rows.device) if self._device_mode else None
+            state = self._make_batch_workspace(rows) if self._device_mode else None
             starts, used = set(), 0
             for count in self.recipe["epoch_rows"]:
                 starts.add(used // self.recipe["batch_size"])
@@ -1087,6 +1143,9 @@ class EmeansBalanced(Emeans):
             self.cap_stats["steps"] += 1
         return codes, index
 
+
+    def _make_batch_workspace(self, rows):
+        return _device_workspace(self, rows.device)
 
     def _run_device_batch(self, rows, batches, position, step, training, revive):
         execution = self._batch_state

@@ -21,6 +21,8 @@ import torch
 import triton
 import triton.language as tl
 
+from .base import _wide_statistics
+
 
 @triton.jit
 def _masked_assign_kernel(
@@ -680,30 +682,35 @@ def _batch_distance_kernel(dist, codes, bias, shift_ptr, batch_sum, epoch_sum, c
     if EPOCH:
         tl.atomic_add(epoch_sum, total)
     if COUNT:
-        tl.atomic_add(counts + code, tl.full((BLOCK,), 1.0, tl.float32), mask=mask)
+        tl.atomic_add(counts + code, tl.full((BLOCK,), 1, counts.dtype.element_ty), mask=mask)
 
 
 @triton.jit
 def _band_kernel(counts, counts_stride, lam, mu, bias, distance, distance_next, batch_sum, inv_n,
                  scale_ptr, u, share, rate, lower_factor, upper_factor, k,
-                 FIRST: tl.constexpr, BLOCK: tl.constexpr):
+                 logical_n, FIRST: tl.constexpr, WIDE: tl.constexpr, BLOCK: tl.constexpr):
     pid = tl.program_id(0)
     offs = pid * BLOCK + tl.arange(0, BLOCK)
     mask = offs < k
     mean = (tl.load(batch_sum) * inv_n).to(tl.float32)
+    if WIDE:
+        mean = (tl.load(batch_sum) / logical_n.to(tl.float64)).to(tl.float32)
+        share = logical_n.to(tl.float64) / k
     if FIRST:
         d_new = mean
     else:
         d_new = tl.load(distance) * (1.0 - rate) + rate * mean
     eta = (u * d_new) * tl.load(scale_ptr)
     m = tl.load(counts + offs * counts_stride, mask=mask, other=0.0)
+    if WIDE:
+        m = m.to(tl.float64)
     lower = lower_factor * share
     upper = tl.where(share == 0, 0.0, upper_factor * share)
     hi = (m - upper) / tl.maximum(upper, 1e-6)
     hi = tl.where(upper == float("inf"), -1.0, hi)
     lo = (lower - m) / tl.maximum(lower, 1e-6)
-    lam_new = tl.maximum(tl.load(lam + offs, mask=mask, other=0.0) + eta * hi, 0.0)
-    mu_new = tl.maximum(tl.load(mu + offs, mask=mask, other=0.0) + eta * lo, 0.0)
+    lam_new = tl.maximum(tl.load(lam + offs, mask=mask, other=0.0) + eta * hi.to(tl.float32), 0.0)
+    mu_new = tl.maximum(tl.load(mu + offs, mask=mask, other=0.0) + eta * lo.to(tl.float32), 0.0)
     tl.store(lam + offs, lam_new, mask=mask)
     tl.store(mu + offs, mu_new, mask=mask)
     tl.store(bias + offs, mu_new - lam_new, mask=mask)
@@ -716,15 +723,17 @@ class FusedBias:
 
     BLOCK = 1024
 
-    def __init__(self, n, k, device, *, lower_factor=1.0, upper_factor=1.0):
+    def __init__(self, n, k, device, *, lower_factor=1.0, upper_factor=1.0, logical_batch_size=None):
         self.n, self.k = n, k
+        self.logical_n = n if logical_batch_size is None else logical_batch_size
+        self.wide = _wide_statistics(self.logical_n)
         self.lower_factor = lower_factor
         # Runtime packing uses FP32; preserve its overflow rounding for the
         # same B.3 limit handled in the kernel, without changing the recipe.
         self.upper_factor = upper_factor if upper_factor <= torch.finfo(torch.float32).max else float("inf")
         self.batch_sum = torch.zeros((), dtype=torch.float64, device=device)
         self.distance_next = torch.zeros((), dtype=torch.float32, device=device)
-        self.counts = torch.zeros(k, dtype=torch.float32, device=device)
+        self.counts = torch.zeros(k, dtype=torch.int64 if self.wide else torch.float32, device=device)
 
     def distances(self, dist, codes, bias, shift, epoch_sum, count):
         """Sum of dist - shift + bias[codes] into ``batch_sum`` (and the epoch's
@@ -742,7 +751,7 @@ class FusedBias:
         """lam, mu, b <- the configured B.3 band step; ``distance`` (D) updated in place."""
         _band_kernel[(triton.cdiv(self.k, self.BLOCK),)](
             counts, counts.stride(0), lam, mu, bias, distance, self.distance_next,
-            self.batch_sum, 1.0 / self.n, scale, float(u),
-            float(self.n) / self.k, float(rate), self.lower_factor, self.upper_factor,
-            self.k, FIRST=first, BLOCK=self.BLOCK)
+            self.batch_sum, 1.0 / self.logical_n, scale, float(u),
+            float(self.logical_n) / self.k, float(rate), self.lower_factor, self.upper_factor,
+            self.k, self.logical_n, FIRST=first, WIDE=self.wide, BLOCK=self.BLOCK)
         distance.copy_(self.distance_next)

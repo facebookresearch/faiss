@@ -21,7 +21,7 @@ from .torch_backend import (
 )
 
 from .base import (
-    _FLOAT32_COUNT_LIMIT,
+    _wide_statistics,
     _EmeansBase,
     _INIT_USAGE,
     _REMOVAL_THRESHOLD,
@@ -961,7 +961,7 @@ class Emeans(_EmeansBase):
                 self._batch_stats.new_zeros(
                     self._batch_stats.shape, dtype=torch.float64
                 )
-                if n > 0 and self._logical_batch_size() > _FLOAT32_COUNT_LIMIT
+                if n > 0 and _wide_statistics(self._logical_batch_size())
                 else self._batch_stats.zero_()
             )
             self._batch_objective = self._objective.new_zeros(())

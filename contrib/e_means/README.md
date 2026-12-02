@@ -617,6 +617,42 @@ for epoch, rows_in_pass in enumerate(model.recipe["epoch_rows"]):
 centroids = model.finalize()
 ```
 
+**Replicated balanced batches on several devices/processes.**
+`DistributedEmeansBalanced` and `DistributedNumpyEmeansBalanced` compose this
+same row operation with a caller-owned communication `group` and the existing
+`transport="auto"/"dense"/"sparse"` statistics transport. Initialize the process
+group yourself, call `begin(n, initial_centroids)` collectively (group root
+supplies C0), then supply exactly B/R rows on **every** rank in each `step_batch`.
+Global n, B and epoch rows must divide by R, as with ordinary distributed
+E-means; subsample/order your supplied data accordingly. All ranks call
+`end_epoch`/`finalize` together. These classes do not add a distributed `train`
+driver, partial balanced `accumulate`/`update`, or an uneven-share API.
+Host-coordinated multi-GPU cap rounds can make small batches slower than one GPU.
+
+Keeper/arrival ordering and every repair mask are global, with ties in
+group-rank/batch-position order. Only owner-local evicted rows are re-searched;
+an empty internal subset still participates in collectives. S/N and the batch
+distance sum are reduced before one replicated revival/bias/EMA update. Root
+revival selection preserves the current policy and RNG variant. Labels are
+owned local step labels; final biased/plain queries use replicated C/b.
+The tensor distributed class defaults to `cuda_graphs=False`; explicit True
+fails loudly. Single-device graph support is unchanged. NumPy uses Gloo and
+keeps its numerical reference; the explicit distributed class imports Torch
+for communication, while local NumPy remains Torch-independent.
+
+**Wide counts.** Balanced selects raw statistics width from global logical B
+before the first chunk. Above 2**24, training S/N are accumulated in FP64 and
+polish/cap/global positions use exact integer counts/indices before normalized
+updates narrow to FP32 C/usage/bias. This does not make the learned EMA mass an
+exact integer or change represented-row precision. Current FP64 raw/epoch
+count storage requires each batch/pass at most 2**53 rows; local device row
+positions require at most INT32_MAX. Unsupported extents fail before launching.
+Cap transport uses bounded pruned-key gather or cluster/row-tiled exact radix
+histograms; no full data population is gathered to the root. Caller-owned group
+timeouts/abort remain necessary for lost ranks or fatal device/transport errors;
+preflight and root selection/allocation failures are coordinated, with no
+backend or algorithm fallback.
+
 **The recipe.** The defaults are the recipe of the e-means paper (Appendix "Balanced e-means"):
 
 | Setting | Default | What it does |
@@ -631,7 +667,7 @@ centroids = model.finalize()
 
 **Limits.**
 
-- Training goes through `train` only: the cap ranks whole batches, so there is no `accumulate` / `update` loop and the data must fit on the device.
+- Training uses `train` or caller-driven complete `step_batch` rows; statistics-only `accumulate` / `update` cannot reproduce repair. A resident `train` dataset must fit on its device, while caller-driven batches retain only workspace.
 - Euclidean distance only (no spherical mode), and `nepochs` must be a whole number of passes.
 - The bias tunes the partition of the training data; vectors from another distribution routed with it balance less well.
 

@@ -297,16 +297,20 @@ class TorchBackend:
         alpha,
         decay,
         replace_usage,
+        *,
+        wide=False,
     ):
         # EMA arithmetic uses FP32; the supplied statistics keep their schema.
-        sums, counts = sums.float(), counts.float()
+        raw_counts = counts
+        counts = counts.float()
         touched = counts > 0
-        # Fixed-shape masks avoid dynamic row selection/host reads. Inactive
-        # lanes divide zero by one; only touched lanes divide by statistics.
-        safe_counts = torch.where(touched, counts, 1)
-        mean = sums.clone()
-        mean.masked_fill_(~touched[:, None], 0)
-        mean /= safe_counts[:, None]
+        # Fixed-shape masks avoid dynamic row selection/host reads.
+        if wide:
+            mean = (sums.double() / torch.where(touched, raw_counts, 1).double()[:, None]).float()
+        else:
+            mean = sums.float().clone()
+            mean.masked_fill_(~touched[:, None], 0)
+            mean /= torch.where(touched, counts, 1)[:, None]
         if not replace_usage:
             all_usage *= decay
         usage = all_usage if ids is None else all_usage[ids]
@@ -314,6 +318,11 @@ class TorchBackend:
         retained = usage if not replace_usage else torch.zeros_like(usage)
         mass = retained + alpha * counts
         weight = alpha * counts / torch.where(touched, mass, 1)
+        if wide:
+            step = torch.as_tensor(alpha, dtype=torch.float32, device=counts.device).double() * raw_counts.double()
+            exact_mass = retained.double() + step
+            weight = (step / torch.where(touched, exact_mass, 1)).float()
+            mass = exact_mass.float()
         position = mean - centroids
         position.mul_(weight[:, None]).add_(centroids)
         torch.where((weight == 1)[:, None], mean, position, out=position)
@@ -479,17 +488,17 @@ class TritonBackend(TorchBackend):
         return removal_split(*args)
 
     def update(
-        self, centroids, usage, ids, sums, counts, alpha, decay, replace_usage
+        self, centroids, usage, ids, sums, counts, alpha, decay, replace_usage, *, wide=False
     ):
         if ids is None and centroids.is_cuda:
             from .triton_assignment import ema_update
 
             if ema_update(
-                sums, counts, centroids, usage, alpha, decay, replace_usage
+                sums, counts, centroids, usage, alpha, decay, replace_usage, wide=wide
             ):
                 return
         super().update(
-            centroids, usage, ids, sums, counts, alpha, decay, replace_usage
+            centroids, usage, ids, sums, counts, alpha, decay, replace_usage, wide=wide
         )
 
     def split(

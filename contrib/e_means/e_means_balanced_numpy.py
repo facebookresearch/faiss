@@ -22,14 +22,14 @@ import time
 import numpy as np
 import faiss
 
-from .base import _CHECK_UNUSED_EVERY, _epoch_seed
+from .base import _CHECK_UNUSED_EVERY, _epoch_seed, _wide_statistics
 from .balanced_recipe import (
     _DISTANCE_SCALE_RATE, _POLISH_U_CAP, _SPLIT_EPS,
     _balanced_run_recipe, _balanced_schedule, _validate_balanced_options,
     _check_balanced_batch, _check_balanced_epoch,
     cap_rows as _cap_rows, split_epochs,
 )
-from .e_means import NumpyEmeans, _numpy_unused_threshold
+from .e_means import NumpyEmeans, _numpy_unused_threshold, _add_rows_at
 
 
 __all__ = [
@@ -137,10 +137,11 @@ def cap_round_evict(codes, arrived, score, cap, k):
     return evict, counts >= cap
 
 
-def _band_step(lam, mu, bias, counts, eta, lower_factor=1.0, upper_factor=1.0):
+def _band_step(lam, mu, bias, counts, eta, lower_factor=1.0, upper_factor=1.0, *, wide=False):
     """B.3 projected bias update; default [1, 1] retains exact-band arithmetic."""
-    counts = counts.astype("float32", copy=False)
-    share = counts.mean(dtype="float32")
+    dtype = "float64" if wide else "float32"
+    counts = counts.astype(dtype, copy=False)
+    share = counts.mean(dtype=dtype)
     # At [1, 1], hi == -lo, so lam/mu equal the exact-band update.
     lower = np.float32(lower_factor) * share
     with np.errstate(over="ignore", invalid="ignore"):
@@ -148,8 +149,8 @@ def _band_step(lam, mu, bias, counts, eta, lower_factor=1.0, upper_factor=1.0):
         hi = (counts - upper) / max(upper, np.float32(1e-6))
     hi = np.where(np.isinf(upper), np.float32(-1), hi)
     lo = (lower - counts) / max(lower, np.float32(1e-6))
-    np.maximum(lam + np.float32(eta) * hi, 0, out=lam)
-    np.maximum(mu + np.float32(eta) * lo, 0, out=mu)
+    np.maximum(lam + np.float32(eta) * hi.astype("float32", copy=False), 0, out=lam)
+    np.maximum(mu + np.float32(eta) * lo.astype("float32", copy=False), 0, out=mu)
     np.subtract(mu, lam, out=bias)
 
 
@@ -368,6 +369,8 @@ class NumpyEmeansBalanced(NumpyEmeans):
     # -------------------------------------------------------------- state
 
     def _initialize_algorithm(self):
+        if _wide_statistics(self.recipe["batch_size"]):
+            self._batch_stats = np.empty(self._batch_stats.shape, dtype="float64")
         self.bias = np.zeros(self.k, dtype="float32")
         self._lam = np.zeros(self.k, dtype="float32")
         self._mu = np.zeros(self.k, dtype="float32")
@@ -488,8 +491,9 @@ class NumpyEmeansBalanced(NumpyEmeans):
         centroids = self._centroids
         norms, shift = self._biased_norms(centroids, bias)
         capping = self._cap_active(training)
-        cap = _cap_rows(n, k, self.cap_factor * self.recipe["upper_factor"], scale, self.cap_anneal) if capping else n
-        capping = capping and cap < n
+        global_batch = self._logical_batch_size()
+        cap = _cap_rows(global_batch, k, self.cap_factor * self.recipe["upper_factor"], scale, self.cap_anneal) if capping else global_batch
+        capping = capping and cap < global_batch
         lazy = (capping and self._over_fraction is not None
                 and self._over_fraction < _LAZY_RUNNER_UP_FRACTION)
         nearest = 2 if capping and not lazy else 1
@@ -498,8 +502,8 @@ class NumpyEmeansBalanced(NumpyEmeans):
             if lazy:
                 top_d, top_l = self._runner_up(rows, top_d[:, 0], top_l[:, 0], cap,
                                                centroids, norms)
-            over = np.bincount(top_l[:, 0], minlength=k)[top_l[:, 0]] > cap
-            self._over_fraction = float(over.mean())
+            over = self._cap_counts(top_l[:, 0])[top_l[:, 0]] > cap
+            self._over_fraction = self._cap_fraction(over)
         t1 = time.perf_counter()
         timings["assign"] += t1 - t0
         if capping:
@@ -515,29 +519,52 @@ class NumpyEmeansBalanced(NumpyEmeans):
         if training:
             stats = self._batch_stats
             stats.fill(0)
-            faiss.accumulate_cluster_sums(
-                self.d, n, k, *map(faiss.swig_ptr, (rows, codes, stats)))
+            if stats.dtype == np.float32:
+                faiss.accumulate_cluster_sums(
+                    self.d, n, k, *map(faiss.swig_ptr, (rows, codes, stats)))
+            else:
+                _add_rows_at(stats[:, :-1], codes, rows)
+                stats[:, -1] = np.bincount(codes, minlength=k)
             counts = stats[:, -1]
         else:
-            counts = np.bincount(codes, minlength=k).astype("float32")
+            counts = np.bincount(codes, minlength=k)
+            if not _wide_statistics(self._logical_batch_size()):
+                counts = counts.astype("float32")
         t3 = time.perf_counter()
         timings["stats"] += t3 - t2
+        stats, counts, complete_objective = self._complete_balanced_statistics(
+            stats if training else None, counts, objective)
         self._commit_batch(None, stats[:, :-1] if training else None, counts,
                            objective, alpha, 1.0 - alpha, alpha == 1,
-                           (training, scale, step, objective / n, t3))
+                           (training, scale, step, complete_objective / global_batch, t3))
         return codes
+
+    def _complete_balanced_statistics(self, stats, counts, objective):
+        return stats, counts, objective
+
+    def _cap_counts(self, codes):
+        return np.bincount(codes, minlength=self.k)
+
+    def _cap_fraction(self, over):
+        return float(over.mean())
+
+    def _row_count(self, count):
+        return count
 
     def _before_update(self, counts, context):
         training, scale, step, batch_mean, t3 = context
         if (training and self._unused_threshold > 0
                 and (step + 1) % _CHECK_UNUSED_EVERY == 0):
-            self._revive()
+            self._revive_step(None)
         t4 = time.perf_counter()
         self.timings["revival"] += t4 - t3
         self._bias_step(counts, batch_mean, scale, training)
         t5 = time.perf_counter()
         self.timings["bias"] += t5 - t4
         return training, t5
+
+    def _revive_step(self, state):
+        self._revive()
 
     def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace, context):
         self._objective += objective
@@ -563,14 +590,15 @@ class NumpyEmeansBalanced(NumpyEmeans):
         known = np.zeros(len(codes), dtype=bool)
         while True:
             first = top_l[:, 0]
-            need = np.flatnonzero((np.bincount(first, minlength=k)[first] > cap) & ~known)
-            if len(need) == 0:
+            need = np.flatnonzero((self._cap_counts(first)[first] > cap) & ~known)
+            needed = self._row_count(len(need))
+            if not needed:
                 return top_d, top_l
             d2, l2 = self._knn(rows[need], centroids, norms, 2)
             _order_ties(d2, l2)
             top_d[need], top_l[need] = d2, l2
             known[need] = True
-            self.cap_stats["second_rows"] += len(need)
+            self.cap_stats["second_rows"] += needed
 
     def _ema_step(self, sums, counts, alpha):
         """Algorithm 1, line 8, in place: NumpyEmeans' update without temporaries.
@@ -592,6 +620,16 @@ class NumpyEmeansBalanced(NumpyEmeans):
             return
         usage *= np.float32(1 - alpha)
         mass = usage + np.float32(alpha) * counts  # (k,)
+        if _wide_statistics(self._logical_batch_size()):
+            # Normalize exact raw S/N before rounding the FP32 learned state.
+            weight = np.where(touched, np.float32(alpha) * counts / np.where(touched, mass, 1), 0).astype("float32")
+            mean = (sums / np.where(touched, counts, 1)[:, None]).astype("float32")
+            np.multiply(self._centroids, (1 - weight)[:, None], out=self._centroids)
+            np.multiply(mean, weight[:, None], out=mean)
+            np.add(self._centroids, mean, out=self._centroids)
+            usage[touched] = mass[touched]
+            self._invalidate_readout()
+            return
         scale = np.where(touched, np.float32(alpha) / np.where(touched, mass, 1), 0)
         keep = (1 - counts * scale).astype("float32")  # 1 - w_j; 1 for empty clusters
         np.multiply(self._centroids, keep[:, None], out=self._centroids)
@@ -609,7 +647,8 @@ class NumpyEmeansBalanced(NumpyEmeans):
         """
         k, n = self.k, len(rows)
         dist, second_d = top_d[:, 0], top_d[:, 1]
-        codes, moved = cap_first_pass(top_l[:, 0], second_d - dist, top_l[:, 1], cap, k)
+        codes, moved, _, total = self._select_cap_rows("first", top_l[:, 0], second_d - dist,
+                                                    None, cap, top_l[:, 1])
         dist = np.where(moved, second_d, dist)
         # The score at the current cluster with the row norm dropped, which
         # ranks the arrivals. Only arrivals are ever ranked by
@@ -621,25 +660,35 @@ class NumpyEmeansBalanced(NumpyEmeans):
         arrived = moved
         stats = self.cap_stats
         stats["steps"] += 1
-        stats["moved"] += len(ids)
+        stats["moved"] += len(ids) if total is None else int(total)
         t = time.perf_counter()
-        for _ in range(self.cap_rounds):
-            evict, full = cap_round_evict(codes, arrived, score, cap, k)
+        for round_ in range(self.cap_rounds):
+            _, evict, full, total = self._select_cap_rows("round", codes, score, arrived, cap, round_=round_)
             ids = np.flatnonzero(evict)
-            if len(ids) == 0:
+            moved_count = len(ids) if total is None else int(total)
+            if moved_count == 0:
                 break
             stats["rounds"] += 1
-            stats["evicted"] += len(ids)
+            stats["evicted"] += moved_count
+            if len(ids) == 0:
+                continue
             sub = rows[ids]
             d1, l1 = self._masked_search(sub, centroids, norms, full)
             codes[ids] = l1
             dist[ids] = d1
             score[ids] = d1 - self._row_norms(sub)
             arrived[ids] = True
-        if self.cap_rounds and np.bincount(codes, minlength=k).max() > cap:
+        if self.cap_rounds and self._cap_counts(codes).max() > cap:
             stats["left_over"] += 1
         self.timings["repair"] += time.perf_counter() - t
         return codes, dist
+
+    def _select_cap_rows(self, phase, codes, values, arrived, cap, second=None, *, round_=0):
+        if phase == "first":
+            updated, moved = cap_first_pass(codes, values, second, cap, self.k)
+            return updated, moved, None, None
+        evicted, full = cap_round_evict(codes, arrived, values, cap, self.k)
+        return codes, evicted, full, None
 
     def _masked_search(self, rows, centroids, norms, full):
         """Nearest cluster (bias included) among those not ``full``, per row.
@@ -679,41 +728,51 @@ class NumpyEmeansBalanced(NumpyEmeans):
                 + batch_mean * np.float32(_DISTANCE_SCALE_RATE))
         u = self.u if training else self.recipe["polish_u"]
         eta = u * float(self._distance_scale) * scale
-        _band_step(self._lam, self._mu, self.bias, counts, eta, self.recipe["lower_factor"], self.recipe["upper_factor"])
+        _band_step(self._lam, self._mu, self.bias, counts, eta, self.recipe["lower_factor"], self.recipe["upper_factor"],
+                   wide=_wide_statistics(self._logical_batch_size()))
 
-    def _revive(self):
-        """Dead test, then in-place revival below the median, splits above."""
+    def _revival_plan(self, fixed=False):
         usage = self._usage
         dead = usage < _numpy_unused_threshold(usage, self.k, self._unused_threshold)
         if not dead.any():
-            return
+            return None
         if self.inplace_quantile is not None:
             inplace, reference = _select_inplace(dead, self.bias, self.inplace_quantile)
-            count = int(inplace.sum())
-            if count:
-                usage[inplace] = usage.mean(dtype="float32")
-                self._lam[inplace] = max(-reference, 0)
-                self._mu[inplace] = max(reference, 0)
-                self.bias[inplace] = reference
-                self.n_inplace += count
+            mean = usage.mean()
+            weights = np.where(inplace, mean, usage)
             rest = dead & ~inplace
         else:
-            rest = dead
-        if self.donor_rule == "largest":
-            source, target = _largest_donors(usage, rest, dead)
-        else:
-            source, target = self._draw_donors(usage, rest)
+            inplace = reference = mean = None
+            weights, rest = usage, dead
+        source, target = (_largest_donors(weights, rest, dead) if self.donor_rule == "largest"
+                          else self._draw_donors(weights, rest))
+        return dict(inplace=inplace, reference=reference, mean=mean, weights=weights,
+                    source=source, target=target, count=0 if source is None else len(source))
+
+    def _apply_revival_plan(self, plan, fixed=False):
+        if plan is None:
+            return
+        inplace = plan["inplace"]
+        if inplace is not None and inplace.any():
+            reference = plan["reference"]
+            self._usage[inplace] = plan["mean"]
+            self._lam[inplace] = max(-reference, 0)
+            self._mu[inplace] = max(reference, 0)
+            self.bias[inplace] = reference
+            self.n_inplace += int(inplace.sum())
+        source, target = plan["source"], plan["target"]
         if source is None:
             return
         donor, child = _split_rows(self._centroids[source], self.split_eps)
-        half = usage[source] / 2
-        self._centroids[source] = donor
-        self._centroids[target] = child
-        usage[source] = half
-        usage[target] = half
+        half = self._usage[source] / np.float32(2)
+        self._centroids[source], self._centroids[target] = donor, child
+        self._usage[source], self._usage[target] = half, half
         for state in (self.bias, self._lam, self._mu):
             state[target] = state[source]
         self.n_splits += len(source)
+
+    def _revive(self):
+        self._apply_revival_plan(self._revival_plan())
 
     def _draw_donors(self, weights, receivers):
         """Donors drawn in proportion to ``weights``, without replacement.
@@ -759,7 +818,7 @@ class NumpyEmeansBalanced(NumpyEmeans):
 
     def _execute_row_batch(self, rows):
         codes = self._train_step(rows, self._step)
-        self._finish_step(len(rows))
+        self._finish_step(self._logical_batch_size())
         return codes
 
 
