@@ -3920,7 +3920,7 @@ if cuda_supported:
                 capture = model._capture_step
                 def observed_capture(*args, **kwargs):
                     result = capture(*args, **kwargs)
-                    pools.append(weakref.ref(result[1]))
+                    pools.append(weakref.ref(result[2]))
                     return result
                 errors = []
                 cleanup_error = (RuntimeError("reset cleanup sentinel")
