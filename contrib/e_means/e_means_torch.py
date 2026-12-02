@@ -1591,19 +1591,23 @@ class Emeans(_EmeansBase):
         replay = state["replay"]
         eligible = (replay is not None and len(batch) == len(replay["index"])
                     and replay["alphas"][self._step] != 1)
-        second = state["batch_second"] is not None and self._second_labels_wanted()
+        entry = replay.get("entry") if eligible else None
+        second = (entry is not None and entry["second"]) or (
+            state["batch_second"] is not None and self._second_labels_wanted())
         closing = self._epoch == len(self.recipe["epoch_rows"]) - 1
         handover = closing and self._handover_planned
-        entry = replay.get("entry") if eligible else None
         if entry is not None and not entry["second"] and second:
             # Closing second labels replace the sole capture without another eager prime.
             self._retire_graph(entry["graph"])
-            replay["entry"] = None
+            replay["entry"] = entry = None
         if eligible and "entry" in replay:
             self._require_running()
-            entry = self._capture_or_replay(replay, "entry", self._capture_step,
-                (x, replay["index"], replay["rate"], replay["batches"], replay["epoch_rates"],
-                 replay["position"], state["batch_labels"], state["batch_second"] if second else None))
+            capture = arguments = None
+            if entry is None:
+                capture = self._capture_step
+                arguments = (x, replay["index"], replay["rate"], replay["batches"], replay["epoch_rates"],
+                             replay["position"], state["batch_labels"], state["batch_second"] if second else None)
+            entry = self._capture_or_replay(replay, "entry", capture, arguments)
             if state["assignments"] is not None and closing:
                 # Consume row IDs before replay overwrites them; revival sees these labels.
                 state["assignments"][replay["index"]] = state["batch_labels"]
