@@ -1542,6 +1542,7 @@ class Emeans(_EmeansBase):
             alphas = [_scheduled_alpha(self.recipe["alpha0"], step, self.recipe["total_steps"])
                       for step in range(self.recipe["total_steps"])]
             # Host alpha and decay are rounded independently into stable FP32 tables.
+            # Entry is absent before priming, None after priming, then a capture record.
             state["replay"] = dict(
                 alphas=alphas,
                 rates=torch.tensor([(a, 1.0 - a) for a in alphas], dtype=torch.float32, device=device),
@@ -1563,6 +1564,7 @@ class Emeans(_EmeansBase):
 
     def _begin_resident_epoch(self, x, epoch, rows, state):
         n, device = len(x), x.device
+        # Closing handover starts with fresh move and second-label bookkeeping.
         if epoch == len(self.recipe["epoch_rows"]) - 1 and self._handover_planned:
             self._handover["moved_at"].fill_(-1)
             self._handover["events"] = []
@@ -1575,6 +1577,7 @@ class Emeans(_EmeansBase):
         if replay is None or state["order"] is None:
             state["order"] = shuffled
         else:
+            # Captures read this storage; refresh its values in place.
             state["order"].copy_(shuffled)
         shuffled = None
         if replay is not None:
@@ -1583,6 +1586,7 @@ class Emeans(_EmeansBase):
                 replay.pop("entry", None)
             replay["batches"] = state["order"][:n - n % len(replay["index"])].view(-1, len(replay["index"]))
             steps = self.recipe["epoch_steps"][epoch]
+            # Full-N rate storage survives capture; fill only the active epoch prefix.
             replay["epoch_rates"][:steps].copy_(replay["rates"][self._step:self._step + steps])
             replay["position"].zero_()
         return state["order"]
