@@ -1065,6 +1065,7 @@ class TestBalancedRowBatches(unittest.TestCase):
                 current.wait_stream(side)
                 self.assertGreater(counts[0], before)
                 self.assertIsNone(streamed._batch_state)
+                self.assertIsNone(getattr(streamed, "_batch_update", None))
                 self.assertTrue(torch.equal(streamed.centroids, c))
                 self.assertTrue(torch.equal(streamed.bias, resident.bias))
                 self.assertTrue(torch.equal(streamed.obj, resident.obj))

@@ -1283,6 +1283,7 @@ def check_balanced_row_parity(test, model_class, rows, order, **options):
         np.testing.assert_array_equal(last[ids], as_numpy(labels)[ids])
         test.assertEqual(streamed.cap_stats, resident.cap_stats)
         test.assertIsNone(getattr(streamed, "_batch_state", None))
+        test.assertIsNone(getattr(streamed, "_batch_update", None))
         with test.assertRaises(RuntimeError):
             streamed.step_batch(rows[:8])
 
@@ -1357,6 +1358,7 @@ def check_balanced_batch_errors(test, model_class, rows, assignment_target, *, i
         test.assertEqual(failed._step, completed)
         test.assertTrue(failed._failed)
         test.assertIsNone(getattr(failed, "_batch_state", None))
+        test.assertIsNone(getattr(failed, "_batch_update", None))
         with mock.patch.object(type(failed), "n_inplace", create=True,
                                new_callable=mock.PropertyMock,
                                side_effect=AssertionError("counter read before refusal")) as counter:
