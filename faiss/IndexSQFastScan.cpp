@@ -161,7 +161,7 @@ void IndexSQFastScan::search(
             n, x, k_coarse, coarse_dis.data(), coarse_ids.data(), params);
 
     const bool is_max = metric_type == METRIC_L2;
-#pragma omp parallel
+#pragma omp parallel if (n > 1)
     {
         std::unique_ptr<CodePacker> packer(get_CodePacker());
         std::vector<uint8_t> hi_buf(M2 / 2);
