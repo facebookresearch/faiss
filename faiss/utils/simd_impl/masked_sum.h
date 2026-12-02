@@ -15,7 +15,8 @@
 namespace faiss {
 
 // Internal linkage: each file compiles these with its own flags.
-// masked_sum-avx2.h and masked_sum-avx512.h specialize masked_sum.
+// masked_sum-avx2.h, masked_sum-avx512.h and masked_sum-neon.h specialize
+// masked_sum.
 namespace {
 
 inline float masked_sum_scalar(const float* x, const uint8_t* bits, size_t d) {

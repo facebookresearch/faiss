@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <random>
@@ -294,9 +295,10 @@ TEST(TestFvecMaskedSum, masked_sum) {
     std::default_random_engine rng(123);
     std::uniform_int_distribution<int32_t> uniform(0, 32);
 
-    // 0, 1 and 2 full 16-float blocks, each with a tail; the random bits past
-    // d in the last byte must be ignored
-    for (const size_t d : {7, 31, 33}) {
+    // 0, 1, 2 and 4 full 16-float blocks, each with a tail, plus the exact
+    // 8-float (NEON, AVX2) and 16-float (AVX-512) block boundaries; the
+    // random bits past d in the last byte must be ignored
+    for (const size_t d : {1, 7, 8, 9, 16, 17, 31, 32, 33, 64, 100}) {
         std::vector<uint8_t> bits((d + 7) / 8);
         for (auto& b : bits) {
             b = rng();
@@ -316,6 +318,34 @@ TEST(TestFvecMaskedSum, masked_sum) {
                     x.data(), bits.data(), d);
         });
         ASSERT_EQ(actual, expected) << "d = " << d;
+    }
+}
+
+TEST(TestFvecMaskedSum, masked_sum_float_matches_scalar) {
+    // The SIMD kernels add lane-wise before the reduction, so with real
+    // floats only rounding can differ from the scalar loop.
+    std::default_random_engine rng(321);
+    std::uniform_real_distribution<float> uniform(-1.0f, 1.0f);
+
+    for (const size_t d : {7, 31, 33, 128}) {
+        std::vector<uint8_t> bits((d + 7) / 8);
+        for (auto& b : bits) {
+            b = rng();
+        }
+        std::vector<float> x(d);
+        for (auto& v : x) {
+            v = uniform(rng);
+        }
+
+        const float expected = faiss::fvec_masked_sum<faiss::SIMDLevel::NONE>(
+                x.data(), bits.data(), d);
+        const float actual = faiss::with_simd_level([&]<faiss::SIMDLevel SL>() {
+            return faiss::fvec_masked_sum<
+                    faiss::simd512_level_selector<SL>::value>(
+                    x.data(), bits.data(), d);
+        });
+        EXPECT_NEAR(actual, expected, 1e-6f * std::abs(expected))
+                << "d = " << d;
     }
 }
 
