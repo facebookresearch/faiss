@@ -20,6 +20,7 @@
 
 #endif
 
+#include <cerrno>
 #include <cstring>
 
 #include <faiss/impl/FaissAssert.h>
