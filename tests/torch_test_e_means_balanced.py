@@ -8,6 +8,12 @@ import unittest
 import torch
 from faiss.contrib.e_means import EmeansBalanced
 
+NVIDIA_SM80 = (
+    torch.cuda.is_available()
+    and torch.version.hip is None
+    and torch.cuda.get_device_capability() >= (8, 0)
+)
+
 
 def _blobs(n, d, k, seed, device="cpu"):
     g = torch.Generator().manual_seed(seed)
@@ -47,6 +53,7 @@ class TestBalancedCPU(unittest.TestCase):
     "CUDA and Triton required",
 )
 class TestBalancedGPU(unittest.TestCase):
+    @unittest.skipUnless(NVIDIA_SM80, "auto FP16/BF16 assignment requires NVIDIA SM80+")
     def test_public_eager_and_replay_fits(self):
         rows = _blobs(60000, 32, 64, 7, "cuda")
         initial = rows[:512].float().clone()
@@ -83,6 +90,7 @@ class TestBalancedGPU(unittest.TestCase):
                 torch.as_tensor(a[3]), torch.as_tensor(b[3]), rtol=1e-2, atol=1e-2
             )
 
+    @unittest.skipUnless(NVIDIA_SM80, "auto FP16/BF16 assignment requires NVIDIA SM80+")
     def test_wide_public_bias_with_polish(self):
         half = 2**24
         rows = torch.empty((2 * half, 1), device="cuda", dtype=torch.bfloat16)
