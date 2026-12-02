@@ -344,17 +344,34 @@ def _donor_model(rule, usage, start, device, quantile=None, bias=None):
     return model
 
 
+def _native_gemm_refusal(rows):
+    """Probe the selected reduced-precision addmm, not an import or CUDA-only gate."""
+    try:
+        torch.addmm(torch.zeros((1, 1), dtype=torch.float32, device=rows.device),
+                    rows[:16], rows[:1].t(), alpha=-2.0, out_dtype=torch.float32)
+    except RuntimeError as error:
+        if "only supported for CUDA devices with compute capability 8.0 or higher" not in str(error):
+            raise
+        return str(error)
+    return None
+
+
 def _check_cap_reporting(test, device):
     """The existing cap-off fixture also covers completed train/polish cap batches."""
     x = _blobs(6000, 4, 20, 2, device)
-    model = EmeansBalanced(4, 32, nepochs=2, polish_epochs=0, cap_mode=None, seed=1)
+    if device != "cpu":
+        refusal = _native_gemm_refusal(x.bfloat16())  # Public CUDA FP32 rows bind BF16.
+        if refusal is not None:
+            test.skipTest(refusal)
+    model = EmeansBalanced(4, 32, nepochs=2, polish_epochs=0, cap_mode=None, seed=1,
+                           assignment_backend="native")
     model.train(x)
     test.assertEqual(model.cap_stats, dict(steps=0, moved=0, evicted=0))
     test.assertEqual(len(model.iteration_stats), 2)
     for phase in ("both", "train", "polish"):
         model = EmeansBalanced(4, 32, nepochs=2, polish_epochs=1, seed=1,
                                batch_size=512, alpha0=.5, cap_anneal=False,
-                               unused_threshold=0, cap_phase=phase)
+                               unused_threshold=0, cap_phase=phase, assignment_backend="native")
         prefixes = []
         end_epoch = model.end_epoch
 
@@ -372,7 +389,7 @@ def _check_cap_reporting(test, device):
         test.assertEqual(model.cap_stats["steps"], (len(x) // 512) * (2 if phase == "both" else 1))
         test.assertGreater(model.cap_stats["moved"], 0, phase)
     model = EmeansBalanced(4, 32, nepochs=2, polish_epochs=1, batch_size=512,
-                           cap_factor=32, cap_anneal=False, unused_threshold=0)
+                           cap_factor=32, cap_anneal=False, unused_threshold=0, assignment_backend="native")
     model.train(x)
     test.assertEqual(model.cap_stats, dict(steps=0, moved=0, evicted=0))
 
@@ -517,6 +534,12 @@ class TestEmeansBalancedCPU(unittest.TestCase):
 @unittest.skipUnless(torch.cuda.is_available(), "needs CUDA")
 class TestEmeansBalancedGPU(unittest.TestCase):
     def test_cap_reporting_phases(self):
+        if torch.version.hip is not None or torch.cuda.get_device_capability() < (8, 0):
+            rejected = EmeansBalanced(4, 2, nepochs=1, polish_epochs=0, batch_size=16)
+            with self.assertRaisesRegex(RuntimeError, "auto assignment has no compatible backend"):
+                rejected.train(torch.zeros((16, 4), device="cuda"))
+            self.assertIsNone(rejected.recipe)
+            self.assertIsNone(rejected.centroids)
         _check_cap_reporting(self, "cuda")
 
     def test_exact_step_freshness(self):
@@ -950,9 +973,20 @@ class TestBalancedRowBatches(unittest.TestCase):
                 actual = rows.to(device="cuda", dtype=dtype)
                 model = EmeansBalanced(2, 1, nepochs=1, polish_epochs=0, batch_size=16,
                                        alpha0=1, unused_threshold=0, assignment_backend="native")
-                model.train(actual, init_centroids=actual[:1].double())
-                self.assertTrue(model._device_mode)
-                self.assertTrue(torch.equal(model.centroids[0], actual.float().mean(0)))
+                with self.subTest(gpu_dtype=dtype):
+                    represented = actual.bfloat16() if dtype == torch.float32 else actual
+                    refusal = _native_gemm_refusal(represented)
+                    if refusal is not None:
+                        with self.assertRaises(RuntimeError) as caught:
+                            model.train(actual, init_centroids=actual[:1].double())
+                        self.assertEqual(str(caught.exception), refusal)
+                        self.assertTrue(model._failed)
+                        with self.assertRaisesRegex(RuntimeError, "new object"):
+                            model.finalize()
+                    else:
+                        model.train(actual, init_centroids=actual[:1].double())
+                        self.assertTrue(model._device_mode)
+                        self.assertTrue(torch.equal(model.centroids[0], actual.float().mean(0)))
         for option in ("input_dtype", "quantizer"):
             with self.subTest(explicit_mode=option), self.assertRaises(TypeError):
                 EmeansBalanced(2, 4, **{option: "fp8"})
