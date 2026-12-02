@@ -1639,7 +1639,7 @@ class Emeans(_EmeansBase):
             if state["graph"] is None:
                 state["graph_has_sums"] = self._pass_sums is not None
                 state["graph_second"] = state["batch_second"] is not None and self._second_labels_wanted()
-                state["graph"], _, _, state["closing"] = self._capture_step(
+                state["graph"], state["closing"] = self._capture_step(
                     x,
                     state["index"],
                     state["rate"],
@@ -1648,7 +1648,7 @@ class Emeans(_EmeansBase):
                     state["position"],
                     state["batch_labels"],
                     state["batch_second"] if state["graph_second"] else None,
-                )
+                )[::3]
             self._replay_graph(state["graph"])
             if (
                 state["assignments"] is not None
