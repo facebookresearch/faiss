@@ -69,6 +69,20 @@ class TestReferenced(unittest.TestCase):
         gc.collect()
         index.add_with_ids(xb, np.arange(len(xb), dtype="int64"))
 
+    def test_default_constructors(self):
+        # constructed without arguments, there is nothing to reference
+        for the_class in (
+            faiss.IndexIVFFlat,
+            faiss.IndexIDMap,
+            faiss.IndexHNSW,
+            faiss.IndexPreTransform,
+            faiss.IndexRefine,
+            faiss.IndexRefineFlat,
+            faiss.IndexBinaryIVF,
+        ):
+            index = the_class()
+            self.assertEqual(index.referenced_objects, [])
+
     def test_shards(self):
         index = faiss.IndexShards(d)
         for _i in range(3):
