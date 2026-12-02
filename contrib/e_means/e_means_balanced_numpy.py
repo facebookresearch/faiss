@@ -279,6 +279,8 @@ class NumpyEmeansBalanced(NumpyEmeans):
     the cap ranks complete row batches.
     """
 
+    _revival_before_update = True
+
     def __init__(
         self,
         d,
@@ -365,8 +367,7 @@ class NumpyEmeansBalanced(NumpyEmeans):
 
     # -------------------------------------------------------------- state
 
-    def begin(self, global_n, init_centroids):
-        super().begin(global_n, init_centroids)
+    def _initialize_algorithm(self):
         self.bias = np.zeros(self.k, dtype="float32")
         self._lam = np.zeros(self.k, dtype="float32")
         self._mu = np.zeros(self.k, dtype="float32")
@@ -379,14 +380,13 @@ class NumpyEmeansBalanced(NumpyEmeans):
         self.timings = dict(assign=0.0, cap=0.0, repair=0.0, stats=0.0,
                             revival=0.0, bias=0.0, update=0.0)
 
-    def _start_epoch(self):
-        # No closing sums: a balanced run returns its moving averages.
-        self._epoch_steps = self._epoch_rows = 0
-        self._splits_before = self.n_splits
+
+    def _start_algorithm_epoch(self):
         self._inplace_before = getattr(self, "n_inplace", 0)
-        self._pass_counts = np.zeros(self.k, dtype="float64")
-        self._objective = np.float64(0)
-        self._pass_sums = None
+
+    def _needs_closing_sums(self):
+        return False
+
 
     # ---------------------------------------------------------- assignment
 
@@ -735,71 +735,33 @@ class NumpyEmeansBalanced(NumpyEmeans):
 
     # ------------------------------------------------------------ training
 
-    def _train_rows(self, x, init_centroids=None):
-        """Train an FP32 matrix, returning centroids and last-pass labels.
+    def _prepare_resident(self, x):
+        assignments = np.full(len(x), -1, dtype="int64") if self.capture_assignments else None
+        return dict(assignments=assignments)
 
-        The labels are the last pass's capped, biased labels. Rows that pass
-        dropped (the n mod B tail of its shuffle) take the final biased
-        assignment.
-        """
-        start, given_init = time.perf_counter(), init_centroids is not None
-        x = np.ascontiguousarray(x, dtype="float32")
-        n = len(x)
-        if init_centroids is None:
-            init_centroids = (
-                x if n == self.k
-                else x[np.random.RandomState(self.seed).permutation(n)[: self.k]])
-        self.begin(n, init_centroids)
-        self._report_header_once()
-        if self._reports():
-            self._report_preprocessing(start, given_init, n)
-        recipe = self.recipe
-        batch = recipe["batch_size"]
-        assignments = None
-        try:
-            for epoch, rows in enumerate(recipe["epoch_rows"]):
-                order = np.random.RandomState(_epoch_seed(self.seed, epoch)).permutation(n)
-                last = epoch == len(recipe["epoch_rows"]) - 1
-                if last and self.capture_assignments:
-                    assignments = np.full(n, -1, dtype="int64")
-                for begin in range(0, rows, batch):
-                    index = order[begin:begin + batch]
-                    codes = self.step_batch(x[index])
-                    if assignments is not None and last:
-                        assignments[index] = codes
-                self.end_epoch()
-            if assignments is not None and rows < n:
-                tail = order[rows:]
-                _, assignments[tail] = self._assign_biased(x[tail], self._centroids)
-            self.finalize()
-        except BaseException:
-            self._failed = True
-            self.assignments = None
-            raise
-        self.assignments = assignments
-        return self.centroids, self.assignments
+    def _begin_resident_epoch(self, x, epoch, rows, state):
+        state["last"] = epoch == len(self.recipe["epoch_rows"]) - 1
+        return np.random.RandomState(_epoch_seed(self.seed, epoch)).permutation(len(x))
 
-    def step_batch(self, rows):
-        """Apply one complete recipe batch, returning owned labels in row order.
+    def _execute_resident_batch(self, x, batch, position, state):
+        codes = self.step_batch(x[batch])
+        if state["assignments"] is not None and state["last"]:
+            state["assignments"][batch] = codes
 
-        The caller owns loading/order and any global label sink. Call end_epoch
-        after the recipe's pass_rows; incomplete batches are rejected, retaining
-        the current drop-tail policy. The model does not retain input rows.
-        """
-        _check_balanced_batch(self, len(rows))
-        if rows.ndim != 2 or rows.shape[1] != self.d:
-            raise ValueError("rows must have shape (batch_size, d)")
-        rows = np.ascontiguousarray(rows, dtype="float32")
-        try:
-            codes = self._train_step(rows, self._step)
-            self._step += 1
-            self._epoch_steps += 1
-            self._epoch_rows += len(rows)
-            return codes
-        except BaseException:
-            self._failed = True
-            self.assignments = None
-            raise
+    def _finish_resident(self, x, order, rows, state):
+        if state["assignments"] is not None and rows < len(x):
+            tail = order[rows:]
+            _, state["assignments"][tail] = self._assign_biased(x[tail], self._centroids)
+
+
+    def _validate_row_batch(self, n):
+        _check_balanced_batch(self, n)
+
+    def _execute_row_batch(self, rows):
+        codes = self._train_step(rows, self._step)
+        self._finish_step(len(rows))
+        return codes
+
 
     def _validate_epoch(self):
         if self._step:
@@ -822,23 +784,9 @@ class NumpyEmeansBalanced(NumpyEmeans):
         raise NotImplementedError(
             "NumpyEmeansBalanced needs whole row batches for the capacity cap; use step_batch()")
 
-    def finalize(self):
-        """Return the trained centroids (moving averages); the bias stays in ``bias``."""
-        if self._failed:
-            raise RuntimeError("create a new object after execution failure")
-        if self.centroids is not None:
-            return self.centroids
-        self._failed = True
-        self.centroids = np.ascontiguousarray(self._centroids, dtype="float32").copy()
-        self.obj = np.asarray(
-            [stat["obj"] for stat in self.iteration_stats], dtype="float64")
-        self._centroids = self._usage = self._batch_stats = None
-        self._pass_sums = self._pass_counts = self._objective = None
-        self._pending_stats = None
-        self._batch_accumulation = self._batch_objective = None
-        self._batch_centroids = None
-        self._failed = False
-        return self.centroids
+    def _final_centroid_values(self):
+        return np.ascontiguousarray(self._centroids, dtype="float32").copy()
+
 
     # ------------------------------------------------------------ queries
 

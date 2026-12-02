@@ -3465,6 +3465,8 @@ if cuda_supported:
                     )
                     matrix.train(x, init_centroids=init)
                     caller.begin(len(x), init)
+                    row_caller = cls(3, 4, **args, **native_options(device))
+                    row_caller.begin(len(x), init)
                     batch_size = caller.recipe["batch_size"]
                     for epoch in range(caller.nepochs):
                         generator = torch.Generator(device=device).manual_seed(
@@ -3474,14 +3476,26 @@ if cuda_supported:
                             len(x), generator=generator, device=device
                         )
                         for begin in range(0, len(x), batch_size):
-                            stats = caller.accumulate(x[order[begin:begin + batch_size]])
+                            rows = x[order[begin:begin + batch_size]]
+                            stats = caller.accumulate(rows)
                             caller.update(stats)
+                            labels = row_caller.step_batch(rows)
+                            self.assertEqual(labels.shape, (len(rows),))
                         caller.end_epoch()
+                        row_caller.end_epoch()
                     torch.testing.assert_close(
                         caller.finalize(), matrix.centroids, rtol=0, atol=0
                     )
                     torch.testing.assert_close(caller.obj, matrix.obj, rtol=0, atol=0)
                     self.assertEqual(caller.n_splits, matrix.n_splits)
+                    torch.testing.assert_close(row_caller.finalize(), caller.centroids, rtol=0, atol=0)
+                    torch.testing.assert_close(row_caller.obj, caller.obj, rtol=0, atol=0)
+                    pending = cls(3, 4, **args, **native_options(device))
+                    pending.begin(len(x), init)
+                    pending.accumulate(x[:1])
+                    with self.assertRaisesRegex(ValueError, "pending"):
+                        pending.step_batch(x[:pending.recipe["batch_size"]])
+                    self.assertEqual(pending._pending_stats["n"], 1)
 
     def test_closing_mean_and_assign(self):
         x = torch.tensor(

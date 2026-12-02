@@ -400,18 +400,35 @@ assert 'torch' not in sys.modules
         matrix, caller = Emeans(3, 4, **args), Emeans(3, 4, **args)
         matrix.train(x, init_centroids=init)
         caller.begin(len(x), init)
+        row_caller = Emeans(3, 4, **args)
+        row_caller.begin(len(x), init)
+        with self.assertRaises(ValueError):
+            row_caller.step_batch(x[:3])
+        self.assertFalse(row_caller._failed)
         for epoch in range(caller.nepochs):
             order = np.random.RandomState(
                 _epoch_seed(caller.seed, epoch)
             ).permutation(len(x))
             for begin in range(0, len(x), caller.recipe["batch_size"]):
-                caller.update(caller.accumulate(x[order[begin : begin + 4]]))
+                rows = x[order[begin:begin + 4]]
+                caller.update(caller.accumulate(rows))
+                labels = row_caller.step_batch(rows)
+                self.assertEqual(labels.shape, (len(rows),))
             caller.end_epoch()
+            row_caller.end_epoch()
         result = caller.finalize()
         self.assertIs(result, caller.centroids)
         np.testing.assert_array_equal(result, matrix.centroids)
         np.testing.assert_array_equal(caller.obj, matrix.obj)
         self.assertEqual(caller.n_splits, matrix.n_splits)
+        np.testing.assert_array_equal(row_caller.finalize(), result)
+        np.testing.assert_array_equal(row_caller.obj, caller.obj)
+        pending = Emeans(3, 4, **args)
+        pending.begin(len(x), init)
+        pending.accumulate(x[:1])
+        with self.assertRaisesRegex(ValueError, "pending"):
+            pending.step_batch(x[:4])
+        self.assertEqual(pending._pending_stats["n"], 1)
 
     def test_revival_starts_on_fifth_update(self):
         x = np.zeros((10, 1), dtype="float32")

@@ -238,6 +238,7 @@ class _EmeansBase:
     """Shared batch accounting and update orchestration."""
 
     _removal_revival = True
+    _revival_before_update = False
 
     def _set_max_points_per_centroid(self, value):
         if value is not None:
@@ -333,6 +334,40 @@ class _EmeansBase:
         self._batch_stats[...] = accumulation
         return self._batch_stats
 
+    def step_batch(self, rows):
+        """Execute the next row batch and return owned labels at that step.
+
+        Ordinary runs accept the prescribed final remainder. Balanced cap
+        repair requires its complete recipe batch. Additive pending statistics
+        cannot be implicitly consumed. Caller rows and labels remain caller-owned.
+        """
+        self._validate_row_batch(len(rows))
+        self._validate_batch_rows(rows)
+        try:
+            rows = self._prepare_batch_rows(rows)
+            return self._own_batch_labels(self._execute_row_batch(rows))
+        except BaseException:
+            self._failed = True
+            self.assignments = None
+            self._retire_batches(release=True)
+            raise
+
+    def _validate_row_batch(self, n):
+        self._require_running()
+        if self.recipe is None or self._centroids is None:
+            raise RuntimeError("step_batch requires a running model initialized by begin")
+        if self._epoch >= len(self.recipe["epoch_rows"]):
+            raise RuntimeError("all prescribed epochs are complete; finalize the model")
+        if self._epoch_rows >= self.recipe["epoch_rows"][self._epoch]:
+            raise RuntimeError("call end_epoch before supplying another batch")
+        if self._pending_stats is not None:
+            raise ValueError("step_batch cannot consume pending additive statistics")
+        if n != self._local_batch_size():
+            raise ValueError("step_batch requires the next complete logical batch")
+
+    def _retire_batches(self, *, release=False):
+        pass
+
     def update(self, stats):
         """Apply one complete batch's statistics, then revive unused clusters.
 
@@ -377,7 +412,7 @@ class _EmeansBase:
         return context
 
     def _finish_step(self, expected_n):
-        if (self._step + 1) % _CHECK_UNUSED_EVERY == 0:
+        if not self._revival_before_update and (self._step + 1) % _CHECK_UNUSED_EVERY == 0:
             self._revive_unused(self._split_rng)
         self._invalidate_readout()
         self._step += 1
@@ -386,6 +421,26 @@ class _EmeansBase:
         self._pending_stats = None
         self._batch_accumulation = self._batch_objective = None
         self._batch_centroids = None
+
+    def _run_epochs(self, x, state):
+        """Resident orchestration shared by both arrays and both algorithms."""
+        batch_size = self.recipe["batch_size"]
+        for epoch, rows in enumerate(self.recipe["epoch_rows"]):
+            order = self._begin_resident_epoch(x, epoch, rows, state)
+            for position, begin in enumerate(range(0, rows, batch_size)):
+                batch = order[begin:min(begin + batch_size, rows)]
+                self._execute_resident_batch(x, batch, position, state)
+            self.end_epoch()
+        self._finish_resident(x, order, rows, state)
+
+    def _initialize_algorithm(self):
+        pass
+
+    def _start_algorithm_epoch(self):
+        pass
+
+    def _finish_algorithm(self):
+        pass
 
     def _epoch_objective(self):
         return self._objective

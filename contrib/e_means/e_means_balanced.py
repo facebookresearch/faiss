@@ -413,6 +413,8 @@ class EmeansBalanced(Emeans):
     row batches; callers own loading, ordering and persistent label custody.
     """
 
+    _revival_before_update = True
+
     def __init__(
         self,
         d,
@@ -522,8 +524,7 @@ class EmeansBalanced(Emeans):
         if rows.device.type != "cpu" and rows.dtype not in (torch.float32, torch.float16, torch.bfloat16):
             raise ValueError(f"EmeansBalanced GPU input requires FP32, FP16 or BF16; got {rows.dtype}")
 
-    def begin(self, global_n, init_centroids):
-        super().begin(global_n, init_centroids)
+    def _initialize_algorithm(self):
         zeros = self._usage.new_zeros(self.k)
         self.bias, self._lam, self._mu = zeros.clone(), zeros.clone(), zeros.clone()
         self._distance_scale = None
@@ -533,18 +534,13 @@ class EmeansBalanced(Emeans):
         self._batch_state = None
         self._batch_source_dtype = None
 
-    def _start_epoch(self):
-        # No closing sums: a balanced run returns its moving averages.
-        self._epoch_steps = self._epoch_rows = 0
-        self._splits_before = self.n_splits
+
+    def _start_algorithm_epoch(self):
         self._inplace_before = self.n_inplace
-        if self._pass_counts is None:
-            self._pass_counts = self._usage.new_zeros(self.k, dtype=torch.float64)
-            self._objective = self._usage.new_zeros((), dtype=torch.float64)
-        else:
-            self._pass_counts.zero_()
-            self._objective.zero_()
-        self._pass_sums = None
+
+    def _needs_closing_sums(self):
+        return False
+
 
     # ---------------------------------------------------------- assignment
 
@@ -924,65 +920,48 @@ class EmeansBalanced(Emeans):
 
     # ------------------------------------------------------------ training
 
-    def _draw_initial_centroids(self, x):
-        """Random start: the first k rows of a seeded permutation (public Emeans' draw)."""
-        n = len(x)
-        rows = x if n == self.k else x[torch.randperm(
-            n, generator=_torch_generator(x.device, self.seed), device=x.device)[:self.k]]
-        return self._initial_centroid_values(rows)
 
-    def _train_rows(self, x, init_centroids=None):
-        start, given_init = time.perf_counter(), init_centroids is not None
-        x = x.detach()
-        n = len(x)
-        device = x.device
+
+    def _prepare_training_input(self, x):
         self._check_input_representation(x)
         if x.is_cuda:
             _get_balanced_cuda_helpers()
-        self._resolve_input_dtype(x)
-        self._resolve_assignment_backend(x)
-        self._execution_backend.require_training(device)
-        if init_centroids is None:
-            init_centroids = self._draw_initial_centroids(x)
-        self.begin(n, init_centroids)
-        x = self._prepare_input(x)
-        self._report_header_once()
-        if self._reports():
-            self._report_preprocessing(start, given_init, n)
-        recipe = self.recipe
-        batch = recipe["batch_size"]
-        assignments = order = None
-        try:
-            for epoch, rows in enumerate(recipe["epoch_rows"]):
-                shuffled = torch.randperm(
-                    n, generator=_torch_generator(device, _epoch_seed(self.seed, epoch)),
-                    device=device)
-                if order is None:
-                    order = shuffled
-                else:
-                    order.copy_(shuffled)  # Captured resident gathers read this storage.
-                del shuffled
-                last = epoch == len(recipe["epoch_rows"]) - 1
-                if last and self.capture_assignments:
-                    assignments = torch.full((n,), -1, dtype=torch.int64, device=device)
-                batches = order[:rows].view(-1, batch)
-                for position in range(len(batches)):
-                    codes, index = self._run_batch(x, batches, position)
-                    if assignments is not None and last:
-                        assignments[index] = codes
-                self.end_epoch()
-            if assignments is not None and rows < n:
-                tail = order[rows:]
-                _, labels = self._assign_biased(x[tail])
-                assignments[tail] = labels
-            self.finalize()
-        except BaseException:
-            self._failed = True
-            self.assignments = None
-            self._retire_batches()
-            raise
-        self.assignments = assignments
-        return self.centroids, self.assignments
+
+    def _prepare_resident(self, x):
+        assignments = (torch.full((len(x),), -1, dtype=torch.int64, device=x.device)
+                       if self.capture_assignments else None)
+        return dict(assignments=assignments, order=None, batches=None, last=False)
+
+    def _begin_resident_epoch(self, x, epoch, rows, state):
+        shuffled = torch.randperm(
+            len(x), generator=_torch_generator(x.device, _epoch_seed(self.seed, epoch)),
+            device=x.device)
+        if state["order"] is None:
+            state["order"] = shuffled
+        else:
+            state["order"].copy_(shuffled)
+        state["batches"] = state["order"][:rows].view(-1, self.recipe["batch_size"])
+        state["last"] = epoch == len(self.recipe["epoch_rows"]) - 1
+        return state["order"]
+
+    def _execute_resident_batch(self, x, batch, position, state):
+        codes, index = self._run_batch(x, state["batches"], position)
+        if state["assignments"] is not None and state["last"]:
+            state["assignments"][index] = codes
+
+    def _finish_resident(self, x, order, rows, state):
+        if state["assignments"] is not None and rows < len(x):
+            tail = order[rows:]
+            _, labels = self._assign_biased(x[tail])
+            state["assignments"][tail] = labels
+
+    def _abort_resident(self, x, state):
+        self._retire_batches(release=True)
+
+    def _retire_resident(self, state):
+        # Captured balanced state also serves caller batches; finalize retires it.
+        pass
+
 
     def _read_cap_stats(self, fused=None):
         """Publish counters at a reporting boundary, with no per-batch CUDA read."""
@@ -995,48 +974,37 @@ class EmeansBalanced(Emeans):
 
     def _run_batch(self, x, batches, position):
         codes, index = run_batch(self, x, batches, position)
-        self._step += 1
-        self._epoch_steps += 1
-        self._epoch_rows += self.recipe["batch_size"]
+        self._finish_step(self.recipe["batch_size"])
         return codes, index
 
-    def step_batch(self, rows):
-        """Apply one complete recipe batch and return owned labels in row order.
 
-        After begin(), supply exactly recipe["batch_size"] rows per call and
-        call end_epoch() after recipe["epoch_rows"][epoch] rows. The caller owns
-        order, loading and any global label sink. Partial batches are rejected;
-        the recipe still drops each pass's tail. No input rows are retained.
-        GPU rows require unit stride along d, as the resident fused gather does.
-        Their source dtype binds at the first call; later calls must match it.
-        GPU execution gathers once into fixed represented rows for graph replay.
-        """
-        _check_balanced_batch(self, len(rows))
+    def _validate_row_batch(self, n):
+        _check_balanced_batch(self, n)
+
+    def _validate_batch_rows(self, rows):
         self._check_input_representation(rows)
-        if rows.ndim != 2 or rows.shape[1] != self.d:
-            raise ValueError("rows must have shape (batch_size, d)")
-        if rows.device != self._centroids.device:
-            raise ValueError("rows and initial centroids must be on one device")
+        super()._validate_batch_rows(rows)
         if rows.is_cuda and rows.stride(1) != 1:
             raise ValueError("GPU step_batch requires unit stride along d")
         if self._batch_source_dtype is not None and rows.dtype != self._batch_source_dtype:
             raise ValueError("rows must match the source dtype bound by the first step_batch")
         if rows.is_cuda:
             _get_balanced_cuda_helpers()
-        try:
-            rows = self._prepare_input(rows)
-            self._execution_backend.require_training(rows.device)
-            self._batch_source_dtype = rows.dtype
-            codes, _ = self._run_batch(rows, None, 0)
-            return codes.clone()  # Caller labels survive workspace reuse and retirement.
-        except BaseException:
-            self._failed = True
-            self.assignments = None
-            self._retire_batches()
-            raise
 
-    def _retire_batches(self):
-        retire_batches(self, release=True)
+    def _prepare_batch_rows(self, rows):
+        rows = super()._prepare_batch_rows(rows)
+        self._batch_source_dtype = rows.dtype
+        return rows
+
+    def _execute_row_batch(self, rows):
+        codes, _ = self._run_batch(rows, None, 0)
+        return codes
+
+
+    def _retire_batches(self, *, release=False):
+        state = None if self._batch_state is None else self._batch_state["workspace"]
+        retire_batches(self, release=release)
+        return state
 
     def _validate_epoch(self):
         if self._batch_state is not None:
@@ -1062,28 +1030,15 @@ class EmeansBalanced(Emeans):
         raise NotImplementedError(
             "EmeansBalanced needs whole row batches for the capacity cap; use step_batch()")
 
-    def finalize(self):
-        if self._failed:
-            raise RuntimeError("create a new object after execution failure")
-        if self.centroids is not None:
-            return self.centroids
-        state = None if self._batch_state is None else self._batch_state["workspace"]
-        self._retire_batches()
-        self._failed = True
-        self._read_cap_stats(None if state is None else state["fused"])
-        self.centroids = self._centroids.clone()
-        self.obj = torch.tensor([s["obj"] for s in self.iteration_stats], dtype=torch.float64,
-                                device=self.centroids.device)
+    def _final_centroid_values(self, final_state=None):
+        self._read_cap_stats(None if final_state is None else final_state["fused"])
+        return self._centroids.clone()
+
+    def _finish_algorithm(self):
         self._inplace_host, self._inplace_device = self.n_inplace, None
-        self._n_splits, self._check_splits = self.n_splits, None
-        self._centroids = self._usage = self._batch_stats = None
-        self._pass_sums = self._pass_counts = self._objective = None
-        self._pending_stats = None
         self._cap_moved = None
         self._execution_backend.invalidate_assignment(release=True)
-        self._execution_backend.clear_statistics()
-        self._failed = False
-        return self.centroids
+
 
     # ------------------------------------------------------------ queries
 
