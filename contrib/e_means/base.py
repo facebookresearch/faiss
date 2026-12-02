@@ -353,14 +353,27 @@ class _EmeansBase:
             self.recipe["alpha0"], self._step, self.recipe["total_steps"]
         )
         try:
-            self._apply_statistics(
-                ids, sums, counts, objective, alpha, 1.0 - alpha, alpha == 1
+            self._commit_batch(
+                ids, sums, counts, objective, alpha, 1.0 - alpha, alpha == 1,
+                expected_n,
             )
-            self._finish_step(expected_n)
         except BaseException:
             self._failed = True
             self.assignments = None
             raise
+
+    def _commit_batch(self, ids, sums, counts, objective, alpha, decay,
+                      replace, expected_n=None):
+        """Commit collected statistics, retaining each algorithm's arithmetic."""
+        self._before_update(counts)
+        self._apply_statistics(ids, sums, counts, objective, alpha, decay, replace)
+        if expected_n is not None:
+            self._finish_step(expected_n)
+
+    def _before_update(self, counts):
+        # Ordinary revival follows EMA in _finish_step. Balanced updates its
+        # bias and revives against the assignment state before EMA instead.
+        pass
 
     def _finish_step(self, expected_n):
         if (self._step + 1) % _CHECK_UNUSED_EVERY == 0:
@@ -527,6 +540,7 @@ class _EmeansBase:
     def end_epoch(self):
         """Finish one complete pass and record its moving-pass objective."""
         self._require_running()
+        self._validate_epoch()
         rows = self.recipe["epoch_rows"][self._epoch]
         self._failed = True
         objective, count_square = self._epoch_totals()
@@ -536,6 +550,7 @@ class _EmeansBase:
             "imbalance_factor": self.k * count_square / (rows * rows),
             "nsplit": self.n_splits - self._splits_before,
         }
+        self._complete_epoch(stat, self._epoch)
         self.iteration_stats.append(stat)
         self._epoch += 1
         if self._epoch < len(self.recipe["epoch_rows"]):
@@ -543,3 +558,10 @@ class _EmeansBase:
         self._failed = False
         if self._reports():
             self._report_epoch(stat, self._epoch - 1)
+
+    def _complete_epoch(self, stat, epoch):
+        """Add algorithm-specific epoch fields before the single report."""
+        pass
+
+    def _validate_epoch(self):
+        pass

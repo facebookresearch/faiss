@@ -620,7 +620,14 @@ class EmeansBalanced(Emeans):
             stats, counts = self._batch_statistics_device(
                 rows_all, codes, dist, shift, training, state)
         self._pass_counts += counts
-        # Dead test and revival on the state the assignment used.
+        self._batch_update = training, scale, revive, state, (batch_mean if state is None else None)
+        self._commit_batch(None, None if stats is None else stats[:, :-1], counts,
+                           None, alpha, 1.0 - alpha if state is None else state["decay"],
+                           state is None and alpha == 1)
+        return codes
+
+    def _before_update(self, counts):
+        training, scale, revive, state, batch_mean = self._batch_update
         if revive:
             if state is not None:
                 self._revive_fixed()
@@ -630,13 +637,12 @@ class EmeansBalanced(Emeans):
             self._bias_step(counts, batch_mean, scale, training)
         else:
             self._bias_step_device(counts, scale, training, state)
-        if training:
+
+    def _apply_statistics(self, ids, sums, counts, objective, alpha, decay, replace):
+        if self._batch_update[0]:
             self._execution_backend.update(
-                self._centroids, self._usage, None, stats[:, :-1], counts,
-                alpha, 1.0 - alpha if state is None else state["decay"],
-                state is None and alpha == 1)
+                self._centroids, self._usage, None, sums, counts, alpha, decay, replace)
             self._execution_backend.invalidate_assignment()
-        return codes
 
     def _assign_batch(self, rows_all, view, second):
         """Biased assignment of the batch, chunk by chunk: (codes, dist, second_d, second_l,
@@ -1031,23 +1037,18 @@ class EmeansBalanced(Emeans):
     def _retire_batches(self):
         retire_batches(self, release=True)
 
-    def end_epoch(self):
-        self._require_running()
+    def _validate_epoch(self):
         if self._batch_state is not None:
             _check_balanced_epoch(self)
-        inplace = self.n_inplace - self._inplace_before
-        epoch = self._epoch
-        super().end_epoch()
-        stat = self.iteration_stats[-1]
-        stat["ninplace"] = inplace
+
+    def _complete_epoch(self, stat, epoch):
+        stat["ninplace"] = self.n_inplace - self._inplace_before
         stat["phase"] = "train" if epoch < self.train_epochs else "polish"
-        if self._reports():
-            Emeans._report_epoch(self, stat, epoch)
-            self._say("    %s pass, imbalance %.4f, %d splits, %d in place"
-                      % (stat["phase"], stat["imbalance_factor"], stat["nsplit"], inplace))
 
     def _report_epoch(self, stat, epoch):
-        pass  # end_epoch reports, once the balanced fields are filled in.
+        super()._report_epoch(stat, epoch)
+        self._say("    %s pass, imbalance %.4f, %d splits, %d in place"
+                  % (stat["phase"], stat["imbalance_factor"], stat["nsplit"], stat["ninplace"]))
 
     def _keeps_removal_stats(self):
         return False  # Mass-based revival: no removal costs or axes.

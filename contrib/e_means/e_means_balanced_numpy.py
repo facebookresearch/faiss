@@ -522,21 +522,29 @@ class NumpyEmeansBalanced(NumpyEmeans):
             counts = np.bincount(codes, minlength=k).astype("float32")
         t3 = time.perf_counter()
         timings["stats"] += t3 - t2
-        # Dead test and revival on the state the assignment used.
+        self._batch_update = training, scale, step, objective / n, t3
+        self._commit_batch(None, stats[:, :-1] if training else None, counts,
+                           objective, alpha, 1.0 - alpha, alpha == 1)
+        return codes
+
+    def _before_update(self, counts):
+        training, scale, step, batch_mean, t3 = self._batch_update
         if (training and self._unused_threshold > 0
                 and (step + 1) % _CHECK_UNUSED_EVERY == 0):
             self._revive()
         t4 = time.perf_counter()
-        timings["revival"] += t4 - t3
-        self._bias_step(counts, objective / n, scale, training)
+        self.timings["revival"] += t4 - t3
+        self._bias_step(counts, batch_mean, scale, training)
         t5 = time.perf_counter()
-        timings["bias"] += t5 - t4
+        self.timings["bias"] += t5 - t4
+        self._batch_update = training, scale, step, batch_mean, t5
+
+    def _apply_statistics(self, ids, sums, counts, objective, alpha, decay, replace):
         self._objective += objective
         self._pass_counts += counts
-        if training:
-            self._ema_step(stats[:, :-1], counts, alpha)
-        timings["update"] += time.perf_counter() - t5
-        return codes
+        if self._batch_update[0]:
+            self._ema_step(sums, counts, alpha)
+        self.timings["update"] += time.perf_counter() - self._batch_update[-1]
 
     def _runner_up(self, rows, dist, codes, cap, centroids, norms):
         """Best and runner-up for the rows of over-full clusters only.
@@ -793,24 +801,18 @@ class NumpyEmeansBalanced(NumpyEmeans):
             self.assignments = None
             raise
 
-    def end_epoch(self):
-        self._require_running()
+    def _validate_epoch(self):
         if self._step:
             _check_balanced_epoch(self)
-        inplace = self.n_inplace - self._inplace_before
-        epoch = self._epoch
-        verbose, self.verbose = self.verbose, False
-        try:
-            super().end_epoch()
-        finally:
-            self.verbose = verbose
-        stat = self.iteration_stats[-1]
-        stat["ninplace"] = inplace
+
+    def _complete_epoch(self, stat, epoch):
+        stat["ninplace"] = self.n_inplace - self._inplace_before
         stat["phase"] = "train" if epoch < self.train_epochs else "polish"
-        if self._reports():
-            self._report_epoch(stat, epoch)
-            self._say("    %s pass, imbalance %.4f, %d splits, %d in place"
-                      % (stat["phase"], stat["imbalance_factor"], stat["nsplit"], inplace))
+
+    def _report_epoch(self, stat, epoch):
+        super()._report_epoch(stat, epoch)
+        self._say("    %s pass, imbalance %.4f, %d splits, %d in place"
+                  % (stat["phase"], stat["imbalance_factor"], stat["nsplit"], stat["ninplace"]))
 
     def accumulate(self, x):
         raise NotImplementedError(
