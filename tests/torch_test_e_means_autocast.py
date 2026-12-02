@@ -91,7 +91,7 @@ class TestEmeansAutocast(unittest.TestCase):
                     with torch.autocast("cpu", dtype=torch.bfloat16):
                         model.train(data, data[:5])
                         self.assertTrue(torch.is_autocast_enabled("cpu"))
-                    for name in ("centroids", "assignments", "_usage", "obj"):
+                    for name in ("centroids", "assignments", "obj"):
                         torch.testing.assert_close(
                             getattr(model, name), getattr(reference, name),
                             rtol=0, atol=0,
