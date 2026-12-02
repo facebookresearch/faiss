@@ -1377,7 +1377,6 @@ class Emeans(_EmeansBase):
             try:
                 stream.synchronize()
                 self._retire_graph(graph)
-                entry.clear()
                 graph = pool = cached = result = operation = arguments = None
             except BaseException as cleanup:
                 self._retirement_failed = self._failed = True
@@ -1403,7 +1402,9 @@ class Emeans(_EmeansBase):
             self.assignments = None
             raise
         if self._capture_entries is not None:
-            self._capture_entries.pop(id(graph), None)
+            entry = self._capture_entries.pop(id(graph), None)
+            if entry is not None:
+                entry.clear()
 
     @staticmethod
     def _raise_cleanup_error(primary, cleanup):
@@ -1439,6 +1440,8 @@ class Emeans(_EmeansBase):
             self._retirement_failed = self._failed = True
             self.assignments = None
             self._raise_cleanup_error(primary, error)
+        for entry in entries.values():
+            entry.clear()
         entries.clear()
 
     def train(self, x, init_centroids=None):

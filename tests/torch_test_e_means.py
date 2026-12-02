@@ -568,6 +568,8 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
                         self.assertTrue(model._failed)
                         self.assertTrue(model._retirement_failed)
                         self.assertEqual(len(model._capture_entries), 1)
+                        self.assertIs(model._capture_entries[id(resets[0])]["graph"], resets[0])
+                        self.assertIsNotNone(model._capture_entries[id(resets[0])]["pool"])
                         self.assertIsNone(model.assignments)
                         with self.assertRaisesRegex(RuntimeError, "create a new object"):
                             model.finalize()
