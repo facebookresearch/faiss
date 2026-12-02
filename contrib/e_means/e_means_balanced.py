@@ -26,6 +26,7 @@ definitions without importing PyTorch.
 """
 
 import math
+import json
 import time
 from functools import partial
 
@@ -39,7 +40,66 @@ from .balanced_recipe import (
     cosine_scale, cap_rows, resolve_balanced_recipe, split_epochs,
 )
 from .e_means_torch import Emeans, _torch_generator
-from .balanced_execution import run_batch, retire_batches, _get_balanced_cuda_helpers
+
+
+_FIRST_PLAN_STEP = 5
+_EXACT_ROUNDS_WORK = 2**38
+
+
+def _get_balanced_cuda_helpers():
+    try:
+        from . import balanced_triton
+    except ImportError as error:
+        raise ImportError("Balanced CUDA training requires Triton (FusedCap/FusedBias/gather_rows)") from error
+    return balanced_triton
+
+
+def _device_workspace(model, device):
+    helpers = _get_balanced_cuda_helpers()
+
+    recipe = model.recipe
+    batch = recipe["batch_size"]
+    steps = [model._schedule(s) for s in range(recipe["total_steps"])]
+    table = torch.tensor([[s, a, 1.0 - a] for _, s, a, _ in steps], dtype=torch.float32,
+                         device=device)
+    caps = torch.tensor([c for _, _, _, c in steps], dtype=torch.int64, device=device)
+    model._inplace_device = torch.zeros((), dtype=torch.int64, device=device)
+    model._check_splits = torch.zeros((), dtype=torch.int64, device=device)
+    step = torch.zeros(1, dtype=torch.int64, device=device)
+    model._cap_plan = dict(first="pair", round=["pair"] * model.cap_rounds,
+                          bucket=[0] * model.cap_rounds, second="labels")
+    model._cap_plans = [(0, model._cap_plan)]
+    return dict(
+        rows=torch.empty((batch, model.d), dtype=model._input_dtype, device=device),
+        row_norm=torch.empty(batch, dtype=torch.float32, device=device),
+        codes=torch.empty(batch, dtype=torch.int64, device=device),
+        dist=torch.empty(batch, dtype=torch.float32, device=device),
+        second_d=torch.empty(batch, dtype=torch.float32, device=device),
+        second_l=torch.empty(batch, dtype=torch.int32, device=device),
+        fused=helpers.FusedCap(batch, model.k, device, recipe["total_steps"], step),
+        bias=helpers.FusedBias(batch, model.k, device, lower_factor=recipe["lower_factor"],
+                       upper_factor=recipe["upper_factor"]),
+        table=table, caps=caps[:, None],
+        step=step,
+        position=torch.zeros(1, dtype=torch.int64, device=device),
+        index=torch.empty(batch, dtype=torch.int64, device=device),
+    )
+
+
+def _launch(model, source, batches, training, revive, state):
+    if batches is not None:  # Resident: exactly the original fused gather/norm.
+        helpers = _get_balanced_cuda_helpers()
+
+        torch.index_select(batches, 0, state["position"], out=state["index"].unsqueeze(0))
+        helpers.gather_rows(source, state["index"], state["rows"], state["row_norm"])
+    row = state["table"].index_select(0, state["step"])[0]
+    state["decay"] = row[2]
+    cap = state["caps"].index_select(0, state["step"])[0]
+    codes = model._train_step(state["rows"], training, row[0], row[1], cap, revive, state)
+    state["position"].add_(1)
+    state["step"].add_(1)
+    return codes
+
 
 
 __all__ = [
@@ -972,8 +1032,93 @@ class EmeansBalanced(Emeans):
             moved, evicted = torch.stack((fused.totals[0], fused.stats[:, 3:5].sum())).cpu().tolist()
             self.cap_stats.update(moved=moved, evicted=evicted)
 
+    def _execute_balanced_batch(self, rows, batches=None, position=0):
+        """One shared eager/capture/replay decision; rows are acquired before algorithm work."""
+        step = self._step
+        training, scale, alpha, cap = self._schedule(step)
+        revive = self._revives(step)
+        if self._batch_state is None:
+            self._device_mode = (rows.device.type == "cuda" and
+                                  self._input_dtype in (torch.bfloat16, torch.float16))
+            state = _device_workspace(self, rows.device) if self._device_mode else None
+            starts, used = set(), 0
+            for count in self.recipe["epoch_rows"]:
+                starts.add(used // self.recipe["batch_size"])
+                used += count
+            self._batch_state = dict(workspace=state, graphs={}, signature=None,
+                                      pass_starts=starts, plan_from=0, identity=False)
+            self._exact_rounds = (self._device_mode and self._execution_backend.name == "cute" and
+                                  self.cap_mode == "rounds" and
+                                  self.recipe["batch_size"] * self.k * self.d >= _EXACT_ROUNDS_WORK)
+            if self._exact_rounds:
+                self._cap_plan = dict(self._cap_plan, bucket=[-1] * self.cap_rounds)
+                self._cap_plans = [(0, self._cap_plan)]
+        execution = self._batch_state
+        state, graphs = execution["workspace"], execution["graphs"]
+        if state is None:
+            index = None if batches is None else batches[position]
+            prepared = self._prepare_rows(rows if index is None else rows[index])
+            codes = self._train_step(prepared, training, scale, alpha, cap, revive, None)
+        else:
+            codes, index = self._run_device_batch(rows, batches, position, step, training, revive)
+        if self._cap_active(training) and cap < self.recipe["batch_size"]:
+            self.cap_stats["steps"] += 1
+        return codes, index
+
+
+    def _run_device_batch(self, rows, batches, position, step, training, revive):
+        execution = self._batch_state
+        state, graphs = execution["workspace"], execution["graphs"]
+        # Caller: one fused conversion/gather/norm into final graph-bound workspace.
+        # Graph replay does not read or retain the caller's changing allocation.
+        if batches is None:
+            helpers = _get_balanced_cuda_helpers()
+
+            if not execution["identity"]:
+                torch.arange(len(rows), out=state["index"])
+                execution["identity"] = True
+            helpers.gather_rows(rows, state["index"], state["rows"], state["row_norm"])
+            rows.record_stream(torch.cuda.current_stream(rows.device))
+            source, signature = None, None
+        else:
+            source = rows
+            signature = (rows.data_ptr(), rows.dtype, rows.shape, rows.stride(),
+                         batches.data_ptr(), batches.shape, batches.stride())
+        if signature != execution["signature"]:
+            self._retire_batches()
+            execution["signature"] = signature
+        if position == 0:
+            state["position"].zero_()
+        if step == _FIRST_PLAN_STEP or (step > 0 and step in execution["pass_starts"]):
+            before = self._cap_plan
+            self._update_cap_plan(state, execution["plan_from"], step)
+            execution["plan_from"] = step
+            if self._cap_plan != before:
+                self._retire_batches()
+        kind = (training, revive, json.dumps(self._cap_plan, sort_keys=True))
+        first_polish = step == self.recipe["train_steps"]
+        exact = -1 in self._cap_plan["bucket"]
+        if (not self.cuda_graphs or exact or step == 0 or first_polish or kind not in graphs):
+            if self.cuda_graphs and step > 0 and not first_polish and not exact:
+                graphs[kind] = None
+            codes = _launch(self, source, batches, training, revive, state)
+        else:
+            entry = graphs[kind]
+            if entry is None:
+                if training:
+                    self._execution_backend.invalidate_assignment()
+                entry = graphs[kind] = self._capture_graph(
+                    _launch, (self, source, batches, training, revive, state), frozen=not training)
+                if training:
+                    self._execution_backend.invalidate_assignment()
+            self._replay_graph(entry["graph"], entry["cached"], validate=training)
+            torch.autograd.graph.increment_version((self._centroids, self._usage))
+            codes = entry["result"]
+        return codes, state["index"]
+
+
     def _run_batch(self, x, batches, position):
-        codes, index = run_batch(self, x, batches, position)
+        codes, index = self._execute_balanced_batch(x, batches, position)
         self._finish_step(self.recipe["batch_size"])
         return codes, index
 
@@ -1001,10 +1146,7 @@ class EmeansBalanced(Emeans):
         return codes
 
 
-    def _retire_batches(self, *, release=False):
-        state = None if self._batch_state is None else self._batch_state["workspace"]
-        retire_batches(self, release=release)
-        return state
+
 
     def _validate_epoch(self):
         if self._batch_state is not None:

@@ -6,6 +6,7 @@
 """Floating PyTorch E-means on CPU and CUDA."""
 
 import time
+import sys
 
 import torch
 
@@ -229,7 +230,7 @@ class Emeans(_EmeansBase):
         self._early_labels = False
         self.closing_handover_stats = None
         self._axis_norms = None
-        self._check_graph = self._check_pool = self._check_async = self._check_splits = None
+        self._check_graph = self._check_async = self._check_splits = None
         self._pending_stats = None
         self._removal_folded = False
         self._failed = False
@@ -549,28 +550,23 @@ class Emeans(_EmeansBase):
             self._check_splits = torch.zeros((), dtype=torch.int64, device=device)
             self._removal_check()  # Also compiles the kernels before capture.
             pairs = self._check_pairs  # This check's pairs; the capture's are its replays'.
-            current, stream = torch.cuda.current_stream(device), torch.cuda.Stream(device)
-            graph, self._check_pool = torch.cuda.CUDAGraph(), torch.cuda.MemPool()  # Freed at finalize.
-            stream.wait_stream(current)
             try:
-                with torch.cuda.stream(stream):
-                    graph.capture_begin(pool=self._check_pool.id, capture_error_mode="thread_local")
-                    try:
-                        self._removal_check()
-                    finally:
-                        graph.capture_end()
-                self._check_graph, self._graph_pairs = graph, self._check_pairs
+                entry = self._capture_graph(self._removal_check, backend_capture=False)
+                self._check_graph = entry["graph"]
+                self._graph_pairs = self._check_pairs
             except RuntimeError:
-                self._check_graph = False  # Not capturable here: replay eagerly.
-            current.wait_stream(stream)
+                if self._retirement_failed:
+                    raise
+                self._check_graph = False  # Released capture-to-eager boundary.
             self._check_pairs = pairs
         elif self._check_graph:
-            self._check_graph.replay()
+            self._replay_graph(self._check_graph, validate=False)
             self._check_pairs = self._graph_pairs
         else:
             self._removal_check()
         self._invalidate_readout()
         return None, None
+
 
     def _apply_splits(self, source, target):
         self._execution_backend.split(
@@ -814,6 +810,8 @@ class Emeans(_EmeansBase):
             centroid_chunk_size=self.centroid_chunk_size,
         )
         self._execution_backend.clear_statistics()
+        self._capture_entries = None
+        self._retirement_failed = False
         if self.spherical:
             self.recipe.update(
                 spherical=True,
@@ -1213,7 +1211,7 @@ class Emeans(_EmeansBase):
         self._removal_stats = self._axes = self._batch_removal = None
         self._axis_norms = None
         self._n_splits = self.n_splits
-        self._check_graph = self._check_pool = self._check_async = self._check_splits = None
+        self._check_graph = self._check_async = self._check_splits = None
         self._unit_centroids = self._unit_version = None
         self._pass_sums = self._pass_counts = self._objective = None
         self._pending_stats = None
@@ -1301,64 +1299,162 @@ class Emeans(_EmeansBase):
             return False
         return x.is_contiguous()
 
-    def _capture_step(
-        self, x, index, rate, batches, epoch_rates, position, labels_out=None,
-        second_labels_out=None,
-    ):
-        current = torch.cuda.current_stream(x.device)
-        stream = torch.cuda.Stream(device=x.device)
-        graph = torch.cuda.CUDAGraph()
-        # Each capture gets a fresh pool that lives until its graph is retired.
-        pool = torch.cuda.MemPool()
-        cached = self._execution_backend.capture_state()
-        captured = False
-        stats = None
-        try:
-            stream.wait_stream(current)
-            with torch.cuda.stream(stream):
-                self._execution_backend.initialize_capture()
-                # The context manager empties process caches; use primitives.
-                graph.capture_begin(
-                    pool=pool.id, capture_error_mode="thread_local"
-                )
-                try:
-                    torch.index_select(
-                        batches, 0, position, out=index.unsqueeze(0)
-                    )
-                    torch.index_select(
-                        epoch_rates, 0, position, out=rate.unsqueeze(0)
-                    )
-                    # Explicit staging is recorded even before the final epoch.
-                    stats = self._accumulate_core(
-                        x, index, raw=True, labels_out=labels_out,
-                        **({} if self._removal_stats is None else {"ema": (self._removal_stats, rate[0], rate[1])}),
-                        **({} if second_labels_out is None else {"second_labels_out": second_labels_out}),
-                    )
-                    if second_labels_out is not None:
-                        # Replays keep each closing-pass row's second-nearest themselves.
-                        second = self._handover["second"]
-                        second.index_copy_(0, index, second_labels_out.to(second.dtype))
-                    self._apply_statistics(
-                        None,
-                        stats["sums"],
-                        stats["counts"],
-                        stats["objective"],
-                        rate[0],
-                        rate[1],
-                    )
-                    position.add_(1)
-                finally:
-                    graph.capture_end()
-            captured = True
-            current.wait_stream(stream)
-        finally:
-            self._execution_backend.finish_capture(cached, captured)
-            if not captured:
-                # No retry/rollback of failed capture or execution errors.
-                stats = None
-                graph.reset()
+    def _capture_step(self, x, index, rate, batches, epoch_rates, position,
+                      labels_out=None, second_labels_out=None):
+        entry = self._capture_graph(self._captured_step_body,
+            (x, index, rate, batches, epoch_rates, position, labels_out, second_labels_out))
+        stats = entry["result"]
+        return entry["graph"], entry["cached"], entry["pool"], stats and stats["sums"]
 
-        return graph, cached, pool, stats and stats["sums"]
+    def _captured_step_body(self, x, index, rate, batches, epoch_rates, position,
+                            labels_out, second_labels_out):
+        torch.index_select(
+            batches, 0, position, out=index.unsqueeze(0)
+        )
+        torch.index_select(
+            epoch_rates, 0, position, out=rate.unsqueeze(0)
+        )
+        # Explicit staging is recorded even before the final epoch.
+        stats = self._accumulate_core(
+            x, index, raw=True, labels_out=labels_out,
+            **({} if self._removal_stats is None else {"ema": (self._removal_stats, rate[0], rate[1])}),
+            **({} if second_labels_out is None else {"second_labels_out": second_labels_out}),
+        )
+        if second_labels_out is not None:
+            # Replays keep each closing-pass row's second-nearest themselves.
+            second = self._handover["second"]
+            second.index_copy_(0, index, second_labels_out.to(second.dtype))
+        self._apply_statistics(
+            None,
+            stats["sums"],
+            stats["counts"],
+            stats["objective"],
+            rate[0],
+            rate[1],
+        )
+        position.add_(1)
+        return stats
+
+    def _capture_graph(self, operation, arguments=(), *, frozen=False, backend_capture=True):
+        """One transaction for assignment, balanced phases and revival graphs."""
+        backend = self._execution_backend
+        current = torch.cuda.current_stream(self._centroids.device)
+        stream = torch.cuda.Stream(device=self._centroids.device)
+        graph, pool = torch.cuda.CUDAGraph(), torch.cuda.MemPool()
+        cached = backend.capture_state(frozen=frozen) if backend_capture else None
+        entry = dict(graph=graph, pool=pool, cached=cached, result=None, bindings=())
+        if self._capture_entries is None:
+            self._capture_entries = {}
+        self._capture_entries[id(graph)] = entry
+        captured = False
+        try:
+            try:
+                stream.wait_stream(current)
+                with torch.cuda.stream(stream):
+                    if backend_capture:
+                        backend.initialize_capture()
+                    graph.capture_begin(pool=pool.id, capture_error_mode="thread_local")
+                    primary = None
+                    try:
+                        result = operation(*arguments)
+                    except BaseException as error:
+                        primary = error
+                    try:
+                        graph.capture_end()
+                    except BaseException as cleanup:
+                        self._raise_cleanup_error(primary, cleanup)
+                    if primary is not None:
+                        raise primary
+                captured = True
+                current.wait_stream(stream)
+            finally:
+                primary = sys.exc_info()[1]
+                if backend_capture and not frozen:
+                    try:
+                        backend.finish_capture(cached, captured)
+                    except BaseException as cleanup:
+                        self._raise_cleanup_error(primary, cleanup)
+        except BaseException as primary:
+            try:
+                stream.synchronize()
+                self._retire_graph(graph)
+            except BaseException as cleanup:
+                self._retirement_failed = self._failed = True
+                self.assignments = None
+                self._raise_cleanup_error(primary, cleanup)
+            raise
+        entry["result"] = result
+        if backend_capture:
+            entry["bindings"] = backend.capture_bindings(cached)
+        return entry
+
+    def _replay_graph(self, graph, cached=None, *, validate=True):
+        if validate:
+            if cached is None:
+                cached = self._capture_entries[id(graph)]["cached"]
+            self._execution_backend.validate_capture(cached)
+        graph.replay()
+
+    def _retire_graph(self, graph):
+        # Keep the owner until reset succeeds, including on recapture failure.
+        try:
+            graph.reset()
+        except BaseException:
+            self._retirement_failed = self._failed = True
+            self.assignments = None
+            raise
+        if self._capture_entries is not None:
+            self._capture_entries.pop(id(graph), None)
+
+    @staticmethod
+    def _raise_cleanup_error(primary, cleanup):
+        if primary is not None:
+            if cleanup is primary or cleanup is primary.__cause__:
+                raise primary
+            previous = primary.__cause__
+            if previous is None and not primary.__suppress_context__:
+                previous = primary.__context__
+            cleanup.__cause__ = previous
+            raise primary from cleanup
+        raise cleanup
+
+    def _retire_batches(self, *, release=False):
+        """Retire recorded work before releasing bindings, preserving failures."""
+        if getattr(self, "_retirement_failed", False):
+            return
+        entries = self._capture_entries or {}
+        failure, error = sys.exc_info()[1] if self._failed else None, None
+        execution = getattr(self, "_batch_state", None)
+        workspace = None if execution is None else execution["workspace"]
+        if self._failed and (entries or workspace is not None):
+            try:
+                torch.cuda.current_stream(self._centroids.device).synchronize()
+            except BaseException as exc:
+                error = exc
+        for entry in entries.values():
+            try:
+                entry["graph"].reset()
+            except BaseException as exc:
+                if error is None:
+                    error = exc
+        if error is None and execution is not None:
+            try:
+                self._execution_backend.invalidate_assignment(release=release)
+            except BaseException as exc:
+                error = exc
+        if error is not None:
+            self._retirement_failed = self._failed = True
+            self.assignments = None
+            if execution is not None:
+                execution["retirement_failed"] = True
+            self._raise_cleanup_error(failure, error)
+        entries.clear()
+        if execution is not None:
+            execution["graphs"].clear()
+            if release:
+                self._batch_state = None
+        return workspace
+
 
     def train(self, x, init_centroids=None):
         """Train on x, or on a random subset when max_points_per_centroid binds.
@@ -1405,7 +1501,6 @@ class Emeans(_EmeansBase):
             if self._reports():
                 self._report_preprocessing(start, given_init, n)
             self._run_epochs(x, state)
-            assignments = state["assignments"]
         except BaseException:
             self._failed = True
             self.assignments = None
@@ -1414,10 +1509,8 @@ class Emeans(_EmeansBase):
             raise
         finally:
             self._retire_resident(state)
-            if state is not None:
-                state.clear()
         self.finalize()
-        self.assignments = assignments
+        self.assignments = state["assignments"]
         return self.centroids, self.assignments
 
     def _prepare_training_input(self, x):
@@ -1442,8 +1535,7 @@ class Emeans(_EmeansBase):
         rates = alphas = None
         order = index = rate = epoch_rates = position = batches = None
         graph_has_sums = graph_second = primed = False
-        graph = cached = _pool = closing = None
-        captured_bindings = ()
+        graph = closing = None
         assignments = batch_labels = batch_second = None
         self._early_labels = second_route and sum(self.recipe["epoch_steps"][:-1]) <= _EARLY_LABEL_STEPS
         if self._replay_eligible(x):
@@ -1477,19 +1569,19 @@ class Emeans(_EmeansBase):
                     batch_second = torch.empty_like(index, dtype=torch.int32)
         if self._handover_planned:
             self._handover_start(assignments, x, second_route)
-        return dict(rates=rates, alphas=alphas, order=order, index=index,
-                    rate=rate, epoch_rates=epoch_rates, position=position,
-                    batches=batches, graph_has_sums=graph_has_sums, graph=graph,
-                    cached=cached, _pool=_pool, closing=closing,
-                    captured_bindings=captured_bindings, assignments=assignments,
-                    batch_labels=batch_labels, batch_second=batch_second,
-                    graph_second=graph_second, primed=primed)
+        return dict(rates=rates, alphas=alphas, order=order, index=index, rate=rate, epoch_rates=epoch_rates, position=position, batches=batches, graph_has_sums=graph_has_sums, graph=graph, closing=closing, assignments=assignments, batch_labels=batch_labels, batch_second=batch_second, graph_second=graph_second, primed=primed)
 
     def _begin_resident_epoch(self, x, epoch, rows, state):
         n, device = len(x), x.device
-        state["closing_pass"] = epoch == len(self.recipe["epoch_rows"]) - 1
-        state["handover"] = state["closing_pass"] and self._handover_planned
-        if state["handover"]:
+        order = state["order"]
+        rates = state["rates"]
+        graph = state["graph"]
+        index = state["index"]
+        epoch_rates = state["epoch_rates"]
+        position = state["position"]
+        closing_pass = epoch == len(self.recipe["epoch_rows"]) - 1
+        handover = closing_pass and self._handover_planned
+        if handover:
             # Records from earlier passes do not count.
             self._handover["moved_at"].fill_(-1)
             self._handover["events"] = []
@@ -1504,77 +1596,91 @@ class Emeans(_EmeansBase):
             ),
             device=device,
         )
-        if state["rates"] is None or state["order"] is None:
-            state["order"] = shuffled
+        if rates is None or order is None:
+            order = shuffled
         else:
             # Capture reads this storage; eager primes/tails use its new
             # values.
-            state["order"].copy_(shuffled)
+            order.copy_(shuffled)
         shuffled = None
-        state["primed"] = state["graph"] is not None
-        if state["rates"] is not None:
+        primed = graph is not None
+        if rates is not None:
             # Stable storage, original epoch order and independently
             # rounded rates.
-            state["batches"] = state["order"][: n - n % len(state["index"])].view(-1, len(state["index"]))
+            batches = order[: n - n % len(index)].view(-1, len(index))
             # Fixed full-N tables survive graph reuse; only the active
             # prefix is indexed during a shorter epoch.
             steps = self.recipe["epoch_steps"][epoch]
-            state["epoch_rates"][:steps].copy_(
-                state["rates"][self._step : self._step + steps]
+            epoch_rates[:steps].copy_(
+                rates[self._step : self._step + steps]
             )
-            state["position"].zero_()
-        return state["order"]
+            position.zero_()
+        state.update(order=order, batches=batches if rates is not None else None,
+                     primed=primed, closing_pass=closing_pass, handover=handover,
+                     epoch=epoch)
+        return order
 
     def _execute_resident_batch(self, x, batch, batch_position, state):
+        rates = state["rates"]
+        alphas = state["alphas"]
+        index = state["index"]
+        rate = state["rate"]
+        epoch_rates = state["epoch_rates"]
+        position = state["position"]
+        batches = state["batches"]
+        graph_has_sums = state["graph_has_sums"]
+        graph = state["graph"]
+        closing = state["closing"]
+        assignments = state["assignments"]
+        batch_labels = state["batch_labels"]
+        batch_second = state["batch_second"]
+        graph_second = state["graph_second"]
+        primed = state["primed"]
+        epoch = state["epoch"]
+        closing_pass, handover = state["closing_pass"], state["handover"]
         replay = (
-            state["rates"] is not None
-            and len(batch) == len(state["index"])
-            and state["alphas"][self._step] != 1
+            rates is not None
+            and len(batch) == len(index)
+            and alphas[self._step] != 1
         )
         if (
             replay
-            and state["graph"] is not None
-            and not state["graph_second"]
-            and state["batch_second"] is not None
+            and graph is not None
+            and not graph_second
+            and batch_second is not None
             and self._second_labels_wanted()
         ):
             # The closing pass records second-nearest labels: re-capture once.
-            state["graph"].reset()
-            state["graph"] = state["cached"] = state["closing"] = state["captured_bindings"] = state["_pool"] = None
-        if replay and state["primed"]:
+            self._retire_graph(graph)
+            graph = closing = None
+        if replay and primed:
             self._require_running()
-            if state["graph"] is None:
-                state["graph_has_sums"] = self._pass_sums is not None
-                state["graph_second"] = state["batch_second"] is not None and self._second_labels_wanted()
-                state["graph"], state["cached"], state["_pool"], state["closing"] = self._capture_step(
+            if graph is None:
+                graph_has_sums = self._pass_sums is not None
+                graph_second = batch_second is not None and self._second_labels_wanted()
+                graph, _, _, closing = self._capture_step(
                     x,
-                    state["index"],
-                    state["rate"],
-                    state["batches"],
-                    state["epoch_rates"],
-                    state["position"],
-                    state["batch_labels"],
-                    state["batch_second"] if state["graph_second"] else None,
+                    index,
+                    rate,
+                    batches,
+                    epoch_rates,
+                    position,
+                    batch_labels,
+                    batch_second if graph_second else None,
                 )
-                state["captured_bindings"] = (
-                    self._execution_backend.capture_bindings(
-                        state["cached"]
-                    )
-                )
-            self._execution_backend.validate_capture(state["cached"])
-            state["graph"].replay()
+            self._replay_graph(graph)
             if (
-                state["assignments"] is not None
-                and state["closing_pass"]
+                assignments is not None
+                and epoch == len(self.recipe["epoch_rows"]) - 1
             ):
                 # Consume captured row IDs before the next replay.
-                state["assignments"][state["index"]] = state["batch_labels"]
-                if state["handover"]:
+                assignments[index] = batch_labels
+                if handover:
                     self._handover["rows"] += len(batch)
-            if self._pass_sums is not None and not state["graph_has_sums"]:
+            if self._pass_sums is not None and not graph_has_sums:
                 # Same dense ATen closing add, before revival/next
                 # stats zero.
-                self._pass_sums.add_(state["closing"])
+                self._pass_sums.add_(closing)
             # Replay writes do not execute Python mutation
             # notifications.
             torch.autograd.graph.increment_version(
@@ -1583,9 +1689,9 @@ class Emeans(_EmeansBase):
             self._finish_step(len(batch))
         elif (
             self._chunked_capture_matches()
-            and state["rates"] is None
-            and state["assignments"] is not None
-            and state["closing_pass"]
+            and rates is None
+            and assignments is not None
+            and epoch == len(self.recipe["epoch_rows"]) - 1
         ):
             # Keep eager resident capture bounded by assignment
             # chunks.
@@ -1600,30 +1706,32 @@ class Emeans(_EmeansBase):
                 # Move this chunk's labels from pending statistics
                 # to the public result.
                 labels = stats.pop("labels")
-                state["assignments"][chunk] = labels
+                assignments[chunk] = labels
                 labels = None
                 second = stats.pop("second_labels", None)
                 if second is not None:
                     self._handover["second"][chunk] = second.to(self._handover["second"].dtype)
                 second = None
-            if state["handover"]:
+            if handover:
                 self._handover["rows"] += len(batch)
             self.update(stats)
         else:
-            stats = self._accumulate(x, batch, state["batch_labels"])
-            if state["assignments"] is not None and state["closing_pass"]:
+            stats = self._accumulate(x, batch, batch_labels)
+            if assignments is not None and closing_pass:
                 # Before update(): a revival there must see them.
-                state["assignments"][batch] = stats["labels"]
-                if state["handover"]:
+                assignments[batch] = stats["labels"]
+                if handover:
                     second = stats.pop("second_labels", None)
                     if second is not None:
                         self._handover["second"][batch] = second.to(
                             self._handover["second"].dtype)
                     self._handover["rows"] += len(batch)
             self.update(stats)
-            if state["rates"] is not None:
-                state["position"].add_(1)
-            state["primed"] = state["primed"] or replay
+            if rates is not None:
+                position.add_(1)
+            primed = primed or replay
+        state.update(graph=graph, closing=closing, graph_has_sums=graph_has_sums,
+                     graph_second=graph_second, primed=primed)
 
     def _finish_resident(self, x, order, rows, state):
         if self._handover is not None:
@@ -1634,12 +1742,7 @@ class Emeans(_EmeansBase):
             torch.cuda.current_stream(x.device).synchronize()
 
     def _retire_resident(self, state):
-        if state is not None and state["graph"] is not None:
-            try:
-                state["graph"].reset()
-            except BaseException:
-                self._failed = True
-                raise
+        self._retire_batches()
 
 
     def assign(self, x):

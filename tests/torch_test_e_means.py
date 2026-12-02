@@ -535,6 +535,22 @@ class TestTorchEmeans(EmeansReferenceContracts, unittest.TestCase):
             model._check_pairs = model._graph_pairs = None
             model._check_pool = None
 
+        if replay:
+            # Reuse the same live removal fixture: a safe capture refusal keeps
+            # the released eager path after the real first check, without RNG.
+            model._retire_batches()
+            model._check_graph = None
+            rng = model._split_rng.get_state().clone()
+            refusal = RuntimeError("revival capture sentinel")
+            with mock.patch.object(model, "_capture_graph", side_effect=refusal), \
+                 mock.patch.object(model, "_removal_check", wraps=model._removal_check) as check:
+                model._removal_check_graph()
+                self.assertIs(model._check_graph, False)
+                model._removal_check_graph()
+                self.assertEqual(check.call_count, 2)
+            self.assertFalse(model._failed)
+            self.assertTrue(torch.equal(rng, model._split_rng.get_state()))
+
     def test_sharder_hooks_training_and_frozen_closing(self):
         import torch.distributed as dist
         from faiss.contrib.e_means.sharded_centroids import (
@@ -3887,7 +3903,6 @@ if cuda_supported:
                         operation()
 
     def _check_cuda_replay_failure(self, dtype, quantizer, backend="native", model_factory=None):
-        import weakref
         x = (torch.arange(93, device="cuda", dtype=torch.float32) / 8).reshape(31, 3)
         initial = x[[0, 5, 10, 16]].clone()
         x = x.to(dtype)
@@ -3916,12 +3931,7 @@ if cuda_supported:
                     assignment_backend=backend,
                     capture_assignments=True,
                 )
-                events, retired, pools = [], [], []
-                capture = model._capture_step
-                def observed_capture(*args, **kwargs):
-                    result = capture(*args, **kwargs)
-                    pools.append(weakref.ref(result[2]))
-                    return result
+                events, retired = [], []
                 errors = []
                 cleanup_error = (RuntimeError("reset cleanup sentinel")
                                  if model_factory and error_type is RuntimeError else None)
@@ -3960,8 +3970,7 @@ if cuda_supported:
                     if cleanup_error is not None:
                         raise cleanup_error
 
-                with mock.patch.object(model, "_capture_step", new=observed_capture), \
-                     mock.patch.object(torch.cuda.CUDAGraph, "replay", fail_after_replay), \
+                with mock.patch.object(torch.cuda.CUDAGraph, "replay", fail_after_replay), \
                      mock.patch.object(torch.cuda.CUDAGraph, "reset", checked_reset):
                     with self.assertRaisesRegex(error_type, "injected replay failure") as caught:
                         model.train(x, initial)
@@ -3972,9 +3981,6 @@ if cuda_supported:
                     self.assertEqual(str(cleanup_error.__cause__), "original execution cause sentinel")
                 self.assertEqual(len(events), 1)  # No retry.
                 self.assertTrue(retired)
-                if not model_factory:
-                    self.assertTrue(pools)
-                    self.assertTrue(all(pool() is None for pool in pools))
                 self.assertIsNone(model.assignments)
                 if model_factory:
                     self.assertTrue(model._failed)
@@ -3990,20 +3996,14 @@ if cuda_supported:
                     capture_assignments=True,
                 )
                 recovered = []
-                pools.clear()
-                capture = model._capture_step
 
                 def counted_replay(graph):
                     recovered.append(True)  # noqa: B023 - rebound for closing replay
                     replay(graph)
 
-                with mock.patch.object(model, "_capture_step", new=observed_capture), \
-                     mock.patch.object(torch.cuda.CUDAGraph, "replay", counted_replay):
+                with mock.patch.object(torch.cuda.CUDAGraph, "replay", counted_replay):
                     model.train(x, initial)
                 self.assertTrue(recovered)
-                if not model_factory:
-                    self.assertTrue(pools)
-                    self.assertTrue(all(pool() is None for pool in pools))
                 reference = model_class(
                     3,
                     4,

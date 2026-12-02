@@ -15,8 +15,8 @@ from e_means_test_utils import (
     check_balanced_batch_errors, check_balanced_begin_batch_laws, check_balanced_row_parity,
 )
 
-from faiss.contrib.e_means import balanced_execution
-from faiss.contrib.e_means.balanced_execution import _device_workspace
+from faiss.contrib.e_means.e_means_torch import Emeans
+from faiss.contrib.e_means.e_means_balanced import _device_workspace
 
 from faiss.contrib.e_means.e_means_balanced import (
     EmeansBalanced,
@@ -872,11 +872,12 @@ class TestEmeansBalancedGPU(unittest.TestCase):
                     model = EmeansBalanced(32, 512, nepochs=5, polish_epochs=2, seed=4,
                                            assignment_backend=backend, cuda_graphs=graphs, **options)
                     records, active = [], {}
-                    capture = balanced_execution._capture
+                    capture = Emeans._capture_graph
 
                     def observe_capture(*args, **kwargs):
                         entry = capture(*args, **kwargs)
-                        record = dict(training=args[3], revival=args[4], replays=0, resets=0)
+                        record = dict(training=not kwargs.get("frozen", False),
+                                      revival=args[2][4], replays=0, resets=0)
                         records.append(record)  # Retain history even if graph IDs are reused.
                         active[id(entry["graph"])] = record
                         return entry
@@ -892,7 +893,7 @@ class TestEmeansBalancedGPU(unittest.TestCase):
                         if record is not None:
                             record["resets"] += 1
 
-                    with mock.patch.object(balanced_execution, "_capture", new=observe_capture), \
+                    with mock.patch.object(Emeans, "_capture_graph", new=observe_capture), \
                          mock.patch.object(torch.cuda.CUDAGraph, "replay", new=observe_replay), \
                          mock.patch.object(torch.cuda.CUDAGraph, "reset", new=observe_reset):
                         centroids, labels = model.train(rows)
@@ -1005,6 +1006,7 @@ class TestBalancedRowBatches(unittest.TestCase):
 
     @unittest.skipUnless(torch.cuda.is_available(), "needs CUDA")
     def test_streaming_resident_replay_and_custody(self):
+        import weakref
         from faiss.contrib.e_means.base import _epoch_seed
         from faiss.contrib.e_means.e_means_torch import _torch_generator
         backends = ["native", "triton"]
@@ -1039,7 +1041,7 @@ class TestBalancedRowBatches(unittest.TestCase):
                     streamed.step_batch(bad)
                 self.assertEqual(streamed._step, 0)
                 sink = torch.empty(len(x), dtype=torch.int64, device=x.device)
-                previous = saved = None
+                previous = saved = workspace_position = None
                 current = torch.cuda.current_stream()
                 side = torch.cuda.Stream()
                 side.wait_stream(current)
@@ -1052,6 +1054,8 @@ class TestBalancedRowBatches(unittest.TestCase):
                             ids = order[start:start + 4096]
                             rows = x[ids]
                             out = streamed.step_batch(rows)
+                            if workspace_position is None:
+                                workspace_position = weakref.ref(streamed._batch_state["workspace"]["position"])
                             if previous is not None:
                                 self.assertTrue(torch.equal(previous, saved))
                             previous, saved = out, out.clone()
@@ -1065,6 +1069,7 @@ class TestBalancedRowBatches(unittest.TestCase):
                 current.wait_stream(side)
                 self.assertGreater(counts[0], before)
                 self.assertIsNone(streamed._batch_state)
+                self.assertIsNone(workspace_position())
                 self.assertIsNone(getattr(streamed, "_batch_update", None))
                 self.assertTrue(torch.equal(streamed.centroids, c))
                 self.assertTrue(torch.equal(streamed.bias, resident.bias))

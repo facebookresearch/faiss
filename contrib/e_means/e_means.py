@@ -774,6 +774,7 @@ class NumpyEmeans(_EmeansBase):
         return np.ascontiguousarray(centroids, dtype="float32")
 
 
+
     def train(self, x, init_centroids=None):
         """Train on x, or on a random subset when max_points_per_centroid binds.
 
@@ -842,9 +843,10 @@ class NumpyEmeans(_EmeansBase):
 
     def _execute_resident_batch(self, x, batch, position, state):
         assignments, second_labels = state["assignments"], state["second_labels"]
+        epoch = self._epoch
         if (
             assignments is not None
-            and state["last"]
+            and epoch == len(self.recipe["epoch_rows"]) - 1
         ):
             chunk_size = self.recipe["assignment_chunk_size"]
             for offset in range(0, len(batch), chunk_size):
