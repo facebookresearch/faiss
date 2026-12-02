@@ -522,13 +522,13 @@ class NumpyEmeansBalanced(NumpyEmeans):
             counts = np.bincount(codes, minlength=k).astype("float32")
         t3 = time.perf_counter()
         timings["stats"] += t3 - t2
-        self._batch_update = training, scale, step, objective / n, t3
         self._commit_batch(None, stats[:, :-1] if training else None, counts,
-                           objective, alpha, 1.0 - alpha, alpha == 1)
+                           objective, alpha, 1.0 - alpha, alpha == 1,
+                           (training, scale, step, objective / n, t3))
         return codes
 
-    def _before_update(self, counts):
-        training, scale, step, batch_mean, t3 = self._batch_update
+    def _before_update(self, counts, context):
+        training, scale, step, batch_mean, t3 = context
         if (training and self._unused_threshold > 0
                 and (step + 1) % _CHECK_UNUSED_EVERY == 0):
             self._revive()
@@ -537,14 +537,14 @@ class NumpyEmeansBalanced(NumpyEmeans):
         self._bias_step(counts, batch_mean, scale, training)
         t5 = time.perf_counter()
         self.timings["bias"] += t5 - t4
-        self._batch_update = training, scale, step, batch_mean, t5
+        return training, t5
 
-    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace):
+    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace, context):
         self._objective += objective
         self._pass_counts += counts
-        if self._batch_update[0]:
+        if context[0]:
             self._ema_step(sums, counts, alpha)
-        self.timings["update"] += time.perf_counter() - self._batch_update[-1]
+        self.timings["update"] += time.perf_counter() - context[-1]
 
     def _runner_up(self, rows, dist, codes, cap, centroids, norms):
         """Best and runner-up for the rows of over-full clusters only.

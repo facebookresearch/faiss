@@ -355,28 +355,26 @@ class _EmeansBase:
         try:
             self._commit_batch(
                 ids, sums, counts, objective, alpha, 1.0 - alpha, alpha == 1,
-                expected_n,
             )
+            self._finish_step(expected_n)
         except BaseException:
             self._failed = True
             self.assignments = None
             raise
 
     def _commit_batch(self, ids, sums, counts, objective, alpha, decay,
-                      replace, expected_n=None):
+                      replace, context=None):
         """Commit collected statistics, retaining each algorithm's arithmetic."""
-        self._before_update(counts)
-        self._apply_batch_statistics(ids, sums, counts, objective, alpha, decay, replace)
-        if expected_n is not None:
-            self._finish_step(expected_n)
+        context = self._before_update(counts, context)
+        self._apply_batch_statistics(ids, sums, counts, objective, alpha, decay, replace, context)
 
-    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace):
+    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace, context):
         self._apply_statistics(ids, sums, counts, objective, alpha, decay, replace)
 
-    def _before_update(self, counts):
+    def _before_update(self, counts, context):
         # Ordinary revival follows EMA in _finish_step. Balanced updates its
         # bias and revives against the assignment state before EMA instead.
-        pass
+        return context
 
     def _finish_step(self, expected_n):
         if (self._step + 1) % _CHECK_UNUSED_EVERY == 0:

@@ -620,14 +620,14 @@ class EmeansBalanced(Emeans):
             stats, counts = self._batch_statistics_device(
                 rows_all, codes, dist, shift, training, state)
         self._pass_counts += counts
-        self._batch_update = training, scale, revive, state, (batch_mean if state is None else None)
         self._commit_batch(None, None if stats is None else stats[:, :-1], counts,
                            None, alpha, 1.0 - alpha if state is None else state["decay"],
-                           state is None and alpha == 1)
+                           state is None and alpha == 1,
+                           (training, scale, revive, state, batch_mean if state is None else None))
         return codes
 
-    def _before_update(self, counts):
-        training, scale, revive, state, batch_mean = self._batch_update
+    def _before_update(self, counts, context):
+        training, scale, revive, state, batch_mean = context
         if revive:
             if state is not None:
                 self._revive_fixed()
@@ -637,9 +637,10 @@ class EmeansBalanced(Emeans):
             self._bias_step(counts, batch_mean, scale, training)
         else:
             self._bias_step_device(counts, scale, training, state)
+        return context
 
-    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace):
-        if self._batch_update[0]:
+    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace, context):
+        if context[0]:
             self._execution_backend.update(
                 self._centroids, self._usage, None, sums, counts, alpha, decay, replace)
             self._execution_backend.invalidate_assignment()
