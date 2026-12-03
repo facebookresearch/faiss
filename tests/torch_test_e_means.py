@@ -1938,8 +1938,6 @@ if cuda_supported:
         centers = (10*rng.randn(4, 6)).astype("float32")
         rows = centers[np.arange(80) % 4] + (0.1*rng.randn(80, 6)).astype("float32")
         args = dict(nepochs=3, batch_size=len(rows), alpha0=0.2, seed=7)
-        from faiss.contrib.e_means import NumpyEmeans
-
         reference = NumpyEmeans(6, 4, **args)
         reference.train(rows, centers)
         for backend, array in self.reference_arrays():

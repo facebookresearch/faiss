@@ -52,7 +52,8 @@ def _real_case(rank, address, numpy_state):
         stats = model.accumulate(values[cut:])
         assert stats["n"] == share
         model.update(stats)
-        host = lambda x: x.detach().cpu().numpy() if isinstance(x, torch.Tensor) else x
+        def host(x):
+            return x.detach().cpu().numpy() if isinstance(x, torch.Tensor) else x
         np.testing.assert_array_equal(
             host(stats["sums"])[:, 0], [size * float(np.float32(0.1)), 0]
         )

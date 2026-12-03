@@ -43,7 +43,8 @@ def _balanced_worker(rank, world, address, backend, numpy_state=False, large=Fal
             return
         member = dist.get_rank(group)
         device = torch.device("cuda", rank) if cuda else torch.device("cpu")
-        array = lambda x: x.cpu().numpy() if numpy_state else x
+        def array(x):
+            return x.cpu().numpy() if numpy_state else x
         if large:
             values = ([0] * 76800 + [4] * 76800 + [9] * 76800 + [-4] * 31744) * 2
             rows = torch.tensor(

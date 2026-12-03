@@ -584,7 +584,6 @@ class NumpyEmeansBalanced(NumpyEmeans):
         runner-up. Returns (n, 2) distances and labels; the other rows' second
         column repeats their first (the first pass never moves them).
         """
-        k = self.k
         top_d = np.repeat(dist[:, None], 2, axis=1)
         top_l = np.repeat(codes[:, None], 2, axis=1)
         known = np.zeros(len(codes), dtype=bool)
@@ -645,10 +644,10 @@ class NumpyEmeansBalanced(NumpyEmeans):
         top-2 search costs 2-14% more than a top-1 one on CPU, less than a
         second search of the rows of over-full clusters).
         """
-        k, n = self.k, len(rows)
+        n = len(rows)
         dist, second_d = top_d[:, 0], top_d[:, 1]
         codes, moved, _, total = self._select_cap_rows("first", top_l[:, 0], second_d - dist,
-                                                    None, cap, top_l[:, 1])
+                                                       None, cap, top_l[:, 1])
         dist = np.where(moved, second_d, dist)
         # The score at the current cluster with the row norm dropped, which
         # ranks the arrivals. Only arrivals are ever ranked by

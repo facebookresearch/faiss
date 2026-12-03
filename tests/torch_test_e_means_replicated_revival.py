@@ -67,8 +67,8 @@ def _caller_case(group, device, transport, *, numpy_state=False, dtype=torch.flo
     empty = np.empty((0, 1), dtype='float32') if numpy_state else torch.empty((0, 1), dtype=input_dtype, device=device)
     model.accumulate(empty)
     reference.accumulate(empty)
-    for epoch, epoch_n in enumerate(model.recipe['epoch_rows']):
-        for step, begin in enumerate(range(0, epoch_n, 4)):
+    for _epoch, epoch_n in enumerate(model.recipe['epoch_rows']):
+        for _step, begin in enumerate(range(0, epoch_n, 4)):
             full_cpu = np.array([[0.], [.5], [2.], [2.5]], dtype='float32')
             n = min(4, epoch_n - begin)
             full = full_cpu[:n] if numpy_state else torch.from_numpy(full_cpu[:n]).to(device=device, dtype=torch.float32 if calibrated else input_dtype)

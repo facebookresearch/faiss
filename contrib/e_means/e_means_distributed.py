@@ -643,7 +643,7 @@ def _broadcast_balanced_revival(model, *, fixed):
         mean, reference = values[0], values[1]
         weights = model._usage if mask is None else torch.where(mask, mean, model._usage)
     model._apply_revival_plan(dict(inplace=mask, reference=reference, mean=mean, weights=weights,
-                                  source=source, target=target, count=ns), fixed=fixed)
+                                   source=source, target=target, count=ns), fixed=fixed)
 
 
 class DistributedEmeansBalanced(_ReplicatedBalanced, EmeansBalanced):

@@ -241,7 +241,7 @@ class _GPUContracts:
                 replay = QuantizedEmeans(3, 4, **args)
                 calls = [0]
                 original = torch.cuda.CUDAGraph.replay
-                def counted(graph):
+                def counted(graph, calls=calls, original=original):
                     calls[0] += 1
                     return original(graph)
 

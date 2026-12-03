@@ -70,7 +70,7 @@ def _device_workspace(model, device, *, batch_size=None, fused_cap=True):
     model._check_splits = torch.zeros((), dtype=torch.int64, device=device)
     step = torch.zeros(1, dtype=torch.int64, device=device)
     model._cap_plan = dict(first="pair", round=["pair"] * model.cap_rounds,
-                          bucket=[0] * model.cap_rounds, second="labels")
+                           bucket=[0] * model.cap_rounds, second="labels")
     model._cap_plans = [(0, model._cap_plan)]
     return dict(
         rows=torch.empty((batch, model.d), dtype=model._input_dtype, device=device),
@@ -82,7 +82,7 @@ def _device_workspace(model, device, *, batch_size=None, fused_cap=True):
         fused=helpers.FusedCap(batch, model.k, device, recipe["total_steps"], step) if fused_cap else None,
         cap_stats=(None if fused_cap else torch.zeros(recipe["total_steps"], 6, dtype=torch.float64, device=device)),
         bias=helpers.FusedBias(batch, model.k, device, lower_factor=recipe["lower_factor"],
-                       upper_factor=recipe["upper_factor"], logical_batch_size=recipe["batch_size"]),
+                               upper_factor=recipe["upper_factor"], logical_batch_size=recipe["batch_size"]),
         table=table, caps=caps[:, None],
         step=step,
         position=torch.zeros(1, dtype=torch.int64, device=device),
@@ -616,7 +616,7 @@ class EmeansBalanced(Emeans):
         ``scale``, ``alpha`` and ``cap`` are host numbers, or 0-dim device
         tensors on the device path (``state`` holds its persistent buffers).
         """
-        n = len(rows_all)
+        _ = len(rows_all)
         bias = self.bias
         shift = bias.max()
         view = self._execution_backend.prepare_assignment(
@@ -776,7 +776,6 @@ class EmeansBalanced(Emeans):
     def _cap_rounds_step(self, rows_all, codes, dist, second_d, second_l, row_norm,
                          cap, view, state):
         """The one-pass cap, then ``cap_rounds`` masked repair rounds."""
-        k = self.k
         if state is not None and state["fused"] is not None:
             fused = state["fused"]
             plan = self._cap_plan
@@ -1091,7 +1090,7 @@ class EmeansBalanced(Emeans):
             if self._failed and workspace is not None:
                 torch.cuda.current_stream(self._centroids.device).synchronize()
             self._execution_backend.invalidate_assignment(release=release)
-        except BaseException as error:
+        except BaseException as error:  # noqa: B036 - _raise_cleanup_error re-raises
             self._retirement_failed = self._failed = True
             self.assignments = None
             self._raise_cleanup_error(primary, error)
@@ -1117,14 +1116,14 @@ class EmeansBalanced(Emeans):
         revive = self._revives(step)
         if self._batch_state is None:
             self._device_mode = (rows.device.type == "cuda" and
-                                  self._input_dtype in (torch.bfloat16, torch.float16))
+                                 self._input_dtype in (torch.bfloat16, torch.float16))
             state = self._make_batch_workspace(rows) if self._device_mode else None
             starts, used = set(), 0
             for count in self.recipe["epoch_rows"]:
                 starts.add(used // self.recipe["batch_size"])
                 used += count
             self._batch_state = dict(workspace=state, graphs={}, signature=None,
-                                      pass_starts=starts, plan_from=0, identity=False)
+                                     pass_starts=starts, plan_from=0, identity=False)
             self._exact_rounds = (self._device_mode and self._execution_backend.name == "cute" and
                                   self.cap_mode == "rounds" and
                                   self.recipe["batch_size"] * self.k * self.d >= _EXACT_ROUNDS_WORK)
@@ -1132,7 +1131,7 @@ class EmeansBalanced(Emeans):
                 self._cap_plan = dict(self._cap_plan, bucket=[-1] * self.cap_rounds)
                 self._cap_plans = [(0, self._cap_plan)]
         execution = self._batch_state
-        state, graphs = execution["workspace"], execution["graphs"]
+        state, _ = execution["workspace"], execution["graphs"]
         if state is None:
             index = None if batches is None else batches[position]
             prepared = self._prepare_rows(rows if index is None else rows[index])

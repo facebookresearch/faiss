@@ -1304,7 +1304,7 @@ class Emeans(_EmeansBase):
     def _capture_step(self, x, index, rate, batches, epoch_rates, position,
                       labels_out=None, second_labels_out=None):
         entry = self._capture_graph(self._captured_step_body,
-            (x, index, rate, batches, epoch_rates, position, labels_out, second_labels_out))
+                                    (x, index, rate, batches, epoch_rates, position, labels_out, second_labels_out))
         entry["has_sums"] = self._pass_sums is not None
         entry["second"] = second_labels_out is not None
         return entry
@@ -1360,11 +1360,11 @@ class Emeans(_EmeansBase):
                     primary = None
                     try:
                         result = operation(*arguments)
-                    except BaseException as error:
+                    except BaseException as error:  # noqa: B036 - re-raised after capture cleanup
                         primary = error
                     try:
                         graph.capture_end()
-                    except BaseException as cleanup:
+                    except BaseException as cleanup:  # noqa: B036 - _raise_cleanup_error re-raises
                         self._raise_cleanup_error(primary, cleanup)
                     if primary is not None:
                         raise primary
@@ -1375,7 +1375,7 @@ class Emeans(_EmeansBase):
                 if backend_capture and not frozen:
                     try:
                         backend.finish_capture(cached, captured)
-                    except BaseException as cleanup:
+                    except BaseException as cleanup:  # noqa: B036 - _raise_cleanup_error re-raises
                         self._raise_cleanup_error(primary, cleanup)
             entry["result"] = result
             if backend_capture:
@@ -1385,7 +1385,7 @@ class Emeans(_EmeansBase):
                 stream.synchronize()
                 self._retire_graph(graph)
                 graph = pool = cached = result = operation = arguments = None
-            except BaseException as cleanup:
+            except BaseException as cleanup:  # noqa: B036 - _raise_cleanup_error re-raises
                 self._retirement_failed = self._failed = True
                 self.assignments = None
                 self._raise_cleanup_error(primary, cleanup)
@@ -1444,12 +1444,12 @@ class Emeans(_EmeansBase):
         if self._failed and entries:
             try:
                 torch.cuda.current_stream(self._centroids.device).synchronize()
-            except BaseException as exc:
+            except BaseException as exc:  # noqa: B036 - re-raised after graph retirement
                 error = exc
         for entry in entries.values():
             try:
                 entry["graph"].reset()
-            except BaseException as exc:
+            except BaseException as exc:  # noqa: B036 - re-raised after graph retirement
                 if error is None:
                     error = exc
         if error is not None:
@@ -1573,7 +1573,7 @@ class Emeans(_EmeansBase):
             self._handover["rows"] = 0
         replay = state["replay"]
         shuffled = torch.randperm(n, generator=_torch_generator(device, _epoch_seed(self.seed, epoch)),
-                                 device=device)
+                                  device=device)
         if replay is None or state["order"] is None:
             state["order"] = shuffled
         else:

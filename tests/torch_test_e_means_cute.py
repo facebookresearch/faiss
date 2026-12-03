@@ -261,7 +261,7 @@ if cuda:
                     prepared = _prepare_centroids(c, dtype=dtype)
                     distances = torch.full((n+2,), -123., device='cuda')
                     labels = torch.full((n+2,), -123, dtype=torch.int64, device='cuda')
-                    result = _assign_rows(rows, prepared, distances[1:-1], labels[1:-1])
+                    _assign_rows(rows, prepared, distances[1:-1], labels[1:-1])
                     truth = (rows.double()[:, None]-c.to(dtype).double()[None]).square().sum(2)
                     torch.testing.assert_close(distances[1:-1].double(), truth.min(1).values, rtol=0, atol=2e-4 if dtype is torch.bfloat16 else 0)
                     torch.testing.assert_close(labels[1:-1], truth.argmin(1), rtol=0, atol=0)

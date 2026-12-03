@@ -803,7 +803,7 @@ class NumpyEmeans(_EmeansBase):
         n = len(x)
         if init_centroids is None:
             init_centroids = (x if n == self.k else
-                x[np.random.RandomState(self.seed).permutation(n)[:self.k]])
+                              x[np.random.RandomState(self.seed).permutation(n)[:self.k]])
         self.begin(n, init_centroids)
         self._report_header_once()
         if self._reports():

@@ -104,7 +104,7 @@ class TestClosingConsistency(unittest.TestCase):
                     quantizer.train(floating)
                     labels = torch.zeros(len(floating), dtype=torch.int64, device="cuda")
                     saved, represented = _completed_closing_model(dist.group.WORLD, floating, labels,
-                                                                 initial, 1, torch.float32, quantizer=quantizer)
+                                                                  initial, 1, torch.float32, quantizer=quantizer)
                     scan = quantizer.compute_codes(floating) if quantizer.dtype == torch.int8 else floating
                     result = saved.final_closing_mean([scan], assignments=labels.cpu().int(), chunk_rows=2)
                     torch.testing.assert_close(result[0], represented.double().mean(0).float())
@@ -114,12 +114,12 @@ class TestClosingConsistency(unittest.TestCase):
                 spherical_initial = torch.tensor([[1., 0.], [-1., 0.]], device="cuda")
                 labels = torch.zeros(4, dtype=torch.int64, device="cuda")
                 spherical, _ = _completed_closing_model(dist.group.WORLD, spherical_rows, labels,
-                    spherical_initial, 1, torch.float32, spherical=True)
+                                                        spherical_initial, 1, torch.float32, spherical=True)
                 result = spherical.final_closing_mean([spherical_rows])
                 expected = torch.nn.functional.normalize(torch.tensor([[1., 1.], [-1., 0.]], device="cuda"), dim=1)
                 torch.testing.assert_close(result, expected)
                 rejected, _ = _completed_closing_model(dist.group.WORLD, spherical_rows, labels,
-                    spherical_initial, 1, torch.float32, spherical=True)
+                                                       spherical_initial, 1, torch.float32, spherical=True)
                 with self.assertRaisesRegex(ValueError, "spherical=False"):
                     rejected.final_closing_mean([spherical_rows], assignments=labels.cpu().int())
 

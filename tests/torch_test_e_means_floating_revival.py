@@ -19,7 +19,7 @@ from faiss.contrib.e_means.quantizer_fp8 import Fp8Quantizer
 def _reference(codes, values, centroids, dtype, quantizer, spherical=False):
     represented = quantizer.compute_codes(centroids) if quantizer is not None else (
         centroids.round().clamp(-128 if dtype == torch.int8 else 0,
-                               127 if dtype == torch.int8 else 255)
+                                127 if dtype == torch.int8 else 255)
         if dtype in (torch.int8, torch.uint8) else centroids)
     represented = represented.to(dtype).cpu().double()
     rows = codes.cpu().double()
@@ -44,7 +44,7 @@ class TestFloatingRevivalCPU(unittest.TestCase):
         initial = torch.tensor([[0., 0., 0.], [4., 0., 0.], [8., 0., 0.], [12., 0., 0.]])
         ids = torch.arange(25)
         rows = initial[2].expand(25, -1) + torch.stack((.125 + .125 * (ids % 3),
-                    .125 * (ids % 2), -.125 * (ids % 3)), 1)
+                                                        .125 * (ids % 2), -.125 * (ids % 3)), 1)
         options = dict(nepochs=1, batch_size=5, alpha0=.5, seed=7,
                        assignment_backend="native", assignment_chunk_size=3)
         actual = QuantizedEmeans(3, 4, quantizer=None, **options)
@@ -124,7 +124,7 @@ class TestFloatingRevivalCUDA(unittest.TestCase):
                     end = min(begin + 5, 13)
                     frozen = models[0].current_centroids().clone()
                     sums, counts = _reference(codes[begin:end], values[begin:end], frozen,
-                                               dtype, q, kind == "spherical")
+                                              dtype, q, kind == "spherical")
                     batches = []
                     for model, partial in zip(models, (False, True)):
                         if partial:
