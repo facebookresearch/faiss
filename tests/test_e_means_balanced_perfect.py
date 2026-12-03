@@ -85,6 +85,12 @@ class TestExactBalance(unittest.TestCase):
         biased = km.assign(x)[0].mean()
         self.assertLess(dist.mean(), 1.05 * biased)
 
+    def test_perfect_balance_refuses_caller_driven_batches(self):
+        km = NumpyEmeansBalanced(16, 8, seed=0, perfect_balance=True)
+        x = skewed_data(n=800, groups=4)
+        with self.assertRaises(ValueError):
+            km.begin(len(x), x[:8])
+
     def test_perfect_balance_flag_balances_the_training_labels(self):
         n, k = 20003, 64
         x = skewed_data(n=n, spread=1.0)

@@ -361,6 +361,7 @@ class NumpyEmeansBalanced(NumpyEmeans):
         self.split_eps = float(split_eps)
         self.alpha_min_factor = float(alpha_min_factor)
         self.perfect_balance = bool(perfect_balance)
+        self._perfect_train = False
         self.exact_balance_stats = None
         self.bias = None
         self.n_inplace = 0
@@ -814,9 +815,21 @@ class NumpyEmeansBalanced(NumpyEmeans):
 
     # ------------------------------------------------------------ training
 
+    def begin(self, global_n, init_centroids):
+        if self.perfect_balance and not self._perfect_train:
+            raise ValueError(
+                "perfect_balance=True needs train(): batches supplied through "
+                "begin / step_batch are never all seen together; call "
+                "exact_balance(x) after training instead")
+        return super().begin(global_n, init_centroids)
+
     def _train_rows(self, x, init_centroids=None):
         """Train, then with ``perfect_balance`` balance the training rows exactly."""
-        centroids, labels = super()._train_rows(x, init_centroids)
+        self._perfect_train = True
+        try:
+            centroids, labels = super()._train_rows(x, init_centroids)
+        finally:
+            self._perfect_train = False
         if self.perfect_balance:
             labels = self.exact_balance(x, labels)[1]
             self.assignments = labels
