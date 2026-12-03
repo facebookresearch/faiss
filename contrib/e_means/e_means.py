@@ -587,7 +587,7 @@ class NumpyEmeans(_EmeansBase):
                 faiss.accumulate_removal_stats(
                     self.d, len(rows), self.k, *map(faiss.swig_ptr, (
                         rows, labels, nearest, nearest if second is None else second,
-                        centroids, self._axes, self._batch_removal)))
+                        self._centroids, self._axes, self._batch_removal)))
             if captured_labels is not None:
                 captured_labels[begin:end] = labels
             if self.spherical:
