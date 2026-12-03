@@ -282,10 +282,18 @@ class NumpyEmeansBalanced(NumpyEmeans):
     ``perfect_balance=True`` makes ``train`` finish with ``exact_balance`` on
     the training rows: the labels it returns put floor(n / k) or ceil(n / k)
     rows in every cluster. The centroids and the bias are unchanged, so new
-    rows still go through ``assign``. Off by default.
+    rows still go through ``assign``. Off by default. The size bands
+    (``lower_factor``, ``upper_factor``) shape training only: with
+    ``perfect_balance`` every cluster still gets exactly floor(n / k) or
+    ceil(n / k) rows. Classes whose processes each hold only part of the
+    rows refuse ``perfect_balance=True``; gather the rows on one process and
+    call ``exact_balance`` there.
     """
 
     _revival_before_update = True
+    # True in classes whose processes each hold only part of the training
+    # rows: an exact balance of the labels then needs all the rows at once.
+    _rows_split_across_processes = False
 
     def __init__(
         self,
@@ -319,6 +327,11 @@ class NumpyEmeansBalanced(NumpyEmeans):
         max_points_per_centroid=None,
         perfect_balance=False,
     ):
+        if perfect_balance and self._rows_split_across_processes:
+            raise ValueError(
+                "%s cannot use perfect_balance=True: each process holds only part "
+                "of the rows; gather them on one process and call exact_balance(x)"
+                % type(self).__name__)
         if spherical:
             raise ValueError("NumpyEmeansBalanced supports Euclidean clustering only")
         train_epochs, polish_epochs, lower_factor, upper_factor = _validate_balanced_options(

@@ -6,10 +6,12 @@
 """Exact balancing on tensors: the auction, its kernels, and the EmeansBalanced method."""
 
 import itertools
+import tempfile
 import unittest
 
 import numpy as np
 import torch
+import torch.distributed as dist
 
 from faiss.contrib.e_means import e_means_balanced_perfect_numpy
 from faiss.contrib.e_means.e_means_balanced import EmeansBalanced
@@ -20,6 +22,10 @@ from faiss.contrib.e_means.e_means_balanced_perfect import (
     balance_candidates,
     exact_balance,
     exact_capacities,
+)
+from faiss.contrib.e_means.e_means_distributed import (
+    DistributedEmeansBalanced,
+    DistributedNumpyEmeansBalanced,
 )
 
 
@@ -155,6 +161,24 @@ class TestExactBalanceCPU(unittest.TestCase):
         counts = torch.bincount(labels, minlength=32)
         self.assertEqual(int(counts.max() - counts.min()), 0)
         self.assertIn("n_greedy", em.exact_balance_stats)
+
+
+@unittest.skipUnless(dist.is_available() and dist.is_gloo_available(), "Gloo required")
+class TestPerfectBalanceDistributed(unittest.TestCase):
+
+    def test_distributed_classes_refuse_perfect_balance(self):
+        # Each process holds only part of the rows, so the option is refused.
+        with tempfile.TemporaryDirectory() as directory:
+            dist.init_process_group("gloo", init_method="file://" + directory + "/group",
+                                    rank=0, world_size=1)
+            try:
+                group = dist.group.WORLD
+                for cls in (DistributedEmeansBalanced, DistributedNumpyEmeansBalanced):
+                    with self.assertRaisesRegex(ValueError, "perfect_balance"):
+                        cls(8, 4, group=group, perfect_balance=True)
+                    self.assertFalse(cls(8, 4, group=group).perfect_balance)
+            finally:
+                dist.destroy_process_group()
 
 
 @unittest.skipUnless(torch.cuda.is_available(), "needs CUDA")

@@ -625,16 +625,6 @@ centroids = model.finalize()
 | `cuda_graphs` | `True` | On a GPU with 16-bit data, replays each kind of step as one CUDA graph (`EmeansBalanced` only) |
 | `perfect_balance` | `False` | After training, relabel the training vectors so that every cluster holds exactly `n // k` or `n // k + 1` of them (see "Exact balance" below) |
 
-**Exact balance.** Balanced e-means leaves the clusters nearly even, not exactly. Pass `perfect_balance=True` and `train` returns labels in which every cluster holds exactly $\lfloor n/k \rfloor$ or $\lceil n/k \rceil$ of the training vectors, at nearly the smallest possible increase in squared distance. This runs after training: an auction whose prices start from the trained biases moves vectors among their nearest centroids (the auction of [Cluster with Auctions](https://arxiv.org/abs/2607.13728), after Bertsekas' auction algorithm), and the few it cannot place go to the nearest cluster with room. The centroids and the biases do not move, so keep using `assign` for new vectors. The same step is also a method, `exact_balance`, for a model trained without the option; passing it the labels `train` returned saves one assignment pass (only when `train` labelled every vector, that is without `max_points_per_centroid`).
-
-```python
-em = EmeansBalanced(d, k, perfect_balance=True)
-centroids, labels = em.train(xg)        # every cluster: n // k or n // k + 1 vectors
-
-# the same step on a model trained without the option
-distances, labels = em.exact_balance(xg, labels=labels)
-```
-
 The other arguments (`d`, `k`, `batch_size`, `alpha0`, `seed`, `verbose`, `max_points_per_centroid`, `assignment_chunk_size`, `centroid_chunk_size`, `assignment_backend`, `capture_assignments`) mean the same as for `Emeans`. `NumpyEmeansBalanced` has no `centroid_chunk_size`, `assignment_backend` or `cuda_graphs`.
 
 **Limits.**
@@ -646,6 +636,18 @@ The other arguments (`d`, `k`, `batch_size`, `alpha0`, `seed`, `verbose`, `max_p
 ### Balanced size bands
 
 By default every cluster aims at exactly the fair share B/k rows per batch. `lower_factor` and `upper_factor` (with `0 < lower_factor <= 1 <= upper_factor`) relax this into a band: for example `lower_factor=0.9, upper_factor=1.2` lets a cluster hold between 0.9 and 1.2 fair shares: outside the band the bias pushes the cluster back in, inside it the bias relaxes toward zero. The capacity cap scales with `upper_factor`. With `lower_factor < 0.1`, the dead-cluster test can revive clusters that the band allows. The band is a target for the bias, not a strict quota on every batch.
+
+### Exact balance
+
+Balanced e-means leaves the clusters nearly even, not exactly. Pass `perfect_balance=True` and `train` returns labels in which every cluster holds exactly $\lfloor n/k \rfloor$ or $\lceil n/k \rceil$ of the training vectors, at nearly the smallest possible increase in squared distance. This runs after training: an auction whose prices start from the trained biases moves vectors among their nearest centroids (the auction of [Cluster with Auctions](https://arxiv.org/abs/2607.13728), after Bertsekas' auction algorithm), and the few it cannot place go to the nearest cluster with room. The centroids and the biases do not move, so keep using `assign` for new vectors. The same step is also a method, `exact_balance`, for a model trained without the option; passing it the labels `train` returned saves one assignment pass (only when `train` labelled every vector, that is without `max_points_per_centroid`). It applies to `train` only: caller-driven `step_batch` labels are left as they are. The size bands (previous section) shape training only: with `lower_factor` or `upper_factor` set, `perfect_balance` still gives every cluster exactly $\lfloor n/k \rfloor$ or $\lceil n/k \rceil$ vectors. `DistributedEmeansBalanced` and `DistributedNumpyEmeansBalanced` refuse `perfect_balance=True` with a `ValueError`, because each process holds only part of the rows; gather the rows on one process and call `exact_balance` there.
+
+```python
+em = EmeansBalanced(d, k, perfect_balance=True)
+centroids, labels = em.train(xg)        # every cluster: n // k or n // k + 1 vectors
+
+# the same step on a model trained without the option
+distances, labels = em.exact_balance(xg, labels=labels)
+```
 
 ## Demos and tests
 

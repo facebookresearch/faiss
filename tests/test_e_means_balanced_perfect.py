@@ -99,6 +99,16 @@ class TestExactBalance(unittest.TestCase):
         np.testing.assert_array_equal(km.centroids, plain.centroids)
         np.testing.assert_array_equal(km.bias, plain.bias)
 
+    def test_perfect_balance_ignores_the_size_bands(self):
+        # Bands loosen training only; the returned labels are still exact.
+        n, k = 20003, 64
+        x = skewed_data(n=n, spread=1.0)
+        km = NumpyEmeansBalanced(16, k, seed=0, lower_factor=0.8, upper_factor=1.25,
+                                 perfect_balance=True)
+        _, labels = km.train(x)
+        counts = np.bincount(labels, minlength=k)
+        self.assertEqual(set(np.unique(counts)), {n // k, n // k + 1})
+
     def test_exit_phase_keeps_the_counts_exact(self):
         # Stop the first batches early so the exit candidates and the greedy step both run.
         x = skewed_data(n=6007, spread=1.0, seed=3)

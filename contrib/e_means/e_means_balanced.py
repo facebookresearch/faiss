@@ -440,10 +440,18 @@ class EmeansBalanced(Emeans):
     ``perfect_balance=True`` makes ``train`` finish with ``exact_balance`` on
     the training rows: the labels it returns put floor(n / k) or ceil(n / k)
     rows in every cluster. The centroids and the bias are unchanged, so new
-    rows still go through ``assign``. Off by default.
+    rows still go through ``assign``. Off by default. The size bands
+    (``lower_factor``, ``upper_factor``) shape training only: with
+    ``perfect_balance`` every cluster still gets exactly floor(n / k) or
+    ceil(n / k) rows. Classes whose processes each hold only part of the
+    rows refuse ``perfect_balance=True``; gather the rows on one process and
+    call ``exact_balance`` there.
     """
 
     _revival_before_update = True
+    # True in classes whose processes each hold only part of the training
+    # rows: an exact balance of the labels then needs all the rows at once.
+    _rows_split_across_processes = False
 
     def __init__(
         self,
@@ -480,6 +488,11 @@ class EmeansBalanced(Emeans):
         spherical=False,
         perfect_balance=False,
     ):
+        if perfect_balance and self._rows_split_across_processes:
+            raise ValueError(
+                "%s cannot use perfect_balance=True: each process holds only part "
+                "of the rows; gather them on one process and call exact_balance(x)"
+                % type(self).__name__)
         if spherical:
             raise ValueError("EmeansBalanced supports Euclidean clustering only")
         train_epochs, polish_epochs, lower_factor, upper_factor = _validate_balanced_options(
@@ -1241,7 +1254,6 @@ class EmeansBalanced(Emeans):
         codes, _ = self._run_batch(rows, None, 0)
         return codes
 
-
     def _train_rows(self, x, init_centroids=None):
         """Train, then with ``perfect_balance`` balance the training rows exactly."""
         centroids, labels = super()._train_rows(x, init_centroids)
@@ -1249,7 +1261,6 @@ class EmeansBalanced(Emeans):
             labels = self.exact_balance(x, labels)[1]
             self.assignments = labels
         return centroids, labels
-
 
     def _validate_epoch(self):
         if self._batch_state is not None:

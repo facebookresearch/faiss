@@ -7,8 +7,8 @@
 
 The NumPy counterpart of ``e_means_balanced_perfect`` (same steps, same definitions and
 defaults; see that module's docstring). Every cluster receives floor(n / k)
-or ceil(n / k) rows. The candidate search is ``faiss.knn_L2sqr`` with the
-bias folded into the centroid norms, as in ``NumpyEmeansBalanced``. It never
+or ceil(n / k) rows. The candidate search is ``faiss.knn_L2sqr_with_norms``
+with the bias folded into the centroid norms, as in ``NumpyEmeansBalanced``. It never
 imports PyTorch.
 
 Reference: Cluster with Auctions (arXiv:2607.13728,
@@ -20,6 +20,7 @@ import time
 import numpy as np
 import faiss
 
+from .e_means_balanced_numpy import _DATABASE_BLOCK_DIVISOR, _WIDE_SEARCH_ROWS
 
 __all__ = [
     "exact_balance",
@@ -62,24 +63,29 @@ def exact_capacities(counts, n):
 
 
 def _knn(x, centroids, norms, m):
-    """faiss.knn_L2sqr with precomputed (biased) centroid norms; see NumpyEmeansBalanced._knn."""
+    """Faiss search with precomputed (biased) centroid norms; see NumpyEmeansBalanced._knn.
+
+    The norms go to ``faiss.knn_L2sqr_with_norms`` with this call's block
+    sizes, so Faiss's global BLAS settings are never changed.
+    """
     n, d = x.shape
     distance = np.empty((n, m), dtype="float32")
     labels = np.empty((n, m), dtype="int64")
     if n == 0:
         return distance, labels
+    knn = getattr(faiss, "knn_L2sqr_with_norms", None)
+    if knn is None:
+        raise RuntimeError(
+            "exact_balance requires faiss.knn_L2sqr_with_norms; this Faiss build "
+            "predates the per-call supplied-norm interface")
     x = np.ascontiguousarray(x, dtype="float32")
-    cvar = faiss.cvar
-    saved = cvar.distance_compute_blas_threshold, cvar.distance_compute_blas_database_bs
-    cvar.distance_compute_blas_threshold = 0
-    if n >= 4096:
-        cvar.distance_compute_blas_database_bs = max(saved[1], len(centroids) // 8)
-    try:
-        faiss.knn_L2sqr(
-            faiss.swig_ptr(x), faiss.swig_ptr(centroids), d, n, len(centroids), m,
-            faiss.swig_ptr(distance), faiss.swig_ptr(labels), faiss.swig_ptr(norms))
-    finally:
-        cvar.distance_compute_blas_threshold, cvar.distance_compute_blas_database_bs = saved
+    query_block = faiss.cvar.distance_compute_blas_query_bs
+    database_block = faiss.cvar.distance_compute_blas_database_bs
+    if n >= _WIDE_SEARCH_ROWS:
+        database_block = max(database_block, len(centroids) // _DATABASE_BLOCK_DIVISOR)
+    knn(faiss.swig_ptr(x), faiss.swig_ptr(centroids), d, n, len(centroids), m,
+        faiss.swig_ptr(distance), faiss.swig_ptr(labels), faiss.swig_ptr(norms),
+        query_block, database_block)
     return distance, labels
 
 
