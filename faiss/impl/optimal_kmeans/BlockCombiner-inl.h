@@ -607,7 +607,8 @@ struct BlockCombiner : OptimalKMeansBlockCombiner {
             wlo16[x] = s;
         }
         const uint64_t nu = uint64_t(1) << (L - 4);
-        wup.assign(nu, 0.f);
+        wup.resize(nu);
+        wup[0] = 0.f;
         for (uint64_t u = 1; u < nu; u++) {
             wup[u] = wup[u & (u - 1)] + w[4 + __builtin_ctzll(u)];
         }
@@ -868,7 +869,7 @@ struct BlockCombiner : OptimalKMeansBlockCombiner {
         nsub = uint32_t(1) << ms;
         std::vector<int64_t> hist;
         if (pruned) {
-            hist.assign(nsub, 0);
+            hist.resize(nsub);
             for (uint64_t z = 0; z < N(); z++) {
                 const uint64_t h = acc_s[z] >> L;
                 if ((h & ~s_hi) == 0) {
