@@ -300,6 +300,38 @@ namespace std {
     };
 };
 
+// simplified interface for MaybeOwnedVector: the std::vector interface above,
+// plus is_owned, so that a field reads the same from Python whether it is a
+// std::vector or a MaybeOwnedVector
+namespace faiss {
+
+    struct MaybeOwnedVectorOwner {
+        virtual ~MaybeOwnedVectorOwner();
+    };
+
+    template<class T>
+    struct MaybeOwnedVector {
+        bool is_owned;
+
+        MaybeOwnedVector();
+        MaybeOwnedVector(const MaybeOwnedVector<T> & other);
+        void push_back(T);
+        void clear();
+        T * data();
+        size_t size();
+        T at (size_t n) const;
+        T & operator [] (size_t n);
+        void resize (size_t n);
+
+        %extend {
+            // a friend function in C++
+            void swap (MaybeOwnedVector<T> & other) {
+                swap(*$self, other);
+            }
+        }
+    };
+};
+
 %include <std_string.i>
 %include <std_pair.i>
 %include <std_map.i>
@@ -567,7 +599,6 @@ void gpu_sync_all_devices()
 
 %ignore faiss::MmappedFileMappingOwner::p_impl;
 
-%include <faiss/impl/maybe_owned_vector.h>
 %include <faiss/impl/mapped_io.h>
 %include <faiss/impl/zerocopy_io.h>
 
