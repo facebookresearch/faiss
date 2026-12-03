@@ -578,33 +578,19 @@ distances, labels = em.assign(xg, biased=False)   # plain nearest centroid
 print(em.bias.shape)                        # one bias per cluster
 ```
 
-Balanced CUDA training requires Triton for its cap/bias/gather operations,
-also with `assignment_backend="native"` (which selects assignment only).
-Missing or broken selected helpers raise an error; they do not select a slower
-host loop. NumPy and CPU Torch training do not require these CUDA helpers.
-Balanced GPU data supports FP32 (automatic CUDA conversion to BF16), FP16 and
-BF16; FP8, integer and FP64 data is refused before training. Balanced models do
-not expose explicit quantizer or input-dtype options. CPU numeric inputs and initial centroids keep their existing
-FP32 normalization. This conversion does not provide an FP64 or encoded algorithm.
+On a GPU, balanced training needs Triton, also with `assignment_backend="native"`. It accepts FP32 data (converted to BF16), FP16 and BF16, and refuses other types. The NumPy and CPU PyTorch classes have no such requirement.
 
 **The training budget.** `nepochs` is the whole budget, in passes over the data (default 25). The last `polish_epochs` of them (default round(0.4 × `nepochs`), so 10 of 25) are the polish: the centroids are frozen and only the bias keeps learning, which is what makes the clusters even. The other `nepochs - polish_epochs` passes (15 of 25) train the centroids and the bias together. The batch size and step size come from the scaling laws at the training passes (the quality law, 8 times smaller than the default throughput law at high dimension). So `EmeansBalanced(d, k, nepochs=10)` trains for 6 passes and polishes for 4.
 
-**Caller-driven complete batches.** Both balanced classes also support
-`begin(n, initial_centroids)`, `step_batch(rows)`, `end_epoch()`, then `finalize()`.
-`step_batch` consumes exactly `recipe["batch_size"]` rows and returns their capped,
-biased labels in batch order. Call `end_epoch` after exactly the recipe's
-`epoch_rows[epoch]` rows. Loading, shuffling, transfers, global row IDs and storing
-labels are caller responsibilities. Short final batches are omitted, as in `train`;
-there is no independent cap applied to a fragment. The model retains only batch
-workspace, not the dataset or a global label array. GPU calls stage a fixed slot
-for graph replay; returned labels remain valid after another batch. Torch binds
-source dtype at the first batch. Later batches must match it and the initial
-device; GPU rows need unit stride along D (row-strided views are supported).
-NumPy continues normalizing numeric inputs to FP32. `finalize`
-retains its existing moving-average readout; it does not recenter, reroute or fill
-omitted labels. `assign` after finalization supplies fresh biased or plain queries.
-The existing statistics-only `accumulate`/`update` remain unsupported by balanced
-models because repair needs the batch rows.
+**Three ways to train.**
+
+| How | Classes | When to use it |
+|---|---|---|
+| `train(x)` | `EmeansBalanced`, `NumpyEmeansBalanced` | The data fits in memory (on the GPU, for `EmeansBalanced`) |
+| `begin`, `step_batch`, `end_epoch`, `finalize` | `EmeansBalanced`, `NumpyEmeansBalanced` | Streaming data: you load and shuffle the batches yourself |
+| The same loop, on every rank | `DistributedEmeansBalanced`, `DistributedNumpyEmeansBalanced` | Several GPUs or processes, each holding part of every batch |
+
+**Caller-driven loop, for streaming data.** Call `begin(n, initial_centroids)`, then `step_batch(rows)` on batches of exactly `recipe["batch_size"]` rows, `end_epoch()` after each pass of `recipe["epoch_rows"][epoch]` rows, and finally `finalize()`. `step_batch` returns the batch's balanced labels. You own loading, shuffling and storing the labels; the model keeps only one batch of workspace. The statistics-only `accumulate` / `update` loop of plain e-means is not supported, because the capacity cap needs the batch rows.
 
 ```python
 model.begin(n, initial_centroids)
@@ -617,78 +603,38 @@ for epoch, rows_in_pass in enumerate(model.recipe["epoch_rows"]):
 centroids = model.finalize()
 ```
 
-**Replicated balanced batches on several devices/processes.**
-`DistributedEmeansBalanced` and `DistributedNumpyEmeansBalanced` compose this
-same row operation with a caller-owned communication `group` and the existing
-`transport="auto"/"dense"/"sparse"` statistics transport. Initialize the process
-group yourself, call `begin(n, initial_centroids)` collectively (group root
-supplies C0), then supply exactly B/R rows on **every** rank in each `step_batch`.
-Global n, B and epoch rows must divide by R, as with ordinary distributed
-E-means; subsample/order your supplied data accordingly. All ranks call
-`end_epoch`/`finalize` together. These classes do not add a distributed `train`
-driver, partial balanced `accumulate`/`update`, or an uneven-share API.
-Host-coordinated multi-GPU cap rounds can make small batches slower than one GPU.
+**Several GPUs or processes.** `DistributedEmeansBalanced` and `DistributedNumpyEmeansBalanced` run the same loop with every batch split across the R ranks of a process group that you initialize. Each rank passes B/R rows to `step_batch` (n and B must divide by R), and all ranks call `begin`, `end_epoch` and `finalize` together. The capacity cap is computed over the whole batch, not per rank. There is no distributed `train`, CUDA graphs are off, and at small batches the cap's coordination can make several GPUs slower than one. Sharded centroids (`EmeansShardedCentroids`) are not available for balanced e-means. `DistributedNumpyEmeansBalanced` communicates through PyTorch (Gloo), so unlike `NumpyEmeansBalanced` it needs PyTorch installed.
 
-Keeper/arrival ordering and every repair mask are global, with ties in
-group-rank/batch-position order. Only owner-local evicted rows are re-searched;
-an empty internal subset still participates in collectives. S/N and the batch
-distance sum are reduced before one replicated revival/bias/EMA update. Root
-revival selection preserves the current policy and RNG variant. Labels are
-owned local step labels; final biased/plain queries use replicated C/b.
-The tensor distributed class defaults to `cuda_graphs=False`; explicit True
-fails loudly. Single-device graph support is unchanged. NumPy uses Gloo and
-keeps its numerical reference; the explicit distributed class imports Torch
-for communication, while local NumPy remains Torch-independent.
-
-**Wide counts.** Balanced selects raw statistics width from global logical B
-before the first chunk. Above 2**24, training S/N are accumulated in FP64 and
-polish/cap/global positions use exact integer counts/indices before normalized
-updates narrow to FP32 C/usage/bias. This does not make the learned EMA mass an
-exact integer or change represented-row precision. Current FP64 raw/epoch
-count storage requires each batch/pass at most 2**53 rows; local device row
-positions require at most INT32_MAX. Unsupported extents fail before launching.
-Cap transport uses bounded pruned-key gather or cluster/row-tiled exact radix
-histograms; no full data population is gathered to the root. Caller-owned group
-timeouts/abort remain necessary for lost ranks or fatal device/transport errors;
-preflight and root selection/allocation failures are coordinated, with no
-backend or algorithm fallback.
-
-**The recipe.** The defaults are the recipe of the e-means paper (Appendix "Balanced e-means"):
+**Parameters.** The arguments specific to `EmeansBalanced` and `NumpyEmeansBalanced`. Their defaults are the recipe of the e-means paper (Appendix "Balanced e-means"):
 
 | Setting | Default | What it does |
 |---|---|---|
 | `u` | `0.02` | Rate of the bias, scaled by the running mean squared distance (rate 0.1) and a cosine schedule from 1 to 0. 0 turns balancing off |
 | `nepochs`, `polish_epochs` | `25`, `None` (10) | Whole budget and polish passes, see above |
+| `polish_u_cap` | `0.02` | Ceiling on the bias rate during the polish: the polish uses min(`u`, `polish_u_cap`) |
+| `batch_law` | `"quality"` | The batch-size law. Balanced e-means defaults to the quality law at every dimension (plain e-means: `"auto"`). `batch_size` and `alpha0` override it, as for `Emeans` |
+| `lower_factor`, `upper_factor` | `1.0`, `1.0` | Allowed cluster sizes, as fractions of the fair share B/k (see Balanced size bands) |
 | `cap_factor` | `2.0` | Capacity cap: in each batch no cluster keeps more than 2 fair shares. A cluster over the cap keeps the vectors with the largest margin over their second choice; the others go to their second choice. The cap widens as the bias rate anneals (`cap_anneal=True`) |
 | `cap_rounds` | `2` | Repair rounds after the cap: vectors that landed in a cluster now over the cap go to their nearest cluster with room. `cap_mode=None` turns the cap off |
-| `unused_threshold` | `0.1` | A cluster is dead when its running count falls below 0.1 times the mean, checked every 5 batches during training |
+| `unused_threshold` | `0.1` | A cluster is dead when its running count falls below 0.1 times the mean, checked every 5 batches during training. This is a count-based rule, not the cost-based revival of `Emeans` |
 | `cap_phase` | `"both"` | Where the cap applies: `"both"`, `"train"` or `"polish"` |
+| `inplace_quantile` | `0.5` | A dead cluster whose bias is below this quantile of the live clusters' biases (0.5: the median) is revived in place: its bias is raised to that value and its centroid kept. `None` revives every dead cluster by a split |
+| `donor_rule` | `"proportional"` | Which live cluster a split takes: drawn in proportion to usage, or `"largest"` (the most used clusters first) |
+| `split_eps` | `1e-4` | Size of the split's relative perturbation (faiss's multiplicative split) |
+| `alpha_min_factor` | `0.0` | Floor of the centroid step's cosine schedule, as a fraction of `alpha0`: 0 anneals it to zero (plain e-means stops at 0.1) |
 | `cuda_graphs` | `True` | On a GPU with 16-bit data, replays each kind of step as one CUDA graph (`EmeansBalanced` only) |
+
+The other arguments (`d`, `k`, `batch_size`, `alpha0`, `seed`, `verbose`, `max_points_per_centroid`, `assignment_chunk_size`, `centroid_chunk_size`, `assignment_backend`, `capture_assignments`) mean the same as for `Emeans`. `NumpyEmeansBalanced` has no `centroid_chunk_size`, `assignment_backend` or `cuda_graphs`.
 
 **Limits.**
 
-- Training uses `train` or caller-driven complete `step_batch` rows; statistics-only `accumulate` / `update` cannot reproduce repair. A resident `train` dataset must fit on its device, while caller-driven batches retain only workspace.
+- Training uses `train` or the caller-driven loop; statistics-only `accumulate` / `update` cannot reproduce the capacity cap. With `train`, the dataset must fit on its device.
 - Euclidean distance only (no spherical mode), and `nepochs` must be a whole number of passes.
 - The bias tunes the partition of the training data; vectors from another distribution routed with it balance less well.
 
 ### Balanced size bands
 
-`EmeansBalanced` and `NumpyEmeansBalanced` accept keyword-only
-`lower_factor` and `upper_factor`, finite numbers satisfying
-`0 < lower_factor <= 1 <= upper_factor`. The default `[1, 1]` preserves
-existing equal-share B.3 behavior. For example, `lower_factor=0.9,
-upper_factor=1.2` uses projected counters for bounds `0.9 * B/k` and
-`1.2 * B/k`, with each relative violation divided by its own bound.
-A cluster inside that band decays both counters. With `lower_factor < 0.1`,
-default low-usage revival can reseed clusters admitted by the band;
-revival policy is unchanged.
-
-The existing cap uses `cap_factor * upper_factor * B/k` before its
-cosine annealing, rounding and floor. This is the same fixed-round repair,
-not a strict final partition quota or a lower keeper minimum. Resolved
-factors are included in `model.recipe`; choose them at construction.
-Nonuniform targets, exact auction and literal zero/infinite bounds are not
-provided by this extension.
+By default every cluster aims at exactly the fair share B/k rows per batch. `lower_factor` and `upper_factor` (with `0 < lower_factor <= 1 <= upper_factor`) relax this into a band: for example `lower_factor=0.9, upper_factor=1.2` lets a cluster hold between 0.9 and 1.2 fair shares: outside the band the bias pushes the cluster back in, inside it the bias relaxes toward zero. The capacity cap scales with `upper_factor`. With `lower_factor < 0.1`, the dead-cluster test can revive clusters that the band allows. The band is a target for the bias, not a strict quota on every batch.
 
 ## Demos and tests
 
