@@ -47,10 +47,12 @@ svs_runtime::IVFIndex::SearchParams make_ivf_search_parameters(
     auto k_reorder = index.k_reorder;
 
     if (auto svs_params = dynamic_cast<const SearchParametersSVSIVF*>(params)) {
-        if (svs_params->n_probes > 0)
+        if (svs_params->n_probes > 0) {
             n_probes = svs_params->n_probes;
-        if (svs_params->k_reorder > 0)
+        }
+        if (svs_params->k_reorder > 0) {
             k_reorder = svs_params->k_reorder;
+        }
     }
 
     return {n_probes, k_reorder};
@@ -64,10 +66,10 @@ IndexSVSIVF::IndexSVSIVF(
         size_t nlist,
         MetricType metric,
         SVSStorageKind storage,
-        bool is_static)
+        bool is_static_in)
         : Index(d, metric),
           num_centroids{nlist},
-          is_static{is_static},
+          is_static{is_static_in},
           storage_kind{storage} {
     is_trained = false;
 
@@ -220,7 +222,7 @@ size_t IndexSVSIVF::remove_ids(const IDSelector& sel) {
 }
 
 void IndexSVSIVF::create_impl(idx_t n, const float* x) {
-    FAISS_THROW_IF_NOT(!impl);
+    FAISS_THROW_IF_MSG(impl, "impl already created");
     ntotal = 0;
     auto svs_metric = to_svs_metric(metric_type);
     auto svs_storage_kind = to_svs_storage_kind(storage_kind);
@@ -274,6 +276,18 @@ void IndexSVSIVF::create_impl(idx_t n, const float* x) {
         FAISS_THROW_MSG(status.message());
     }
     FAISS_THROW_IF_NOT(impl);
+
+    // Force reinitialization of SVS search infrastructure after build.
+    // Same workaround as in deserialize_impl — the move chain through
+    // the orchestrator wrappers can leave matmul_results_ inconsistent
+    // when threads > centroids.
+    size_t current_threads = 0;
+    impl->get_num_threads(&current_threads);
+    auto st = impl->set_num_threads(current_threads);
+    if (!st.ok()) {
+        FAISS_THROW_MSG(st.message());
+    }
+
     ntotal = n;
 }
 
@@ -315,6 +329,14 @@ void IndexSVSIVF::deserialize_impl(std::istream& in) {
     }
     if (!status.ok()) {
         FAISS_THROW_MSG(status.message());
+    }
+    FAISS_THROW_IF_NOT_MSG(impl, "SVS IVF load returned ok but impl is null");
+
+    size_t current_threads = 0;
+    impl->get_num_threads(&current_threads);
+    auto st = impl->set_num_threads(current_threads);
+    if (!st.ok()) {
+        FAISS_THROW_MSG(st.message());
     }
 }
 

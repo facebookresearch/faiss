@@ -1,5 +1,13 @@
 /*
- * Copyright (c) Meta Platforms, Inc. and affiliates.
+ * Portions Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/*
+ * Portions Copyright 2026 Arm Limited and/or its affiliates
+ * <open-source-office@arm.com>
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
@@ -20,8 +28,8 @@
  *   #define THE_LEVEL_TO_DISPATCH SIMDLevel::AVX2
  *   #include <faiss/impl/fast_scan/dispatching.h>
  *
- * Kernel helpers come from accumulate_loops.h (search_1 multi-BB path
- * and QBS 256-bit path) and accumulate_loops_512.h (QBS 512-bit path,
+ * Kernel helpers come from accumulate_loops.h (search_1 multi-BB path and
+ * SIMD-level-selected QBS path) and accumulate_loops_512.h (QBS 512-bit path,
  * AVX512 TU only).
  */
 
@@ -33,8 +41,9 @@
 
 #include <faiss/impl/fast_scan/accumulate_loops.h>
 #include <faiss/impl/fast_scan/fast_scan.h>
+#include <faiss/utils/simd_levels.h>
 
-#if defined(COMPILE_SIMD_AVX512) && defined(__AVX512F__)
+#if FAISS_SIMD_TU(AVX512)
 #include <faiss/impl/fast_scan/accumulate_loops_512.h>
 #endif
 
@@ -48,7 +57,9 @@ using namespace simd_result_handlers;
  * so callers don't need to know the handler type.
  ***************************************************************/
 
-template <class Handler>
+// SIMDLevel SL = THE_LEVEL_TO_DISPATCH added to make the mangled
+// symbol name unique per translation unit.
+template <class Handler, SIMDLevel SL = THE_LEVEL_TO_DISPATCH>
 struct ScannerMixIn : FastScanCodeScanner {
     Handler handler_;
 
@@ -70,8 +81,8 @@ struct ScannerMixIn : FastScanCodeScanner {
             int pq2x4_scale,
             size_t block_stride) override {
         if (pq2x4_scale) {
-            NormTableScaler<> scaler(pq2x4_scale);
-            pq4_accumulate_loop_fixed_scaler(
+            NormTableScaler<THE_LEVEL_TO_DISPATCH> scaler(pq2x4_scale);
+            pq4_accumulate_loop_fixed_scaler<THE_LEVEL_TO_DISPATCH>(
                     nq,
                     nb,
                     bbs,
@@ -82,8 +93,8 @@ struct ScannerMixIn : FastScanCodeScanner {
                     scaler,
                     block_stride);
         } else {
-            DummyScaler<> dummy;
-            pq4_accumulate_loop_fixed_scaler(
+            DummyScaler<THE_LEVEL_TO_DISPATCH> dummy;
+            pq4_accumulate_loop_fixed_scaler<THE_LEVEL_TO_DISPATCH>(
                     nq,
                     nb,
                     bbs,
@@ -104,7 +115,7 @@ struct ScannerMixIn : FastScanCodeScanner {
             const uint8_t* LUT,
             int pq2x4_scale,
             size_t block_stride) override {
-#if defined(COMPILE_SIMD_AVX512) && defined(__AVX512F__)
+#if FAISS_SIMD_TU(AVX512)
         constexpr bool use_avx512_qbs =
                 (THE_LEVEL_TO_DISPATCH == SIMDLevel::AVX512 ||
                  THE_LEVEL_TO_DISPATCH == SIMDLevel::AVX512_SPR);
@@ -112,8 +123,36 @@ struct ScannerMixIn : FastScanCodeScanner {
         constexpr bool use_avx512_qbs = false;
 #endif
         if constexpr (use_avx512_qbs) {
-            // Use 512-bit QBS kernels with properly-leveled scalers.
-            if (pq2x4_scale) {
+            // Zen 4 runs 512-bit ops on a 256-bit datapath, so the 512-bit QBS
+            // kernel is slower there; use the AVX2 kernel.
+            if (SIMDConfig::avx512_split) {
+                // THE_LEVEL_TO_DISPATCH scalers give these AVX2-loop
+                // instantiations symbol names that the AVX2 TU does not emit.
+                if (pq2x4_scale) {
+                    NormTableScaler<THE_LEVEL_TO_DISPATCH> scaler(pq2x4_scale);
+                    pq4_accumulate_loop_qbs_fixed_scaler_simd<SIMDLevel::AVX2>(
+                            qbs,
+                            nb,
+                            nsq,
+                            codes,
+                            LUT,
+                            handler_,
+                            scaler,
+                            block_stride);
+                } else {
+                    DummyScaler<THE_LEVEL_TO_DISPATCH> dummy;
+                    pq4_accumulate_loop_qbs_fixed_scaler_simd<SIMDLevel::AVX2>(
+                            qbs,
+                            nb,
+                            nsq,
+                            codes,
+                            LUT,
+                            handler_,
+                            dummy,
+                            block_stride);
+                }
+            } else if (pq2x4_scale) {
+                // Use 512-bit QBS kernels with properly-leveled scalers.
                 NormTableScaler<THE_LEVEL_TO_DISPATCH> scaler(pq2x4_scale);
                 pq4_accumulate_loop_qbs_fixed_scaler_512(
                         qbs,
@@ -138,8 +177,9 @@ struct ScannerMixIn : FastScanCodeScanner {
             }
         } else {
             if (pq2x4_scale) {
-                NormTableScaler<> scaler(pq2x4_scale);
-                pq4_accumulate_loop_qbs_fixed_scaler_256(
+                NormTableScaler<THE_LEVEL_TO_DISPATCH> scaler(pq2x4_scale);
+                pq4_accumulate_loop_qbs_fixed_scaler_simd<
+                        THE_LEVEL_TO_DISPATCH>(
                         qbs,
                         nb,
                         nsq,
@@ -149,8 +189,9 @@ struct ScannerMixIn : FastScanCodeScanner {
                         scaler,
                         block_stride);
             } else {
-                DummyScaler<> dummy;
-                pq4_accumulate_loop_qbs_fixed_scaler_256(
+                DummyScaler<THE_LEVEL_TO_DISPATCH> dummy;
+                pq4_accumulate_loop_qbs_fixed_scaler_simd<
+                        THE_LEVEL_TO_DISPATCH>(
                         qbs,
                         nb,
                         nsq,
@@ -188,15 +229,15 @@ std::unique_ptr<FastScanCodeScanner> make_fast_scan_scanner_impl<
     // Helper lambda: given comparator C and with_id_map W, select handler
     auto make = [&]<class C, bool W>() -> std::unique_ptr<FastScanCodeScanner> {
         if (k == 1) {
-            using H = SingleResultHandler<C, W>;
+            using H = SingleResultHandler<C, W, THE_LEVEL_TO_DISPATCH>;
             return std::make_unique<ScannerMixIn<H>>(
                     nq, ntotal, distances, ids, sel);
         } else if (impl % 2 == 0) {
-            using H = HeapHandler<C, W>;
+            using H = HeapHandler<C, W, THE_LEVEL_TO_DISPATCH>;
             return std::make_unique<ScannerMixIn<H>>(
                     nq, ntotal, k, distances, ids, sel);
         } else {
-            using H = ReservoirHandler<C, W>;
+            using H = ReservoirHandler<C, W, THE_LEVEL_TO_DISPATCH>;
             return std::make_unique<ScannerMixIn<H>>(
                     nq, ntotal, size_t(k), size_t(2 * k), distances, ids, sel);
         }
@@ -231,11 +272,13 @@ std::unique_ptr<FastScanCodeScanner> make_range_scanner_impl<
         const IDSelector* sel) {
     if (is_max) {
         using C = CMax<uint16_t, int64_t>;
-        return std::make_unique<ScannerMixIn<RangeHandler<C, true>>>(
+        return std::make_unique<
+                ScannerMixIn<RangeHandler<C, true, THE_LEVEL_TO_DISPATCH>>>(
                 rres, radius, ntotal, sel);
     } else {
         using C = CMin<uint16_t, int64_t>;
-        return std::make_unique<ScannerMixIn<RangeHandler<C, true>>>(
+        return std::make_unique<
+                ScannerMixIn<RangeHandler<C, true, THE_LEVEL_TO_DISPATCH>>>(
                 rres, radius, ntotal, sel);
     }
 }
@@ -252,11 +295,13 @@ std::unique_ptr<FastScanCodeScanner> make_partial_range_scanner_impl<
         const IDSelector* sel) {
     if (is_max) {
         using C = CMax<uint16_t, int64_t>;
-        return std::make_unique<ScannerMixIn<PartialRangeHandler<C, true>>>(
+        return std::make_unique<ScannerMixIn<
+                PartialRangeHandler<C, true, THE_LEVEL_TO_DISPATCH>>>(
                 pres, radius, ntotal, q0, q1, sel);
     } else {
         using C = CMin<uint16_t, int64_t>;
-        return std::make_unique<ScannerMixIn<PartialRangeHandler<C, true>>>(
+        return std::make_unique<ScannerMixIn<
+                PartialRangeHandler<C, true, THE_LEVEL_TO_DISPATCH>>>(
                 pres, radius, ntotal, q0, q1, sel);
     }
 }

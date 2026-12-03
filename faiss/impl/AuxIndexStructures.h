@@ -18,6 +18,8 @@
 #include <mutex>
 #include <vector>
 
+#include <faiss/impl/InvertedListScannerStats.h>
+
 #include <faiss/MetricType.h>
 #include <faiss/impl/platform_macros.h>
 
@@ -92,6 +94,7 @@ struct RangeQueryResult {
     idx_t qno;   //< id of the query
     size_t nres; //< nb of results for this query
     RangeSearchPartialResult* pres;
+    InvertedListScannerStats stats;
 
     /// called by search function to report a new result
     void add(float dis, idx_t id);
@@ -143,12 +146,7 @@ struct FAISS_API InterruptCallback {
 
     static void clear_instance();
 
-    /** check if:
-     * - an interrupt callback is set
-     * - the callback returns true
-     * if this is the case, then throw an exception. Should not be called
-     * from multiple threads.
-     */
+    /// Concurrent calls require a thread-safe want_interrupt().
     static void check();
 
     /// same as check() but return true if is interrupted instead of

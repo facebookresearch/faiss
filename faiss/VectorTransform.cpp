@@ -17,6 +17,7 @@
 
 #include <faiss/IndexPQ.h>
 #include <faiss/impl/FaissAssert.h>
+#include <faiss/impl/platform_macros.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/random.h>
 #include <faiss/utils/utils.h>
@@ -46,6 +47,19 @@ int sgemm_(
         float* beta,
         float* c,
         FINTEGER* ldc);
+
+int sgemv_(
+        const char* trans,
+        FINTEGER* m,
+        FINTEGER* n,
+        float* alpha,
+        const float* a,
+        FINTEGER* lda,
+        const float* x,
+        FINTEGER* incx,
+        float* beta,
+        float* y,
+        FINTEGER* incy);
 
 int dgemm_(
         const char* transa,
@@ -192,6 +206,25 @@ void LinearTransform::apply_noalloc(idx_t n, const float* x, float* xt) const {
 
     float one = 1;
     FINTEGER nbiti = d_out, ni = static_cast<FINTEGER>(n), di = d_in;
+    if (n == 1) {
+        FINTEGER onei = 1;
+        // Avoid GEMM packing overhead for single-vector transforms. GEMV is
+        // mathematically equivalent but may not be bit-exact with GEMM because
+        // BLAS implementations can use different accumulation orders.
+        sgemv_("Transposed",
+               &di,
+               &nbiti,
+               &one,
+               A.data(),
+               &di,
+               x,
+               &onei,
+               &c_factor,
+               xt,
+               &onei);
+        return;
+    }
+
     sgemm_("Transposed",
            "Not transposed",
            &nbiti,
@@ -391,13 +424,85 @@ static int next_power_of_2(int n) {
     return p;
 }
 
-// Generate three sign-flip vectors from the given seed.
+// Smallest multiple of 64 >= n.
+static int next_multiple_of_64(int n) {
+    return (n + 63) / 64 * 64;
+}
+
+static bool is_power_of_2(size_t n) {
+    return n > 0 && (n & (n - 1)) == 0;
+}
+
+// Largest power of 2 <= n, for n > 0.
+static size_t prev_power_of_2(size_t n) {
+    size_t p = 1;
+    while (p * 2 <= n) {
+        p *= 2;
+    }
+    return p;
+}
+
+// Butterfly between the two halves of x (p even):
+// (x_j, x_{j + p/2}) -> (x_j + x_{j + p/2}, x_j - x_{j + p/2}).
+// Scales norms by sqrt(2).
+static void kac_butterfly(float* x, size_t p) {
+    const size_t half = p / 2;
+    for (size_t j = 0; j < half; j++) {
+        float a = x[j];
+        float b = x[j + half];
+        x[j] = a + b;
+        x[j + half] = a - b;
+    }
+}
+
+// One round of the FHT-Kac rotation of a vector of p components: sign flips,
+// normalized FWHT of the t components starting at offset, then the butterfly.
+static void fht_kac_round(
+        float* x,
+        size_t p,
+        size_t t,
+        size_t offset,
+        const float* signs,
+        float fwht_scale) {
+    for (size_t j = 0; j < p; j++) {
+        x[j] *= signs[j];
+    }
+    fwht_inplace(x + offset, t);
+    for (size_t j = offset; j < offset + t; j++) {
+        x[j] *= fwht_scale;
+    }
+    kac_butterfly(x, p);
+}
+
+// Inverse of fht_kac_round, up to the sqrt(2) scaling of the butterfly: the
+// butterfly, the normalized FWHT and the sign flips are each their own
+// inverse, so they are applied in reverse order.
+static void fht_kac_inverse_round(
+        float* x,
+        size_t p,
+        size_t t,
+        size_t offset,
+        const float* signs,
+        float fwht_scale) {
+    kac_butterfly(x, p);
+    fwht_inplace(x + offset, t);
+    for (size_t j = offset; j < offset + t; j++) {
+        x[j] *= fwht_scale;
+    }
+    for (size_t j = 0; j < p; j++) {
+        x[j] *= signs[j];
+    }
+}
+
+// Generate three sign-flip vectors from the given seed, and a fourth one
+// after them if s4 is not null.
 static void generate_signs(
         uint32_t seed,
         size_t p,
         std::vector<float>& s1,
         std::vector<float>& s2,
-        std::vector<float>& s3) {
+        std::vector<float>& s3,
+        std::vector<float>* s4) {
     FAISS_THROW_IF_NOT_MSG(
             p > 0, "number of Hadamard factors p must be positive");
     SplitMix64RandomGenerator rng(seed);
@@ -413,17 +518,36 @@ static void generate_signs(
     for (size_t j = 0; j < p; j++) {
         s3[j] = (rng.rand_int(2) == 0) ? -1.0f : 1.0f;
     }
+    if (s4) {
+        s4->resize(p);
+        for (size_t j = 0; j < p; j++) {
+            (*s4)[j] = (rng.rand_int(2) == 0) ? -1.0f : 1.0f;
+        }
+    }
 }
 
-HadamardRotation::HadamardRotation(int d, uint32_t seed_in)
-        : VectorTransform(d, next_power_of_2(d)), seed(seed_in) {
+HadamardRotation::HadamardRotation(
+        int d,
+        uint32_t seed_in,
+        bool pad_to_power_of_2_in)
+        : VectorTransform(
+                  d,
+                  pad_to_power_of_2_in ? next_power_of_2(d)
+                                       : next_multiple_of_64(d)),
+          seed(seed_in),
+          pad_to_power_of_2(pad_to_power_of_2_in) {
     init(seed_in);
 }
 
 void HadamardRotation::init(uint32_t seed_in) {
     seed = seed_in;
     is_trained = true;
-    generate_signs(seed, d_out, signs1, signs2, signs3);
+    if (is_power_of_2(d_out)) {
+        generate_signs(seed, d_out, signs1, signs2, signs3, nullptr);
+        signs4.clear();
+    } else {
+        generate_signs(seed, d_out, signs1, signs2, signs3, &signs4);
+    }
 }
 
 void HadamardRotation::train(idx_t, const float*) {
@@ -445,11 +569,40 @@ void HadamardRotation::apply_noalloc(idx_t n, const float* x, float* xt) const {
             signs3.size() == p,
             "sign-flip vector 3 size must match output dimension");
 
+    if (!is_power_of_2(p)) {
+        // FHT-Kac rotation (pad_to_power_of_2 == false), see the header.
+        FAISS_THROW_IF_NOT_MSG(
+                signs4.size() == p,
+                "sign-flip vector 4 size must match output dimension");
+        const size_t t = prev_power_of_2(p);
+        const float fwht_scale = 1.0f / std::sqrt(static_cast<float>(t));
+
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
+        for (idx_t i = 0; i < n; i++) {
+            const float* xi = x + i * d;
+            float* xo = xt + i * p;
+
+            std::memcpy(xo, xi, d * sizeof(float));
+            for (size_t j = d; j < p; j++) {
+                xo[j] = 0.0f;
+            }
+            fht_kac_round(xo, p, t, 0, signs1.data(), fwht_scale);
+            fht_kac_round(xo, p, t, p - t, signs2.data(), fwht_scale);
+            fht_kac_round(xo, p, t, 0, signs3.data(), fwht_scale);
+            fht_kac_round(xo, p, t, p - t, signs4.data(), fwht_scale);
+            // The four butterflies scaled norms by sqrt(2)^4 = 4.
+            for (size_t j = 0; j < p; j++) {
+                xo[j] *= 0.25f;
+            }
+        }
+        return;
+    }
+
     // Each unnormalized FWHT scales norms by sqrt(p).
     // Three rounds scale by p^(3/2). Normalize once at the end.
     float total_scale = 1.0f / (p * std::sqrt(static_cast<float>(p)));
 
-#pragma omp parallel for schedule(dynamic)
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
     for (idx_t i = 0; i < n; i++) {
         const float* xi = x + i * d;
         float* xo = xt + i * p;
@@ -481,6 +634,68 @@ void HadamardRotation::apply_noalloc(idx_t n, const float* x, float* xt) const {
     }
 }
 
+void HadamardRotation::reverse_transform(idx_t n, const float* xt, float* x)
+        const {
+    FAISS_THROW_IF_NOT_MSG(is_trained, "Transformation not trained yet");
+    FAISS_THROW_IF_NOT_MSG(
+            d_in == d_out,
+            "HadamardRotation inverse requires equal input/output dimensions");
+
+    const size_t p = d_out;
+
+    if (!is_power_of_2(p)) {
+        // Reverse of the FHT-Kac rotation: the rounds in reverse order.
+        FAISS_THROW_IF_NOT_MSG(
+                signs4.size() == p,
+                "sign-flip vector 4 size must match output dimension");
+        const size_t t = prev_power_of_2(p);
+        const float fwht_scale = 1.0f / std::sqrt(static_cast<float>(t));
+
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
+        for (idx_t i = 0; i < n; i++) {
+            float* xo = x + i * p;
+            std::memcpy(xo, xt + i * p, p * sizeof(float));
+            fht_kac_inverse_round(xo, p, t, p - t, signs4.data(), fwht_scale);
+            fht_kac_inverse_round(xo, p, t, 0, signs3.data(), fwht_scale);
+            fht_kac_inverse_round(xo, p, t, p - t, signs2.data(), fwht_scale);
+            fht_kac_inverse_round(xo, p, t, 0, signs1.data(), fwht_scale);
+            for (size_t j = 0; j < p; j++) {
+                xo[j] *= 0.25f;
+            }
+        }
+        return;
+    }
+
+    // Reverse of apply_noalloc: three unnormalized FWHT rounds scale norms
+    // by (sqrt(p))^3 = p*sqrt(p); the forward pass cancels this with
+    // total_scale = 1/(p*sqrt(p)), so the inverse applies the same factor.
+    const float inverse_scale = 1.0f / (p * std::sqrt(static_cast<float>(p)));
+
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
+    for (idx_t i = 0; i < n; i++) {
+        const float* xi = xt + i * p;
+        float* xo = x + i * p;
+
+        // The inverse reverses the three sign-flip/Hadamard factors.
+        std::memcpy(xo, xi, p * sizeof(float));
+        fwht_inplace(xo, p);
+
+        for (size_t j = 0; j < p; j++) {
+            xo[j] *= signs3[j];
+        }
+        fwht_inplace(xo, p);
+
+        for (size_t j = 0; j < p; j++) {
+            xo[j] *= signs2[j];
+        }
+        fwht_inplace(xo, p);
+
+        for (size_t j = 0; j < p; j++) {
+            xo[j] *= signs1[j] * inverse_scale;
+        }
+    }
+}
+
 void HadamardRotation::check_identical(const VectorTransform& other) const {
     auto* hr = dynamic_cast<const HadamardRotation*>(&other);
     FAISS_THROW_IF_NOT_MSG(hr, "failed to cast to HadamardRotation");
@@ -491,6 +706,9 @@ void HadamardRotation::check_identical(const VectorTransform& other) const {
             "HadamardRotation output dimensions must match");
     FAISS_THROW_IF_NOT_MSG(
             seed == hr->seed, "HadamardRotation seeds must match");
+    FAISS_THROW_IF_NOT_MSG(
+            pad_to_power_of_2 == hr->pad_to_power_of_2,
+            "HadamardRotation padding modes must match");
 }
 
 /*********************************************
@@ -648,7 +866,7 @@ void PCAMatrix::train(idx_t n, const float* x_in) {
         }
 
         std::vector<double> covd(d_in * d_in);
-        for (size_t i = 0; i < d_in * d_in; i++) {
+        for (size_t i = 0; i < static_cast<size_t>(d_in) * d_in; i++) {
             covd[i] = cov[i];
         }
 
@@ -656,7 +874,7 @@ void PCAMatrix::train(idx_t n, const float* x_in) {
 
         eig(d_in, covd.data(), eigenvaluesd.data(), verbose);
 
-        for (size_t i = 0; i < d_in * d_in; i++) {
+        for (size_t i = 0; i < static_cast<size_t>(d_in) * d_in; i++) {
             PCAMat[i] = covd[i];
         }
         eigenvalues.resize(d_in);
@@ -703,7 +921,7 @@ void PCAMatrix::train(idx_t n, const float* x_in) {
         }
 
         std::vector<double> gramd(n * n);
-        for (size_t i = 0; i < n * n; i++) {
+        for (idx_t i = 0; i < n * n; i++) {
             gramd[i] = gram[i];
         }
 
@@ -715,7 +933,7 @@ void PCAMatrix::train(idx_t n, const float* x_in) {
 
         PCAMat.resize(d_in * n);
 
-        for (size_t i = 0; i < n * n; i++) {
+        for (idx_t i = 0; i < n * n; i++) {
             gram[i] = gramd[i];
         }
 
@@ -1064,8 +1282,7 @@ ITQTransform::ITQTransform(int din, int dout, bool do_pca_in)
 }
 
 void ITQTransform::train(idx_t n, const float* x_in) {
-    FAISS_THROW_IF_NOT_MSG(
-            !is_trained, "ITQTransform has already been trained");
+    FAISS_THROW_IF_MSG(is_trained, "ITQTransform has already been trained");
 
     size_t max_train_points = std::max(d_in * max_train_per_dim, 32768);
     const float* x =

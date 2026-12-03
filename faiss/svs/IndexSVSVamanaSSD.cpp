@@ -83,7 +83,7 @@ IndexSVSVamanaSSD::IndexSVSVamanaSSD(
         SVSDataPlacement secondary_pl,
         size_t search_window,
         size_t search_buffer,
-        bool primary_only)
+        bool primary_only_in)
         : Index(d, metric),
           storage_kind{storage},
           search_window_size{search_window},
@@ -92,7 +92,7 @@ IndexSVSVamanaSSD::IndexSVSVamanaSSD(
           ssd_path{ssd_path_str ? ssd_path_str : ""},
           primary_placement{primary_pl},
           secondary_placement{secondary_pl},
-          primary_only{primary_only} {
+          primary_only{primary_only_in} {
     // Validate the storage kind is available.
     auto svs_storage = to_svs_storage_kind(storage_kind);
     auto status = svs_runtime::VamanaIndex::check_storage_kind(svs_storage);

@@ -11,16 +11,15 @@
 #include <faiss/VectorTransform.h>
 #include <faiss/impl/AuxIndexStructures.h>
 
-#include <chrono>
+#include <algorithm>
 #include <cinttypes>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <limits>
 
-#include <omp.h>
-
 #include <faiss/IndexFlat.h>
+#include <faiss/impl/ClusteringHelpers.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/kmeans1d.h>
 #include <faiss/utils/distances.h>
@@ -59,243 +58,53 @@ void Clustering::train(
             weights);
 }
 
-namespace {
-
-uint64_t get_actual_rng_seed(const int seed) {
-    return (seed >= 0)
-            ? seed
-            : static_cast<uint64_t>(std::chrono::high_resolution_clock::now()
-                                            .time_since_epoch()
-                                            .count());
-}
-
-idx_t subsample_training_set(
-        const Clustering& clus,
-        idx_t nx,
-        const uint8_t* x,
-        size_t line_size,
-        const float* weights,
-        uint8_t** x_out,
-        float** weights_out) {
-    if (clus.verbose) {
-        printf("Sampling a subset of %zd / %" PRId64 " for training\n",
-               clus.k * clus.max_points_per_centroid,
-               nx);
-    }
-
-    const uint64_t actual_seed = get_actual_rng_seed(clus.seed);
-
-    std::vector<idx_t> perm;
-    if (clus.use_faster_subsampling) {
-        // use subsampling with splitmix64 rng
-        SplitMix64RandomGenerator rng(actual_seed);
-
-        const idx_t new_nx = clus.k * clus.max_points_per_centroid;
-        perm.resize(new_nx);
-        for (idx_t i = 0; i < new_nx; i++) {
-            perm[i] = rng.rand_int64() % nx;
-        }
-    } else {
-        // use subsampling with a default std rng
-        FAISS_THROW_IF_NOT_FMT(
-                nx <= static_cast<idx_t>(std::numeric_limits<int>::max()),
-                "Dataset too large (%" PRId64
-                ") for standard subsampling; "
-                "set use_faster_subsampling=true",
-                nx);
-        std::vector<int> int_perm(nx);
-        rand_perm(int_perm.data(), nx, actual_seed);
-        perm.assign(int_perm.begin(), int_perm.end());
-    }
-
-    nx = clus.k * clus.max_points_per_centroid;
-    uint8_t* x_new = new uint8_t[nx * line_size];
-    *x_out = x_new;
-
-    // might be worth omp-ing as well
-    for (idx_t i = 0; i < nx; i++) {
-        memcpy(x_new + i * line_size, x + perm[i] * line_size, line_size);
-    }
-    if (weights) {
-        float* weights_new = new float[nx];
-        for (idx_t i = 0; i < nx; i++) {
-            weights_new[i] = weights[perm[i]];
-        }
-        *weights_out = weights_new;
-    } else {
-        *weights_out = nullptr;
-    }
-    return nx;
-}
-
-/** compute centroids as (weighted) sum of training points
- *
- * @param x            training vectors, size n * code_size (from codec)
- * @param codec        how to decode the vectors (if NULL then cast to float*)
- * @param weights      per-training vector weight, size n (or NULL)
- * @param assign       nearest centroid for each training vector, size n
- * @param k_frozen     do not update the k_frozen first centroids
- * @param centroids    centroid vectors (output only), size k * d
- * @param hassign      histogram of assignments per centroid (size k),
- *                     should be 0 on input
- *
- */
-
-void compute_centroids(
-        size_t d,
-        size_t k,
-        size_t n,
-        size_t k_frozen,
-        const uint8_t* x,
-        const Index* codec,
-        const int64_t* assign,
-        const float* weights,
-        float* hassign,
-        float* centroids) {
-    k -= k_frozen;
-    centroids += k_frozen * d;
-
-    memset(centroids, 0, sizeof(*centroids) * d * k);
-
-    size_t line_size = codec ? codec->sa_code_size() : d * sizeof(float);
-
-#pragma omp parallel
-    {
-        int nt = omp_get_num_threads();
-        int rank = omp_get_thread_num();
-
-        // this thread is taking care of centroids c0:c1
-        size_t c0 = (k * rank) / nt;
-        size_t c1 = (k * (rank + 1)) / nt;
-        std::vector<float> decode_buffer(d);
-
-        for (size_t i = 0; i < n; i++) {
-            int64_t ci = assign[i];
-            FAISS_THROW_IF_NOT_MSG(
-                    ci >= 0 && ci < k + k_frozen, "invalid cluster assignment");
-            ci -= k_frozen;
-            if (ci >= static_cast<int64_t>(c0) &&
-                ci < static_cast<int64_t>(c1)) {
-                float* c = centroids + ci * d;
-                const float* xi;
-                if (!codec) {
-                    xi = reinterpret_cast<const float*>(x + i * line_size);
-                } else {
-                    float* xif = decode_buffer.data();
-                    codec->sa_decode(1, x + i * line_size, xif);
-                    xi = xif;
-                }
-                if (weights) {
-                    float w = weights[i];
-                    hassign[ci] += w;
-                    for (size_t j = 0; j < d; j++) {
-                        c[j] += xi[j] * w;
-                    }
-                } else {
-                    hassign[ci] += 1.0;
-                    for (size_t j = 0; j < d; j++) {
-                        c[j] += xi[j];
-                    }
-                }
-            }
-        }
-    }
-
-#pragma omp parallel for
-    for (idx_t ci = 0; ci < static_cast<idx_t>(k); ci++) {
-        if (hassign[ci] == 0) {
-            continue;
-        }
-        float norm = 1 / hassign[ci];
-        float* c = centroids + ci * d;
-        for (size_t j = 0; j < d; j++) {
-            c[j] *= norm;
-        }
-    }
-}
-
-// a bit above machine epsilon for float16
-#define EPS (1 / 1024.)
-
-/** Handle empty clusters by splitting larger ones.
- *
- * It works by slightly changing the centroids to make 2 clusters from
- * a single one. Takes the same arguments as compute_centroids.
- *
- * @return           nb of splitting operations (larger is worse)
- */
-int split_clusters(
-        size_t d,
-        size_t k,
-        size_t n,
-        size_t k_frozen,
-        float* hassign,
-        float* centroids) {
-    k -= k_frozen;
-    centroids += k_frozen * d;
-
-    /* Take care of void clusters */
-    size_t nsplit = 0;
-    RandomGenerator rng(1234);
-    for (size_t ci = 0; ci < k; ci++) {
-        if (hassign[ci] == 0) { /* need to redefine a centroid */
-            size_t cj;
-            // Try probabilistic selection, with a deterministic fallback
-            // to the largest cluster if too many iterations pass.
-            size_t max_tries = 10 * k;
-            size_t n_tries = 0;
-            bool found = false;
-            for (cj = 0; n_tries < max_tries; cj = (cj + 1) % k) {
-                float p = (hassign[cj] - 1.0) / (float)(n - k);
-                float r = rng.rand_float();
-                if (r < p) {
-                    found = true;
-                    break;
-                }
-                n_tries++;
-            }
-            if (!found) {
-                // Deterministic fallback: split the largest cluster.
-                cj = 0;
-                for (size_t j = 1; j < k; j++) {
-                    if (hassign[j] > hassign[cj]) {
-                        cj = j;
-                    }
-                }
-            }
-            memcpy(centroids + ci * d,
-                   centroids + cj * d,
-                   sizeof(*centroids) * d);
-
-            /* small symmetric perturbation */
-            for (size_t j = 0; j < d; j++) {
-                if (j % 2 == 0) {
-                    centroids[ci * d + j] *= 1 + EPS;
-                    centroids[cj * d + j] *= 1 - EPS;
-                } else {
-                    centroids[ci * d + j] *= 1 - EPS;
-                    centroids[cj * d + j] *= 1 + EPS;
-                }
-            }
-
-            /* assume even split of the cluster */
-            hassign[ci] = hassign[cj] / 2;
-            hassign[cj] -= hassign[ci];
-            nsplit++;
-        }
-    }
-
-    return static_cast<int>(nsplit);
-}
-
-} // namespace
-
 void Clustering::train_encoded(
         idx_t nx,
         const uint8_t* x_in,
         const Index* codec,
         Index& index,
         const float* weights) {
+    train_impl(nx, x_in, codec, NumericType::Float32, index, weights);
+}
+
+void Clustering::train_ex(
+        idx_t nx,
+        const void* x_in,
+        NumericType numeric_type,
+        Index& index,
+        const float* weights) {
+    if (numeric_type == NumericType::Float32) {
+        train(nx, static_cast<const float*>(x_in), index, weights);
+        return;
+    }
+    FAISS_THROW_IF_NOT_MSG(
+            numeric_type == NumericType::Float16,
+            "Clustering::train_ex: unsupported numeric type");
+    train_impl(
+            nx,
+            static_cast<const uint8_t*>(x_in),
+            nullptr,
+            numeric_type,
+            index,
+            weights);
+}
+
+void Clustering::train_impl(
+        idx_t nx,
+        const uint8_t* x_in,
+        const Index* codec,
+        NumericType numeric_type,
+        Index& index,
+        const float* weights) {
+    FAISS_THROW_IF_NOT_MSG(
+            codec || numeric_type == NumericType::Float32 ||
+                    numeric_type == NumericType::Float16,
+            "unsupported numeric type for clustering");
+    // packed IEEE binary16 rows, consumed without a codec
+    const bool fp16 = !codec && numeric_type == NumericType::Float16;
+    // rows that are not fp32 are widened by blocks for the assignment index
+    const bool encoded = codec || fp16;
+
     FAISS_THROW_IF_NOT_FMT(
             nx >= static_cast<idx_t>(k),
             "Number of training points (%" PRId64
@@ -303,6 +112,7 @@ void Clustering::train_encoded(
             "as large as number of clusters (%zd)",
             nx,
             k);
+    FAISS_THROW_IF_NOT_MSG(x_in, "training data must not be null");
 
     FAISS_THROW_IF_NOT_FMT(
             (!codec || static_cast<size_t>(codec->d) == d),
@@ -316,28 +126,51 @@ void Clustering::train_encoded(
             int(index.d),
             int(d));
 
+    FAISS_THROW_IF_NOT_MSG(
+            !encoded || decode_block_size > 0,
+            "decode_block_size must be positive");
+
     double t0 = getmillisecs();
 
     if (!codec && check_input_data_for_NaNs) {
         // Check for NaNs in input data. Normally it is the user's
-        // responsibility, but it may spare us some hard-to-debug
-        // reports.
-        const float* x = reinterpret_cast<const float*>(x_in);
-        for (size_t i = 0; i < nx * d; i++) {
+        // responsibility, but it may spare us some hard-to-debug reports.
+        if (fp16) {
             FAISS_THROW_IF_NOT_MSG(
-                    std::isfinite(x[i]), "input contains NaN's or Inf's");
+                    detail::fp16_all_finite(
+                            nx * d, reinterpret_cast<const uint16_t*>(x_in)),
+                    "input contains NaN's or Inf's");
+        } else {
+            const float* x = reinterpret_cast<const float*>(x_in);
+            for (size_t i = 0; i < nx * d; i++) {
+                FAISS_THROW_IF_NOT_MSG(
+                        std::isfinite(x[i]), "input contains NaN's or Inf's");
+            }
         }
     }
 
     const uint8_t* x = x_in;
     std::unique_ptr<uint8_t[]> del1;
     std::unique_ptr<float[]> del3;
-    size_t line_size = codec ? codec->sa_code_size() : sizeof(float) * d;
+    size_t line_size = codec ? codec->sa_code_size()
+            : fp16           ? sizeof(uint16_t) * d
+                             : sizeof(float) * d;
+
+    // widen n consecutive training rows to fp32
+    auto decode_rows = [&](size_t n, const uint8_t* rows, float* out) {
+        if (codec) {
+            codec->sa_decode(n, rows, out);
+        } else if (fp16) {
+            fp16_to_fp32(n * d, reinterpret_cast<const uint16_t*>(rows), out);
+        } else {
+            memcpy(out, rows, n * line_size);
+        }
+    };
 
     if (static_cast<size_t>(nx) > k * max_points_per_centroid) {
         uint8_t* x_new;
         float* weights_new;
-        nx = subsample_training_set(
+        nx = detail::subsample_training_set(
                 *this, nx, x, line_size, weights, &x_new, &weights_new);
         del1.reset(x_new);
         x = x_new;
@@ -362,11 +195,7 @@ void Clustering::train_encoded(
                    nx);
         }
         centroids.resize(d * k);
-        if (!codec) {
-            memcpy(centroids.data(), x_in, sizeof(float) * d * k);
-        } else {
-            codec->sa_decode(nx, x_in, centroids.data());
-        }
+        decode_rows(k, x_in, centroids.data());
 
         // one fake iteration...
         ClusteringIterationStats stats = {0.0, 0.0, 0.0, 1.0, 0};
@@ -386,9 +215,8 @@ void Clustering::train_encoded(
                k,
                nredo,
                niter);
-        if (codec) {
-            printf("Input data encoded in %zd bytes per vector\n",
-                   codec->sa_code_size());
+        if (encoded) {
+            printf("Input data encoded in %zd bytes per vector\n", line_size);
         }
     }
 
@@ -422,10 +250,12 @@ void Clustering::train_encoded(
     t0 = getmillisecs();
 
     // initialize seed
-    const uint64_t actual_seed = get_actual_rng_seed(seed);
+    const uint64_t actual_seed = detail::get_actual_rng_seed(seed);
 
-    // temporary buffer to decode vectors during the optimization
-    std::vector<float> decode_buffer(codec ? d * decode_block_size : 0);
+    // temporary buffer to decode codec-encoded vectors during the optimization
+    std::vector<float> decode_buffer(
+            codec ? d * std::min(static_cast<size_t>(nx), decode_block_size)
+                  : 0);
 
     for (int redo = 0; redo < nredo; redo++) {
         if (verbose && nredo > 1) {
@@ -443,41 +273,44 @@ void Clustering::train_encoded(
                 std::vector<int> perm(nx);
                 rand_perm(perm.data(), nx, actual_seed + 1 + redo * 15486557L);
                 for (size_t i = 0; i < k_to_init; i++) {
-                    if (!codec) {
-                        memcpy(centroids.data() + (n_input_centroids + i) * d,
-                               x + perm[n_input_centroids + i] * line_size,
-                               line_size);
-                    } else {
-                        codec->sa_decode(
-                                1,
-                                x + perm[n_input_centroids + i] * line_size,
-                                centroids.data() + (n_input_centroids + i) * d);
-                    }
+                    decode_rows(
+                            1,
+                            x + perm[n_input_centroids + i] * line_size,
+                            centroids.data() + (n_input_centroids + i) * d);
                 }
             } else {
-                // For k-means++ and AFK-MC², we need all vectors decoded
-                const float* x_float = nullptr;
-                std::vector<float> x_decoded;
-
-                if (!codec) {
-                    x_float = reinterpret_cast<const float*>(x);
-                } else {
-                    // Decode all vectors for initialization
-                    x_decoded.resize(nx * d);
-                    codec->sa_decode(nx, x, x_decoded.data());
-                    x_float = x_decoded.data();
-                }
-
                 ClusteringInitialization initializer(d, k_to_init);
                 initializer.method = init_method;
                 initializer.seed = actual_seed + 1 + redo * 15486557L;
                 initializer.afkmc2_chain_length = afkmc2_chain_length;
-                initializer.init_centroids(
-                        nx,
-                        x_float,
-                        centroids.data() + n_input_centroids * d,
-                        n_input_centroids,
-                        n_input_centroids > 0 ? centroids.data() : nullptr);
+
+                if (fp16) {
+                    detail::init_centroids_fp16(
+                            initializer,
+                            nx,
+                            reinterpret_cast<const uint16_t*>(x),
+                            centroids.data() + n_input_centroids * d,
+                            n_input_centroids,
+                            n_input_centroids > 0 ? centroids.data() : nullptr);
+                } else {
+                    const float* x_float = nullptr;
+                    std::vector<float> x_decoded;
+
+                    if (!encoded) {
+                        x_float = reinterpret_cast<const float*>(x);
+                    } else {
+                        x_decoded.resize(nx * d);
+                        decode_rows(nx, x, x_decoded.data());
+                        x_float = x_decoded.data();
+                    }
+
+                    initializer.init_centroids(
+                            nx,
+                            x_float,
+                            centroids.data() + n_input_centroids * d,
+                            n_input_centroids,
+                            n_input_centroids > 0 ? centroids.data() : nullptr);
+                }
             }
         }
 
@@ -501,7 +334,7 @@ void Clustering::train_encoded(
         for (int i = 0; i < niter; i++) {
             double t0s = getmillisecs();
 
-            if (!codec) {
+            if (!encoded) {
                 index.search(
                         nx,
                         reinterpret_cast<const float*>(x),
@@ -510,15 +343,26 @@ void Clustering::train_encoded(
                         assign.get());
             } else {
                 // search by blocks of decode_block_size vectors
-                size_t code_size = codec->sa_code_size();
                 for (size_t i0 = 0; i0 < static_cast<size_t>(nx);
                      i0 += decode_block_size) {
                     size_t i1 = i0 + decode_block_size;
                     if (i1 > static_cast<size_t>(nx)) {
                         i1 = nx;
                     }
-                    codec->sa_decode(
-                            i1 - i0, x + code_size * i0, decode_buffer.data());
+                    if (fp16) {
+                        // the index consumes fp16 queries itself (natively
+                        // if it can, see Index::search_ex)
+                        index.search_ex(
+                                i1 - i0,
+                                x + line_size * i0,
+                                NumericType::Float16,
+                                1,
+                                dis.get() + i0,
+                                assign.get() + i0);
+                        continue;
+                    }
+                    decode_rows(
+                            i1 - i0, x + line_size * i0, decode_buffer.data());
                     index.search(
                             i1 - i0,
                             decode_buffer.data(),
@@ -541,19 +385,32 @@ void Clustering::train_encoded(
             std::vector<float> hassign(k);
 
             size_t k_frozen = frozen_centroids ? n_input_centroids : 0;
-            compute_centroids(
-                    d,
-                    k,
-                    nx,
-                    k_frozen,
-                    x,
-                    codec,
-                    assign.get(),
-                    weights,
-                    hassign.data(),
-                    centroids.data());
+            if (fp16) {
+                detail::compute_centroids_fp16(
+                        d,
+                        k,
+                        nx,
+                        k_frozen,
+                        reinterpret_cast<const uint16_t*>(x),
+                        assign.get(),
+                        weights,
+                        hassign.data(),
+                        centroids.data());
+            } else {
+                detail::compute_centroids(
+                        d,
+                        k,
+                        nx,
+                        k_frozen,
+                        x,
+                        codec,
+                        assign.get(),
+                        weights,
+                        hassign.data(),
+                        centroids.data());
+            }
 
-            int nsplit = split_clusters(
+            int nsplit = detail::split_clusters(
                     d, k, nx, k_frozen, hassign.data(), centroids.data());
 
             // collect statistics
@@ -600,7 +457,7 @@ void Clustering::train_encoded(
                         ? std::numeric_limits<double>::max()
                         : std::abs(prev_obj - obj) / std::abs(prev_obj);
 
-                if (change >= 0 && change <= early_stop_threshold) {
+                if (change <= early_stop_threshold) {
                     if (verbose) {
                         printf("\n  Converged at iteration %d: "
                                "objective did not change\n",
@@ -647,7 +504,7 @@ void Clustering1D::train_exact(idx_t n, const float* x) {
     if (static_cast<size_t>(n) > k * max_points_per_centroid) {
         uint8_t* x_new;
         float* weights_new;
-        n = subsample_training_set(
+        n = detail::subsample_training_set(
                 *this,
                 n,
                 (uint8_t*)x,
@@ -672,6 +529,14 @@ float kmeans_clustering(
         size_t k,
         const float* x,
         float* centroids) {
+    FAISS_THROW_IF_NOT_FMT(
+            d <= static_cast<size_t>(std::numeric_limits<int>::max()),
+            "kmeans_clustering: d=%zu exceeds INT_MAX",
+            d);
+    FAISS_THROW_IF_NOT_FMT(
+            k <= static_cast<size_t>(std::numeric_limits<int>::max()),
+            "kmeans_clustering: k=%zu exceeds INT_MAX",
+            k);
     Clustering clus(static_cast<int>(d), static_cast<int>(k));
     clus.verbose = d * n * k > (size_t(1) << 30);
     // display logs if > 1Gflop per iteration

@@ -59,7 +59,7 @@ struct IndexSVSIVFLeanVec : IndexSVSIVF {
     void serialize_training_data(std::ostream& out) const;
     void deserialize_training_data(std::istream& in);
 
-    size_t leanvec_d;
+    size_t leanvec_d = 0;
 
     /* Training information */
     svs_runtime::LeanVecTrainingData* training_data{nullptr};

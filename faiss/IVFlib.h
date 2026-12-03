@@ -136,6 +136,21 @@ void search_with_parameters(
         size_t* nb_dis = nullptr,
         double* ms_per_stage = nullptr);
 
+/** search an IndexIVF, possibly embedded in an IndexPreTransform, scoring
+ * every code with InvertedListScanner::distance_to_code, one call per code,
+ * as callers that run their own scan loop do (search() uses scan_codes,
+ * which batches codes). Meant for benchmarking that path. Each query is
+ * scanned by one thread; queries run in parallel.
+ */
+void search_with_distance_to_code(
+        const Index* index,
+        idx_t n,
+        const float* x,
+        idx_t k,
+        float* distances,
+        idx_t* labels,
+        size_t nprobe);
+
 /** same as search_with_parameters but for range search */
 void range_search_with_parameters(
         const Index* index,
@@ -186,7 +201,11 @@ struct DefaultShardingFunction : ShardingFunction {
  * the index to the path given by filename_generator. The centroids must already
  * be added to the index quantizer.
  *
- * @param index             The IVF index containing centroids to shard.
+ * @param index             The IVF index containing centroids to shard: an
+ *                          IndexIVF, or an IndexPreTransform whose sub-index
+ *                          is an IndexIVF. Each shard of an IndexPreTransform
+ *                          is an IndexPreTransform with a copy of the
+ *                          transform chain.
  * @param shard_count       Number of shards.
  * @param filename_template Template for shard filenames.
  * @param sharding_function The function to shard by. The default is ith vector
@@ -196,7 +215,7 @@ struct DefaultShardingFunction : ShardingFunction {
  * @return                  The number of shards written.
  */
 void shard_ivf_index_centroids(
-        IndexIVF* index,
+        Index* index,
         int64_t shard_count = 20,
         const std::string& filename_template = "shard.%d.index",
         ShardingFunction* sharding_function = nullptr,

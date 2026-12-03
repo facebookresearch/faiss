@@ -3,11 +3,8 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-# a few common functions for the tests
-
-from __future__ import absolute_import, division, print_function, unicode_literals
-
 import sys
+import unittest
 
 import numpy as np
 import faiss
@@ -49,8 +46,9 @@ class Randu10k:
         D, I = DI
         e = {}
         for rank in 1, 10, 100:
-            e[rank] = ((I[:, :rank] == self.gt.reshape(-1, 1)).sum() /
-                       float(self.nq))
+            e[rank] = (I[:, :rank] == self.gt.reshape(-1, 1)).sum() / float(
+                self.nq
+            )
         return e
 
 
@@ -71,14 +69,13 @@ class Randu10kUnbalanced(Randu10k):
 
         dotprods = np.dot(self.xq, self.xb.T)
         self.gt = dotprods.argmax(1)
-        self.k = 100
 
 
 def get_dataset(d, nb, nt, nq):
     rs = np.random.RandomState(123)
-    xb = rs.rand(nb, d).astype('float32')
-    xt = rs.rand(nt, d).astype('float32')
-    xq = rs.rand(nq, d).astype('float32')
+    xb = rs.rand(nb, d).astype("float32")
+    xt = rs.rand(nt, d).astype("float32")
+    xq = rs.rand(nq, d).astype("float32")
 
     return (xt, xb, xq)
 
@@ -87,7 +84,7 @@ def get_dataset_2(d, nt, nb, nq):
     """A dataset that is not completely random but still challenging to
     index
     """
-    d1 = 10     # intrinsic dimension (more or less)
+    d1 = 10  # intrinsic dimension (more or less)
     n = nb + nt + nq
     rs = np.random.RandomState(1338)
     x = rs.normal(size=(n, d1))
@@ -96,14 +93,14 @@ def get_dataset_2(d, nt, nb, nq):
     # higher factor (>4) -> higher frequency -> less linear
     x = x * (rs.rand(d) * 4 + 0.1)
     x = np.sin(x)
-    x = x.astype('float32')
-    return x[:nt], x[nt:nt + nb], x[nt + nb:]
+    x = x.astype("float32")
+    return x[:nt], x[nt : nt + nb], x[nt + nb :]
 
 
 def make_binary_dataset(d, nt, nb, nq):
     assert d % 8 == 0
     rs = np.random.RandomState(123)
-    x = rs.randint(256, size=(nb + nq + nt, int(d / 8))).astype('uint8')
+    x = rs.randint(256, size=(nb + nq + nt, int(d / 8))).astype("uint8")
     return x[:nt], x[nt:-nq], x[-nq:]
 
 
@@ -114,22 +111,24 @@ def compare_binary_result_lists(D1, I1, D2, I2):
     assert D1.shape == I1.shape == D2.shape == I2.shape
     n, k = D1.shape
     ndiff = (D1 != D2).sum()
-    assert ndiff == 0, '%d differences in distance matrix %s' % (
-        ndiff, D1.shape)
+    assert ndiff == 0, "%d differences in distance matrix %s" % (
+        ndiff,
+        D1.shape,
+    )
 
     def normalize_DI(D, I):
         norm = I.max() + 1.0
-        Dr = D.astype('float64') + I / norm
+        Dr = D.astype("float64") + I / norm
         # ignore -1s and elements on last column
-        Dr[I1 == -1] = 1e20
+        Dr[I == -1] = 1e20
         Dr[D == D[:, -1:]] = 1e20
         Dr.sort(axis=1)
         return Dr
+
     ndiff = (normalize_DI(D1, I1) != normalize_DI(D2, I2)).sum()
-    assert ndiff == 0, '%d differences in normalized D matrix' % ndiff
+    assert ndiff == 0, "%d differences in normalized D matrix" % ndiff
 
 
-# Map SIMDLevel enum values to their string names.
 _SIMD_LEVEL_NAMES = {
     faiss.SIMDLevel_NONE: "NONE",
     faiss.SIMDLevel_AVX2: "AVX2",
@@ -137,7 +136,53 @@ _SIMD_LEVEL_NAMES = {
     faiss.SIMDLevel_AVX512_SPR: "AVX512_SPR",
     faiss.SIMDLevel_ARM_NEON: "ARM_NEON",
     faiss.SIMDLevel_ARM_SVE: "ARM_SVE",
+    faiss.SIMDLevel_RISCV_RVV: "RISCV_RVV",
+    faiss.SIMDLevel_AVX512_VPOPCNT: "AVX512_VPOPCNT",
 }
+
+
+class NoneSIMDLevel:
+    """Context manager that temporarily pins SIMDConfig to SIMDLevel.NONE.
+
+    Use inside a @for_all_simd_levels test to compute a reference value at
+    NONE for a cross-level equivalence check::
+
+        codes = quantizer.compute_codes(xb)
+        with NoneSIMDLevel():
+            codes_none = quantizer.compute_codes(xb)
+        np.testing.assert_array_equal(codes, codes_none)
+
+    The previous level is restored on exit (including via exception).
+
+    If SIMDLevel.NONE is not compiled into this build (static-AVX2 CI
+    lane), the context manager raises SkipTest from __enter__, so the
+    enclosing test_method is skipped cleanly without per-call guards.
+
+    Caveat: SkipTest raised from inside a self.subTest(...) block is
+    swallowed by the subTest mechanism instead of skipping the parent
+    test. When iterating with subTest, do an up-front availability check
+    before the loop::
+
+        if not faiss.SIMDConfig.is_simd_level_available(
+                faiss.SIMDLevel_NONE):
+            self.skipTest("SIMDLevel.NONE not available")
+        for x in cases:
+            with self.subTest(x=x):
+                ...
+                with NoneSIMDLevel():
+                    ...
+    """
+
+    def __enter__(self):
+        if not faiss.SIMDConfig.is_simd_level_available(faiss.SIMDLevel_NONE):
+            raise unittest.SkipTest("SIMDLevel.NONE not available")
+        self._prev = faiss.SIMDConfig.get_level()
+        faiss.SIMDConfig.set_level(faiss.SIMDLevel_NONE)
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        faiss.SIMDConfig.set_level(self._prev)
+        return False
 
 
 def for_all_simd_levels(cls):
@@ -172,7 +217,8 @@ def for_all_simd_levels(cls):
                 def tearDown(self):
                     super().tearDown()
                     faiss.SIMDConfig.set_level(
-                        faiss.SIMDConfig.get_dispatched_level())
+                        faiss.SIMDConfig.get_dispatched_level()
+                    )
 
             Parameterized.__name__ = f"{cls.__name__}_{ln}"
             Parameterized.__qualname__ = f"{cls.__qualname__}_{ln}"

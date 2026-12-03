@@ -38,6 +38,7 @@
 #include <faiss/utils/ordered_key_value.h>
 
 #include <faiss/impl/platform_macros.h>
+#include <faiss/utils/popcount.h>
 
 namespace faiss {
 
@@ -64,6 +65,21 @@ using simd8float32 = simd8float32_tpl<THE_SL_256>;
 /******************************************************************
  * SIMD routines when vals is an aligned array of uint16_t
  ******************************************************************/
+
+// Forward declarations of histogram functions defined below, outside
+// simd_partitioning
+void local_simd_histogram_8(
+        const uint16_t* data,
+        int n,
+        uint16_t min,
+        int shift,
+        int* hist);
+void local_simd_histogram_16(
+        const uint16_t* data,
+        int n,
+        uint16_t min,
+        int shift,
+        int* hist);
 
 namespace simd_partitioning {
 
@@ -127,8 +143,8 @@ void count_lt_and_eq(
         simd16uint16 max2 = max_func<C>(v, thr16);
         simd16uint16 gemask = (v == max2);
         uint32_t bits = get_MSBs(uint16_to_uint8_saturate(eqmask, gemask));
-        int i_eq = __builtin_popcount(bits & 0x00ff00ff);
-        int i_ge = __builtin_popcount(bits) - i_eq;
+        int i_eq = popcount32(bits & 0x00ff00ff);
+        int i_ge = popcount32(bits) - i_eq;
         n_eq += i_eq;
         n_lt += 16 - i_ge;
     }
@@ -337,7 +353,7 @@ uint16_t simd_partition_fuzzy_with_bounds(
         IFV printf(
                 "  override: thresh=%d n_eq_1=%" PRId64 "\n", thresh, n_eq_1);
     } else {
-        assert(n_eq_1 <= n_eq);
+        assert(static_cast<size_t>(n_eq_1) <= n_eq);
     }
 
     size_t wp = simd_compress_array<C>(vals, ids, n, thresh, n_eq_1);
@@ -355,20 +371,6 @@ uint16_t simd_partition_fuzzy_with_bounds(
 
     return thresh;
 }
-
-// Forward declarations of histogram functions defined below
-void local_simd_histogram_8(
-        const uint16_t* data,
-        int n,
-        uint16_t min,
-        int shift,
-        int* hist);
-void local_simd_histogram_16(
-        const uint16_t* data,
-        int n,
-        uint16_t min,
-        int shift,
-        int* hist);
 
 template <class C>
 uint16_t simd_partition_fuzzy_with_bounds_histogram(
@@ -591,39 +593,12 @@ simd16uint16 accu8to16(simd32uint8 a8) {
     return hadd(a8_0, a8_1);
 }
 
-static const simd32uint8 shifts = simd32uint8::create<
-        1,
-        16,
-        0,
-        0,
-        4,
-        64,
-        0,
-        0,
-        0,
-        0,
-        1,
-        16,
-        0,
-        0,
-        4,
-        64,
-        1,
-        16,
-        0,
-        0,
-        4,
-        64,
-        0,
-        0,
-        0,
-        0,
-        1,
-        16,
-        0,
-        0,
-        4,
-        64>();
+// Lookup table held as a plain byte array in .rodata. Storing it as a
+// `simd32uint8` global would emit an AVX2 initializer into `.init_array` that
+// runs at dlopen, before runtime SIMD dispatch, and SIGILLs on non-AVX2 CPUs
+alignas(32) static const uint8_t shifts[32] = {
+        1, 16, 0, 0, 4, 64, 0, 0, 0, 0, 1, 16, 0, 0, 4, 64,
+        1, 16, 0, 0, 4, 64, 0, 0, 0, 0, 1, 16, 0, 0, 4, 64};
 
 // 2-bit accumulator: we can add only up to 3 elements
 // on output we return 2*4-bit results
@@ -643,7 +618,8 @@ void compute_accu2(
         v = pp(v);
         // 0x800 -> force second half of table
         simd16uint16 idx = v | (v << 8) | simd16uint16(0x800);
-        a2 += simd16uint16(shifts.lookup_2_lanes(simd32uint8(idx)));
+        a2 += simd16uint16(
+                simd32uint8(shifts).lookup_2_lanes(simd32uint8(idx)));
     }
     a4lo += a2 & mask2;
     a4hi += (a2 >> 2) & mask2;
@@ -693,39 +669,11 @@ simd16uint16 histogram_8(const uint16_t* data, Preproc pp, size_t n_in) {
  * 16 bins
  ************************************************************/
 
-static const simd32uint8 shifts2 = simd32uint8::create<
-        1,
-        2,
-        4,
-        8,
-        16,
-        32,
-        64,
-        128,
-        1,
-        2,
-        4,
-        8,
-        16,
-        32,
-        64,
-        128,
-        1,
-        2,
-        4,
-        8,
-        16,
-        32,
-        64,
-        128,
-        1,
-        2,
-        4,
-        8,
-        16,
-        32,
-        64,
-        128>();
+// See the note on `shifts` above: kept as a .rodata byte array so its
+// initializer does not emit AVX2 into `.init_array`
+alignas(32) static const uint8_t shifts2[32] = {
+        1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128,
+        1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128};
 
 simd32uint8 shiftr_16(simd32uint8 x, int n) {
     return simd32uint8(simd16uint16(x) >> n);
@@ -753,7 +701,7 @@ void compute_accu2_16(
         v = pp(v);
 
         simd16uint16 idx = v | (v << 8);
-        simd32uint8 a1 = shifts2.lookup_2_lanes(simd32uint8(idx));
+        simd32uint8 a1 = simd32uint8(shifts2).lookup_2_lanes(simd32uint8(idx));
         // contains 0s for out-of-bounds elements
 
         simd16uint16 lt8 = (v >> 3) == simd16uint16(0);

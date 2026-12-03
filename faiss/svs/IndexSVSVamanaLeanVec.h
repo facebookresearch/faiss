@@ -36,6 +36,8 @@ struct IndexSVSVamanaLeanVec : IndexSVSVamana {
             MetricType metric = METRIC_L2,
             size_t leanvec_dims = 0,
             SVSStorageKind storage = SVSStorageKind::SVS_LeanVec4x4,
+            bool is_static = false,
+            bool store_vectors = true,
             bool primary_only = false);
 
     ~IndexSVSVamanaLeanVec() override;
@@ -61,19 +63,19 @@ struct IndexSVSVamanaLeanVec : IndexSVSVamana {
     void serialize_training_data(std::ostream& out) const;
     void deserialize_training_data(std::istream& in);
     void deserialize_impl(std::istream& in) override;
+    void map_to(MappedFileIOReader* mf) override;
 
     size_t leanvec_d;
 
-    /// When true, only the reduced-dimension primary data is used for both
-    /// graph traversal and scoring (no reranking with full-dimension data).
-    /// Reduces memory usage at the cost of recall accuracy.
+    /// Use only the reduced-dimension primary data for traversal and scoring
+    /// (no full-dimension reranking): less memory, lower recall.
     bool primary_only = false;
 
     /* Training information */
     svs_runtime::LeanVecTrainingData* training_data{nullptr};
 
    protected:
-    void create_impl() override;
+    void create_impl(idx_t n, const float* x) override;
 };
 
 } // namespace faiss

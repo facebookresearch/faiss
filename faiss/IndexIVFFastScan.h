@@ -292,17 +292,19 @@ struct IndexIVFFastScan : IndexIVF {
             const IVFSearchParameters* params = nullptr) const;
 
     // implem 10 and 12 are not multithreaded internally, so
-    // export search stats
+    // export search stats. k is required for ensure_topk_full support.
     void search_implem_10(
             idx_t n,
             const float* x,
+            idx_t k,
             SIMDResultHandlerToFloat& handler,
             const CoarseQuantized& cq,
             size_t* ndis_out,
             size_t* nlist_out,
             const FastScanDistancePostProcessing& context,
             const IVFSearchParameters* params,
-            FastScanCodeScanner& scanner) const;
+            FastScanCodeScanner& scanner,
+            AlignedTable<uint8_t>* dis_tables_buf = nullptr) const;
 
     void search_implem_12(
             idx_t n,
@@ -313,7 +315,8 @@ struct IndexIVFFastScan : IndexIVF {
             size_t* nlist_out,
             const FastScanDistancePostProcessing& context,
             const IVFSearchParameters* params,
-            FastScanCodeScanner& scanner) const;
+            FastScanCodeScanner& scanner,
+            AlignedTable<uint8_t>* dis_tables_buf = nullptr) const;
 
     // implem 14 is multithreaded internally across nprobes and queries
     void search_implem_14(

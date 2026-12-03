@@ -73,7 +73,7 @@ struct IndexSVSIVF : Index {
     /// Whether this is a static (immutable) IVF index
     bool is_static = false;
 
-    SVSStorageKind storage_kind;
+    SVSStorageKind storage_kind = SVSStorageKind::SVS_FP32;
 
     IndexSVSIVF();
 
@@ -85,6 +85,9 @@ struct IndexSVSIVF : Index {
             bool is_static = false);
 
     ~IndexSVSIVF() override;
+
+    IndexSVSIVF(const IndexSVSIVF&) = delete;
+    IndexSVSIVF& operator=(const IndexSVSIVF&) = delete;
 
     // static member that exposes whether or not LVQ/LeanVec are enabled for
     // this build and runtime.

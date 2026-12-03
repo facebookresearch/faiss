@@ -21,11 +21,13 @@
 #include <faiss/Index2Layer.h>
 #include <faiss/IndexAdditiveQuantizer.h>
 #include <faiss/IndexAdditiveQuantizerFastScan.h>
+#include <faiss/IndexEDEN.h>
 #include <faiss/IndexFlat.h>
 #include <faiss/IndexHNSW.h>
 #include <faiss/IndexIVF.h>
 #include <faiss/IndexIVFAdditiveQuantizer.h>
 #include <faiss/IndexIVFAdditiveQuantizerFastScan.h>
+#include <faiss/IndexIVFEDEN.h>
 #include <faiss/IndexIVFFlat.h>
 #include <faiss/IndexIVFFlatPanorama.h>
 #include <faiss/IndexIVFPQ.h>
@@ -33,17 +35,20 @@
 #include <faiss/IndexIVFPQR.h>
 #include <faiss/IndexIVFRaBitQ.h>
 #include <faiss/IndexIVFRaBitQFastScan.h>
+#include <faiss/IndexIVFSQFastScan.h>
 #include <faiss/IndexIVFSpectralHash.h>
 #include <faiss/IndexLSH.h>
 #include <faiss/IndexLattice.h>
 #include <faiss/IndexNSG.h>
 #include <faiss/IndexPQ.h>
 #include <faiss/IndexPQFastScan.h>
+#include <faiss/IndexPiPNN.h>
 #include <faiss/IndexPreTransform.h>
 #include <faiss/IndexRaBitQ.h>
 #include <faiss/IndexRaBitQFastScan.h>
 #include <faiss/IndexRefine.h>
 #include <faiss/IndexRowwiseMinMax.h>
+#include <faiss/IndexSQFastScan.h>
 #include <faiss/IndexScalarQuantizer.h>
 #include <faiss/VectorTransform.h>
 
@@ -51,6 +56,10 @@
 #include <faiss/IndexBinaryHNSW.h>
 #include <faiss/IndexBinaryHash.h>
 #include <faiss/IndexBinaryIVF.h>
+
+#ifdef FAISS_ENABLE_DISK_IVF
+#include <faiss/IndexIVFRaBitQSSD.h>
+#endif
 
 #ifdef FAISS_ENABLE_SVS
 #include <faiss/svs/IndexSVSFlat.h>
@@ -130,6 +139,11 @@ char get_trains_alone(const Index* coarse_quantizer) {
     if (dynamic_cast<const IndexHNSWFlat*>(coarse_quantizer)) {
         return 2;
     }
+#ifdef FAISS_ENABLE_SVS
+    if (dynamic_cast<const IndexSVSVamana*>(coarse_quantizer)) {
+        return 2;
+    }
+#endif
     return 2; // for complicated indexes, we assume they can't be used as a
               // kmeans index
 }
@@ -158,9 +172,23 @@ std::map<std::string, ScalarQuantizer::QuantizerType> sq_types = {
         {"SQ8_direct_signed", ScalarQuantizer::QT_8bit_direct_signed},
         {"SQ8_direct", ScalarQuantizer::QT_8bit_direct},
         {"SQ0", ScalarQuantizer::QT_0bit},
+        {"SQtqmse1", ScalarQuantizer::QT_1bit_tqmse},
+        {"SQtqmse2", ScalarQuantizer::QT_2bit_tqmse},
+        {"SQtqmse3", ScalarQuantizer::QT_3bit_tqmse},
+        {"SQtqmse4", ScalarQuantizer::QT_4bit_tqmse},
+        {"SQtqmse8", ScalarQuantizer::QT_8bit_tqmse},
+        {"SQtq2", ScalarQuantizer::QT_2bit_tq},
+        {"SQtq3", ScalarQuantizer::QT_3bit_tq},
+        {"SQtq4", ScalarQuantizer::QT_4bit_tq},
+        {"SQtq5", ScalarQuantizer::QT_5bit_tq},
 };
 const std::string sq_pattern =
-        "(SQ0|SQ4|SQ8|SQ6|SQfp16|SQbf16|SQ8_direct_signed|SQ8_direct)";
+        "(SQ0|SQ4|SQ8|SQ6|SQfp16|SQbf16|SQ8_direct_signed|SQ8_direct|SQtqmse1|SQtqmse2|SQtqmse3|SQtqmse4|SQtqmse8|SQtq2|SQtq3|SQtq4|SQtq5)";
+const std::string sq_fs_pattern =
+        "(SQ4|SQ6|SQ8|SQ8_direct_signed|SQ8_direct)fs(_[0-9]+)?";
+// All SQ types with "fs" suffix for IndexIVFSQFastScan, optional _bbs
+const std::string ivf_sq_fs_pattern =
+        "(SQ0|SQ4|SQ8|SQ6|SQfp16|SQbf16|SQ8_direct_signed|SQ8_direct|SQtqmse1|SQtqmse2|SQtqmse3|SQtqmse4|SQtqmse8|SQtq2|SQtq3|SQtq4|SQtq5)fs(_[0-9]+)?";
 
 std::map<std::string, AdditiveQuantizer::Search_type_t> aq_search_type = {
         {"_Nfloat", AdditiveQuantizer::ST_norm_float},
@@ -223,8 +251,11 @@ VectorTransform* parse_VectorTransform(const std::string& description, int d) {
     if (match("RR([0-9]+)?")) {
         return new RandomRotationMatrix(d, mres_to_int(sm[1], d));
     }
-    if (match("HR([0-9]+)?")) {
-        return new HadamardRotation(d, mres_to_int(sm[1], 12345));
+    // "HR" pads d to a power of 2, "HRk" to a multiple of 64 (the FHT-Kac
+    // rotation, see HadamardRotation). An optional seed follows: "HRk7".
+    if (match("HR(k?)([0-9]+)?")) {
+        return new HadamardRotation(
+                d, mres_to_int(sm[2], 12345), sm[1].length() == 0);
     }
     if (match("ITQ([0-9]+)?")) {
         return new ITQTransform(d, mres_to_int(sm[1], d), sm[1].length() > 0);
@@ -294,6 +325,33 @@ Index* parse_coarse_quantizer(
         int R = std::stoi(sm[2]);
         return new IndexNSGFlat(d, R, mt);
     }
+    if (match("IVF([0-9]+[kM]?)_PiPNN([0-9]*)")) {
+        nlist = parse_nlist(sm[1].str());
+        int R = mres_to_int(sm[2], 64);
+        return new IndexPiPNNFlat(d, R, mt);
+    }
+#ifdef FAISS_ENABLE_SVS
+    if (match("IVF([0-9]+[kM]?)_SVSVamana([0-9]*)(_.+)?")) {
+        nlist = parse_nlist(sm[1].str());
+        int degree = sm[2].length() > 0 ? std::stoi(sm[2]) : 32;
+        SVSStorageKind storage = SVSStorageKind::SVS_FP32;
+        if (sm[3].matched) {
+            std::string s = sm[3].str().substr(1);
+            if (s == "SQ8") {
+                storage = SVSStorageKind::SVS_SQ8;
+            } else if (s == "FP16") {
+                storage = SVSStorageKind::SVS_FP16;
+            } else if (s == "FP32") {
+                storage = SVSStorageKind::SVS_FP32;
+            } else {
+                FAISS_THROW_FMT(
+                        "unsupported SVSVamana coarse quantizer storage: %s",
+                        s.c_str());
+            }
+        }
+        return new IndexSVSVamana(d, degree, mt, storage);
+    }
+#endif
     if (match("IVF([0-9]+[kM]?)\\(Index([0-9])\\)")) {
         nlist = parse_nlist(sm[1].str());
         int no = std::stoi(sm[2].str());
@@ -336,7 +394,10 @@ IndexIVF* parse_IndexIVF(
     auto match = [&sm, &code_string](const std::string pattern) {
         return re_match(code_string, pattern, sm);
     };
-    auto get_q = [&quantizer] { return quantizer.release(); };
+    // we cannot release the quantizer until we know no error happens and
+    // destroys the owning index since in this path the index does not own
+    // quantizer
+    auto get_q = [&quantizer] { return quantizer.get(); };
     int d = quantizer->d;
 
     if (match("Flat")) {
@@ -347,9 +408,20 @@ IndexIVF* parse_IndexIVF(
     }
     if (match("FlatPanorama([0-9]+)?(_([0-9]+))?")) {
         int nlevels = mres_to_int(sm[1], 8); // default to 8 levels
-        int bs = mres_to_int(sm[3], 128);
+        int bs = mres_to_int(sm[3], Panorama::kDefaultBatchSize);
         return new IndexIVFFlatPanorama(
                 get_q(), d, nlist, nlevels, mt, own_il, bs);
+    }
+    if (match(ivf_sq_fs_pattern)) {
+        int bbs = mres_to_int(sm[2], 32, 1);
+        return new IndexIVFSQFastScan(
+                get_q(),
+                d,
+                nlist,
+                sq_types[sm[1].str()],
+                mt,
+                bbs,
+                /*by_residual=*/true);
     }
     if (match(sq_pattern)) {
         return new IndexIVFScalarQuantizer(
@@ -472,11 +544,35 @@ IndexIVF* parse_IndexIVF(
         }
         return index_ivf;
     }
+#ifdef FAISS_ENABLE_DISK_IVF
+    // "RaBitQSSD<nb_bits>_<mem_dim>". Call attach_file() before add/search.
+    if (match("RaBitQSSD([2-9])_([0-9]+)")) {
+        uint8_t nb_bits = mres_to_int(sm[1]);
+        size_t mem_dim = mres_to_int(sm[2]);
+        auto* index_ivf = new IndexIVFRaBitQSSD(
+                quantizer.get(), d, nlist, mem_dim, nb_bits, mt);
+        quantizer.release();
+        index_ivf->own_invlists = own_il;
+        return index_ivf;
+    }
+#endif
     // IndexIVFRaBitQ with optional nb_bits (1-9)
     // Accepts: "RaBitQ" (default 1-bit) or "RaBitQ{nb_bits}" (e.g., "RaBitQ4")
     if (match("RaBitQ([1-9])?")) {
         uint8_t nb_bits = sm[1].length() > 0 ? std::stoi(sm[1].str()) : 1;
         return new IndexIVFRaBitQ(get_q(), d, nlist, mt, own_il, nb_bits);
+    }
+    // IndexIVFEDEN with optional nb_bits (1-8) and scale type.
+    // Accepts: "EDEN" (default 1-bit), "EDEN{nb_bits}" (e.g., "EDEN4"),
+    //          or "EDEN{nb_bits}BIASED" for the MSE-minimizing scale.
+    if (match("EDEN([1-8])?(BIASED|BIAS)?")) {
+        uint8_t nb_bits = sm[1].length() > 0 ? std::stoi(sm[1].str()) : 1;
+        EDENScaleType scale_type =
+                sm[2].str() == "BIASED" || sm[2].str() == "BIAS"
+                ? EDENScaleType_BIASED
+                : EDENScaleType_UNBIASED;
+        return new IndexIVFEDEN(
+                get_q(), d, nlist, mt, own_il, nb_bits, scale_type);
     }
     // Accepts: "RaBitQfs" (default 1-bit, batch size 32)
     //          "RaBitQfs{nb_bits}" (e.g., "RaBitQfs4")
@@ -524,6 +620,13 @@ IndexHNSW* parse_IndexHNSW(
     }
     if (match(sq_pattern)) {
         return new IndexHNSWSQ(d, sq_types[sm[1].str()], hnsw_M, mt);
+    }
+    // Keep the bare RaBitQ token consistent with Flat and IVF: it means 1 bit.
+    // Use an explicit width such as RaBitQ4 to enable staged refinement.
+    if (match("RaBitQ([1-9])?")) {
+        // the capture is the bare digit, so no substr offset here
+        int nb_bits = mres_to_int(sm[1], 1);
+        return new IndexHNSWRaBitQ(d, hnsw_M, nb_bits, mt);
     }
     if (match("([0-9]+)\\+PQ([0-9]+)?")) {
         int ncent = mres_to_int(sm[1]);
@@ -575,6 +678,30 @@ IndexNSG* parse_IndexNSG(
     }
     if (match(sq_pattern)) {
         return new IndexNSGSQ(d, sq_types[sm[1].str()], nsg_R, mt);
+    }
+
+    return nullptr;
+}
+
+/***************************************************************
+ * Parse IndexPiPNN
+ */
+
+IndexPiPNN* parse_IndexPiPNN(
+        const std::string& code_string,
+        int d,
+        MetricType mt,
+        int pipnn_R) {
+    std::smatch sm;
+    auto match = [&sm, &code_string](const std::string& pattern) {
+        return re_match(code_string, pattern, sm);
+    };
+
+    if (match("Flat|")) {
+        return new IndexPiPNNFlat(d, pipnn_R, mt);
+    }
+    if (match(sq_pattern)) {
+        return new IndexPiPNNSQ(d, sq_types[sm[1].str()], pipnn_R, mt);
     }
 
     return nullptr;
@@ -632,7 +759,7 @@ Index* parse_svs_datatype(
         if (index_type == "IVF") {
             return new IndexSVSIVF(d, std::stoul(arg_string), mt);
         }
-        FAISS_ASSERT(false && "Unspported SVS index type");
+        FAISS_ASSERT(false && "Unsupported SVS index type");
     }
     if (re_match(datatype_string, "FP16", sm)) {
         if (index_type == "Vamana") {
@@ -643,18 +770,18 @@ Index* parse_svs_datatype(
             return new IndexSVSIVF(
                     d, std::stoul(arg_string), mt, SVSStorageKind::SVS_FP16);
         }
-        FAISS_ASSERT(false && "Unspported SVS index type for Float16");
+        FAISS_ASSERT(false && "Unsupported SVS index type for Float16");
     }
-    if (re_match(datatype_string, "SQI8", sm)) {
+    if (re_match(datatype_string, "SQ8", sm)) {
         if (index_type == "Vamana") {
             return new IndexSVSVamana(
-                    d, std::stoul(arg_string), mt, SVSStorageKind::SVS_SQI8);
+                    d, std::stoul(arg_string), mt, SVSStorageKind::SVS_SQ8);
         }
         if (index_type == "IVF") {
             return new IndexSVSIVF(
-                    d, std::stoul(arg_string), mt, SVSStorageKind::SVS_SQI8);
+                    d, std::stoul(arg_string), mt, SVSStorageKind::SVS_SQ8);
         }
-        FAISS_ASSERT(false && "Unspported SVS index type for SQI8");
+        FAISS_ASSERT(false && "Unsupported SVS index type for SQ8");
     }
     if (re_match(datatype_string, "(LVQ[0-9]+x[0-9]+)", sm)) {
         if (index_type == "Vamana") {
@@ -665,7 +792,7 @@ Index* parse_svs_datatype(
             return new IndexSVSIVFLVQ(
                     d, std::stoul(arg_string), mt, parse_lvq(sm[0].str()));
         }
-        FAISS_ASSERT(false && "Unspported SVS index type for LVQ");
+        FAISS_ASSERT(false && "Unsupported SVS index type for LVQ");
     }
     if (re_match(datatype_string, "(LeanVec[0-9]+x[0-9]+)(_[0-9]+)?", sm)) {
         std::string leanvec_d_string =
@@ -688,7 +815,7 @@ Index* parse_svs_datatype(
                     leanvec_d,
                     parse_leanvec(sm[1].str()));
         }
-        FAISS_ASSERT(false && "Unspported SVS index type for LeanVec");
+        FAISS_ASSERT(false && "Unsupported SVS index type for LeanVec");
     }
     return nullptr;
 }
@@ -772,6 +899,12 @@ Index* parse_other_indexes(
         int M = std::stoi(sm[1].str()), r2 = std::stoi(sm[2].str());
         int nbit = std::stoi(sm[3].str());
         return new IndexLattice(d, M, nbit, r2);
+    }
+
+    // IndexSQFastScan (must be checked before IndexScalarQuantizer)
+    if (match(sq_fs_pattern)) {
+        int bbs = mres_to_int(sm[2], 32, 1);
+        return new IndexSQFastScan(d, sq_types[sm[1].str()], metric, bbs);
     }
 
     // IndexScalarQuantizer
@@ -879,6 +1012,18 @@ Index* parse_other_indexes(
     if (match("RaBitQ([1-9])?")) {
         uint8_t nb_bits = sm[1].length() > 0 ? std::stoi(sm[1].str()) : 1;
         return new IndexRaBitQ(d, metric, nb_bits);
+    }
+
+    // IndexEDEN with optional nb_bits (1-8) and scale type.
+    // Accepts: "EDEN" (default 1-bit), "EDEN{nb_bits}" (e.g., "EDEN4"),
+    //          or "EDEN{nb_bits}BIASED" for the MSE-minimizing scale.
+    if (match("EDEN([1-8])?(BIASED|BIAS)?")) {
+        uint8_t nb_bits = sm[1].length() > 0 ? std::stoi(sm[1].str()) : 1;
+        EDENScaleType scale_type =
+                sm[2].str() == "BIASED" || sm[2].str() == "BIAS"
+                ? EDENScaleType_BIASED
+                : EDENScaleType_UNBIASED;
+        return new IndexEDEN(d, metric, nb_bits, scale_type);
     }
 
     if (match("RaBitQfs([1-9])?(_[0-9]+)?")) {
@@ -1087,6 +1232,28 @@ std::unique_ptr<Index> index_factory_sub(
         return std::unique_ptr<Index>(index);
     }
 
+    // PiPNN variants (separator "," or "_", as for HNSW and NSG)
+    if (re_match(description, "PiPNN([0-9]*)([,_].*)?", sm)) {
+        int pipnn_R = mres_to_int(sm[1], 64);
+        // We also accept empty code string (synonym of Flat)
+        std::string code_string =
+                sm[2].length() > 0 ? sm[2].str().substr(1) : "";
+        if (verbose) {
+            printf("parsing PiPNN string %s code_string=%s pipnn_R=%d\n",
+                   description.c_str(),
+                   code_string.c_str(),
+                   pipnn_R);
+        }
+
+        IndexPiPNN* index = parse_IndexPiPNN(code_string, d, metric, pipnn_R);
+        FAISS_THROW_IF_NOT_FMT(
+                index,
+                "could not parse PiPNN code description %s in %s",
+                code_string.c_str(),
+                description.c_str());
+        return std::unique_ptr<Index>(index);
+    }
+
     // IndexRowwiseMinMax, fp32 version
     if (description.compare(0, 7, "MinMax,") == 0) {
         size_t comma = description.find(',');
@@ -1113,8 +1280,8 @@ std::unique_ptr<Index> index_factory_sub(
 
     // IndexIVF
     {
-        size_t nlist;
-        bool use_2layer;
+        size_t nlist = 0;
+        bool use_2layer = false;
         size_t comma = description.find(',');
         std::string coarse_string = description.substr(0, comma);
         // Match coarse quantizer part first
@@ -1138,7 +1305,8 @@ std::unique_ptr<Index> index_factory_sub(
                         description.c_str());
                 int M = std::stoi(sm[1].str()), nbit = mres_to_int(sm[2], 8, 1);
                 Index2Layer* index_2l =
-                        new Index2Layer(quantizer.release(), nlist, M, nbit);
+                        new Index2Layer(quantizer.get(), nlist, M, nbit);
+                (void)quantizer.release(); // now owned by index_2l
                 index_2l->q1.own_fields = true;
                 index_2l->q1.quantizer_trains_alone =
                         get_trains_alone(index_2l->q1.quantizer);
@@ -1153,6 +1321,7 @@ std::unique_ptr<Index> index_factory_sub(
                     "could not parse code description %s in %s",
                     code_description.c_str(),
                     description.c_str());
+            (void)quantizer.release(); // now owned by index_ivf
             return std::unique_ptr<Index>(fix_ivf_fields(index_ivf));
         }
     }

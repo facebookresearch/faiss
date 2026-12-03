@@ -46,10 +46,38 @@ struct Level1Quantizer {
     /// to override index used during clustering
     Index* clustering_index = nullptr;
 
-    /// Trains the quantizer and calls train_residual to train sub-quantizers
+    /// Trains the level-1 quantizer from fp32 vectors.
     void train_q1(
             size_t n,
             const float* x,
+            bool verbose,
+            MetricType metric_type);
+
+    /** Trains the level-1 quantizer from Float32 or packed Float16 vectors.
+     *
+     * Float16 runs k-means natively on the fp16 rows (see
+     * Clustering::train_ex). With quantizer_trains_alone == 1 the data is
+     * passed on to quantizer->train_ex(). SuperKMeans supports raw Float32
+     * and Float16 input, but not vectors decoded through a codec.
+     */
+    void train_q1_ex(
+            size_t n,
+            const void* x,
+            NumericType numeric_type,
+            bool verbose,
+            MetricType metric_type);
+
+    /** Trains the level-1 quantizer from vectors encoded by `codec`.
+     *
+     * The codec must remain alive for the duration of this call and decode
+     * each input row to `quantizer->d` floats. Encoded training is supported
+     * when clustering trains the quantizer (quantizer_trains_alone 0 or 2)
+     * without SuperKMeans.
+     */
+    void train_q1_encoded(
+            size_t n,
+            const uint8_t* x,
+            const Index* codec,
             bool verbose,
             MetricType metric_type);
 
@@ -68,6 +96,39 @@ struct Level1Quantizer {
 struct SearchParametersIVF : SearchParameters {
     size_t nprobe = 1;    ///< number of probes at query time
     size_t max_codes = 0; ///< max nb of codes to visit to do a query
+
+    /// FastScan k-NN only: maximum number of inverted lists to visit.
+    /// 0 means unlimited, i.e. bounded only by nprobe. When set together
+    /// with max_codes, either budget may stop the scan. With
+    /// ensure_topk_full, this limit is treated as at least k lists.
+    size_t max_lists_num = 0;
+
+    /// For k-NN search, make small early-stop budgets less aggressive:
+    /// max_codes is treated as at least k post-IDSelector scans. Supported
+    /// by generic IVF in parallel_mode 0 and 3, and by FastScan k-NN
+    /// implementations 10 and 11.
+    bool ensure_topk_full = false;
+
+    /// Range-search only: stop after this many consecutive probed lists add
+    /// no in-radius results. 0 disables the heuristic. This trades recall
+    /// for less work. Supported in parallel_mode 0; FastScan range search
+    /// uses implementation 10 for this option.
+    size_t max_empty_result_buckets = 0;
+
+    /// k-NN only: test the IDSelector only on codes whose distance would enter
+    /// the result heap. Faster when the selector costs more than a distance
+    /// and accepts most codes; slower when it rejects most codes.
+    ///
+    /// is_member must return the same answer for an id during the whole
+    /// search. Then the results are the same with or without this option, so
+    /// a scan that does not implement it ignores it. With it,
+    /// IndexIVFStats::ndis counts every scanned code.
+    ///
+    /// Only the batched IVF-SQ scan implements it, and only with unlimited
+    /// max_codes. The uniform, TurboQuant and 0-bit SQ types and the other
+    /// IVF indexes test the selector first.
+    bool sel_after_distance = false;
+
     SearchParameters* quantizer_params = nullptr;
     /// context object to pass to InvertedLists
     void* inverted_list_context = nullptr;
@@ -216,6 +277,23 @@ struct IndexIVF : Index, IndexIVFInterface {
 
     /// Trains the quantizer and calls train_encoder to train sub-quantizers
     void train(idx_t n, const float* x) override;
+
+    /** Train from vectors decoded on demand by `codec`.
+     *
+     * Coarse quantizer training decodes in bounded batches. Subclasses with a
+     * trainable encoder decode at most train_encoder_num_vectors() rows into
+     * fp32; IndexIVFFlat overrides this method and needs no fp32 corpus buffer.
+     */
+    virtual void train_encoded(idx_t n, const uint8_t* x, const Index* codec);
+
+    /** Supports Float32 and packed IEEE binary16 (Float16) inputs.
+     *
+     * Float16 trains natively without a codec: the coarse quantizer runs
+     * fp16 k-means (Clustering::train_ex) and only the
+     * train_encoder_num_vectors() rows sampled for the encoder are widened
+     * to fp32. IndexIVFFlat overrides this and widens no rows at all.
+     */
+    void train_ex(idx_t n, const void* x, NumericType numeric_type) override;
 
     /// Calls add_with_ids with NULL ids
     void add(idx_t n, const float* x) override;
@@ -392,7 +470,7 @@ struct IndexIVF : Index, IndexIVFInterface {
      *                   include the list ids in the code (in this case add
      *                   ceil(log8(nlist)) to the code size)
      */
-    void search_and_return_codes(
+    virtual void search_and_return_codes(
             idx_t n,
             const float* x,
             idx_t k,
@@ -485,6 +563,9 @@ struct InvertedListScanner {
     /// search in this subset of ids
     const IDSelector* sel;
 
+    /// see SearchParametersIVF::sel_after_distance
+    bool sel_after_distance = false;
+
     InvertedListScanner(
             bool store_pairs_in = false,
             const IDSelector* sel_in = nullptr)
@@ -502,6 +583,13 @@ struct InvertedListScanner {
     /// compute a single query-to-code distance
     virtual float distance_to_code(const uint8_t* code) const = 0;
 
+    /** compute the distances to n consecutive codes of code_size bytes. A
+     * distance can differ in the last bits from distance_to_code. */
+    virtual void distances_to_codes(
+            size_t n,
+            const uint8_t* codes,
+            float* distances) const;
+
     /** scan a set of codes, compute distances to current query, and
      * update heap of results if necessary. Default implementation
      * calls distance_to_code.
@@ -514,7 +602,7 @@ struct InvertedListScanner {
      * @param k          heap size
      * @return number of heap updates performed
      */
-    virtual size_t scan_codes(
+    size_t scan_codes(
             size_t n,
             const uint8_t* codes,
             const idx_t* ids,
@@ -573,11 +661,30 @@ struct IndexIVFStats {
         reset();
     }
     void reset();
+    /** Adds the counters of other to this one. The adds are atomic, so
+     *  several threads can add to the same IndexIVFStats at once. This is
+     *  what makes concurrent searches safe on the global indexIVF_stats. */
     void add(const IndexIVFStats& other);
 };
 
 // global var that collects them all
 FAISS_API extern IndexIVFStats indexIVF_stats;
+
+/** Adds the counters of one search call to stats, or to indexIVF_stats if
+ *  stats is null. The adds are atomic, as in IndexIVFStats::add. */
+void add_search_stats(
+        size_t nq,
+        size_t nlist,
+        size_t ndis,
+        size_t nheap_updates = 0,
+        IndexIVFStats* stats = nullptr);
+
+/** Adds the times of one search call to stats, or to indexIVF_stats if
+ *  stats is null. The adds are atomic, as in IndexIVFStats::add. */
+void add_search_times(
+        double quantization_time,
+        double search_time,
+        IndexIVFStats* stats = nullptr);
 
 } // namespace faiss
 

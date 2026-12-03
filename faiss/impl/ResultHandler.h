@@ -15,8 +15,10 @@
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/FaissException.h>
 #include <faiss/impl/IDSelector.h>
+#include <faiss/impl/InvertedListScannerStats.h>
 #include <faiss/utils/Heap.h>
 #include <faiss/utils/partitioning.h>
+#include <faiss/utils/simd_levels.h>
 #include <algorithm>
 #include <iostream>
 
@@ -28,6 +30,9 @@ template <typename T, typename TI>
 struct ResultHandlerUnordered {
     // if not better than threshold, then not necessary to call add_result
     T threshold{};
+
+    // per-list scan statistics populated by inverted-list scanners
+    InvertedListScannerStats stats;
 
     // return whether threshold was updated
     virtual bool add_result(T dis, TI idx) = 0;
@@ -118,14 +123,20 @@ struct SingleQueryBlockResultHandler : BlockResultHandler<C, use_sel> {
         using ResultHandlerT<C>::threshold;
 
         explicit SingleResultHandler(SingleQueryBlockResultHandler& hr)
-                : the_handler(hr.the_handler) {}
+                : the_handler(hr.the_handler) {
+            threshold = the_handler.threshold;
+        }
 
         /// begin results for query # i
-        void begin(const size_t /* qid */) {}
+        void begin(const size_t /* qid */) {
+            threshold = the_handler.threshold;
+        }
 
         /// add one result for query i
         bool add_result(T dis, TI idx) final {
-            return the_handler.add_result(dis, idx);
+            bool updated = the_handler.add_result(dis, idx);
+            threshold = the_handler.threshold;
+            return updated;
         }
 
         /// series of results for query i is done
@@ -225,27 +236,14 @@ struct Top1BlockResultHandler : TopkBlockResultHandler<C, use_sel> {
 
         for (size_t i = i0; i < i1; i++) {
             this->dis_tab[i] = C::neutral();
+            this->ids_tab[i] = -1;
         }
     }
 
     /// add results for query i0..i1 and j0..j1
-    void add_results(size_t j0, size_t j1, const T* dis_tab_2) final {
-        for (size_t i = i0; i < i1; i++) {
-            const T* dis_tab_i = dis_tab_2 + (j1 - j0) * (i - i0) - j0;
-
-            auto& min_distance = this->dis_tab[i];
-            auto& min_index = this->ids_tab[i];
-
-            for (size_t j = j0; j < j1; j++) {
-                const T distance = dis_tab_i[j];
-
-                if (C::cmp(min_distance, distance)) {
-                    min_distance = distance;
-                    min_index = j;
-                }
-            }
-        }
-    }
+    /// Implemented in result_handler.cpp; dispatches via
+    /// with_selected_simd_levels to top1_add_results_tpl<C, use_sel, SL>.
+    void add_results(size_t j0, size_t j1, const T* dis_tab_2) final;
 
     void add_result(const size_t i, const T dis, const TI idx) {
         auto& min_distance = this->dis_tab[i];
@@ -256,6 +254,112 @@ struct Top1BlockResultHandler : TopkBlockResultHandler<C, use_sel> {
             min_index = idx;
         }
     }
+};
+
+/*****************************************************************
+ * Two best results handler.
+ * Keeps the two best results of each query, best first, without a heap.
+ *****************************************************************/
+
+/** Insert a result into a pair sorted best first.
+ *
+ * Results are ordered by C::cmp2, as in the heaps: equal distances are
+ * ordered by id (the lower id first for CMax, the higher id first for CMin).
+ *
+ * @param dis   distance of the result
+ * @param idx   id of the result
+ * @param dis2  in/out: the two best distances, best first, size 2
+ * @param ids2  in/out: their ids (-1 for none), size 2
+ */
+template <class C>
+inline void top2_insert(
+        typename C::T dis,
+        typename C::TI idx,
+        typename C::T* dis2,
+        typename C::TI* ids2) {
+    if (C::cmp2(dis2[1], dis, ids2[1], idx)) {
+        const bool first = C::cmp2(dis2[0], dis, ids2[0], idx);
+        dis2[1] = first ? dis2[0] : dis;
+        ids2[1] = first ? ids2[0] : idx;
+        if (first) {
+            dis2[0] = dis;
+            ids2[0] = idx;
+        }
+    }
+}
+
+/** Top-2 search results: query i's two best results, best first, are stored
+ * at dis_tab[2 * i] and ids_tab[2 * i]. Queries with fewer than two results
+ * get C::neutral() and id -1. Results are admitted as in the heaps (strict
+ * comparison against the current second best, so NaN is never admitted) and
+ * equal distances are ordered as in top2_insert, so the results match the
+ * heap handler's.
+ */
+template <class C, bool use_sel = false>
+struct Top2BlockResultHandler : TopkBlockResultHandler<C, use_sel> {
+    using T = typename C::T;
+    using TI = typename C::TI;
+    using BlockResultHandler<C, use_sel>::i0;
+    using BlockResultHandler<C, use_sel>::i1;
+
+    Top2BlockResultHandler(
+            size_t nq_,
+            T* dis_tab_,
+            TI* ids_tab_,
+            const IDSelector* sel_ = nullptr)
+            : TopkBlockResultHandler<C, use_sel>(
+                      nq_,
+                      dis_tab_,
+                      ids_tab_,
+                      2,
+                      sel_) {}
+
+    struct SingleResultHandler : ResultHandlerT<C> {
+        Top2BlockResultHandler& hr;
+        using ResultHandlerT<C>::threshold;
+
+        T dis2[2];
+        TI ids2[2];
+        size_t current_idx = 0;
+
+        explicit SingleResultHandler(Top2BlockResultHandler& hr_) : hr(hr_) {}
+
+        /// begin results for query # i
+        void begin(const size_t current_idx_2) {
+            current_idx = current_idx_2;
+            threshold = dis2[0] = dis2[1] = C::neutral();
+            ids2[0] = ids2[1] = -1;
+        }
+
+        /// add one result for query i; threshold is the second best
+        bool add_result(T dis, TI idx) final {
+            if (C::cmp(threshold, dis)) {
+                top2_insert<C>(dis, idx, dis2, ids2);
+                threshold = dis2[1];
+                return true;
+            }
+            return false;
+        }
+
+        /// series of results for query i is done
+        void end() {
+            std::copy(dis2, dis2 + 2, hr.dis_tab + 2 * current_idx);
+            std::copy(ids2, ids2 + 2, hr.ids_tab + 2 * current_idx);
+        }
+    };
+
+    /// begin
+    void begin_multiple(size_t i0_in, size_t i1_in) final {
+        this->i0 = i0_in;
+        this->i1 = i1_in;
+        std::fill(this->dis_tab + 2 * i0, this->dis_tab + 2 * i1, C::neutral());
+        std::fill(this->ids_tab + 2 * i0, this->ids_tab + 2 * i1, TI(-1));
+    }
+
+    /// add results for query i0..i1 and j0..j1
+    /// Implemented in result_handler.cpp; dispatches via
+    /// with_selected_simd_levels to top2_add_results_tpl<C, use_sel, SL>.
+    void add_results(size_t j0, size_t j1, const T* dis_tab_2) final;
 };
 
 /*****************************************************************
@@ -373,8 +477,9 @@ struct HeapBlockResultHandler : TopkBlockResultHandler<C, use_sel> {
 
     /// series of results for queries i0..i1 is done
     void end_multiple() final {
-        // maybe parallel for
-        for (size_t i = i0; i < i1; i++) {
+#pragma omp parallel for schedule(static) if ((i1 - i0) * k >= 1024)
+        for (int64_t i = static_cast<int64_t>(i0); i < static_cast<int64_t>(i1);
+             i++) {
             heap_reorder<C>(k, this->dis_tab + i * k, this->ids_tab + i * k);
         }
     }
@@ -547,26 +652,16 @@ struct ReservoirBlockResultHandler : TopkBlockResultHandler<C, use_sel> {
     }
 
     /// add results for query i0..i1 and j0..j1
-    void add_results(size_t j0, size_t j1, const T* dis_in) {
-#pragma omp parallel for
-        for (int64_t i = static_cast<int64_t>(i0); i < static_cast<int64_t>(i1);
-             i++) {
-            ReservoirTopN<C>& reservoir =
-                    reservoirs[i - static_cast<int64_t>(i0)];
-            const T* dis_tab_i =
-                    dis_in + (j1 - j0) * (i - static_cast<int64_t>(i0)) - j0;
-            for (size_t j = j0; j < j1; j++) {
-                T dis = dis_tab_i[j];
-                reservoir.add_result(dis, j);
-            }
-        }
-    }
+    /// Implemented in result_handler.cpp; dispatches via
+    /// with_selected_simd_levels to reservoir_add_results_tpl<C, use_sel, SL>.
+    void add_results(size_t j0, size_t j1, const T* dis_in);
 
     /// series of results for queries i0..i1 is done
     void end_multiple() final {
-        // maybe parallel for
-        for (size_t i = i0; i < i1; i++) {
-            reservoirs[i - i0].to_result(
+#pragma omp parallel for schedule(static) if ((i1 - i0) * this->k >= 1024)
+        for (int64_t i = static_cast<int64_t>(i0); i < static_cast<int64_t>(i1);
+             i++) {
+            reservoirs[i - static_cast<int64_t>(i0)].to_result(
                     this->dis_tab + i * this->k, this->ids_tab + i * this->k);
         }
     }
@@ -592,6 +687,7 @@ struct RangeResultHandler : ResultHandlerT<C> {
     bool add_result(T dis, TI idx) final {
         if (C::cmp(threshold, dis)) {
             qr->add(dis, idx);
+            return true;
         }
         return false;
     }
@@ -735,6 +831,9 @@ typename Consumer::T dispatch_knn_ResultHandler(
     if (k == 1) {                                                           \
         Top1BlockResultHandler<C, use_sel> res(nx, vals, ids, sel);         \
         return consumer.template f<>(res, args...);                         \
+    } else if (k == 2) {                                                    \
+        Top2BlockResultHandler<C, use_sel> res(nx, vals, ids, sel);         \
+        return consumer.template f<>(res, args...);                         \
     } else if (k < static_cast<size_t>(distance_compute_min_k_reservoir)) { \
         HeapBlockResultHandler<C, use_sel> res(nx, vals, ids, k, sel);      \
         return consumer.template f<>(res, args...);                         \
@@ -790,5 +889,30 @@ typename Consumer::T dispatch_range_ResultHandler(
     }
 #undef DISPATCH_C_SEL
 }
+
+// ------------------------------------------------------------------
+// SIMD-dispatch entry points for Top1 and Reservoir add_results.
+// ------------------------------------------------------------------
+
+template <class C, bool use_sel, SIMDLevel SL>
+void top1_add_results_tpl(
+        Top1BlockResultHandler<C, use_sel>* self,
+        size_t j0,
+        size_t j1,
+        const typename C::T* dis_tab);
+
+template <class C, bool use_sel, SIMDLevel SL>
+void top2_add_results_tpl(
+        Top2BlockResultHandler<C, use_sel>* self,
+        size_t j0,
+        size_t j1,
+        const typename C::T* dis_tab);
+
+template <class C, bool use_sel, SIMDLevel SL>
+void reservoir_add_results_tpl(
+        ReservoirBlockResultHandler<C, use_sel>* self,
+        size_t j0,
+        size_t j1,
+        const typename C::T* dis_in);
 
 } // namespace faiss

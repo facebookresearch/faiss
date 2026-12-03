@@ -18,8 +18,6 @@
 #include <faiss/utils/AlignedTable.h>
 #include <faiss/utils/ordered_key_value.h>
 
-#include <faiss/impl/platform_macros.h>
-
 namespace faiss {
 
 /******************************************************************
@@ -206,13 +204,13 @@ typename C::T partition_fuzzy_median3(
         thresh = C::Crev::nextafter(thresh);
         n_eq_1 = q;
     } else {
-        assert(n_eq_1 <= n_eq);
+        assert(static_cast<size_t>(n_eq_1) <= n_eq);
     }
 
     [[maybe_unused]] const int wp =
             compress_array<C>(vals, ids, n, thresh, n_eq_1);
 
-    assert(wp == q);
+    assert(static_cast<size_t>(wp) == q);
     if (q_out) {
         *q_out = q;
     }
@@ -386,6 +384,10 @@ void simd_histogram_16(
         uint16_t min,
         int shift,
         int* hist) {
+    // GCC 12 miscompiles the AVX2 SIMD histogram — fall back to scalar.
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ == 12
+    simd_histogram_16_scalar(data, n, min, shift, hist);
+#else
     with_simd_level_256bit([&]<SIMDLevel SL>() {
         if constexpr (SL == SIMDLevel::NONE) {
             simd_histogram_16_scalar(data, n, min, shift, hist);
@@ -393,6 +395,7 @@ void simd_histogram_16(
             faiss::simd_histogram_16<SL>(data, n, min, shift, hist);
         }
     });
+#endif
 }
 
 void PartitionStats::reset() {

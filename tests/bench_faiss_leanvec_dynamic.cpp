@@ -273,6 +273,8 @@ int main(int argc, char** argv) {
             bd, degree, faiss::METRIC_L2,
             /*leanvec_dims=*/0,
             faiss::SVS_LeanVec4x8,
+            /*is_static=*/false,
+            /*store_vectors=*/true,
             /*primary_only=*/true);
 
     index->search_window_size = search_window;
