@@ -40,6 +40,8 @@ def _balanced_worker(rank, world, address, backend, numpy_state=False, large=Fal
     group = dist.new_group([1, 2]) if world == 3 else dist.group.WORLD
     try:
         if world == 3 and rank == 0:
+            # Keep WORLD alive while the subgroup initializes and runs.
+            dist.barrier()
             return
         member = dist.get_rank(group)
         device = torch.device("cuda", rank) if cuda else torch.device("cpu")
@@ -170,6 +172,8 @@ def _balanced_worker(rank, world, address, backend, numpy_state=False, large=Fal
                     pass
                 else:
                     raise AssertionError("distributed CUDA graphs were accepted")
+        if world == 3:
+            dist.barrier()
     finally:
         if world == 3 and rank in (1, 2):
             dist.destroy_process_group(group)
