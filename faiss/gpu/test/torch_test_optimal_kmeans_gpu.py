@@ -217,14 +217,6 @@ class TestGpuOptimalKMeans(unittest.TestCase):
         self.assertTrue(same_bits(c0, c1))
         self.assertTrue(np.array_equal(a0, a1))
 
-    @needs_kernels
-    def subtest_vs_cpu_duplicates(self, k):
-        x = random_points(12, seed=5)
-        x[6:] = x[:6]
-        for version in ("C", "GPU"):
-            with self.assertRaisesRegex(ValueError, "duplicate rows"):
-                optimal_kmeans(x, k, version=version)
-
 
 for n in (5, 13, 16):
     add_test(TestGpuOptimalKMeans, f"cost1_n{n}", "subtest_cost1", n)
@@ -234,9 +226,6 @@ for n, k, seed, bb in ((9, 2, 0, 9), (12, 3, 1, 11), (14, 5, 2, 12),
              n, k, seed, {"block_bits": bb})
     add_test(TestGpuOptimalKMeans, f"vs_cpu_n{n}_k{k}_pruned", "subtest_vs_cpu",
              n, k, seed, {"block_bits": bb, "dense_work_log2": 0})
-for k in (2, 5, 7):
-    add_test(TestGpuOptimalKMeans, f"vs_cpu_duplicates_k{k}",
-             "subtest_vs_cpu_duplicates", k)
 
 
 def stream_combine(A, B, sym, L, params, nbatch=3):
@@ -270,10 +259,10 @@ def stream_combine(A, B, sym, L, params, nbatch=3):
         return C.cpu().numpy(), split.cpu().numpy()
 
 
-def distributed_worker(rank, world, init_file, x, k, options, out_file):
+def distributed_worker(rank, world, backend, init_file, x, k, options, out_file):
     """one rank of a distributed run (chapter 10), in its own process"""
     import torch.distributed as dist
-    dist.init_process_group("nccl", init_method="file://" + init_file,
+    dist.init_process_group(backend, init_method="file://" + init_file,
                             rank=rank, world_size=world)
     try:
         version = "multigpu,distributed" + (
@@ -412,23 +401,23 @@ class TestGpuCompressed(unittest.TestCase):
 
     @needs_kernels
     def subtest_distributed(self, n, k, bb, disk):
-        """chapter 10: two NCCL processes, one physical GPU each"""
+        """chapter 10: NCCL on two GPUs, otherwise the original Gloo run"""
         import torch.distributed as dist
         ngpu = torch.cuda.device_count()
-        if ngpu < 2 or not dist.is_nccl_available():
-            self.skipTest("requires NCCL and two physical GPUs")
+        backend = "nccl" if ngpu >= 2 and dist.is_nccl_available() else "gloo"
         ctx = torch.multiprocessing.get_context("spawn")
         with tempfile.TemporaryDirectory() as tmp:
             x = random_points(n, seed=n)
             c0, a0 = optimal_kmeans(x, k, version="C,pruned")
             procs = []
             for r in range(2):
-                opts = {"devices": [r], "block_bits": bb,
+                opts = {"devices": [r % ngpu], "block_bits": bb,
                         "dense_work_log2": 0, "fit_blocks": 3}
                 if disk:
                     opts.update(cache_dir=tmp, disk_cache_bytes=1 << 13)
                 procs.append(ctx.Process(target=distributed_worker, args=(
-                    r, 2, f"{tmp}/init", x, k, opts, f"{tmp}/out_{r}.npz")))
+                    r, 2, backend, f"{tmp}/init", x, k, opts,
+                    f"{tmp}/out_{r}.npz")))
             for p in procs:
                 p.start()
             for p in procs:

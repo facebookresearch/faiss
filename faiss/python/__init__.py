@@ -293,11 +293,6 @@ def add_ref_in_method(the_class, method_name, parameter_no):
     setattr(the_class, method_name, replacement_method)
 
 
-add_ref_in_constructor(OptimalKMeansExactEngine, 0)
-add_ref_in_method(OptimalKMeansExactEngine, "add_level", 0)
-add_ref_in_method(OptimalKMeansCompressedLevel, "set_disk_cache", 1)
-
-
 def add_ref_in_method_explicit_own(the_class, method_name):
     # for methods of format set_XXX(object, own)
     original_method = getattr(the_class, method_name)
@@ -328,6 +323,10 @@ def add_ref_in_function(function_name, parameter_no):
 
     setattr(this_module, function_name, replacement_function)
 
+
+add_ref_in_constructor(OptimalKMeansExactEngine, 0)
+add_ref_in_method(OptimalKMeansExactEngine, "add_level", 0)
+add_ref_in_method(OptimalKMeansCompressedLevel, "set_disk_cache", 1)
 
 if "GPU" in get_compile_options():
     add_ref_in_constructor(GpuIndexIVFFlat, 1)

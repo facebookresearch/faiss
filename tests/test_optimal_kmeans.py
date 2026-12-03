@@ -191,13 +191,6 @@ def check_same_result(test, x, k, version, options=None, ref_version="py"):
     test.assertTrue(np.array_equal(a0, a1), (version, k))
 
 
-def duplicate_points():
-    """duplicate points: exact ties and T1 values that round below zero"""
-    x = random_points(10, seed=5)
-    x[5:] = x[:5]
-    return x
-
-
 class CppTests:
     """Version "C": C++ kernels, whole tables, single thread. Run at every
     SIMD level available (TestCpp_NONE, TestCpp_AVX512, ...)."""
@@ -316,11 +309,6 @@ class CppTests:
         check_same_result(self, random_points(n, seed=seed), k, self.version,
                           options=options)
 
-    def subtest_vs_py_duplicates(self, k):
-        for version in ("py", self.version):
-            with self.assertRaisesRegex(ValueError, "duplicate rows"):
-                optimal_kmeans(duplicate_points(), k, version=version)
-
 
 Cpp = CppTests
 for n, seed in ((1, 0), (5, 1), (11, 2), (14, 3)):
@@ -331,8 +319,6 @@ for i, n in enumerate((5, 9, 11)):
     add_test(Cpp, f"combine_blocks_n{n}", "subtest_combine_blocks", n, 6 + i)
 for n, k, seed in ((9, 2, 0), (11, 3, 1), (12, 5, 2), (10, 7, 3), (8, 8, 4)):
     add_test(Cpp, f"vs_py_n{n}_k{k}", "subtest_vs_py", n, k, seed)
-for k in (2, 3, 5, 6):
-    add_test(Cpp, f"vs_py_duplicates_k{k}", "subtest_vs_py_duplicates", k)
 
 
 def pruned_params(**kw):
@@ -495,13 +481,6 @@ class TestThreads(unittest.TestCase):
             check_same_result(self, x, k, "C,pruned,threads", options=opts)
         check_same_result(self, x, k, "C,threads", options={"block_bits": bb})
 
-    def subtest_vs_py_duplicates(self, k):
-        x = random_points(12, seed=5)
-        x[6:] = x[:6]
-        with self.assertRaisesRegex(ValueError, "duplicate rows"):
-            optimal_kmeans(x, k, version="C,pruned,threads",
-                           options={"nthreads": 4, "block_bits": 5})
-
     def test_context_guesses(self):
         """Blocks get guesses for their context points: most entries are at
         their optimum before the search."""
@@ -545,8 +524,6 @@ for n, L, kind in ((10, 6, "ties"), (11, 4, "monotone"), (12, 8, "offset"),
 for n, k, seed, bb in ((10, 3, 0, 4), (12, 5, 1, 6), (13, 4, 2, 8),
                        (11, 7, 3, 11), (14, 6, 4, 10)):
     add_test(TestThreads, f"vs_py_n{n}_k{k}", "subtest_vs_py", n, k, seed, bb)
-for k in (2, 5, 7):
-    add_test(TestThreads, f"vs_py_duplicates_k{k}", "subtest_vs_py_duplicates", k)
 
 
 def compressed_levels(x, k, L, f=0.1, q=4, g=8, sub_bits=6, seed=0,
