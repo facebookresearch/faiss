@@ -5,6 +5,7 @@ the ways of dividing n points into k non-empty clusters, the one with the smalle
 squared distances of the points to their cluster centroid (the SSE). The usual k-means
 algorithms (Lloyd, `faiss.Kmeans`) only find a local minimum; this package finds the global
 one, which is useful to measure how far from the optimum the heuristics are.
+Exactness is for the specified float32 cost recurrence; poorly conditioned data can differ from real SSE.
 
 The number of ways of dividing n points into k clusters grows like k<sup>n</sup> / k!, so
 the search cannot enumerate them. Instead, the method is a dynamic program over the
@@ -30,7 +31,7 @@ cost, assign, stats = optimal_kmeans(xt, k, version="py", return_what="cost,assi
 
 | argument | meaning |
 |---|---|
-| `xt` | `(n, d)` float32 array of n points, n ≤ 40 |
+| `xt` | `(n, d)` float32 array of n points, n ≤ 40; duplicate represented rows are rejected |
 | `k` | number of clusters, 1 ≤ k ≤ n |
 | `verbose` | print the progress |
 | `return_what` | comma-separated items among `cost` (optimal SSE, float32), `assign` (cluster of each point, int64), `stats` (timings and counters) |

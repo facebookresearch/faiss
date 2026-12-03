@@ -61,7 +61,7 @@ def run_tasks(nthreads, tasks):
             try:
                 if state["error"] is None:
                     task(add)
-            except BaseException as e:
+            except BaseException as e:  # noqa: B036
                 with lock:
                     if state["error"] is None:
                         state["error"] = e

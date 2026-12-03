@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <vector>
 
 namespace faiss {
@@ -687,7 +688,7 @@ __global__ void cost1_kernel(
         u64 blk,
         float* out) {
     extern __shared__ double sG[];
-    for (int t = threadIdx.x; t < n * n; t += blockDim.x) {
+    for (auto t = threadIdx.x; t < unsigned(n * n); t += blockDim.x) {
         sG[t] = G[t];
     }
     __syncthreads();
@@ -729,6 +730,18 @@ using namespace optimal_kmeans;
 
 namespace {
 
+void check_small_work(size_t pair_bound, int L, int sms) {
+    // The final grid-stride advance must fit, as well as the work count.
+    const uint64_t stride = uint64_t(sms) * 8 * THREADS;
+    const uint64_t limit = std::numeric_limits<unsigned>::max() - stride + 1;
+    FAISS_THROW_IF_NOT_FMT(
+            pair_bound <= (limit >> L),
+            "small-kernel pair upper bound %zu with L=%d exceeds the safe "
+            "32-bit work range",
+            pair_bound,
+            L);
+}
+
 /// device buffer that grows on demand
 struct Buffer {
     GpuMemoryReservation mem;
@@ -740,6 +753,9 @@ struct Buffer {
             size_t bytes) {
         if (mem.data && mem.size >= bytes) {
             return;
+        }
+        if (mem.data && mem.stream != stream) {
+            streamWait({mem.stream}, {stream});
         }
         mem = res->allocMemoryHandle(AllocRequest(
                 AllocType::Other,
@@ -1229,6 +1245,9 @@ void GpuOptimalKMeansCombiner::combine_block(
             enum_fixed = gr;
             npairs = size_t(1) << k_low;
         }
+        if (!dense_ok) {
+            check_small_work(npairs, L, c.sms);
+        }
         c.sort_in.ensure(res, device, stream, 2 * npairs * sizeof(u64));
         c.sort_out.ensure(res, device, stream, 2 * npairs * sizeof(u64));
         u64 *sk_in = c.sort_in.as<u64>(), *sv_in = sk_in + npairs;
@@ -1657,6 +1676,9 @@ void GpuOptimalKMeansCombiner::block_pairs(
         const bool want_pyr = mode != 1;
         const bool want_sign = dense_ok;
         const size_t nr = m;
+        if (!dense_ok) {
+            check_small_work(nr, L, c.sms);
+        }
         if (want_pyr) {
             c.pyr_a.ensure(res, device, stream, (nr << tbits) * sizeof(float));
             c.pyr_b.ensure(res, device, stream, (nr << tbits) * sizeof(float));

@@ -147,6 +147,9 @@ struct LoaderBuffer {
         if (mem.data && mem.size >= bytes) {
             return;
         }
+        if (mem.data && mem.stream != stream) {
+            streamWait({mem.stream}, {stream});
+        }
         mem = res->allocMemoryHandle(AllocRequest(
                 AllocType::Other,
                 device,

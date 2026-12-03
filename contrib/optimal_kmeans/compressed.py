@@ -152,13 +152,6 @@ class CompressedGpuBackend:
     GPUs, chapter 8; flags ``disk_cache``: chapter 9, ``distributed``:
     chapter 10): see the module docstring."""
 
-    # options of the driver, the others are fields of GpuOptimalKMeansParams
-    driver_options = ("device", "devices", "block_bits", "g", "q", "f",
-                      "sub_bits", "fit_blocks", "cache_blocks", "batch",
-                      "nthreads", "max_candidates", "engine_cache_bytes",
-                      "max_pending_bytes",
-                      "cache_dir", "disk_cache_bytes", "keep_cache")
-
     def __init__(self, flags, options, multi=False):
         o = dict(options)
         self.disk = "disk_cache" in flags
@@ -218,7 +211,7 @@ class CompressedGpuBackend:
         comm = None
         if self.distributed:
             from .distributed import Comm
-            comm = Comm()
+            comm = Comm(device=self.devices[0])
             stats["ranks"] = comm.world
         L = min(self.block_bits, n)
         run_dir = None
@@ -329,6 +322,8 @@ class CompressedGpuBackend:
         if disk_cache is not None:
             stats.update(disk_cache_peak_bytes=disk_cache.peak_bytes(),
                          disk_cache_loads=disk_cache.loads())
+        backtrack = None
+        eng = None
         return np.float32(cost[0]), assign
 
     def combine(self, workers, lv, in_a, in_b, final, n, L, release=(),
@@ -518,7 +513,7 @@ class CompressedGpuBackend:
                 tm["x_store_wait_s"] += time.time() - t
                 tm["x_end_s"] = time.time() - t0
                 comm.release()
-            except BaseException as e:      # noqa: BLE001
+            except BaseException as e:      # noqa: BLE001, B036
                 with lock:
                     errors.append(e)
 
@@ -564,7 +559,7 @@ class CompressedGpuBackend:
                             else:
                                 items = [(s, buf, other)]
                             post(items)
-            except BaseException as e:      # noqa: BLE001
+            except BaseException as e:      # noqa: BLE001, B036
                 with lock:
                     errors.append(e)
 

@@ -65,9 +65,6 @@ class GpuBackend:
     """Version ``"GPU"``: tables on one GPU, blocks of 2^block_bits groups
     combined by GpuOptimalKMeansCombiner."""
 
-    # options of the driver, the others are fields of GpuOptimalKMeansParams
-    driver_options = ("device", "block_bits")
-
     def __init__(self, flags, options):
         options = dict(options)
         self.device = int(options.pop("device", torch.cuda.current_device()))

@@ -74,6 +74,9 @@ def _check_input(xt, k):
         raise ValueError(f"need 1 <= k <= n (k={k}, n={n})")
     if n > 40:
         raise ValueError(f"n = {n} points: at most 40 are supported")
+    if np.unique(xt, axis=0).shape[0] != n:
+        raise ValueError(
+            "duplicate rows after float32 conversion are not supported")
     return xt
 
 

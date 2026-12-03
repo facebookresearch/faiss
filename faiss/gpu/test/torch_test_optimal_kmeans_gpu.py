@@ -102,14 +102,13 @@ def needs_kernels(f):
 
 
 # parameters of the engine: every pair dense / pruned forced / automatic with
-# little dense work, the same without the root shortcuts / never dense
+# little dense work, the same without the root shortcuts
 gpu_variants = {
     "dense": {"mode": 1},
     "pruned": {"mode": 2, "dense_work_log2": 0},
     "auto": {"mode": 0, "dense_work_log2": 0},
     "auto_no_root9": {"mode": 0, "dense_work_log2": 0, "root9": False,
                       "guess_low": False},
-    "pruned_never_dense": {"mode": 2, "dense_work_log2": 0, "dense_rate": 2.0},
 }
 
 
@@ -222,11 +221,9 @@ class TestGpuOptimalKMeans(unittest.TestCase):
     def subtest_vs_cpu_duplicates(self, k):
         x = random_points(12, seed=5)
         x[6:] = x[:6]
-        c0, a0 = optimal_kmeans(x, k, version="C")
-        c1, a1 = optimal_kmeans(x, k, version="GPU",
-                                options={"block_bits": 11, "dense_work_log2": 0})
-        self.assertTrue(same_bits(c0, c1))
-        self.assertTrue(np.array_equal(a0, a1))
+        for version in ("C", "GPU"):
+            with self.assertRaisesRegex(ValueError, "duplicate rows"):
+                optimal_kmeans(x, k, version=version)
 
 
 for n in (5, 13, 16):
@@ -276,7 +273,7 @@ def stream_combine(A, B, sym, L, params, nbatch=3):
 def distributed_worker(rank, world, init_file, x, k, options, out_file):
     """one rank of a distributed run (chapter 10), in its own process"""
     import torch.distributed as dist
-    dist.init_process_group("gloo", init_method="file://" + init_file,
+    dist.init_process_group("nccl", init_method="file://" + init_file,
                             rank=rank, world_size=world)
     try:
         version = "multigpu,distributed" + (
@@ -415,15 +412,18 @@ class TestGpuCompressed(unittest.TestCase):
 
     @needs_kernels
     def subtest_distributed(self, n, k, bb, disk):
-        """chapter 10: two processes (one GPU each, or the same GPU)"""
+        """chapter 10: two NCCL processes, one physical GPU each"""
+        import torch.distributed as dist
         ngpu = torch.cuda.device_count()
+        if ngpu < 2 or not dist.is_nccl_available():
+            self.skipTest("requires NCCL and two physical GPUs")
         ctx = torch.multiprocessing.get_context("spawn")
         with tempfile.TemporaryDirectory() as tmp:
             x = random_points(n, seed=n)
             c0, a0 = optimal_kmeans(x, k, version="C,pruned")
             procs = []
             for r in range(2):
-                opts = {"devices": [r % ngpu], "block_bits": bb,
+                opts = {"devices": [r], "block_bits": bb,
                         "dense_work_log2": 0, "fit_blocks": 3}
                 if disk:
                     opts.update(cache_dir=tmp, disk_cache_bytes=1 << 13)

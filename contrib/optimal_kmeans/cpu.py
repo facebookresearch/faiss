@@ -174,7 +174,7 @@ class CBackend:
                 # the last one to finish starts the next phase
                 left = [ntasks]
 
-                def item_task(add):
+                def item_task(add, left=left):
                     st = faiss.OptimalKMeansStats()
                     bc.run_pending_items(st)
                     add_stats(st)

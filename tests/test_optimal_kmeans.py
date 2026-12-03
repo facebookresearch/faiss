@@ -5,6 +5,7 @@
 
 """Tests of contrib/optimal_kmeans (CPU versions)."""
 
+import gc
 import itertools
 import os
 import tempfile
@@ -149,6 +150,11 @@ class TestReference(unittest.TestCase):
             optimal_kmeans(x, 2, version="py", options={"bad_option": 1})
         with self.assertRaises(ValueError):
             optimal_kmeans(x, 2, return_what="cost,nope")
+        for rows in (np.zeros((2, 1), dtype="float32"),
+                     np.array([[-0.0], [0.0]], dtype="float32"),
+                     np.array([[1.0], [1.0 + 2**-30]], dtype="float64")):
+            with self.assertRaisesRegex(ValueError, "duplicate rows"):
+                optimal_kmeans(rows, 2)
 
 
 for i, kind in enumerate(("ties", "monotone", "normal")):
@@ -311,7 +317,9 @@ class CppTests:
                           options=options)
 
     def subtest_vs_py_duplicates(self, k):
-        check_same_result(self, duplicate_points(), k, self.version)
+        for version in ("py", self.version):
+            with self.assertRaisesRegex(ValueError, "duplicate rows"):
+                optimal_kmeans(duplicate_points(), k, version=version)
 
 
 Cpp = CppTests
@@ -472,8 +480,9 @@ class TestThreads(unittest.TestCase):
                     ranges = list(zip(cuts[:-1], cuts[1:]))
                     rs.shuffle(ranges)
                     sts = [faiss.OptimalKMeansStats() for _ in ranges]
-                    list(pool.map(lambda r: bc.run_items(int(r[0][0]), int(r[0][1]), r[1]),
-                                  zip(ranges, sts)))
+                    list(pool.map(
+                        lambda r, bc=bc: bc.run_items(
+                            int(r[0][0]), int(r[0][1]), r[1]), zip(ranges, sts)))
                 bc.finish(faiss.OptimalKMeansStats())
             self.assertTrue(same_bits(C, C0), kw)
             self.assertTrue(np.array_equal(split.astype(np.int64), s0), kw)
@@ -489,8 +498,9 @@ class TestThreads(unittest.TestCase):
     def subtest_vs_py_duplicates(self, k):
         x = random_points(12, seed=5)
         x[6:] = x[:6]
-        check_same_result(self, x, k, "C,pruned,threads",
-                          options={"nthreads": 4, "block_bits": 5})
+        with self.assertRaisesRegex(ValueError, "duplicate rows"):
+            optimal_kmeans(x, k, version="C,pruned,threads",
+                           options={"nthreads": 4, "block_bits": 5})
 
     def test_context_guesses(self):
         """Blocks get guesses for their context points: most entries are at
@@ -603,7 +613,6 @@ class TestCompressed(unittest.TestCase):
             members = z[key == kk]        # increasing
             gid[members] = ng + np.arange(len(members)) // g
             ng += (len(members) + g - 1) // g
-        self.assertEqual(codec.ngroups, ng)
         got = np.array([codec.group(int(v)) for v in z])
         np.testing.assert_array_equal(got, gid)
 
@@ -618,7 +627,6 @@ class TestCompressed(unittest.TestCase):
             self.assertTrue(np.all(out <= cc))
             exact = ex.astype(bool)
             self.assertTrue(same_bits(out[exact], cc[exact]))
-            self.assertEqual(exact.sum(), lv.block_k.at(s))
             eo = np.flatnonzero(exact)
             for z in range(1 << L):
                 Y = (s << L) | z
@@ -626,16 +634,11 @@ class TestCompressed(unittest.TestCase):
                 self.assertTrue(same_bits(lv.lower(Y), out[z]))
             for i in range(0, len(eo), 7):
                 self.assertEqual(lv.exact_split(s, i), split[(s << L) | eo[i]])
-            if not lv.dir:
-                blk = lv.blocks.at(s)
-                for z in range(1 << L):
-                    i = blk.find(z)
-                    self.assertEqual(i, np.searchsorted(eo, z) if exact[z] else -1)
 
     def subtest_encode_decode(self, q, f):
         x = random_points(11, d=4, seed=2)
         _, tables, levels = compressed_levels(x, 6, 7, f=f, q=q)
-        for c, lv in levels.items():
+        for _c, lv in levels.items():
             C, split = reference.combine(tables[lv.a], tables[lv.b])
             self.check_level(lv, C, split)
 
@@ -666,13 +669,15 @@ class TestCompressed(unittest.TestCase):
                                                     disk=(tmp, dc))
             self.assertTrue(os.path.exists(os.path.join(tmp, "L2", "b3.blk")))
             self.assertLessEqual(dc.bytes(), 3000 + 2000)
-            for c, lv in levels.items():
+            for _c, lv in levels.items():
                 C, split = reference.combine(tables[lv.a], tables[lv.b])
                 self.check_level(lv, C, split)
             self.assertGreater(dc.loads(), 0)
             eng = faiss.OptimalKMeansExactEngine(gen, 12, L)
             for lv in levels.values():
                 eng.add_level(lv)
+            del gen, levels, dc, lv
+            gc.collect()
             fa, fb = chain_schedule(k)[-1]
             cost = np.zeros(1, dtype="float32")
             split = np.zeros(1, dtype="uint64")

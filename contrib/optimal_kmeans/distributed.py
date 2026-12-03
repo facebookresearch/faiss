@@ -15,7 +15,7 @@ import torch.distributed as dist
 
 class Comm:
 
-    def __init__(self, chunk_bytes=256 << 20):
+    def __init__(self, chunk_bytes=256 << 20, device=None):
         if not dist.is_available() or not dist.is_initialized():
             raise RuntimeError(
                 "the flag distributed needs torch.distributed to be initialized "
@@ -23,7 +23,8 @@ class Comm:
         self.rank, self.world = dist.get_rank(), dist.get_world_size()
         self.backend = dist.get_backend()
         # NCCL only moves GPU memory: the bytes are staged through a GPU buffer
-        self.device = (torch.device("cuda", torch.cuda.current_device())
+        self.device = (torch.device("cuda", device if device is not None
+                                    else torch.cuda.current_device())
                        if self.backend == "nccl" else torch.device("cpu"))
         self.chunk = chunk_bytes
         self.buf = None
@@ -59,7 +60,11 @@ class Comm:
 
     def all_gather_object(self, obj):
         out = [None] * self.world
-        dist.all_gather_object(out, obj)
+        if self.device.type == "cuda":
+            with torch.cuda.device(self.device):
+                dist.all_gather_object(out, obj)
+        else:
+            dist.all_gather_object(out, obj)
         return out
 
     def release(self):
