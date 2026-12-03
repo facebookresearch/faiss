@@ -23,6 +23,7 @@ from faiss.contrib.e_means.sharded_centroids import (
 )
 from faiss.contrib.e_means.sharded_centroids_ivf import EmeansShardedCentroidsIVF
 from faiss.contrib.e_means.torch_backend import TorchBackend
+from faiss.contrib.e_means.device_capability import nvidia_capability
 
 
 class _CPUAssignment(TorchBackend):
@@ -180,7 +181,7 @@ def _ivf_statistics_worker(rank, rendezvous):
 def _owner_keys(rank, device):
     cases = [(torch.tensor([[8192., 0.]], device=device),
               torch.tensor([[0., 1.], [0., 0.]], device=device), 1, 1.)]
-    cap = torch.cuda.get_device_capability(device) if device.type == "cuda" else None
+    cap = nvidia_capability(device) if device.type == "cuda" else None
     if cap in ((8, 0), (9, 0), (10, 0)):
         rows = torch.full((1, 512), -128, device=device, dtype=torch.int8)
         rows[0, -1] = 0
@@ -514,7 +515,7 @@ class TestBF16Removal(unittest.TestCase):
         if importlib.util.find_spec("triton") is not None:
             backends.append("triton")
             if (torch.version.hip is None
-                    and torch.cuda.get_device_capability() == (9, 0)
+                    and nvidia_capability() == (9, 0)
                     and importlib.util.find_spec("cutlass") is not None):
                 backends.append("cute")
         for backend in backends:

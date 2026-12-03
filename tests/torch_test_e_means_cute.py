@@ -24,13 +24,14 @@ from faiss.contrib.e_means.quantizer import CastQuantizer
 from faiss.contrib.e_means.quantizer_fp8 import Fp8Quantizer
 from faiss.contrib.e_means.quantizer_int8 import Int8Quantizer
 from faiss.contrib.e_means import e_means_torch as e_means
+from faiss.contrib.e_means.device_capability import nvidia_capability
 from e_means_test_utils import known_torch_centroids
 
 
 def _ready():
     if not torch.cuda.is_available() or getattr(torch.version, 'hip', None) is not None:
         return False
-    if torch.cuda.get_device_capability() != (9, 0):
+    if nvidia_capability() != (9, 0):
         return False
     try:
         return (importlib.metadata.version('quack-kernels') == '0.6.5'
