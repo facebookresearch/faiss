@@ -129,7 +129,7 @@ are implemented on the GPU. It is developed by Facebook AI Research.
 """
 setup(
     name="faiss",
-    version="1.16.0",
+    version="1.16.1",
     description=(
         "A library for efficient similarity search and clustering of dense "
         "vectors"
