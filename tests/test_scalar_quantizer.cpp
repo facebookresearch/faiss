@@ -902,7 +902,7 @@ TEST(ScalarQuantizer, Float16AccumulatorLoopParity) {
               faiss::ScalarQuantizer::QT_bf16}) {
             for (auto metric :
                  {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
-                for (size_t d : {111, 120, 568}) {
+                for (size_t d : {100, 111, 120, 388, 389, 568}) {
                     SCOPED_TRACE(
                             testing::Message()
                             << "level=" << static_cast<int>(level)
@@ -915,6 +915,107 @@ TEST(ScalarQuantizer, Float16AccumulatorLoopParity) {
     }
 }
 
+// At AVX2, QT_fp16 and QT_bf16 distance computers and inverted-list scanners
+// must accept any dimension without falling back to SIMDLevel::NONE, and the
+// 4-code batch path must stay bit-identical to the single-code path.
+TEST(ScalarQuantizer, Float16AVX2AnyDimDispatchAndParity) {
+    if (!faiss::SIMDConfig::is_simd_level_available(faiss::SIMDLevel::AVX2)) {
+        GTEST_SKIP() << "AVX2 not available on this machine";
+    }
+    ScopedSIMDLevel scoped(faiss::SIMDLevel::AVX2);
+
+    using namespace faiss::scalar_quantizer;
+    using ScalarFP16L2 = DCTemplate<
+            QuantizerFP16<faiss::SIMDLevel::NONE>,
+            SimilarityL2<faiss::SIMDLevel::NONE>,
+            faiss::SIMDLevel::NONE>;
+    using ScalarFP16IP = DCTemplate<
+            QuantizerFP16<faiss::SIMDLevel::NONE>,
+            SimilarityIP<faiss::SIMDLevel::NONE>,
+            faiss::SIMDLevel::NONE>;
+    using ScalarBF16L2 = DCTemplate<
+            QuantizerBF16<faiss::SIMDLevel::NONE>,
+            SimilarityL2<faiss::SIMDLevel::NONE>,
+            faiss::SIMDLevel::NONE>;
+    using ScalarBF16IP = DCTemplate<
+            QuantizerBF16<faiss::SIMDLevel::NONE>,
+            SimilarityIP<faiss::SIMDLevel::NONE>,
+            faiss::SIMDLevel::NONE>;
+
+    const std::vector<size_t> dims = {
+            1, 2, 3, 4, 5, 6, 7, 9, 12, 100, 111, 385, 388, 389};
+    for (auto qtype :
+         {faiss::ScalarQuantizer::QT_fp16, faiss::ScalarQuantizer::QT_bf16}) {
+        for (auto metric : {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+            for (size_t d : dims) {
+                SCOPED_TRACE(
+                        testing::Message()
+                        << "qtype=" << static_cast<int>(qtype)
+                        << " metric=" << metric << " d=" << d);
+                check_sq_distance_path_parity(
+                        faiss::SIMDLevel::AVX2, qtype, metric, d);
+
+                faiss::ScalarQuantizer sq(d, qtype);
+                std::vector<float> xb = make_normalized_vectors(4, d);
+                std::vector<float> xq = make_normalized_vectors(1, d);
+                sq.train(4, xb.data());
+                std::vector<uint8_t> codes(4 * sq.code_size, 0);
+                sq.compute_codes(xb.data(), codes.data(), 4);
+
+                std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> dc(
+                        sq.get_distance_computer(metric));
+                ASSERT_NE(dc, nullptr);
+                EXPECT_EQ(dynamic_cast<ScalarFP16L2*>(dc.get()), nullptr);
+                EXPECT_EQ(dynamic_cast<ScalarFP16IP*>(dc.get()), nullptr);
+                EXPECT_EQ(dynamic_cast<ScalarBF16L2*>(dc.get()), nullptr);
+                EXPECT_EQ(dynamic_cast<ScalarBF16IP*>(dc.get()), nullptr);
+
+                std::unique_ptr<faiss::InvertedListScanner> scanner(
+                        sq.select_InvertedListScanner(
+                                metric, nullptr, false, nullptr, false));
+                ASSERT_NE(scanner, nullptr);
+                EXPECT_EQ(
+                        dynamic_cast<IVFSQScannerL2<ScalarFP16L2>*>(
+                                scanner.get()),
+                        nullptr);
+                EXPECT_EQ(
+                        dynamic_cast<IVFSQScannerIP<ScalarFP16IP>*>(
+                                scanner.get()),
+                        nullptr);
+                EXPECT_EQ(
+                        dynamic_cast<IVFSQScannerL2<ScalarBF16L2>*>(
+                                scanner.get()),
+                        nullptr);
+                EXPECT_EQ(
+                        dynamic_cast<IVFSQScannerIP<ScalarBF16IP>*>(
+                                scanner.get()),
+                        nullptr);
+
+                dc->set_query(xq.data());
+                float single[4];
+                for (int i = 0; i < 4; i++) {
+                    single[i] =
+                            dc->query_to_code(codes.data() + i * sq.code_size);
+                }
+                float batch[4];
+                dc->query_to_codes_batch_4(
+                        codes.data(),
+                        codes.data() + sq.code_size,
+                        codes.data() + 2 * sq.code_size,
+                        codes.data() + 3 * sq.code_size,
+                        batch[0],
+                        batch[1],
+                        batch[2],
+                        batch[3]);
+                for (int i = 0; i < 4; i++) {
+                    EXPECT_EQ(
+                            std::memcmp(&single[i], &batch[i], sizeof(float)),
+                            0);
+                }
+            }
+        }
+    }
+}
 // d == 0 early returns in the RVV DCTemplate loops must give exactly 0
 // without reading the query or the codes.
 TEST(ScalarQuantizer, RVVZeroDimDistancePathParity) {
