@@ -37,8 +37,7 @@ struct IndexSVSVamanaLeanVec : IndexSVSVamana {
             size_t leanvec_dims = 0,
             SVSStorageKind storage = SVSStorageKind::SVS_LeanVec4x4,
             bool is_static = false,
-            bool store_vectors = true,
-            bool primary_only = false);
+            bool store_vectors = true);
 
     ~IndexSVSVamanaLeanVec() override;
 
@@ -62,14 +61,8 @@ struct IndexSVSVamanaLeanVec : IndexSVSVamana {
 
     void serialize_training_data(std::ostream& out) const;
     void deserialize_training_data(std::istream& in);
-    void deserialize_impl(std::istream& in) override;
-    void map_to(MappedFileIOReader* mf) override;
 
     size_t leanvec_d;
-
-    /// Use only the reduced-dimension primary data for traversal and scoring
-    /// (no full-dimension reranking): less memory, lower recall.
-    bool primary_only = false;
 
     /* Training information */
     svs_runtime::LeanVecTrainingData* training_data{nullptr};

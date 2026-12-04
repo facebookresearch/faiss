@@ -239,7 +239,6 @@ if(FAISS_ENABLE_SVS)
     svs/IndexSVSVamanaLVQ.cpp
     svs/IndexSVSVamanaLeanVec.cpp
     svs/IndexSVSIVF.cpp
-    svs/IndexSVSVamanaSSD.cpp
     svs/IndexSVSIVFLVQ.cpp
     svs/IndexSVSIVFLeanVec.cpp
     impl/svs_io.cpp
@@ -476,7 +475,6 @@ if(FAISS_ENABLE_SVS)
     svs/IndexSVSVamanaLVQ.h
     svs/IndexSVSVamanaLeanVec.h
     svs/IndexSVSIVF.h
-    svs/IndexSVSVamanaSSD.h
     svs/IndexSVSIVFLVQ.h
     svs/IndexSVSIVFLeanVec.h
   )
@@ -712,21 +710,7 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "(riscv64|riscv)" AND NOT FAISS_OPT_LEVEL STRE
 endif()
 
 if(FAISS_ENABLE_SVS)
-  find_package(svs_runtime QUIET)
-  if(NOT svs_runtime_FOUND)
-    message(STATUS "svs_runtime not found locally, downloading from: ${SVS_RUNTIME_URL}")
-    include(FetchContent)
-    FetchContent_Declare(
-      svs_runtime_pkg
-      URL ${SVS_RUNTIME_URL}
-      DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-    )
-    FetchContent_MakeAvailable(svs_runtime_pkg)
-    find_package(svs_runtime REQUIRED
-      PATHS "${svs_runtime_pkg_SOURCE_DIR}/lib/cmake/svs_runtime"
-      NO_DEFAULT_PATH
-    )
-  endif()
+  find_package(svs_runtime REQUIRED)
 
   target_link_libraries(faiss PUBLIC svs::svs_runtime)
   target_link_libraries(faiss_avx2 PUBLIC svs::svs_runtime)

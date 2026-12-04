@@ -45,8 +45,7 @@ IndexSVSVamanaLeanVec::IndexSVSVamanaLeanVec(
         size_t leanvec_dims,
         SVSStorageKind storage_kind,
         bool is_static,
-        bool store_vectors,
-        bool primary_only_in)
+        bool store_vectors)
         : IndexSVSVamana(
                   d,
                   degree,
@@ -56,7 +55,6 @@ IndexSVSVamanaLeanVec::IndexSVSVamanaLeanVec(
                   store_vectors) {
     is_trained = false;
     leanvec_d = leanvec_dims == 0 ? d / 2 : leanvec_dims;
-    primary_only = primary_only_in;
 }
 
 IndexSVSVamanaLeanVec::~IndexSVSVamanaLeanVec() {
@@ -129,37 +127,6 @@ void IndexSVSVamanaLeanVec::deserialize_training_data(std::istream& in) {
     training_data = tdata;
 }
 
-// The SVS runtime has no primary_only variant of the static load/mmap paths.
-void IndexSVSVamanaLeanVec::deserialize_impl(std::istream& in) {
-    if (!primary_only) {
-        IndexSVSVamana::deserialize_impl(in);
-        return;
-    }
-    FAISS_THROW_IF_MSG(
-            is_static,
-            "Loading a static primary_only LeanVec index is not supported.");
-    FAISS_THROW_IF_MSG(impl, "Cannot deserialize: SVS index already loaded.");
-    svs_runtime::DynamicVamanaIndex* dyn_impl = nullptr;
-    auto status = svs_runtime::DynamicVamanaIndex::load(
-            &dyn_impl,
-            in,
-            to_svs_metric(metric_type),
-            to_svs_storage_kind(storage_kind),
-            primary_only);
-    if (!status.ok()) {
-        FAISS_THROW_MSG(status.message());
-    }
-    impl = dyn_impl;
-    FAISS_THROW_IF_NOT_MSG(impl, "Failed to load SVS Vamana LeanVec index.");
-}
-
-void IndexSVSVamanaLeanVec::map_to(MappedFileIOReader* mf) {
-    FAISS_THROW_IF_MSG(
-            primary_only,
-            "Memory-mapping a primary_only LeanVec index is not supported.");
-    IndexSVSVamana::map_to(mf);
-}
-
 void IndexSVSVamanaLeanVec::create_impl(idx_t n, const float* x) {
     FAISS_THROW_IF_MSG(impl, "impl already created");
     ntotal = 0;
@@ -191,8 +158,7 @@ void IndexSVSVamanaLeanVec::create_impl(idx_t n, const float* x) {
                     svs_storage_kind,
                     training_data,
                     build_params,
-                    search_params,
-                    primary_only);
+                    search_params);
         } else {
             status = svs_runtime::VamanaIndexLeanVec::build(
                     &impl,
@@ -201,8 +167,7 @@ void IndexSVSVamanaLeanVec::create_impl(idx_t n, const float* x) {
                     svs_storage_kind,
                     leanvec_d,
                     build_params,
-                    search_params,
-                    primary_only);
+                    search_params);
         }
         if (!status.ok()) {
             FAISS_THROW_MSG(status.message());
@@ -218,7 +183,6 @@ void IndexSVSVamanaLeanVec::create_impl(idx_t n, const float* x) {
         }
     } else {
         svs_runtime::DynamicVamanaIndex* dyn_impl = nullptr;
-        svs_runtime::VamanaIndex::DynamicIndexParams dynamic_index_params{};
         if (training_data) {
             status = svs_runtime::DynamicVamanaIndexLeanVec::build(
                     &dyn_impl,
@@ -227,9 +191,7 @@ void IndexSVSVamanaLeanVec::create_impl(idx_t n, const float* x) {
                     svs_storage_kind,
                     training_data,
                     build_params,
-                    search_params,
-                    dynamic_index_params,
-                    primary_only);
+                    search_params);
         } else {
             status = svs_runtime::DynamicVamanaIndexLeanVec::build(
                     &dyn_impl,
@@ -238,9 +200,7 @@ void IndexSVSVamanaLeanVec::create_impl(idx_t n, const float* x) {
                     svs_storage_kind,
                     leanvec_d,
                     build_params,
-                    search_params,
-                    dynamic_index_params,
-                    primary_only);
+                    search_params);
         }
         if (!status.ok()) {
             FAISS_THROW_MSG(status.message());

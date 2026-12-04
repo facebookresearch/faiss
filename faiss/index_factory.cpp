@@ -738,6 +738,12 @@ SVSStorageKind parse_leanvec(const std::string& leanvec_string) {
     if (leanvec_string == "LeanVec8x8") {
         return SVSStorageKind::SVS_LeanVec8x8;
     }
+    if (leanvec_string == "LeanVecLVQ4PrimaryOnly") {
+        return SVSStorageKind::SVS_LeanVecLVQ4PrimaryOnly;
+    }
+    if (leanvec_string == "LeanVecLVQ8PrimaryOnly") {
+        return SVSStorageKind::SVS_LeanVecLVQ8PrimaryOnly;
+    }
     FAISS_ASSERT(false && "not supported SVS Leanvec level");
 }
 
@@ -794,7 +800,10 @@ Index* parse_svs_datatype(
         }
         FAISS_ASSERT(false && "Unsupported SVS index type for LVQ");
     }
-    if (re_match(datatype_string, "(LeanVec[0-9]+x[0-9]+)(_[0-9]+)?", sm)) {
+    if (re_match(
+                datatype_string,
+                "(LeanVec[0-9]+x[0-9]+|LeanVecLVQ[0-9]+PrimaryOnly)(_[0-9]+)?",
+                sm)) {
         std::string leanvec_d_string =
                 sm[2].length() > 0 ? sm[2].str().substr(1) : "0";
         int leanvec_d = static_cast<int>(std::stoul(leanvec_d_string));
