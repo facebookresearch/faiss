@@ -1,4 +1,9 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
+# Portions Copyright (c) Meta Platforms, Inc. and affiliates.
+#
+# This source code is licensed under the MIT license found in the
+# LICENSE file in the root directory of this source tree.
+
+# Portions Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
 #
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
@@ -617,9 +622,9 @@ def main():
     res = argparse.Namespace()
     res.args = args.__dict__
 
-    res.cpu_model = [
-        l for l in open("/proc/cpuinfo", "r") if "model name" in l
-    ][0]
+    res.cpu_model = next(
+        (l for l in open("/proc/cpuinfo", "r") if "model name" in l), None
+    )
 
     print("Load dataset")
 
