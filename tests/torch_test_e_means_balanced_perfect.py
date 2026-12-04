@@ -28,6 +28,12 @@ from faiss.contrib.e_means.e_means_distributed import (
     DistributedNumpyEmeansBalanced,
 )
 
+NVIDIA_SM80 = (
+    torch.cuda.is_available()
+    and torch.version.hip is None
+    and torch.cuda.get_device_capability() >= (8, 0)
+)
+
 
 def _blobs(n, d, groups, seed, spread=1.0):
     """Overlapping Gaussian groups with Zipf-like masses."""
@@ -200,6 +206,18 @@ class TestExactBalanceGPU(unittest.TestCase):
             torch.testing.assert_close(got, want, rtol=1e-3, atol=1e-2)
             torch.testing.assert_close(dense.gather(1, lab.long()), score, rtol=1e-3, atol=1e-2)
 
+    def test_top_m_fits_small_shared_memory(self):
+        # A 64 KB device (T4) gets a shallower pipeline; the results do not change.
+        index = torch.cuda.current_device()
+        self.kernels._num_stages(torch.device("cuda", index), 128, True)
+        saved = self.kernels._SHARED_MEM[index]
+        self.kernels._SHARED_MEM[index] = 64 * 1024
+        try:
+            self.assertEqual(self.kernels._num_stages(torch.device("cuda", index), 128, True), 1)
+            self.test_top_m_matches_dense_top_m()
+        finally:
+            self.kernels._SHARED_MEM[index] = saved
+
     def test_exact_costs(self):
         x = torch.randn(3000, 130, device="cuda").bfloat16()
         c = torch.randn(500, 130, device="cuda")
@@ -239,6 +257,7 @@ class TestExactBalanceGPU(unittest.TestCase):
         self.assertAlmostEqual(float(dist_g.double().mean()), float(dist.double().mean()),
                                delta=1e-2 * float(dist.double().mean()))
 
+    @unittest.skipUnless(NVIDIA_SM80, "auto FP16/BF16 assignment requires NVIDIA SM80+")
     def test_method_with_16_bit_rows(self):
         x = _blobs(50000, 32, 64, seed=7).cuda().bfloat16()
         em = EmeansBalanced(32, 128, nepochs=6, polish_epochs=2, seed=0)
