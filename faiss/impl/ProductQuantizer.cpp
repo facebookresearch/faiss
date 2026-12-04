@@ -476,10 +476,35 @@ void ProductQuantizer::compute_codes(const float* x, uint8_t* codes, size_t n)
     }
 }
 
+namespace {
+
+// The AVX2 and AVX512 fvec_L2sqr_ny_transposed kernels cover only these dsub
+// values; the others fall back to a strided scalar loop.
+bool has_x86_transposed_kernel(size_t dsub) {
+    switch (dsub) {
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 6:
+        case 8:
+        case 12:
+        case 16:
+            return true;
+        default:
+            return false;
+    }
+}
+
+} // namespace
+
 void ProductQuantizer::compute_distance_table(const float* x, float* dis_table)
         const {
     with_simd_level_with_sve([&]<SIMDLevel SL>() {
-        if (transposed_centroids.empty()) {
+        constexpr bool x86_simd =
+                SL == SIMDLevel::AVX2 || SL == SIMDLevel::AVX512;
+        if (transposed_centroids.empty() ||
+            (x86_simd && !has_x86_transposed_kernel(dsub))) {
             // use regular version
             for (size_t m = 0; m < M; m++) {
                 fvec_L2sqr_ny<SL>(
