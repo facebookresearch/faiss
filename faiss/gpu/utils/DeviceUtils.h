@@ -59,6 +59,25 @@ size_t getMaxSharedMemPerBlock(int device);
 /// Equivalent to getMaxSharedMemPerBlock(getCurrentDevice())
 size_t getMaxSharedMemPerBlockCurrentDevice();
 
+/// Returns the maximum smem available per block via opt-in for the given GPU
+/// device
+size_t getMaxSharedMemPerBlockOptin(int device);
+
+/// Equivalent to getMaxSharedMemPerBlockOptin(getCurrentDevice())
+size_t getMaxSharedMemPerBlockOptinCurrentDevice();
+
+/// Ensures the active CUDA context on the current device allows `reqDynBytes`
+/// of dynamic shared memory for `kernel`, opting into the device's maximum
+/// available dynamic shared memory for `kernel` if needed. Returns false if
+/// `reqDynBytes` exceeds what `kernel` can allocate on the current device.
+bool tryConfigureKernelDynamicSmem(const void* kernel, size_t reqDynBytes);
+
+template <typename KernelT>
+inline bool tryConfigureKernelDynamicSmem(KernelT* kernel, size_t reqDynBytes) {
+    return tryConfigureKernelDynamicSmem(
+            reinterpret_cast<const void*>(kernel), reqDynBytes);
+}
+
 /// For a given pointer, returns whether or not it is located on
 /// a device (deviceId >= 0) or the host (-1).
 int getDeviceForAddress(const void* p);

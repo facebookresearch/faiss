@@ -107,6 +107,59 @@ size_t getMaxSharedMemPerBlockCurrentDevice() {
     return getMaxSharedMemPerBlock(getCurrentDevice());
 }
 
+size_t getMaxSharedMemPerBlockOptin(int device) {
+#ifdef USE_AMD_ROCM
+    return getMaxSharedMemPerBlock(device);
+#else
+    const auto& prop = getDeviceProperties(device);
+    return std::max(prop.sharedMemPerBlock, prop.sharedMemPerBlockOptin);
+#endif
+}
+
+size_t getMaxSharedMemPerBlockOptinCurrentDevice() {
+    return getMaxSharedMemPerBlockOptin(getCurrentDevice());
+}
+
+bool tryConfigureKernelDynamicSmem(const void* kernel, size_t reqDynBytes) {
+    if (reqDynBytes == 0) {
+        return true;
+    }
+
+    int device = getCurrentDevice();
+    cudaFuncAttributes attr;
+    CUDA_VERIFY(cudaFuncGetAttributes(&attr, kernel));
+
+#ifdef USE_AMD_ROCM
+    size_t defaultLimit = getMaxSharedMemPerBlock(device);
+    size_t maxDyn = defaultLimit > attr.sharedSizeBytes
+            ? defaultLimit - attr.sharedSizeBytes
+            : 0;
+    return reqDynBytes <= maxDyn;
+#else
+    size_t curMaxDyn =
+            static_cast<size_t>(std::max(0, attr.maxDynamicSharedSizeBytes));
+    if (reqDynBytes <= curMaxDyn) {
+        return true;
+    }
+
+    size_t optinLimit = getMaxSharedMemPerBlockOptin(device);
+    size_t optinMaxDyn = optinLimit > attr.sharedSizeBytes
+            ? optinLimit - attr.sharedSizeBytes
+            : 0;
+    if (reqDynBytes > optinMaxDyn) {
+        return false;
+    }
+
+    static std::mutex mutex;
+    std::lock_guard<std::mutex> guard(mutex);
+    CUDA_VERIFY(cudaFuncSetAttribute(
+            kernel,
+            cudaFuncAttributeMaxDynamicSharedMemorySize,
+            static_cast<int>(optinMaxDyn)));
+    return true;
+#endif
+}
+
 int getDeviceForAddress(const void* p) {
     if (!p) {
         return -1;
