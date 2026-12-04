@@ -397,7 +397,7 @@ runs:
         echo "Core limit soft=$(ulimit -Sc) hard=$(ulimit -Hc)"
         conda list -p "$CONDA" --show-channel-urls
         export GTEST_OUTPUT="xml:$(realpath .)/test-results/googletest/"
-        make -C build test
+        make -C build test ARGS="--output-on-failure"
     - name: C++ tests (Metal)
       if: inputs.metal == 'ON'
       shell: bash
