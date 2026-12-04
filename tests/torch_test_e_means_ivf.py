@@ -65,3 +65,36 @@ class TestIVFFlat(unittest.TestCase):
     )
     def test_cuda_finite_1024d_inputs(self):
         finite_output_regression("cuda:0")
+
+    @unittest.skipUnless(
+        torch.cuda.is_available() and torch.version.hip is None
+        and importlib.util.find_spec("triton"),
+        "NVIDIA CUDA and Triton required",
+    )
+    def test_auxiliary_backend_fused_ema_matches_native(self):
+        from faiss.contrib.e_means.sharded_centroids_ivf import _AuxiliaryBackend
+        from faiss.contrib.e_means.torch_backend import TorchBackend
+
+        torch.manual_seed(0)
+        for k, d, n, dtype in ((1000, 64, 4000, torch.float32),
+                               (17, 1025, 128, torch.float64)):
+            stats = torch.zeros((k, d + 1), device="cuda", dtype=dtype)
+            labels = torch.randint(0, k // 2, (n,), device="cuda")  # half untouched
+            stats[:, :-1].index_add_(
+                0, labels, torch.randn(n, d, device="cuda", dtype=dtype))
+            stats[:, -1].index_add_(
+                0, labels, torch.ones(n, device="cuda", dtype=dtype))
+            centroids = torch.randn(k, d, device="cuda")
+            usage = torch.rand(k, device="cuda")
+            wide = dtype == torch.float64
+            for replace_usage in (False, True):
+                with self.subTest(d=d, dtype=dtype, replace_usage=replace_usage):
+                    expected = [centroids.clone(), usage.clone()]
+                    actual = [centroids.clone(), usage.clone()]
+                    TorchBackend(4096).update(
+                        *expected, None, stats[:, :-1], stats[:, -1],
+                        0.05, 0.95, replace_usage, wide=wide)
+                    _AuxiliaryBackend(4096).update(
+                        *actual, None, stats[:, :-1], stats[:, -1],
+                        0.05, 0.95, replace_usage, wide=wide)
+                    torch.testing.assert_close(actual, expected, rtol=0, atol=0)
