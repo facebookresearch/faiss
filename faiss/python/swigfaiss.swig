@@ -128,6 +128,8 @@ typedef uint64_t size_t;
 #include <faiss/IndexHNSW.h>
 
 #include <faiss/impl/kmeans1d.h>
+#include <faiss/impl/optimal_kmeans/OptimalKMeans.h>
+#include <faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h>
 
 #include <faiss/impl/NNDescent.h>
 #include <faiss/impl/DeterministicNNDescent.h>
@@ -425,6 +427,9 @@ void gpu_sync_all_devices();
 #include <faiss/gpu/GpuCloner.h>
 #include <faiss/gpu/GpuDistance.h>
 #include <faiss/gpu/GpuIcmEncoder.h>
+#ifndef FAISS_ENABLE_ROCM
+#include <faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h>
+#endif
 
 int get_num_gpus()
 {
@@ -658,6 +663,10 @@ void gpu_sync_all_devices()
 %include  <faiss/IndexHNSW.h>
 
 %include <faiss/impl/kmeans1d.h>
+%newobject faiss::optimal_kmeans_block_combiner;
+%template(OptimalKMeansCompressedBlockVector) std::vector<faiss::OptimalKMeansCompressedBlock>;
+%include <faiss/impl/optimal_kmeans/OptimalKMeans.h>
+%include <faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h>
 
 %ignore faiss::nndescent::Nhood::lock;
 %include  <faiss/impl/NNDescent.h>
@@ -891,6 +900,9 @@ public:
 %include  <faiss/gpu/GpuIndexBinaryFlat.h>
 %include  <faiss/gpu/GpuDistance.h>
 %include  <faiss/gpu/GpuIcmEncoder.h>
+#ifndef FAISS_ENABLE_ROCM
+%include  <faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h>
+#endif
 
 #endif
 
@@ -1526,6 +1538,10 @@ faiss::idx_t* cast_integer_to_idx_t_ptr (int64_t x) {
 
 int * cast_integer_to_int_ptr (int64_t x) {
     return (int*)x;
+}
+
+uint64_t * cast_integer_to_uint64_ptr (int64_t x) {
+    return (uint64_t*)x;
 }
 
 void * cast_integer_to_void_ptr (int64_t x) {
