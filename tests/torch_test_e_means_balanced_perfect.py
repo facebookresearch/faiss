@@ -207,13 +207,12 @@ class TestExactBalanceGPU(unittest.TestCase):
             torch.testing.assert_close(dense.gather(1, lab.long()), score, rtol=1e-3, atol=1e-2)
 
     def test_top_m_fits_small_shared_memory(self):
-        # A 64 KB device (T4) gets a shallower pipeline; the results do not change.
+        # On a 64 KB device (T4) the kernel scans D in blocks; the results do not change.
         index = torch.cuda.current_device()
-        self.kernels._num_stages(torch.device("cuda", index), 128, True)
+        self.kernels._shared_memory(torch.device("cuda", index))
         saved = self.kernels._SHARED_MEM[index]
         self.kernels._SHARED_MEM[index] = 64 * 1024
         try:
-            self.assertEqual(self.kernels._num_stages(torch.device("cuda", index), 128, True), 1)
             self.test_top_m_matches_dense_top_m()
         finally:
             self.kernels._SHARED_MEM[index] = saved

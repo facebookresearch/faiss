@@ -38,24 +38,12 @@ _BLOCK_D = 64
 _SHARED_MEM = {}
 
 
-def _num_stages(device, block_d, full_d):
-    """Pipeline depth that fits the device's shared memory (64 KB on T4, 228 KB on H100).
-
-    Each stage buffers a centroid tile, and the row tile too when D is scanned
-    in blocks; with D in registers the row tile is loaded once.
-    """
+def _shared_memory(device):
+    """Shared memory per block on this device, in bytes (64 KB on a T4, 228 KB on an H100)."""
     if device.index not in _SHARED_MEM:
         props = triton.runtime.driver.active.utils.get_device_properties(device.index)
         _SHARED_MEM[device.index] = props["max_shared_mem"]
-    shared = _SHARED_MEM[device.index]
-    tile = 2 * _BLOCK_K * block_d                                       # 16-bit operands
-    fixed = 2 * _BLOCK_B * block_d if full_d else 0
-    if not full_d:
-        tile += 2 * _BLOCK_B * block_d
-    for stages in range(_NUM_STAGES, 1, -1):
-        if fixed + stages * tile <= shared:
-            return stages
-    return 1
+    return _SHARED_MEM[device.index]
 
 
 @triton.jit(do_not_specialize=["B", "K"])
@@ -146,13 +134,18 @@ def top_m(x, centroids16, norms, m, out_labels=None, out_scores=None):
         return out_labels, out_scores
     full_d = d <= _FULL_D_MAX
     block_d = max(16, triton.next_power_of_2(d)) if full_d else _BLOCK_D
+    # Keeping D in registers stages both tiles in shared memory, about
+    # 4 (BLOCK_B + BLOCK_K) block_d bytes (96 KB at block_d = 128, compiled for
+    # SM75). Where that does not fit (a T4 has 64 KB), scan D in blocks instead.
+    if full_d and 4 * (_BLOCK_B + _BLOCK_K) * block_d > _shared_memory(x.device):
+        full_d, block_d = False, _BLOCK_D
     grid = (triton.cdiv(n, _BLOCK_B),)
     _top_m_kernel[grid](
         x, centroids16, norms, out_labels, out_scores,
         n, k, d, x.stride(0), centroids16.stride(0),
         M=m, MW=triton.next_power_of_2(m),
         BLOCK_B=_BLOCK_B, BLOCK_K=_BLOCK_K, BLOCK_D=block_d, FULL_D=full_d,
-        num_warps=_NUM_WARPS, num_stages=_num_stages(x.device, block_d, full_d),
+        num_warps=_NUM_WARPS, num_stages=_NUM_STAGES,
     )
     return out_labels, out_scores
 
