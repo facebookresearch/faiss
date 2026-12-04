@@ -258,6 +258,48 @@ class TestSVSFactoryLVQLeanVec(unittest.TestCase):
         self.assertEqual(index.storage_kind, faiss.SVS_LeanVec4x4)
         self.assertEqual(index.leanvec_d, 64)
 
+    def test_svs_factory_leanvec_primary_only(self):
+        for name, kind in [
+            ("LeanVecLVQ4PrimaryOnly", faiss.SVS_LeanVecLVQ4PrimaryOnly),
+            ("LeanVecLVQ8PrimaryOnly", faiss.SVS_LeanVecLVQ8PrimaryOnly),
+        ]:
+            index = faiss.index_factory(128, f"SVSVamana48,{name}_64")
+            self.assertIsInstance(index, faiss.IndexSVSVamanaLeanVec)
+            self.assertEqual(index.storage_kind, kind)
+            self.assertEqual(index.leanvec_d, 64)
+
+
+@unittest.skipIf(_SKIP_SVS_LL, _SKIP_SVS_LL_REASON)
+class TestSVSLeanVecPrimaryOnly(unittest.TestCase):
+    def setUp(self):
+        self.d = 32
+        rs = np.random.RandomState(123)
+        self.xb = rs.rand(500, self.d).astype("float32")
+
+    def _check_roundtrip(self, storage_kind, is_static):
+        index = faiss.IndexSVSVamanaLeanVec(
+            self.d, 32, faiss.METRIC_L2, 0, storage_kind, is_static
+        )
+        index.train(self.xb)
+        index.add(self.xb)
+        D, I = index.search(self.xb[:10], 1)
+        np.testing.assert_array_equal(I.ravel(), np.arange(10))
+
+        loaded = faiss.deserialize_index(faiss.serialize_index(index))
+        self.assertEqual(loaded.storage_kind, storage_kind)
+        D2, I2 = loaded.search(self.xb[:10], 1)
+        np.testing.assert_array_equal(I2, I)
+
+    def test_dynamic(self):
+        for kind in (faiss.SVS_LeanVecLVQ4PrimaryOnly,
+                     faiss.SVS_LeanVecLVQ8PrimaryOnly):
+            self._check_roundtrip(kind, is_static=False)
+
+    def test_static(self):
+        for kind in (faiss.SVS_LeanVecLVQ4PrimaryOnly,
+                     faiss.SVS_LeanVecLVQ8PrimaryOnly):
+            self._check_roundtrip(kind, is_static=True)
+
 
 @unittest.skipIf(_SKIP_SVS, _SKIP_REASON)
 class TestSVSIVFCoarseQuantizerFactory(unittest.TestCase):
