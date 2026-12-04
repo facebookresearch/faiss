@@ -77,6 +77,11 @@ _BATCH_LAWS = {
 _ALPHA_LAW = (0.8244, -0.4617, 0.9003, -0.4498, -0.1057)
 
 
+def _wide_statistics(batch_size):
+    """Choose accumulation width before any chunk of a logical batch."""
+    return batch_size > _FLOAT32_COUNT_LIMIT
+
+
 def _round_power_of_two(value):
     """Round a positive value to the nearest power of two."""
     if value <= 1:
@@ -238,6 +243,7 @@ class _EmeansBase:
     """Shared batch accounting and update orchestration."""
 
     _removal_revival = True
+    _revival_before_update = False
 
     def _set_max_points_per_centroid(self, value):
         if value is not None:
@@ -333,6 +339,43 @@ class _EmeansBase:
         self._batch_stats[...] = accumulation
         return self._batch_stats
 
+    def step_batch(self, rows):
+        """Execute the next row batch and return owned labels at that step.
+
+        Ordinary runs accept the prescribed final remainder. Balanced cap
+        repair requires its complete recipe batch. Additive pending statistics
+        cannot be implicitly consumed. Caller rows and labels remain caller-owned.
+        """
+        self._validate_step_rows(rows)
+        try:
+            rows = self._prepare_batch_rows(rows)
+            return self._own_batch_labels(self._execute_row_batch(rows))
+        except BaseException:
+            self._failed = True
+            self.assignments = None
+            self._retire_batches(release=True)
+            raise
+
+    def _validate_step_rows(self, rows):
+        self._validate_row_batch(len(rows))
+        self._validate_batch_rows(rows)
+
+    def _validate_row_batch(self, n):
+        self._require_running()
+        if self.recipe is None or self._centroids is None:
+            raise RuntimeError("step_batch requires a running model initialized by begin")
+        if self._epoch >= len(self.recipe["epoch_rows"]):
+            raise RuntimeError("all prescribed epochs are complete; finalize the model")
+        if self._epoch_rows >= self.recipe["epoch_rows"][self._epoch]:
+            raise RuntimeError("call end_epoch before supplying another batch")
+        if self._pending_stats is not None:
+            raise ValueError("step_batch cannot consume pending additive statistics")
+        if n != self._local_batch_size():
+            raise ValueError("step_batch requires the next complete logical batch")
+
+    def _retire_batches(self, *, release=False):
+        pass
+
     def update(self, stats):
         """Apply one complete batch's statistics, then revive unused clusters.
 
@@ -353,8 +396,8 @@ class _EmeansBase:
             self.recipe["alpha0"], self._step, self.recipe["total_steps"]
         )
         try:
-            self._apply_statistics(
-                ids, sums, counts, objective, alpha, 1.0 - alpha, alpha == 1
+            self._commit_batch(
+                ids, sums, counts, objective, alpha, 1.0 - alpha, alpha == 1,
             )
             self._finish_step(expected_n)
         except BaseException:
@@ -362,8 +405,22 @@ class _EmeansBase:
             self.assignments = None
             raise
 
+    def _commit_batch(self, ids, sums, counts, objective, alpha, decay,
+                      replace, context=None):
+        """Commit collected statistics, retaining each algorithm's arithmetic."""
+        context = self._before_update(counts, context)
+        self._apply_batch_statistics(ids, sums, counts, objective, alpha, decay, replace, context)
+
+    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace, context):
+        self._apply_statistics(ids, sums, counts, objective, alpha, decay, replace)
+
+    def _before_update(self, counts, context):
+        # Ordinary revival follows EMA in _finish_step. Balanced updates its
+        # bias and revives against the assignment state before EMA instead.
+        return context
+
     def _finish_step(self, expected_n):
-        if (self._step + 1) % _CHECK_UNUSED_EVERY == 0:
+        if not self._revival_before_update and (self._step + 1) % _CHECK_UNUSED_EVERY == 0:
             self._revive_unused(self._split_rng)
         self._invalidate_readout()
         self._step += 1
@@ -372,6 +429,29 @@ class _EmeansBase:
         self._pending_stats = None
         self._batch_accumulation = self._batch_objective = None
         self._batch_centroids = None
+
+    def _run_epochs(self, x, state):
+        """Resident orchestration shared by both arrays and both algorithms."""
+        batch_size = self.recipe["batch_size"]
+        try:
+            for epoch, rows in enumerate(self.recipe["epoch_rows"]):
+                order = self._begin_resident_epoch(x, epoch, rows, state)
+                for position, begin in enumerate(range(0, rows, batch_size)):
+                    batch = order[begin:min(begin + batch_size, rows)]
+                    self._execute_resident_batch(x, batch, position, state)
+                self.end_epoch()
+            self._finish_resident(x, order, rows, state)
+        finally:
+            order = batch = None
+
+    def _initialize_algorithm(self):
+        pass
+
+    def _start_algorithm_epoch(self):
+        pass
+
+    def _finish_algorithm(self):
+        pass
 
     def _epoch_objective(self):
         return self._objective
@@ -527,6 +607,7 @@ class _EmeansBase:
     def end_epoch(self):
         """Finish one complete pass and record its moving-pass objective."""
         self._require_running()
+        self._validate_epoch()
         rows = self.recipe["epoch_rows"][self._epoch]
         self._failed = True
         objective, count_square = self._epoch_totals()
@@ -536,6 +617,7 @@ class _EmeansBase:
             "imbalance_factor": self.k * count_square / (rows * rows),
             "nsplit": self.n_splits - self._splits_before,
         }
+        self._complete_epoch(stat, self._epoch)
         self.iteration_stats.append(stat)
         self._epoch += 1
         if self._epoch < len(self.recipe["epoch_rows"]):
@@ -543,3 +625,10 @@ class _EmeansBase:
         self._failed = False
         if self._reports():
             self._report_epoch(stat, self._epoch - 1)
+
+    def _complete_epoch(self, stat, epoch):
+        """Add algorithm-specific epoch fields before the single report."""
+        pass
+
+    def _validate_epoch(self):
+        pass

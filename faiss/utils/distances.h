@@ -455,6 +455,37 @@ void knn_L2sqr(
         const float* y_norm2 = nullptr,
         const IDSelector* sel = nullptr);
 
+/** Search using authoritative FP32 database score norms and per-call blocks.
+ *
+ * Scores use the existing norm-expansion kernels: ||x||^2 + y_norm2[j]
+ * - 2 * x.y[j], with the existing nonnegative clamp. y_norm2 may include a
+ * bias/offset or +infinity mask; returned scores need not be plain L2
+ * distances. The caller is responsible for their interpretation.
+ *
+ * Uses the same top-k handlers, fused/SIMD BLAS and database-parallel paths
+ * as knn_L2sqr with forced norm expansion, without reading/writing the BLAS
+ * threshold or block globals. Result-handler selection (including
+ * distance_compute_min_k_reservoir) and the OpenMP thread count follow the
+ * normal knn_L2sqr policies. Blocks must be positive; y_norm2 must contain
+ * ny entries for a nonempty database. No selector is supported.
+ *
+ * Outputs have nx * k entries, sorted by score. With ny == 0, each entry
+ * has the existing neutral distance and -1 ID; nx == 0 writes no outputs.
+ * Other input/output storage requirements are the same as knn_L2sqr.
+ */
+void knn_L2sqr_with_norms(
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t nx,
+        size_t ny,
+        size_t k,
+        float* distances,
+        int64_t* indexes,
+        const float* y_norm2,
+        size_t query_block_size,
+        size_t database_block_size);
+
 /** knn_inner_product for packed IEEE binary16 queries (x: nx * d uint16_t).
  *
  * The BLAS kernels widen each query tile once and reuse it for all database
