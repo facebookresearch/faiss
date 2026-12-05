@@ -259,13 +259,15 @@ def add_ref_in_constructor(the_class, parameter_no):
     # so that that parameter does not get deallocated before self
     original_init = the_class.__init__
 
+    # The default constructors (eg. IndexIVFFlat()) take no arguments, so
+    # there may be nothing to reference.
     def replacement_init(self, *args):
         original_init(self, *args)
-        self.referenced_objects = [args[parameter_no]]
+        self.referenced_objects = [args[parameter_no]] if args else []
 
     def replacement_init_multiple(self, *args):
         original_init(self, *args)
-        pset = parameter_no[len(args)]
+        pset = parameter_no.get(len(args), [])
         self.referenced_objects = [args[no] for no in pset]
 
     if type(parameter_no) == dict:
