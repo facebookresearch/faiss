@@ -123,15 +123,29 @@ class TestPQTransposedCentroids(unittest.TestCase):
         pq.train(xt)
 
         codes = pq.compute_codes(xt)
+        table = self.distance_table(pq, xt[0])
 
         pq.sync_transposed_centroids()
         codes_transposed = pq.compute_codes(xt)
+        table_transposed = self.distance_table(pq, xt[0])
 
         pq.clear_transposed_centroids()
         codes_cleared = pq.compute_codes(xt)
 
         assert np.all(codes == codes_transposed)
         assert np.all(codes == codes_cleared)
+
+        centroids = faiss.vector_to_array(pq.centroids)
+        centroids = centroids.reshape(M, pq.ksub, dsub)
+        ref = ((centroids - xt[0].reshape(M, 1, dsub)) ** 2).sum(2).ravel()
+        np.testing.assert_allclose(table, ref, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(table_transposed, ref, rtol=1e-5, atol=1e-5)
+
+    @staticmethod
+    def distance_table(pq, x):
+        table = np.empty(pq.M * pq.ksub, dtype="float32")
+        pq.compute_distance_table(faiss.swig_ptr(x), faiss.swig_ptr(table))
+        return table
 
     def test_dsub2(self):
         self.do_test(16, 2)
@@ -141,6 +155,9 @@ class TestPQTransposedCentroids(unittest.TestCase):
 
     def test_dsub4(self):
         self.do_test(32, 4)
+
+    def test_dsub40(self):
+        self.do_test(80, 40)
 
 
 @for_all_simd_levels
