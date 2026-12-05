@@ -218,7 +218,8 @@ def push_nndescent(buf, ntotal, d, K, has_built, final_graph):
 def push_rabitq(buf, d):
     """Append a minimal RaBitQuantizer (single-bit format)."""
     push_val(buf, SIZE_T, d)
-    push_val(buf, SIZE_T, 1)  # code_size
+    # code_size = compute_code_size(d, 1)
+    push_val(buf, SIZE_T, (d + 7) // 8 + 8)
     push_val(buf, INT, 1)  # metric_type (L2)
 
 
@@ -1367,6 +1368,30 @@ class TestReadIndexDeserialize(FaissTestCase):
 
     def test_rabitq_qb_zero_accepted_ixrr(self):
         read_index(self._rabitq_flat_buf("Ixrr", True, 0))
+
+    # Stored code_size 1 where compute_code_size(8, 1) is 9.
+
+    def _rabitq_flat_forged_code_size_buf(self, fourcc, multibit):
+        buf = bytearray()
+        push_fourcc(buf, fourcc)
+        push_index_header(buf, 8, 0)
+        push_val(buf, SIZE_T, 8)  # d
+        push_val(buf, SIZE_T, 1)  # code_size
+        push_val(buf, INT, 1)  # metric_type (L2)
+        if multibit:
+            push_val(buf, SIZE_T, 1)  # nb_bits
+        push_vector(buf, UINT8, [])  # codes
+        push_vector(buf, FLOAT, [0] * 8)  # center
+        push_val(buf, UINT8, 0)  # qb
+        return buf
+
+    def test_rabitq_code_size_field_mismatch_ixrq(self):
+        buf = self._rabitq_flat_forged_code_size_buf("Ixrq", False)
+        self.expect_read_throws(buf, "code_size mismatch")
+
+    def test_rabitq_code_size_field_mismatch_ixrr(self):
+        buf = self._rabitq_flat_forged_code_size_buf("Ixrr", True)
+        self.expect_read_throws(buf, "code_size mismatch")
 
     def _rabitq_fastscan_buf(self, qb):
         buf = bytearray()
