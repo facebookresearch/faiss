@@ -471,6 +471,7 @@ set(FAISS_HEADERS
   utils/simd_impl/masked_sum.h
   utils/simd_impl/masked_sum-avx2.h
   utils/simd_impl/masked_sum-avx512.h
+  utils/simd_impl/masked_sum-neon.h
   utils/simd_impl/distances_sse-inl.h
 )
 
