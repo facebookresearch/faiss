@@ -66,6 +66,35 @@ class TestIVFFlat(unittest.TestCase):
     def test_cuda_finite_1024d_inputs(self):
         finite_output_regression("cuda:0")
 
+    def _check_gather_lowp(self, dtype, d, stride):
+        from faiss.contrib.e_means.ivf_kernels import gather_lowp
+
+        generator = torch.Generator(device="cuda").manual_seed(0)
+        rows = torch.randn(1000, stride, device="cuda", generator=generator)[:, :d]
+        order = torch.randperm(1000, device="cuda", generator=generator)
+        out = torch.empty((1000, d), device="cuda", dtype=dtype)
+        norms = torch.empty(1000, device="cuda")
+        self.assertTrue(gather_lowp(rows, order, out, norms))
+        expected = rows[order].to(dtype)
+        torch.testing.assert_close(out, expected, rtol=0, atol=0)
+        # Two FP32 summation orders of d nonnegative exact squares differ by at most 2(d-1)u of the sum.
+        torch.testing.assert_close(
+            norms, expected.float().square().sum(1), rtol=d * 2**-23, atol=0)
+
+    @unittest.skipUnless(
+        torch.cuda.is_available() and importlib.util.find_spec("triton"),
+        "CUDA and Triton required",
+    )
+    def test_gather_lowp_bf16(self):
+        self._check_gather_lowp(torch.bfloat16, 1024, 1024)
+
+    @unittest.skipUnless(
+        torch.cuda.is_available() and importlib.util.find_spec("triton"),
+        "CUDA and Triton required",
+    )
+    def test_gather_lowp_fp16_strided(self):
+        self._check_gather_lowp(torch.float16, 200, 203)
+
     @unittest.skipUnless(
         torch.cuda.is_available() and torch.version.hip is None
         and importlib.util.find_spec("triton"),
