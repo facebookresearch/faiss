@@ -179,6 +179,7 @@ set(FAISS_SRC
   impl/hnsw/MinimaxHeap.cpp
   impl/result_handler/ResultHandler.cpp
   impl/NSG.cpp
+  impl/IndexGraphSinkRepair.cpp
   impl/PiPNN.cpp
   impl/pipnn/HashPrune.cpp
   impl/pipnn/Partition.cpp
@@ -333,6 +334,8 @@ set(FAISS_HEADERS
   impl/FaissAssert.h
   impl/FaissException.h
   impl/HNSW.h
+  impl/GraphSinkRepair.h
+  impl/IndexGraphSinkRepair.h
   impl/hnsw/LockVector.h
   impl/hnsw/MinimaxHeap.h
   impl/LocalSearchQuantizer.h

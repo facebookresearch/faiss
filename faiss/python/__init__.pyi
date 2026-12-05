@@ -307,6 +307,22 @@ class SearchParametersSVSIVF(SearchParameters):
     k_reorder: float
     def __init__(self) -> None: ...
 
+class GraphSinkRepairParameters:
+    min_mean_factor: float
+    min_closer_fraction: float
+    max_links_per_sink: int
+    max_rounds: int
+    def __init__(self) -> None: ...
+
+class GraphSinkRepairStats:
+    n_sinks_found: int
+    n_sinks_remaining: int
+    n_links_added: int
+    n_links_replaced: int
+    n_rounds: int
+    n_exact_searches: int
+    def __init__(self) -> None: ...
+
 class SearchParametersPiPNN(SearchParameters):
     search_L: int
     def __init__(self) -> None: ...
@@ -3553,6 +3569,7 @@ class IndexPiPNN(Index):
     storage: Index
     own_fields: bool
     defer_build: bool
+    link_samples_per_node: int
 
     @overload
     def __init__(self) -> None: ...
@@ -3560,6 +3577,20 @@ class IndexPiPNN(Index):
     def __init__(self, storage: Index, R: int = 64) -> None: ...
     def build(self) -> None: ...
     def is_built(self) -> bool: ...
+    def add_links_from_sample(
+        self, n: int, x: Any, params: GraphSinkRepairParameters = ...,
+        search_params: SearchParametersPiPNN | None = None
+    ) -> GraphSinkRepairStats: ...
+    def add_links_from_sample_ex(
+        self, n: int, x: Any, numeric_type: int,
+        params: GraphSinkRepairParameters = ...,
+        search_params: SearchParametersPiPNN | None = None
+    ) -> GraphSinkRepairStats: ...
+    def add_links_from_sample_encoded(
+        self, n: int, x: Any, codec: Index,
+        params: GraphSinkRepairParameters = ...,
+        search_params: SearchParametersPiPNN | None = None
+    ) -> GraphSinkRepairStats: ...
     @staticmethod
     def check_storage_supported(storage: Index) -> None: ...
 
