@@ -15,6 +15,11 @@ namespace faiss {
 /** An IVF index with a quantizer that has a different input dimension from the
  * payload size. The vectors to encode are obtained from the input vectors by a
  * VectorTransform.
+ *
+ * Distances are computed by quantizer and index_ivf, so for METRIC_Lp the
+ * exponent must be set on them. metric_arg is only a copy of
+ * index_ivf->metric_arg, taken at construction and on read: changing it on
+ * the wrapper has no effect on search.
  */
 struct IndexIVFIndependentQuantizer : Index {
     /// quantizer is fed directly with the input vectors
