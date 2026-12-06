@@ -2170,10 +2170,18 @@ assert model.centroids.item() == 1
         self.assertEqual(child.returncode, 0, child.stderr)
 
 
+def _handover_alpha0(n, k, nepochs, batch_size=500):
+    # The mixture below was drawn to revive centroids during the closing pass at
+    # this step; pinning it keeps the test independent of the default step law.
+    alpha0 = 0.8244 * k**-0.4617 * batch_size**0.9003 * n**-0.4498 * nepochs**-0.1057
+    return min(max(alpha0, 1e-4), 1.0)
+
+
 def _check_closing_handover(case, x, init, backends, spherical=False, nepochs=1):
     x = x.T.contiguous().T  # Same represented values, non-unit inner stride.
     for backend in backends:
         model = Emeans(x.shape[1], len(init), nepochs=nepochs, batch_size=500,
+                       alpha0=_handover_alpha0(len(x), len(init), nepochs),
                        assignment_backend=backend, spherical=spherical)
         centroids, labels = model.train(x, init)
         case.assertGreater(model.n_splits, 0)
