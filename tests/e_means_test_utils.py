@@ -24,7 +24,9 @@ def backend_class(backend):
 
 
 def native_options(backend):
-    """Unquantized CUDA inputs for array laws; execution backend still selects automatically."""
+    """Native array-law options; the named caller case requests Triton explicitly."""
+    if backend.startswith("cuda_triton_"):
+        return {"quantizer": None, "assignment_backend": "triton", "unused_threshold": 0}
     return {"quantizer": None} if backend == "cuda" else {}
 
 
@@ -37,11 +39,14 @@ def backend_helpers(backend):
 
 
 def as_numpy(value):
-    return (
-        value.detach().cpu().numpy()
-        if hasattr(value, "detach")
-        else np.asarray(value)
-    )
+    if hasattr(value, "detach"):
+        import torch
+
+        value = value.detach().cpu()
+        if value.dtype == torch.bfloat16:
+            value = value.float()
+        return value.numpy()
+    return np.asarray(value)
 
 
 def known_torch_centroids(centroids, *, model_class=None, **kwargs):
@@ -273,9 +278,28 @@ class EmeansReferenceContracts:
                     )
 
     def test_supplied_chunks_share_one_frozen_batch(self):
-        for backend, array in self.reference_arrays():
+        cases = list(self.reference_arrays())
+        if any(backend == "cpu" for backend, _ in cases):
+            import torch
+            import importlib.util
+
+            for dtype in ("float32", "bfloat16"):
+                cases.append(("cuda_triton_" + dtype, lambda values, dtype=dtype:
+                              torch.tensor(values, dtype=getattr(torch, dtype), device="cuda")))
+        for backend, array in cases:
             Emeans = backend_class(backend)
             with self.subTest(backend=backend), highest_fp32(backend):
+                if backend.startswith("cuda_triton_"):
+                    if not torch.cuda.is_available() or importlib.util.find_spec("triton") is None:
+                        self.skipTest(backend + " requires a real GPU and Triton")
+                    if backend.endswith("bfloat16") and not torch.version.hip and torch.cuda.get_device_capability() < (8, 0):
+                        self.skipTest("BF16 Triton requires a supported GPU")
+                    from faiss.contrib.e_means.device_capability import nvidia_capability
+
+                    if torch.version.hip is not None:
+                        self.assertIsNone(nvidia_capability())
+                    else:
+                        self.assertEqual(nvidia_capability(), torch.cuda.get_device_capability())
                 rows = array(
                     [
                         [0.25, 0.0],
