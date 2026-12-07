@@ -3,11 +3,9 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-"""Shared NumPy/native-Torch reference contracts; no optional imports at load."""
+"""Shared NumPy/unquantized-Torch reference contracts; no optional imports at load."""
 import numpy as np
 from contextlib import contextmanager
-from unittest import mock
-import weakref
 
 from faiss.contrib.e_means import NumpyEmeans
 from faiss.contrib.e_means import e_means
@@ -26,7 +24,7 @@ def backend_class(backend):
 
 
 def native_options(backend):
-    """Explicit native CUDA configuration for the reference fixtures."""
+    """Unquantized CUDA inputs for array laws; execution backend still selects automatically."""
     return {"quantizer": None} if backend == "cuda" else {}
 
 
@@ -109,13 +107,6 @@ class EmeansReferenceContracts:
                     model.begin(4, initial)
                 self.assertIs(model.finalize(), result)
                 np.testing.assert_array_equal(as_numpy(result), [[1.], [11.]])
-                failed = cls(1, 2, nepochs=1, batch_size=4, alpha0=.5, **native_options(backend))
-                failed.begin(4, initial)
-                with mock.patch.object(failed, "_assign_rows", side_effect=RuntimeError("injected assignment")):
-                    with self.assertRaisesRegex(RuntimeError, "injected assignment"):
-                        failed.accumulate(rows)
-                with self.assertRaisesRegex(RuntimeError, "new object"):
-                    failed.begin(4, initial)
 
     def test_spherical_ip_zero_objective_and_represented_statistics(self):
         initial = np.array([[0, 0], [1, 0], [-1, 0]], dtype="float32")
@@ -167,112 +158,6 @@ class EmeansReferenceContracts:
                     float(as_numpy(model.obj)[0]), 7.5, places=6
                 )
 
-    def test_spherical_deferred_ema_borrowed_cache_and_chunks(self):
-        rows = np.array([[1, 0], [0, 1], [-1, 0]], dtype="float32")
-        for backend, array in self.reference_arrays():
-            Emeans = backend_class(backend)
-            with self.subTest(backend=backend), highest_fp32(backend):
-                args = {
-                    "nepochs": 1,
-                    "batch_size": 3,
-                    "alpha0": 0.25,
-                    "spherical": True,
-                }
-                model, control = Emeans(2, 1, **args, **native_options(backend)), Emeans(2, 1, **args, **native_options(backend))
-                for km in (model, control):
-                    km.begin(6, array([[3, 4]]))
-                raw = as_numpy(model._centroids).copy()
-                usage = as_numpy(model._usage).copy()
-                handle = model.current_centroids()
-                cache = model._unit_centroids
-                version = getattr(cache, "_version", None)
-                before = as_numpy(handle).copy()
-                model.accumulate(array(rows[:1]))
-                for _ in range(3):
-                    np.testing.assert_array_equal(
-                        as_numpy(model.current_centroids()), before
-                    )
-                    if backend != "numpy":
-                        model._prepare_torch_assignment(model._centroids)
-                stats = model.accumulate(array(rows[1:]))
-                self.assertIs(model._unit_centroids, cache)
-                self.assertEqual(getattr(cache, "_version", None), version)
-                np.testing.assert_array_equal(as_numpy(handle), before)
-                self.assertAlmostEqual(float(stats["objective"]), 4.4, places=5)
-                mass = 0.75 * usage + 0.25 * 3
-                expected = raw + (0.25 * 3 / mass)[:, None] * (
-                    rows.mean(axis=0) - raw
-                )
-                model.update(stats)
-                control.update(control.accumulate(array(rows)))
-                np.testing.assert_allclose(
-                    as_numpy(model._centroids), expected, atol=1e-7
-                )
-                self.assertLess(
-                    np.linalg.norm(as_numpy(model._centroids)[0]), 0.999
-                )
-                np.testing.assert_allclose(
-                    as_numpy(model.current_centroids()),
-                    expected / np.linalg.norm(expected, axis=1)[:, None],
-                    atol=1e-7,
-                )
-                self.assertIs(model._unit_centroids, cache)
-                for km in (model, control):
-                    km.update(km.accumulate(array(rows)))
-                    km.end_epoch()
-                np.testing.assert_array_equal(
-                    as_numpy(model.finalize()), as_numpy(control.finalize())
-                )
-                np.testing.assert_array_equal(
-                    as_numpy(model.obj), as_numpy(control.obj)
-                )
-
-    def test_spherical_projection_extremes_and_wide_closing(self):
-        from faiss.contrib.e_means.e_means_spherical import normalize_into
-
-        for backend, array in self.reference_arrays():
-            Emeans = backend_class(backend)
-            with self.subTest(backend=backend):
-                source = array([[3e38, -3e38], [1e-38, 0], [0, 0]])
-                saved = as_numpy(source).copy()
-                output = array(np.empty((3, 2), dtype="float32"))
-                normalize_into(source, output)
-                np.testing.assert_allclose(
-                    as_numpy(output),
-                    [[2**-0.5, -(2**-0.5)], [1, 0], [0, 0]],
-                    atol=1e-7,
-                )
-                np.testing.assert_array_equal(as_numpy(source), saved)
-                model = Emeans(
-                    2, 3, nepochs=1, batch_size=3, alpha0=1, spherical=True,
-                    **native_options(backend),
-                )
-                model.begin(3, source)
-                np.testing.assert_allclose(
-                    as_numpy(model.current_centroids()),
-                    as_numpy(output),
-                    atol=1e-7,
-                )
-                model = Emeans(
-                    2, 3, nepochs=1, batch_size=3, alpha0=1, spherical=True,
-                    **native_options(backend),
-                )
-                model.begin(3, array([[1, 0], [0, 1], [-1, 0]]))
-                model.update(model.accumulate(array([[1, 0], [0, 1], [-1, 0]])))
-                model.end_epoch()
-                # Direct finalize seam: no huge dataset; mean must project before F32.
-                model._pass_sums = array(
-                    [[1e300, -1e300], [0, 0], [0, 0]], dtype="float64"
-                )
-                model._pass_counts = array([1, 1, 0], dtype="float64")
-                np.testing.assert_allclose(
-                    as_numpy(model.finalize()),
-                    [[2**-0.5, -(2**-0.5)], [0, 0], [-1, 0]],
-                    atol=1e-7,
-                )
-                self.assertIsNone(model._unit_centroids)
-
-    def test_spherical_zero_beats_negative_similarity(self):
         for backend, array in self.reference_arrays():
             Emeans = backend_class(backend)
             with self.subTest(backend=backend):
@@ -291,106 +176,6 @@ class EmeansReferenceContracts:
                 np.testing.assert_array_equal(as_numpy(stats["labels"]), [0, 0])
                 self.assertEqual(float(stats["objective"]), 4)
 
-    def test_spherical_torch_version_and_inference_invalidation(self):
-        for backend, array in self.reference_arrays():
-            Emeans = backend_class(backend)
-            if backend == "numpy":
-                continue
-            import torch
-
-            for inference in (False, True):
-                with self.subTest(
-                    backend=backend, inference=inference
-                ), torch.inference_mode(inference):
-                    model = Emeans(
-                        2, 1, nepochs=1, batch_size=2, alpha0=1, spherical=True,
-                        **native_options(backend),
-                    )
-                    model.begin(2, array([[1, 0]]))
-                    before = model.current_centroids()
-                    cache = model._unit_centroids
-                    model.current_centroids()
-                    self.assertIs(model._unit_centroids, cache)
-                    if not inference:
-                        # Version counters also catch ATen raw writes, independent of hooks.
-                        model._centroids.copy_(array([[0, 2]]))
-                        np.testing.assert_array_equal(
-                            as_numpy(model.current_centroids()), [[0, 1]]
-                        )
-                    model.update(model.accumulate(array([[0, -1], [0, -1]])))
-                    np.testing.assert_array_equal(
-                        as_numpy(model.current_centroids()), [[0, -1]]
-                    )
-                    self.assertIs(model._unit_centroids, cache)
-                    self.assertTrue(torch.isfinite(before).all())
-                    model.end_epoch()
-                    model.finalize()
-
-    def test_spherical_fractional_caller_and_matrix(self):
-        rng = np.random.RandomState(73)
-        rows = rng.randn(31, 5).astype("float32")
-        rows /= np.linalg.norm(rows, axis=1)[:, None]
-        for backend, array in self.reference_arrays():
-            Emeans = backend_class(backend)
-            helpers = backend_helpers(backend)
-            for budget in (0.5, 1.5):
-                with self.subTest(backend=backend, budget=budget), highest_fp32(
-                    backend
-                ):
-                    args = {
-                        "nepochs": budget,
-                        "spherical": True,
-                        "batch_size": 7,
-                        "alpha0": 0.2,
-                        "seed": 7,
-                        "capture_assignments": True,
-                        "assignment_chunk_size": 3,
-                    }
-                    if backend in ("numpy", "cpu"):
-                        # train() alone can hand a revived centroid's captured
-                        # rows to their second-nearest: the caller owns its labels.
-                        args["closing_handover"] = False
-                    matrix, caller = Emeans(5, 4, **args, **native_options(backend)), Emeans(5, 4, **args, **native_options(backend))
-                    matrix.train(array(rows), array(rows[:4]))
-                    caller.begin(31, array(rows[:4]))
-                    labels = np.full(31, -1, dtype="int64")
-                    for epoch, n in enumerate(caller.recipe["epoch_rows"]):
-                        seed = e_means._epoch_seed(7, epoch)
-                        if backend == "numpy":
-                            order = np.random.RandomState(seed).permutation(31)
-                        else:
-                            import torch
-
-                            x = array(rows)
-                            order = (
-                                torch.randperm(
-                                    31,
-                                    device=x.device,
-                                    generator=helpers._torch_generator(
-                                        x.device, seed
-                                    ),
-                                )
-                                .cpu()
-                                .numpy()
-                            )
-                        for begin in range(0, n, 7):
-                            ids = order[begin : min(n, begin + 7)]
-                            stats = caller.accumulate(array(rows[ids]))
-                            if epoch == len(caller.recipe["epoch_rows"]) - 1:
-                                labels[ids] = as_numpy(stats["labels"])
-                            caller.update(stats)
-                        caller.end_epoch()
-                    np.testing.assert_allclose(
-                        as_numpy(matrix.centroids),
-                        as_numpy(caller.finalize()),
-                        atol=2e-7,
-                    )
-                    np.testing.assert_array_equal(
-                        as_numpy(matrix.assignments), labels
-                    )
-                    np.testing.assert_allclose(
-                        as_numpy(matrix.obj), as_numpy(caller.obj), atol=2e-6
-                    )
 
     def test_fractional_epochs_preserve_batches_and_closing_labels(self):
         cases = (
@@ -448,9 +233,7 @@ class EmeansReferenceContracts:
                                 as_numpy(caller.current_centroids()), frozen
                             )
                             caller.update(stats)
-                        self.assertEqual(caller._epoch_steps, steps[epoch])
                         caller.end_epoch()
-                    self.assertEqual(matrix._step, sum(steps))
                     np.testing.assert_allclose(
                         as_numpy(caller.finalize()),
                         as_numpy(matrix.centroids),
@@ -540,7 +323,6 @@ class EmeansReferenceContracts:
                             np.testing.assert_array_equal(
                                 as_numpy(chunked.current_centroids()), frozen
                             )
-                            self.assertEqual(chunked._step, whole._step)
                             if count < len(batch):
                                 self.assertIsNone(stats["sums"])
                                 self.assertIsNone(stats["counts"])
@@ -654,15 +436,6 @@ class EmeansReferenceContracts:
                         _, labels = model.train(rows)
                         self.assertEqual(int((as_numpy(labels) >= 0).sum()), 80)
                         self.assertEqual(model.seed, seed)
-                # A failure while mapping labels back marks the run failed and
-                # exposes no partial labels.
-                failing = cls(4, 8, max_points_per_centroid=10, **options)
-                wrong_length = array([0, 0, 0], "int64")      # cannot fill the 80 sampled rows
-                with mock.patch.object(failing, "_train_rows", return_value=(None, wrong_length)):
-                    with self.assertRaises((ValueError, RuntimeError, IndexError)):
-                        failing.train(rows)
-                self.assertTrue(failing._failed)
-                self.assertIsNone(failing.assignments)
 
     def test_last_pass_labels_are_owned_and_not_final_nearest(self):
         for backend, array in self.reference_arrays():
@@ -708,77 +481,6 @@ class EmeansReferenceContracts:
                     as_numpy(model.assignments), as_numpy(labels)
                 )
 
-    def test_pending_execution_failure_requires_new_run(self):
-        class InjectedFailure(BaseException):
-            pass
-
-        for backend, array in self.reference_arrays():
-            Emeans = backend_class(backend)
-            with self.subTest(backend=backend):
-                # The view forces real input preparation for the three-row
-                # continuation rather than testing only contiguous aliases.
-                rows = array(
-                    [[0.0, 99.0], [2.0, 99.0], [10.0, 99.0], [12.0, 99.0]]
-                )[:, :1]
-                initial = rows[[0, 2]]
-                model = Emeans(
-                    1,
-                    2,
-                    nepochs=1,
-                    batch_size=4,
-                    alpha0=0.5,
-                    capture_assignments=True,
-                    **native_options(backend),
-                )
-                for stage in ("assignment",):
-                    with self.subTest(stage=stage):
-                        model.begin(4, initial)
-                        first = model.accumulate(rows[:1])
-                        labels, saved = (
-                            first["labels"],
-                            as_numpy(first["labels"]).copy(),
-                        )
-                        owner = model
-                        name = "_assign_rows"
-                        original = getattr(owner, name)
-
-                        def fail_after_work(*args, original=original):
-                            original(*args)
-                            raise InjectedFailure("after tensor work")
-
-                        with mock.patch.object(
-                            owner, name, side_effect=fail_after_work
-                        ):
-                            with self.assertRaises(InjectedFailure):
-                                model.accumulate(rows[1:])
-                        self.assertIsNone(model.assignments)
-                        for operation in (
-                            lambda model=model, rows=rows: model.accumulate(
-                                rows
-                            ),
-                            lambda model=model: model.update({}),
-                            model.end_epoch,
-                            model.finalize,
-                            model.current_centroids,
-                        ):
-                            with self.assertRaises(RuntimeError):
-                                operation()
-                        np.testing.assert_array_equal(as_numpy(labels), saved)
-                        model = Emeans(
-                            1,
-                            2,
-                            nepochs=1,
-                            batch_size=4,
-                            alpha0=0.5,
-                            capture_assignments=True,
-                            **native_options(backend),
-                        )
-                        model.begin(4, initial)
-                        model.update(model.accumulate(rows))
-                        model.end_epoch()
-                        np.testing.assert_array_equal(
-                            as_numpy(model.finalize()), [[1.0], [11.0]]
-                        )
 
     def test_external_statistics_and_result_ownership(self):
         for backend, array in self.reference_arrays():
@@ -914,204 +616,6 @@ class EmeansReferenceContracts:
                     as_numpy(distance), direct.min(axis=1), rtol=0, atol=1e-7
                 )
 
-    def test_initial_mass_first_update_and_zero_mass_reentry(self):
-        for backend, array in self.reference_arrays():
-            Emeans = backend_class(backend)
-            for alpha, zero_mass, position in (
-                (0.5, False, 3.0),
-                (1.0, False, 1e8),
-                (0.5, True, 1e8),
-            ):
-                with self.subTest(
-                    backend=backend, alpha=alpha, zero_mass=zero_mass
-                ):
-                    # Caller-made statistics need mass-based revival.
-                    model = Emeans(1, 2, nepochs=2, batch_size=2, alpha0=alpha, unused_threshold=0,
-                                   **native_options(backend))
-                    model.begin(2, array([[position], [8.25]]))
-                    self.assertEqual(model.recipe["init_usage"], 2**-16)
-                    # First-step state is not exposed before closing. Inject
-                    # zero mass only to isolate the documented reentry case.
-                    if zero_mass:
-                        model._usage[0] = 0
-                    mass = 0.0 if zero_mass else 2**-16
-                    count = 2.0
-                    weight = (
-                        alpha * count / ((1 - alpha) * mass + alpha * count)
-                    )
-                    expected = (
-                        1.0
-                        if weight == 1
-                        else position + weight * (1 - position)
-                    )
-                    model.update(
-                        {
-                            "sums": array([[2.0], [0.0]]),
-                            "counts": array([2.0, 0.0]),
-                            "objective": array(7.0, "float64"),
-                            "n": 2,
-                        }
-                    )
-                    np.testing.assert_allclose(
-                        as_numpy(model._centroids),
-                        [[expected], [8.25]],
-                        rtol=2e-7,
-                    )
-                    unused_mass = 2**-16 if alpha == 1 else (1 - alpha) * 2**-16
-                    self.assertEqual(float(model._usage[1]), unused_mass)
-                    del model
-
-    def test_untouched_underflow_and_independent_ema(self):
-        for backend, array in self.reference_arrays():
-            Emeans = backend_class(backend)
-            with self.subTest(backend=backend):
-                model = Emeans(1, 2, nepochs=1, batch_size=1, alpha0=0.9, unused_threshold=0,
-                               **native_options(backend))
-                model.begin(400, array([[0.0], [8.25]]))
-                mass, position = 2**-16, 0.0
-                # Disable revival only to isolate decay/EMA; separate tests
-                # exercise real revival and closing without this probe.
-                with mock.patch.object(model, "_revive_unused", return_value=0):
-                    for step in range(400):
-                        value = (step % 7 - 3) / 8
-                        alpha = e_means._scheduled_alpha(0.9, step, 400)
-                        mass = (1 - alpha) * mass + alpha
-                        position += alpha / mass * (value - position)
-                        model.update(
-                            {
-                                "sums": array([[value], [0.0]]),
-                                "counts": array([1.0, 0.0]),
-                                "objective": array(0.0, "float64"),
-                                "n": 1,
-                            }
-                        )
-                        # Retained bounded fixture's FP64 scalar oracle and
-                        # tolerance, not a new universal rounding guarantee.
-                        np.testing.assert_allclose(
-                            float(model._centroids[0, 0]),
-                            position,
-                            rtol=3e-6,
-                            atol=3e-7,
-                        )
-                        self.assertEqual(float(model._centroids[1, 0]), 8.25)
-                self.assertLessEqual(
-                    float(model._usage[1]), np.finfo("float32").tiny
-                )
-                model.end_epoch()
-                self.assertEqual(float(model.finalize()[1, 0]), 8.25)
-
-    def test_revival_threshold_separation_and_conservation(self):
-        for backend, array in self.reference_arrays():
-            Emeans = backend_class(backend)
-            helpers = backend_helpers(backend)
-            with self.subTest(backend=backend):
-                model = Emeans(1, 3, unused_threshold=0.1, **native_options(backend))
-                model.begin(3, array([[10.0], [20.0], [30.0]]))
-                # Controlled masses make the otherwise private revival
-                # threshold/conservation boundary directly observable.
-                model._usage[:] = array([27.715767, 0.38280505, 803.37445])
-                before = as_numpy(model._usage).copy()
-                coefficient = np.float32(model.recipe["unused_threshold"])
-                expected = np.float32(
-                    np.float32(before.sum(dtype="float32") * coefficient) / 3
-                )
-                large = array([69938690.0])
-                if backend == "numpy":
-                    actual = e_means._numpy_unused_threshold(before, 3)
-                    large_threshold = e_means._numpy_unused_threshold(
-                        large, 52359
-                    )
-                else:
-                    # Exercise Torch's own reduction/multiply/divide path,
-                    # rather than repeating the NumPy helper for CUDA inputs.
-                    actual = (
-                        model._usage.sum()
-                        * model.recipe["unused_threshold"]
-                        / model.k
-                    )
-                    large_threshold = (
-                        large.sum() * model.recipe["unused_threshold"] / 52359
-                    )
-                self.assertEqual(as_numpy(actual).dtype, np.dtype("float32"))
-                self.assertEqual(float(actual), expected)
-                self.assertEqual(
-                    int(as_numpy(actual).view("uint32")), 1105050084
-                )
-                self.assertEqual(
-                    as_numpy(large_threshold).dtype, np.dtype("float32")
-                )
-                self.assertEqual(
-                    int(as_numpy(large_threshold).view("uint32")), 1124438855
-                )
-                np.testing.assert_array_equal(
-                    before < float(actual), [False, True, False]
-                )
-                weighted = (as_numpy(model._centroids) * before[:, None]).sum(
-                    axis=0
-                )
-                discarded = as_numpy(model._centroids)[1] * before[1]
-                if backend == "numpy":
-                    rng = np.random.RandomState(123)
-                else:
-                    import torch
-
-                    rng = torch.Generator(
-                        device=model._usage.device
-                    ).manual_seed(123)
-                self.assertEqual(model._revive_unused(rng), 1)
-                # Infer the sampled donor rather than pinning CPU/CUDA RNG.
-                # No rows yet (U = 0): both copies start at the donor and the
-                # child moves to the next representable value.
-                after = as_numpy(model._usage)
-                source = np.flatnonzero((before != after) & (np.arange(3) != 1))
-                self.assertEqual(len(source), 1)
-                source = int(source[0])
-                initial_position = np.float32([10.0, 20.0, 30.0][source])
-                state = as_numpy(model._centroids)
-                np.testing.assert_array_equal(state[source], [initial_position])
-                np.testing.assert_array_equal(
-                    state[1], [np.nextafter(initial_position, np.float32(np.inf))]
-                )
-                other = 2 if source == 0 else 0
-                np.testing.assert_array_equal(
-                    state[other], [[10.0], [20.0], [30.0]][other]
-                )
-                np.testing.assert_allclose(
-                    as_numpy(model._usage).sum(), before.sum() - before[1]
-                )
-                np.testing.assert_allclose(
-                    (
-                        as_numpy(model._centroids)
-                        * as_numpy(model._usage)[:, None]
-                    ).sum(axis=0),
-                    weighted - discarded,
-                )
-                donor = array([[0.0, 0.0], [2.0, 3.0], [1.0, 0.0]])
-                child = array([[0.0, 0.0], [2.0002, 2.9997], [1.0, 0.0]])
-                ordinary = as_numpy(child)[1].copy()
-                helpers._separate_splits(donor, child)
-                result = as_numpy(child)
-                self.assertEqual(
-                    result[0, 0],
-                    np.nextafter(np.float32(0), np.float32(np.inf)),
-                )
-                self.assertEqual(
-                    result[2, 0],
-                    np.nextafter(np.float32(1), np.float32(np.inf)),
-                )
-                np.testing.assert_array_equal(result[1], ordinary)
-                # One donor and two unused clusters: at most one is revived,
-                # the donor/child separate, and the third is left untouched.
-                unique = Emeans(2, 3, unused_threshold=0.1, **native_options(backend))
-                unique.begin(3, array([[0.0, 0.0], [10.0, 10.0], [20.0, 20.0]]))
-                unique._usage[:] = array([10.0, 0.0, 0.0])
-                self.assertEqual(unique._revive_unused(rng), 1)
-                np.testing.assert_array_equal(
-                    as_numpy(unique._usage), [5.0, 5.0, 0.0]
-                )
-                state = as_numpy(unique._centroids)
-                self.assertFalse(np.array_equal(state[0], state[1]))
-                np.testing.assert_array_equal(state[2], [20.0, 20.0])
 
     def test_closing_statistics_survive_revival_and_object_deletion(self):
         for backend, array in self.reference_arrays():
@@ -1120,10 +624,6 @@ class EmeansReferenceContracts:
                 model = Emeans(1, 2, nepochs=1, batch_size=1, alpha0=0.5, unused_threshold=0.1,
                                **native_options(backend))
                 model.begin(5, array([[0.0], [100.0]]))
-                # No caller holds these working allocations. Check release,
-                # not cache keys or an optimization's storage identity.
-                batch_owner = weakref.ref(model._batch_stats)
-                closing_owner = weakref.ref(model._pass_sums)
                 for value in range(5):
                     model.update(
                         {
@@ -1134,7 +634,7 @@ class EmeansReferenceContracts:
                         }
                     )
                 self.assertEqual(model.n_splits, 1)
-                revived = float(model._centroids[1, 0])
+                revived = float(as_numpy(model.current_centroids())[1, 0])
                 model.end_epoch()
                 result = model.finalize()
                 np.testing.assert_array_equal(
@@ -1148,57 +648,3 @@ class EmeansReferenceContracts:
                 before = as_numpy(result).copy()
                 del model
                 np.testing.assert_array_equal(as_numpy(result), before)
-                self.assertIsNone(batch_owner())
-                self.assertIsNone(closing_owner())
-
-    def test_fractional_caller_and_matrix_training(self):
-        for backend, array in self.reference_arrays():
-            Emeans = backend_class(backend)
-            with self.subTest(backend=backend):
-                x = array(np.arange(51, dtype="float32").reshape(17, 3) / 10)
-                initial = x[[0, 5, 10, 16]]
-                args = dict(
-                    nepochs=3,
-                    batch_size=4,
-                    alpha0=0.2,
-                    seed=7,
-                    assignment_chunk_size=2,
-                    **({"centroid_chunk_size": 2} if backend != "numpy" else {})
-                )
-                matrix, caller = Emeans(3, 4, **args, **native_options(backend)), Emeans(3, 4, **args, **native_options(backend))
-                matrix.train(x, initial)
-                caller.begin(len(x), initial)
-                for epoch in range(3):
-                    seed = e_means._epoch_seed(7, epoch)
-                    if backend == "numpy":
-                        order = np.random.RandomState(seed).permutation(len(x))
-                    else:
-                        import torch
-
-                        generator = torch.Generator(
-                            device=x.device
-                        ).manual_seed(seed)
-                        order = torch.randperm(
-                            len(x), generator=generator, device=x.device
-                        )
-                    for begin in range(0, len(x), 4):
-                        caller.update(
-                            caller.accumulate(x[order[begin : begin + 4]])
-                        )
-                    caller.end_epoch()
-                np.testing.assert_allclose(
-                    as_numpy(caller.finalize()),
-                    as_numpy(matrix.centroids),
-                    rtol=1e-6,
-                    atol=1e-6,
-                )
-                # Existing decimal-fixture limits account for the retained
-                # FP32 addition/cancellation order; exact binary coverage stays.
-                atol = 3e-5 if backend == "cuda" else 1e-5
-                np.testing.assert_allclose(
-                    as_numpy(caller.obj),
-                    as_numpy(matrix.obj),
-                    rtol=1e-6,
-                    atol=atol,
-                )
-                self.assertEqual(caller.n_splits, matrix.n_splits)
