@@ -768,14 +768,13 @@ void exhaustive_L2sqr_blas_cmax_sve(
         size_t nx,
         size_t ny,
         Top1BlockResultHandler<CMax<float, int64_t>>& res,
-        const float* y_norms) {
+        const float* y_norms,
+        size_t bs_x,
+        size_t bs_y) {
     // BLAS does not like empty matrices
     if (nx == 0 || ny == 0)
         return;
 
-    /* block sizes */
-    const size_t bs_x = distance_compute_blas_query_bs;
-    const size_t bs_y = distance_compute_blas_database_bs;
     // const size_t bs_x = 16, bs_y = 16;
     std::unique_ptr<float[]> ip_block(new float[bs_x * bs_y]);
     std::unique_ptr<float[]> x_norms(new float[nx]);
@@ -952,9 +951,41 @@ void exhaustive_L2sqr_blas_cmax<SIMDLevel::ARM_SVE>(
         size_t nx,
         size_t ny,
         Top1BlockResultHandler<CMax<float, int64_t>>& res,
-        const float* y_norms) {
+        const float* y_norms,
+        size_t query_block_size,
+        size_t database_block_size) {
     Fp32QueryTiles queries{x, d};
-    exhaustive_L2sqr_blas_cmax_sve(queries, y, d, nx, ny, res, y_norms);
+    exhaustive_L2sqr_blas_cmax_sve(
+            queries,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            query_block_size,
+            database_block_size);
+}
+
+template <>
+void exhaustive_L2sqr_blas_cmax<SIMDLevel::ARM_SVE>(
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t nx,
+        size_t ny,
+        Top1BlockResultHandler<CMax<float, int64_t>>& res,
+        const float* y_norms) {
+    exhaustive_L2sqr_blas_cmax<SIMDLevel::ARM_SVE>(
+            x,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            distance_compute_blas_query_bs,
+            distance_compute_blas_database_bs);
 }
 
 template <>
@@ -967,7 +998,16 @@ void exhaustive_L2sqr_blas_cmax_fp16<SIMDLevel::ARM_SVE>(
         Top1BlockResultHandler<CMax<float, int64_t>>& res,
         const float* y_norms) {
     Fp16QueryTiles queries(x, d, nx);
-    exhaustive_L2sqr_blas_cmax_sve(queries, y, d, nx, ny, res, y_norms);
+    exhaustive_L2sqr_blas_cmax_sve(
+            queries,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            distance_compute_blas_query_bs,
+            distance_compute_blas_database_bs);
 }
 
 } // namespace faiss

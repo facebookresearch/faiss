@@ -129,6 +129,10 @@ set(FAISS_GPU_HEADERS
   impl/VectorResidual.cuh
   impl/scan/IVFInterleavedImpl.cuh
   impl/IcmEncoder.cuh
+  impl/optimal_kmeans/GpuOptimalKMeans.h
+  impl/optimal_kmeans/OptimalKMeansCommon.cuh
+  impl/optimal_kmeans/OptimalKMeansDense.cuh
+  impl/optimal_kmeans/OptimalKMeansPruned.cuh
   utils/BlockSelectKernel.cuh
   utils/Comparators.cuh
   utils/ConversionOperators.cuh
@@ -168,6 +172,13 @@ set(FAISS_GPU_HEADERS
   utils/blockselect/BlockSelectImpl.cuh
   utils/warpselect/WarpSelectImpl.cuh
 )
+
+# CUDA only (inline PTX, cooperative launches)
+if(NOT FAISS_ENABLE_ROCM)
+  list(APPEND FAISS_GPU_SRC
+    impl/optimal_kmeans/GpuOptimalKMeans.cu
+    impl/optimal_kmeans/GpuOptimalKMeansLoader.cu)
+endif()
 
 set(CUDA_LIBS CUDA::cudart CUDA::cublas)
 if(FAISS_GPU_STATIC)
@@ -370,4 +381,14 @@ else()
     $<$<COMPILE_LANGUAGE:CUDA>:-Xfatbin=-compress-all
     --expt-extended-lambda --expt-relaxed-constexpr
     $<$<BOOL:${FAISS_ENABLE_CUVS}>:-Xcompiler=${OpenMP_CXX_FLAGS}>>)
+endif()
+
+# Optimal k-means: the bounds round in a chosen direction and the T1 formulas
+# must be evaluated without fused multiply-adds (contrib/optimal_kmeans/06_gpu.md)
+if(NOT FAISS_ENABLE_ROCM)
+  set_property(SOURCE
+      impl/optimal_kmeans/GpuOptimalKMeans.cu
+      impl/optimal_kmeans/GpuOptimalKMeansLoader.cu
+    TARGET_DIRECTORY faiss_gpu_objs
+    APPEND PROPERTY COMPILE_OPTIONS $<$<COMPILE_LANGUAGE:CUDA>:--fmad=false>)
 endif()

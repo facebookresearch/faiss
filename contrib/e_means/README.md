@@ -11,7 +11,7 @@ Code contributors: Gergely Szilvasy, Swann Bessa, Matthijs Douze
 
 ## What e-means is
 
-A modern, robust replacement for k-means developed at Meta FAIR. e-means delivers a **~10× speedup in epochs and wall-clock** while achieving **lower loss** compared to Lloyd's k-means, with no additional hyperparameters. e-means uses a mini-batch update rule specialized for the k-means problem, based on exponential moving averages.
+A modern, robust replacement for k-means developed at Meta FAIR. **e-means** delivers a **~10× speedup in epochs and wall-clock** while achieving **lower loss** compared to Lloyd's k-means, with no additional hyperparameters. **e-means** uses a mini-batch update rule specialized for the k-means problem, based on exponential moving averages. With **balanced e-means**, you can reach near-perfect balancing with very fast training, by gradient descent on the dual of balanced assignment (try it in the [browser playground](https://e-means.github.io/balanced-playground.html)).
 
 ## When to use it
 
@@ -558,13 +558,91 @@ similarity, labels = em.assign(xs)            # similarity: higher is closer
 - It works with 32-bit and 16-bit floats, not with FP8 or INT8, and not with a centered `CastQuantizer`.
 - The model does not check the norm of your vectors. Vectors that are not of norm 1 are accepted silently. Their labels still follow cosine similarity, but long vectors pull their centroid harder than short ones, and the reported error and similarities are no longer cosine quantities.
 
+## Balanced e-means
+
+**What it is.** Balanced e-means is a balanced clustering method: it reaches near-perfect balance with fast training and low distortion. It adds one learnable bias $b_j$ per cluster and assigns each vector to the centroid that minimizes $\lVert x - c_j \rVert^2 - b_j$. The biases are the dual variables of balanced assignment (the Lagrange multipliers of the equal-size constraints), and after each batch they take a gradient step on the dual: the bias of a cluster that received more than its share goes down, and that of an under-filled one goes up. Balanced e-means thus balances by gradient descent, online, at the same time as the centroids and at the cost of a mini-batch. See the [paper](https://arxiv.org/abs/2611.09501) for details, and the [browser playground](https://e-means.github.io/balanced-playground.html) to watch the biases move the clusters' boundaries in two dimensions.
+
+```python
+import numpy as np, torch
+from faiss.contrib.e_means import NumpyEmeansBalanced, EmeansBalanced
+
+# On the CPU, with NumPy arrays (searches with faiss, never imports PyTorch)
+em = NumpyEmeansBalanced(64, 1024)          # only d and k: the recipe below
+centroids, labels = em.train(x)             # x: float32 NumPy array (n, 64)
+
+# On a GPU, with PyTorch tensors (Triton or CuTe kernels, CUDA graphs)
+em = EmeansBalanced(64, 1024)
+centroids, labels = em.train(xg)            # xg: tensor on the GPU
+distances, labels = em.assign(xg)           # balanced routing: the bias is kept
+distances, labels = em.assign(xg, biased=False)   # plain nearest centroid
+print(em.bias.shape)                        # one bias per cluster
+```
+
+On a GPU, balanced training needs Triton, also with `assignment_backend="native"`. It accepts FP32 data (converted to BF16), FP16 and BF16, and refuses other types. The NumPy and CPU PyTorch classes have no such requirement.
+
+**The training budget.** `nepochs` is the whole budget, in passes over the data (default 25). The last `polish_epochs` of them (default round(0.4 × `nepochs`), so 10 of 25) are the polish: the centroids are frozen and only the bias keeps learning, which is what makes the clusters even. The other `nepochs - polish_epochs` passes (15 of 25) train the centroids and the bias together. The batch size and step size come from the scaling laws at the training passes (the quality law, 8 times smaller than the default throughput law at high dimension). So `EmeansBalanced(d, k, nepochs=10)` trains for 6 passes and polishes for 4.
+
+**Three ways to train.**
+
+| How | Classes | When to use it |
+|---|---|---|
+| `train(x)` | `EmeansBalanced`, `NumpyEmeansBalanced` | The data fits in memory (on the GPU, for `EmeansBalanced`) |
+| `begin`, `step_batch`, `end_epoch`, `finalize` | `EmeansBalanced`, `NumpyEmeansBalanced` | Streaming data: you load and shuffle the batches yourself |
+| The same loop, on every rank | `DistributedEmeansBalanced`, `DistributedNumpyEmeansBalanced` | Several GPUs or processes, each holding part of every batch |
+
+**Caller-driven loop, for streaming data.** Call `begin(n, initial_centroids)`, then `step_batch(rows)` on batches of exactly `recipe["batch_size"]` rows, `end_epoch()` after each pass of `recipe["epoch_rows"][epoch]` rows, and finally `finalize()`. `step_batch` returns the batch's balanced labels. You own loading, shuffling and storing the labels; the model keeps only one batch of workspace. The statistics-only `accumulate` / `update` loop of plain e-means is not supported, because the capacity cap needs the batch rows.
+
+```python
+model.begin(n, initial_centroids)
+for epoch, rows_in_pass in enumerate(model.recipe["epoch_rows"]):
+    # The reader supplies a caller-chosen shuffle of complete B-row batches.
+    for rows, row_ids in read_batches(epoch, rows_in_pass, model.recipe["batch_size"]):
+        labels = model.step_batch(rows)
+        write_labels(epoch, row_ids, labels)  # Optional caller-owned output.
+    model.end_epoch()
+centroids = model.finalize()
+```
+
+**Several GPUs or processes.** `DistributedEmeansBalanced` and `DistributedNumpyEmeansBalanced` run the same loop with every batch split across the R ranks of a process group that you initialize. Each rank passes B/R rows to `step_batch` (n and B must divide by R), and all ranks call `begin`, `end_epoch` and `finalize` together. The capacity cap is computed over the whole batch, not per rank. There is no distributed `train`, CUDA graphs are off, and at small batches the cap's coordination can make several GPUs slower than one. Sharded centroids (`EmeansShardedCentroids`) are not available for balanced e-means. `DistributedNumpyEmeansBalanced` communicates through PyTorch (Gloo), so unlike `NumpyEmeansBalanced` it needs PyTorch installed.
+
+**Parameters.** The arguments specific to `EmeansBalanced` and `NumpyEmeansBalanced`. Their defaults are the recipe of the e-means paper (Appendix "Balanced e-means"):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `u` | `0.02` | Rate of the bias, scaled by the running mean squared distance (rate 0.1) and a cosine schedule from 1 to 0. 0 turns balancing off |
+| `nepochs`, `polish_epochs` | `25`, `None` (10) | Whole budget and polish passes, see above |
+| `polish_u_cap` | `0.02` | Ceiling on the bias rate during the polish: the polish uses min(`u`, `polish_u_cap`) |
+| `batch_law` | `"quality"` | The batch-size law. Balanced e-means defaults to the quality law at every dimension (plain e-means: `"auto"`). `batch_size` and `alpha0` override it, as for `Emeans` |
+| `lower_factor`, `upper_factor` | `1.0`, `1.0` | Allowed cluster sizes, as fractions of the fair share B/k (see Balanced size bands) |
+| `cap_factor` | `2.0` | Capacity cap: in each batch no cluster keeps more than 2 fair shares. A cluster over the cap keeps the vectors with the largest margin over their second choice; the others go to their second choice. The cap widens as the bias rate anneals (`cap_anneal=True`) |
+| `cap_rounds` | `2` | Repair rounds after the cap: vectors that landed in a cluster now over the cap go to their nearest cluster with room. `cap_mode=None` turns the cap off |
+| `unused_threshold` | `0.1` | A cluster is dead when its running count falls below 0.1 times the mean, checked every 5 batches during training. This is a count-based rule, not the cost-based revival of `Emeans` |
+| `cap_phase` | `"both"` | Where the cap applies: `"both"`, `"train"` or `"polish"` |
+| `inplace_quantile` | `0.5` | A dead cluster whose bias is below this quantile of the live clusters' biases (0.5: the median) is revived in place: its bias is raised to that value and its centroid kept. `None` revives every dead cluster by a split |
+| `donor_rule` | `"proportional"` | Which live cluster a split takes: drawn in proportion to usage, or `"largest"` (the most used clusters first) |
+| `split_eps` | `1e-4` | Size of the split's relative perturbation (faiss's multiplicative split) |
+| `alpha_min_factor` | `0.0` | Floor of the centroid step's cosine schedule, as a fraction of `alpha0`: 0 anneals it to zero (plain e-means stops at 0.1) |
+| `cuda_graphs` | `True` | On a GPU with 16-bit data, replays each kind of step as one CUDA graph (`EmeansBalanced` only) |
+
+The other arguments (`d`, `k`, `batch_size`, `alpha0`, `seed`, `verbose`, `max_points_per_centroid`, `assignment_chunk_size`, `centroid_chunk_size`, `assignment_backend`, `capture_assignments`) mean the same as for `Emeans`. `NumpyEmeansBalanced` has no `centroid_chunk_size`, `assignment_backend` or `cuda_graphs`.
+
+**Limits.**
+
+- Training uses `train` or the caller-driven loop; statistics-only `accumulate` / `update` cannot reproduce the capacity cap. With `train`, the dataset must fit on its device.
+- Euclidean distance only (no spherical mode), and `nepochs` must be a whole number of passes.
+- The bias tunes the partition of the training data; vectors from another distribution routed with it balance less well.
+
+### Balanced size bands
+
+By default every cluster aims at exactly the fair share B/k rows per batch. `lower_factor` and `upper_factor` (with `0 < lower_factor <= 1 <= upper_factor`) relax this into a band: for example `lower_factor=0.9, upper_factor=1.2` lets a cluster hold between 0.9 and 1.2 fair shares: outside the band the bias pushes the cluster back in, inside it the bias relaxes toward zero. The capacity cap scales with `upper_factor`. With `lower_factor < 0.1`, the dead-cluster test can revive clusters that the band allows. The band is a target for the bias, not a strict quota on every batch.
+
 ## Demos and tests
 
 ```bash
 python demos/demo_e_means.py --data-dir /path/to/data     # DEEP1M, one GPU, 3 passes, 10 seeds
 torchrun --standalone --nproc-per-node=2 demos/demo_e_means_distributed.py
 torchrun --standalone --nproc-per-node=2 demos/demo_e_means_sharded.py
-python -m unittest discover -s tests -p 'test_e_means.py'
+python -m unittest discover -s tests -p 'test_e_means*.py'
 python -m unittest discover -s tests -p 'torch_test_e_means*.py'
 ```
 
