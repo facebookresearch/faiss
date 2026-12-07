@@ -205,7 +205,7 @@ jobs:
     if: ${{ needs.changes.outputs.has_gpu_changes == 'true' || github.event_name != 'pull_request' }}
     runs-on: linux-amd-rocm-mi325-ubuntu-24
     container:
-      image: ubuntu:24.04
+      image: public.ecr.aws/docker/library/ubuntu:24.04
       options: --device=/dev/kfd --device=/dev/dri --ipc=host --shm-size 16G --group-add video --cap-add=SYS_PTRACE --cap-add=SYS_ADMIN
     steps:
       - name: Container setup
@@ -420,7 +420,7 @@ jobs:
     if: ${{ needs.changes.outputs.has_gpu_changes == 'true' || github.event_name != 'pull_request' }}
     runs-on: 4-core-ubuntu-gpu-t4
     env:
-      CUDA_ARCHS: "75-real;80;86-real;90;100;120"
+      CUDA_ARCHS: "75-real;120-real"
     steps:
       - name: Checkout
         uses: actions/checkout@v4

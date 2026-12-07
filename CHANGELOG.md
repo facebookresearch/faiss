@@ -3,6 +3,78 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-04
+
+Added
+- db6c3eab941e63e4ec56cc2f521a68c8ccc361aa Balanced e-means (#6000)
+- 572f97076430505176caa79ce44c2114f86d0def Optimal kmeans (#6025)
+- 752ff5b45049902b4c4da223090fadc04fe77e71 Rename the agent guide and add a public skill (#6036)
+- 18e5eac0b798207f6d0f47834c1f8ff7cff7fd0e Support IndexPreTransform in shard_ivf_index_centroids (#6012)
+- 6074b69e98a736f5be370c69043b346370a1b3be Complete encoded and centroid-sharded cost-based revival (#5954)
+- 175f572699b1c5b9cd5f1f347ee26027d2649d18 IndexRaBitQ: optionally test the selector after the distance (#5981)
+- dc4a261ff23ddf467dd94e7dd698af4d3ee9ebef e-means: fractional epochs and scalable BF16 IVF training (#5918)
+- 16a95d63f2980b90c19e5308b4baec8f050b9b5b e-means: cost-based cluster revival (#5915)
+- 14392c952788ca1d6980361cf01d1c8736afc4db Test `sel_after_distance` in Python and state its selector contract (#5959)
+- f8f5695006ab6e58ec3dcbd61cbcdf7f5183a0ca Optionally test the IVF selector after the distance (#5957)
+- 07048440a6a055cf20187eb1683a17c855788adc IndexIVFRaBitQSSD: build wiring (libaio private, DISK_IVF compile option, fuzz HR64) (#5948)
+- 3b898d682ac9d6f4df4c44a9091f95083fc144e6 IndexIVFRaBitQSSD: constructor without storage, attach_file() (#5945)
+- c15776216cd568c243dc9e8da05106e46bcd3b6e IndexIVFRaBitQSSD: test the inner-product page count, document drain_alpha and HNSW quantizers (#5941)
+- c8f283867285af547db7a701c1b8dfa89631b3ea Add IndexIVFRaBitQSSD: IVF-RaBitQ with codes split across RAM and SSD (#5746)
+- 43ee5449bff35673543176b82e87535493661ce8 Add BBQ layout to the CAGRA Dataset API (#5769)
+- 2b648f0605f2ef3d14c4705350f8a0b214463878 Add DeterministicNNDescent, a KNN graph build that does not depend on the thread count, and faster e-means sums (#5849)
+- 81e083c8ac6ee1024337a843748b08a5071bd228 Support PiPNN reverse factory roundtrips (#5889)
+
+Changed
+- c733846cce32b3281c067344c9e368dd17df94b5 Use the standard Meta copyright header in faiss gpu_metal (#6040)
+- c60050d7c8f3f50df031098874732b5745e6c4c0 Tune BLAS dispatch heuristics for L2Sqr/IP on Arm CPUs (#5685)
+- 0e2eec6683ebce6d37652b3fefc489f2ff15182b e-means: use the fused Triton EMA for IVF auto backend (#5935)
+- 45928315b6a112d69ec0a57d2e5d1a60d3eff598 Use the per-code PQ kernel when distances_to_codes gets fewer than 16 codes (#5967)
+- 9fcb73f287412469ff1c084161ab863e6d3e8a53 Parallelize Top1BlockResultHandler::add_results with OpenMP (#5986)
+- 01eb8c4240b5d97a3ae86cfe7e860fb813a3e067 Give MaybeOwnedVector the std::vector SWIG interface (#6033)
+- 3df2e2b8ef8f13796de0fbafea8cb2ecf9046da5 Update SVS to 0.5.1 (#5843)
+- e09c72d189af70cdad6015cdd84178c80c2ca77c Zero-copy IndexIDMap::id_map and HNSW levels/offsets (#5980)
+- b14b3d693161c7b1cbc5f2e398c8234b42b04c8b Avoid copying strided input during E-means closing (#5987)
+- 0c0f203669a5b7493260b268351280064f8fe561 e-means: move a revival candidate only if its split pays (#5975)
+- e0120b07fd4a028f144b6fa086fa2c45c384aecb IndexRaBitQ: estimate 1-bit distances four codes at a time (#5982)
+- c11a75cb6c75e3b0505a1de3460d882f3d1c3b87 Rename base Dataset entry points to train_dataset/add_dataset (#5961)
+- 4f172d077e0f7088611f3e61b0716936a0dc9721 Fail the build on -Wextra and -Wshadow warnings in the library (#5956)
+- 353206825983d26923b6996771d9e14510aefc3c RaBitQSSDInvertedLists, DiskIOBackend: no private members (#5949)
+- 72a976a9a5a6ce8a50511d863833f95ecaa9a9df IndexIVFRaBitQSSD tests: Python first, run once unless SIMD-dependent, skip without O_DIRECT (#5947)
+- 725d1132a4409cec009e600d347a1c21d8fe5f47 RaBitQ-SSD SIMD kernels: accumulate_hacc on simdlib with NEON, shared bit-plane extraction (#5946)
+- 4e1283b10a0949f0087f19eb953717d098d5e35c IndexIVFRaBitQSSD: reuse Faiss helpers, drop dead searcher state (#5944)
+- b9b78ec03e1520facb38652eed9ad0248511029f IndexIVFRaBitQSSD: wait for reads in the drain instead of polling (#5943)
+- 108b92a248790b0f065f57deeb072039f75efca5 ROCm 10 Update for CI Runner (#5922)
+- 7321155b3ce3712ff7e7ab2ae641d028beffa77e IndexIVFRaBitQSSD: reject unsupported search parameters and operations (#5942)
+- fe7c8dc2680e4eb962dafdbe5b06ec19d425af63 Remove the private members from the core library (#5939)
+- 4ef0d266b10ac787e817f4e4c3e33c567a5bb421 Various c_api improvements (#5916)
+- 7767c6396381c6586aba873fda72eec8d6819b7b Flat search: use the database-parallel path above the BLAS threshold (#5850)
+- 1eeeab464c06cc160c52d620f51af31adddb6a79 Flat search: use the database-parallel path for nq >= threads below the BLAS threshold (#5847)
+- f777f7d82d30a444febaa29654296738d85b3f7a Move compiler-specific macros to their own section (#5777)
+- ddc768060c42e9627b6bf22123fe7e207c9a6efc Update backward compatibility test to v1.16.0 (#5877)
+
+Fixed
+- e6806528e9fd87c480e56a5dd0b3e5df7b0a6c29 Deflake test_SearchParameters_setattr_no_leak: assert ownership, cap RSS growth at 600 MB (#6041)
+- f7f794440b124f0a11e93413b75164d455cb2cfa Return empty results for an empty Faiss range query batch (#6014)
+- e1b4bdc2509b9c24e5f1bdd2ce8914eeb9422794 Add missing standard headers needed for gcc16 / clang23 (#6010)
+- ee640eefc8a46e241d0d374c23ff5e4d90ce6ce7 Fix three failing oncall tests (#6013)
+- 1bafdcc9658be66274efaf229d009f339363bf67 Preserve native E-Means assignment precision under autocast (#5958)
+- 5379180c87d614e100f48c27124fee2d5ae6aa3f Fix labels returned by IndexIVFSQFastScan with store_pairs (#5924)
+- aaed668c14ac7bb38bf07015701589ce158d361c Fix compiler warnings across the library, C API and tests (#5952)
+- f9a654e5a8f9c641822a482f59911bbc697697ae Handle zero components in Jensen-Shannon distance (#5676)
+- 84cc7eeba8971f2f0f929ed04190ab3a9d80ff75 Fix the OpenBLAS archive extraction in the Windows wheel builds (#5937)
+- ebab8f784c1d177129602269d5ad966c525fbdcb Fix IVF factory leak (#5612)
+- 2d863afbcb8e47c639053eea1b3c3bb9062e6280 fix: handle zero terms in Canberra distance (#5574)
+- 008ce90b552ae577355f453d3b208420642cee47 Forward quantizer_params to the coarse quantizer in the IVF helper APIs (#5605)
+- d1d9789a670047889c210c48aedf2f525812a90d Faiss OSS nightly autofix: fix CI for run 42972102990 (#5906)
+- 7b517ccdf0265a06b5beabe8290cf4480f5c575a Update the global `indexIVF_stats` atomically (#5880)
+- 65a4e3880ece1494c9d79e06f886c89810a1f85a Fix pack_bitstrings with NumPy bit widths (#5882)
+- a003e7d08c4f74e62b6b5f3433dd6b0df0b2d135 Fix the ROCm GPU build and make the GPU tests portable (#5881)
+- 9a0e5cc7144cfa37f5f40a85c099936496c80ee2 Fix IndexBinaryMultiHash serialization when a bucket holds all ntotal ids (#5780)
+- 95c90320800fe8275685d819769ccab4e380bd04 Add missing bounds checks in reconstruct and ArrayInvertedLists accessors (#5776)
+
+Deprecated
+- f4ce4d72da4d18485d70426c00b9ba6916f13a1c Delete faiss/AGENTS.md (#6038)
+
 ## [1.16.0] - 2026-11-09
 
 Added
@@ -1639,7 +1711,8 @@ by conda install -c pytorch faiss-gpu cudatoolkit=10.0.
 - C bindings.
 - Extended tutorial to GPU indices.
 
-[Unreleased]: https://github.com/facebookresearch/faiss/compare/v1.16.0...HEAD
+[Unreleased]: https://github.com/facebookresearch/faiss/compare/v1.16.1...HEAD
+[1.16.1]: https://github.com/facebookresearch/faiss/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/facebookresearch/faiss/compare/v1.15.1...v1.16.0
 [1.15.1]: https://github.com/facebookresearch/faiss/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/facebookresearch/faiss/compare/v1.14.3...v1.15.0

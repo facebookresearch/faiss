@@ -10,8 +10,18 @@ selection and capture resources. E-means owns the training state and schedule.
 """
 
 import math
+from dataclasses import dataclass, replace
 
 import torch
+
+
+@dataclass(frozen=True)
+class _AssignmentView:
+    """Borrowed operands for the current preparation, before another update."""
+    prepared: object
+    norm_argument: object
+    represented_rows: object
+    ranking_norms: object
 
 
 def _check_torch_abs_bound(name, bound, *tensors):
@@ -115,6 +125,7 @@ class TorchBackend:
 
     def __init__(self, centroid_chunk_size):
         self.centroid_chunk_size = centroid_chunk_size
+        self._assignment = None
         self.clear_statistics()
 
     def clear_statistics(self):
@@ -141,7 +152,9 @@ class TorchBackend:
     def fork_query(self):
         import copy
 
-        return copy.copy(self)
+        query = copy.copy(self)
+        query.invalidate_assignment(release=True)
+        return query
 
     def finish_query(self, backend):
         pass
@@ -154,6 +167,21 @@ class TorchBackend:
             else represented.float().square().sum(dim=1)
         )
         return represented, norm
+
+    def prepare_assignment(self, centroids, dtype, offset=None, *, frozen=False):
+        if not frozen or self._assignment is None:
+            self._assignment = self.prepare_centroids(centroids, dtype)
+        prepared, plain = self._assignment
+        norms = plain if offset is None else plain + offset
+        return _AssignmentView(prepared, norms, prepared, norms)
+
+    def mask_assignment(self, view, full):
+        norms = torch.where(full, float("inf"), view.ranking_norms)
+        return replace(view, norm_argument=norms, ranking_norms=norms)
+
+    def invalidate_assignment(self, *, release=False):
+        """Invalidate mirror reuse; captured operands keep their owning references."""
+        self._assignment = None
 
     def assign(
         self,
@@ -269,16 +297,20 @@ class TorchBackend:
         alpha,
         decay,
         replace_usage,
+        *,
+        wide=False,
     ):
         # EMA arithmetic uses FP32; the supplied statistics keep their schema.
-        sums, counts = sums.float(), counts.float()
+        raw_counts = counts
+        counts = counts.float()
         touched = counts > 0
-        # Fixed-shape masks avoid dynamic row selection/host reads. Inactive
-        # lanes divide zero by one; only touched lanes divide by statistics.
-        safe_counts = torch.where(touched, counts, 1)
-        mean = sums.clone()
-        mean.masked_fill_(~touched[:, None], 0)
-        mean /= safe_counts[:, None]
+        # Fixed-shape masks avoid dynamic row selection/host reads.
+        if wide:
+            mean = (sums.double() / torch.where(touched, raw_counts, 1).double()[:, None]).float()
+        else:
+            mean = sums.float().clone()
+            mean.masked_fill_(~touched[:, None], 0)
+            mean /= torch.where(touched, counts, 1)[:, None]
         if not replace_usage:
             all_usage *= decay
         usage = all_usage if ids is None else all_usage[ids]
@@ -286,6 +318,11 @@ class TorchBackend:
         retained = usage if not replace_usage else torch.zeros_like(usage)
         mass = retained + alpha * counts
         weight = alpha * counts / torch.where(touched, mass, 1)
+        if wide:
+            step = torch.as_tensor(alpha, dtype=torch.float32, device=counts.device).double() * raw_counts.double()
+            exact_mass = retained.double() + step
+            weight = (step / torch.where(touched, exact_mass, 1)).float()
+            mass = exact_mass.float()
         position = mean - centroids
         position.mul_(weight[:, None]).add_(centroids)
         torch.where((weight == 1)[:, None], mean, position, out=position)
@@ -338,7 +375,7 @@ class TorchBackend:
         usage[target] = half_usage
         centroids[target] = child_centroids
 
-    def capture_state(self):
+    def capture_state(self, *, frozen=False):
         return None
 
     def initialize_capture(self):
@@ -451,17 +488,17 @@ class TritonBackend(TorchBackend):
         return removal_split(*args)
 
     def update(
-        self, centroids, usage, ids, sums, counts, alpha, decay, replace_usage
+        self, centroids, usage, ids, sums, counts, alpha, decay, replace_usage, *, wide=False
     ):
         if ids is None and centroids.is_cuda:
             from .triton_assignment import ema_update
 
             if ema_update(
-                sums, counts, centroids, usage, alpha, decay, replace_usage
+                sums, counts, centroids, usage, alpha, decay, replace_usage, wide=wide
             ):
                 return
         super().update(
-            centroids, usage, ids, sums, counts, alpha, decay, replace_usage
+            centroids, usage, ids, sums, counts, alpha, decay, replace_usage, wide=wide
         )
 
     def split(
@@ -528,12 +565,13 @@ class CuteBackend(TritonBackend):
     def __init__(self, centroid_chunk_size):
         super().__init__(centroid_chunk_size)
         self.cache = None
+        self._offset_view = self._masked_view = None
 
     def query_centroids(self, centroids):
         return centroids
 
     def finish_query(self, backend):
-        if isinstance(backend, CuteBackend):
+        if isinstance(backend, CuteBackend) and self._assignment is None:
             self.cache = backend.cache
 
     def prepare_centroids(
@@ -549,6 +587,40 @@ class CuteBackend(TritonBackend):
             peak_out=peak_out,
         )
         return self.cache, None
+
+    @staticmethod
+    def _norm_view(base, previous):
+        if previous is None or previous.centroids is not base.centroids:
+            storage = torch.full_like(base.padded_norms.reshape(-1), float("inf"))
+            return replace(base, norms=storage[:len(base.centroids)],
+                           padded_norms=storage.view(1, -1))
+        return replace(base, norms=previous.norms, padded_norms=previous.padded_norms)
+
+    def prepare_assignment(self, centroids, dtype, offset=None, *, frozen=False):
+        if not frozen or self._assignment is None:
+            self._assignment = self.prepare_centroids(centroids, dtype)
+        base, _ = self._assignment
+        prepared = base
+        if offset is not None:
+            self._offset_view = self._norm_view(base, self._offset_view)
+            prepared = self._offset_view
+            torch.add(base.norms, offset, out=prepared.norms)
+        return _AssignmentView(prepared, None, base.centroids, prepared.norms)
+
+    def mask_assignment(self, view, full):
+        self._masked_view = self._norm_view(view.prepared, self._masked_view)
+        masked = self._masked_view
+        masked.norms.copy_(view.ranking_norms)
+        masked.norms.masked_fill_(full, float("inf"))
+        return replace(view, prepared=masked, ranking_norms=masked.norms)
+
+    def invalidate_assignment(self, *, release=False):
+        if release:
+            # Drop assignment-owned caches; ordinary plain-query forks keep theirs.
+            if self._assignment is not None or self._offset_view is not None or self._masked_view is not None:
+                self.cache = None
+            self._offset_view = self._masked_view = None
+        super().invalidate_assignment()
 
     def assign(
         self,
@@ -582,9 +654,9 @@ class CuteBackend(TritonBackend):
         """Compatibility boundary: every CuTe assignment already completes SECOND."""
         return None
 
-    def capture_state(self):
+    def capture_state(self, *, frozen=False):
         state = self.cache
-        if state is not None:
+        if state is not None and not frozen:
             # Capture must record a refresh even after an eager warmup.
             state.source_version = None
         return state
@@ -596,7 +668,12 @@ class CuteBackend(TritonBackend):
             self.cache = None
 
     def capture_bindings(self, state):
-        return tuple(state.bindings.values()) if state is not None else ()
+        if state is None:
+            return ()
+        views = tuple(view for view in (self._offset_view, self._masked_view)
+                      if view is not None and view.centroids is state.centroids)
+        bindings = tuple(state.bindings.values())
+        return views + bindings
 
     def validate_capture(self, state):
         if self.cache is not state:

@@ -215,15 +215,28 @@ class TestIvfSharding(unittest.TestCase):
         return i % shard_count
 
     def verify_sharded_ivf_indexes(
-        self, template, xb, shard_count, sharding_function, generate_ids=True
+        self, template, xb, shard_count, sharding_function,
+        generate_ids=True, pre_transform=None
     ):
         sharded_indexes_counters = [0] * shard_count
         sharded_indexes = []
+        wrappers = []  # Own the IVF sub-indexes until verification finishes.
         for i in range(shard_count):
             if xb[0].dtype.name == "uint8":
                 index = faiss.read_index_binary(template % i)
             else:
                 index = faiss.read_index(template % i)
+            if pre_transform is not None:
+                self.assertIsInstance(index, faiss.IndexPreTransform)
+                self.assertEqual(index.chain.size(), 1)
+                shard_transform = faiss.downcast_VectorTransform(
+                    index.chain.at(0)
+                )
+                np.testing.assert_array_equal(
+                    shard_transform.apply(xb[:10]), pre_transform.apply(xb[:10])
+                )
+                wrappers.append(index)
+                index = faiss.downcast_index(index.index)
             sharded_indexes.append(index)
 
         if generate_ids:
@@ -248,8 +261,11 @@ class TestIvfSharding(unittest.TestCase):
     def test_save_index_shards_by_centroids_no_op(self):
         quantizer = faiss.IndexFlatL2(self.d)
         index = faiss.IndexIVFFlat(quantizer, self.d, self.nlist)
-        with self.assertRaises(RuntimeError):
-            faiss.shard_ivf_index_centroids(index, 10, "shard.%d.index", None)
+        for invalid_index in (index, faiss.IndexPreTransform(quantizer)):
+            with self.assertRaises(RuntimeError):
+                faiss.shard_ivf_index_centroids(
+                    invalid_index, 10, "shard.%d.index", None
+                )
 
     def test_save_index_shards_by_centroids_flat_quantizer_custom_sharding(
         self,
@@ -381,14 +397,26 @@ class TestIvfSharding(unittest.TestCase):
         index.train(xb)
         index.quantizer.reset()
         index.quantizer.add(xb)
+        rr = faiss.RandomRotationMatrix(self.d, self.d)
+        rr.init(1234)
 
-        template = str(random.randint(0, 100000)) + "shard.%d.rabitqfs.index"
-        faiss.shard_ivf_index_centroids(
-            index, shard_count, template, None, True
-        )
-        self.verify_sharded_ivf_indexes(
-            template, xb, shard_count, self.default_sharding_function
-        )
+        for transform in (None, rr):
+            with self.subTest(pretransform=transform is not None):
+                model = (
+                    faiss.IndexPreTransform(transform, index)
+                    if transform else index
+                )
+                generate_ids = transform is None
+                template = (
+                    str(random.randint(0, 100000)) + "shard.%d.rabitqfs.index"
+                )
+                faiss.shard_ivf_index_centroids(
+                    model, shard_count, template, None, generate_ids
+                )
+                self.verify_sharded_ivf_indexes(
+                    template, xb, shard_count, self.default_sharding_function,
+                    generate_ids, transform
+                )
 
     def test_save_index_shards_by_centroids_panorama(self):
         xb = np.random.rand(self.nb, self.d).astype("float32")
