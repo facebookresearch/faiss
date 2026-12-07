@@ -420,7 +420,7 @@ jobs:
     if: ${{ needs.changes.outputs.has_gpu_changes == 'true' || github.event_name != 'pull_request' }}
     runs-on: 4-core-ubuntu-gpu-t4
     env:
-      CUDA_ARCHS: "75-real;80;86-real;90;100;120"
+      CUDA_ARCHS: "75-real;120-real"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
