@@ -97,13 +97,15 @@ void IndexIDMapTemplate<IndexT>::train(
 }
 
 template <typename IndexT>
-void IndexIDMapTemplate<IndexT>::train(const gpu::Dataset& dataset) {
-    index->train(dataset);
+void IndexIDMapTemplate<IndexT>::train_dataset(const gpu::Dataset& dataset) {
+    index->train_dataset(dataset);
     this->is_trained = index->is_trained;
 }
 
 template <typename IndexT>
 void IndexIDMapTemplate<IndexT>::reset() {
+    FAISS_THROW_IF_NOT_MSG(
+            id_map.is_owned, "reset is not supported on a viewed id_map");
     index->reset();
     id_map.clear();
     this->ntotal = 0;
@@ -116,6 +118,9 @@ void IndexIDMapTemplate<IndexT>::add_with_ids_ex(
         const void* x,
         NumericType numeric_type,
         const idx_t* xids) {
+    FAISS_THROW_IF_NOT_MSG(
+            id_map.is_owned,
+            "add_with_ids is not supported on a viewed id_map");
     index->add_ex(n, x, numeric_type);
     for (idx_t i = 0; i < n; i++) {
         id_map.push_back(xids[i]);
@@ -139,9 +144,12 @@ template <typename IndexT>
 void IndexIDMapTemplate<IndexT>::add_with_ids(
         const gpu::Dataset& dataset,
         const idx_t* xids) {
-    index->add(dataset);
+    FAISS_THROW_IF_NOT_MSG(
+            id_map.is_owned,
+            "add_with_ids is not supported on a viewed id_map");
+    index->add_dataset(dataset);
     FAISS_THROW_IF_NOT(index->ntotal >= this->ntotal);
-    // CAGRA may already have built the graph during train(dataset).
+    // CAGRA may already have built the graph during train_dataset(dataset).
     for (idx_t i = 0; i < index->ntotal - this->ntotal; i++) {
         id_map.push_back(xids[i]);
     }
@@ -159,6 +167,9 @@ void IndexIDMapTemplate<IndexT>::add_sa_codes(
         idx_t n,
         const uint8_t* codes,
         const idx_t* xids) {
+    FAISS_THROW_IF_NOT_MSG(
+            id_map.is_owned,
+            "add_sa_codes is not supported on a viewed id_map");
     // don't pass the ids to the sub-index, they are kept in id_map
     index->add_sa_codes(n, codes, nullptr);
     for (idx_t i = 0; i < n; i++) {
@@ -276,6 +287,8 @@ void IndexIDMapTemplate<IndexT>::range_search(
 
 template <typename IndexT>
 size_t IndexIDMapTemplate<IndexT>::remove_ids(const IDSelector& sel) {
+    FAISS_THROW_IF_NOT_MSG(
+            id_map.is_owned, "remove_ids is not supported on a viewed id_map");
     // remove in sub-index first
     IDSelectorTranslated sel2(id_map, &sel);
     size_t nremove = index->remove_ids(sel2);

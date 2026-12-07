@@ -11,7 +11,7 @@ Code contributors: Gergely Szilvasy, Swann Bessa, Matthijs Douze
 
 ## What e-means is
 
-A modern, robust replacement for k-means developed at Meta FAIR. e-means delivers a **~10× speedup in epochs and wall-clock** while achieving **lower loss** compared to Lloyd's k-means, with no additional hyperparameters. e-means uses a mini-batch update rule specialized for the k-means problem, based on exponential moving averages.
+A modern, robust replacement for k-means developed at Meta FAIR. **e-means** delivers a **~10× speedup in epochs and wall-clock** while achieving **lower loss** compared to Lloyd's k-means, with no additional hyperparameters. **e-means** uses a mini-batch update rule specialized for the k-means problem, based on exponential moving averages. With **balanced e-means**, you can reach near-perfect balancing with very fast training, by gradient descent on the dual of balanced assignment (try it in the [browser playground](https://e-means.github.io/balanced-playground.html)).
 
 ## When to use it
 
@@ -62,7 +62,7 @@ GPU kernels compile the first time they run, which takes a few seconds.
 
 ## Quick start
 
-Instantiate the `Emeans` class with the dimension `d` and the number of clusters `k`. Using the `train` method, train it on your vectors, and read the centroids and dataset labels returned. To assign additional vectors, use the `assign` method. On GPU, we provide Triton, CuTe, and PyTorch backends for training and assignment to the nearest centroid. On CPU, we rely on the faiss primitive `faiss.knn` with `k=1` for NumPy arrays, and Pytorch for CPU tensors. We highlight that the Triton and CuTe backends are much faster than the PyTorch backend, which is a fallback for GPUs not supporting Triton and CuTe.
+Instantiate the `Emeans` class with the dimension `d` and the number of clusters `k`. Using the `train` method, train it on your vectors, and read the centroids and dataset labels returned. To assign additional vectors, use the `assign` method. On GPU, we provide Triton, CuTe, and PyTorch backends for training and assignment to the nearest centroid. On CPU, we rely on the faiss primitive `faiss.knn` with `k=1` (`k=2` for cost-based revival) for NumPy arrays, and Pytorch for CPU tensors. We highlight that the Triton and CuTe backends are much faster than the PyTorch backend, which is a fallback for GPUs not supporting Triton and CuTe.
 
 On a CPU:
 
@@ -107,7 +107,7 @@ By default, you only need to configure the number of training passes (`nepochs`)
     - `"throughput"`: Optimized for training speed.
     - `"quality"`: Uses batches roughly $8\times$ smaller than `"throughput"`. This yields lower final MSE, though training may be slower on small datasets.
 
-> **Note on low dimension.** For $d \le 16$, e-means uses the quality batch by default, and for $d \le 2$ it also turns cluster revival off. We found that the quality batch has a bigger advantage at low dimension, and that cluster revival is detrimental at $d = 2$. With several processes (`DistributedEmeans`, `EmeansShardedCentroids`), the batch must still divide by the number of processes, and on small low-dimension problems the quality batch may not: `begin` then raises, naming the law and the batch. Pass `batch_law="throughput"`, or a `batch_size` divisible by the number of processes.
+> **Note on low dimension.** For $d \le 16$, e-means uses the quality batch by default, and for $d \le 2$ it also turns cluster revival off in the classes with mass-based revival (see Cluster revival). We found that the quality batch has a bigger advantage at low dimension, and that cluster revival is detrimental at $d = 2$. With several processes (`DistributedEmeans`, `EmeansShardedCentroids`), the batch must still divide by the number of processes, and on small low-dimension problems the quality batch may not: `begin` then raises, naming the law and the batch. Pass `batch_law="throughput"`, or a `batch_size` divisible by the number of processes.
 
 ### Manual overrides
 
@@ -129,7 +129,8 @@ Variables: $n$ is the total number of vectors, $k$ is the cluster count, $T$ is 
 Constraints:
 
 - The computed batch size $B$ from (1) or (2) is rounded to the nearest power of two and capped at
-  $\approx n/2$.
+  $\approx n/2$. The batch thus grows with the budget in jumps, so quality is not monotone across a
+  rounding boundary (e.g. n=4M, k=16,384: the batch doubles between nepochs 2.8 and 3).
 - The step size $\alpha_0$ from (3) is clamped to the range $[0.0001, 1.0]$.
 
 ### Examples
@@ -175,7 +176,7 @@ em = Emeans(64, 1024, nepochs=5, seed=0)   # d and k, then any of the settings b
 | `batch_law` | `"auto"` | Law that picks the batch size: `"throughput"` (equation 1), `"quality"` (equation 2), or `"auto"`, which picks between them (see the note on low dimension above) |
 | `batch_size` | chosen by the batch law | Batch size. If omitted, chosen by equation (1) or (2) |
 | `alpha0` | equation (3) | Starting step size. If omitted, computed from the batch size by equation (3) |
-| `unused_threshold` | `None` | Revives clusters whose running count falls below this fraction of the mean. `None` means 0.1, or 0 (no revival) for $d \le 2$ (see the note on low dimension above) |
+| `unused_threshold` | `None` | Revives clusters whose running count falls below this fraction of the mean. `None` uses cost-based revival for local, replicated and exhaustive centroid-sharded runs with more than one global centroid, across their admitted floating and encoded representations (see Cluster revival below). Pass a number to use mass-based revival. Caller-driven replicated/sharded loops retain final-pass labels without local train closing handover. |
 | `max_points_per_centroid` | `None` | Trains on a random subset of `max_points_per_centroid * k` vectors when there are more; the others get label -1. `None` trains on all of them |
 | `seed` | `1234` | Seeds the starting centroids, the shuffling and the revivals |
 | `verbose` | `False` | Prints one line of statistics per pass |
@@ -224,7 +225,7 @@ What to do on GPU depends on what fits in its memory: the data, the centroids, o
 
 ### Data and centroids fit on 1 GPU
 Put the data on the GPU and call `train`. The last pass keeps every vector's label (8 bytes per vector, turned off by `capture_assignments=False`), and training ends with the exact closing mean. The GPU must hold the
-data, the centroids with their running sums, the labels and a small working buffer.
+data, the centroids with their running sums, the labels and a small working buffer. CuTe keeps up to four row-workspace bindings per prepared centroid set (about 4 × chunk × d × 2 bytes, ~0.5 GiB at d = 3072 with the default chunk); a CUDA graph captured by the caller must keep the bindings it captured alive until it is reset.
 
 ```python
 import numpy as np, torch
@@ -366,9 +367,27 @@ SSD demo does), the final means can come from the labels saved during the last p
 must go over the rows in the same order. Without `assignments`, it assigns every row once more against
 the final centroids.
 
+These are three distinct closing routes. Ordinary cost-based `finalize` uses
+retained statistics from rows after each centroid's last split; empty centroids
+keep their running positions. Saved mode averages the supplied labels without
+repair or search, including rows saved before a later split, and validates their
+counts against all final-pass assignments. A fresh scan assigns every supplied
+row against the final centroid snapshot and averages those new assignments.
+
 `EmeansShardedCentroidsIVF` finds the nearest centroids with an IVF index, which is approximate and
 pays off with very many centroids, typically above $10^6$. The 10-billion-vector DINO demos, resident on two GPUs and
 streamed from SSD, are in `benchs/e_means/`, with their own README.
+
+The search inside the probed lists (`ivf_fine.py`) is one pass on CUDA: the routed (row, probe) pairs are
+filed by list, each list is scanned once per tile of pairs, and the probes are merged at the end. Scores use
+FP32 accumulation of the represented operands in contraction order, and the lower ID wins equal scores.
+The probed lists come from the coarse scores through an exact radix select instead of `torch.topk`, for any
+number of lists and probes (the same lists in the same order, the lower list ID winning equal scores). On H100/H200 with BF16 operands (the
+`EmeansShardedCentroidsIVF` default) the kernel is CuTe (`ivf_fine_cute.py`, with the CuTe packages of the
+table below); otherwise a Triton kernel returns the same bits and also serves FP16 and FP32 operands. On the
+CPU the same search runs with PyTorch operations. The CuTe kernel times two candidate-tile widths (128 and
+256) on the first call of each shape and keeps the faster one; set `ivf_fine.DEFAULT_TILE = 128` or `256`
+to fix it.
 
 ## Kernels and data precision on GPU
 ### Kernels
@@ -397,6 +416,9 @@ Which implementation your run will use (CuTe, Triton, PyTorch) is automatically 
   INT8 also needs a dimension of 43,919 or less.
 - AMD GPUs require native FP32 via `QuantizedEmeans(d, k, quantizer=None)`, through PyTorch.
   On the CPU, computation remains FP32 (see On the CPU).
+- On CUDA, batch sums are deterministic on the segmented-reduction path (FP32/BF16, d ≤ 4096; d ≥ 128
+  or SM90); other paths use `index_add_`, so call `torch.use_deterministic_algorithms(True)` if runs
+  must repeat exactly.
 
 ### Data precision
 The precision used in your e-means run has an important influence on training speed. On a GPU, e-means iterations can run in smaller number formats, which recent GPUs process faster: 16-bit floats (FP16, BF16), 8-bit floats
@@ -404,6 +426,10 @@ The precision used in your e-means run has an important influence on training sp
 stay in 32-bit floats (FP32): only the nearest-centroid search uses the smaller format because it is the main bottleneck. On the CPU, everything is FP32.
 By default, FP32 data on a GPU is converted to BF16 for that search, by a `CastQuantizer(d, torch.bfloat16)`.
 To keep the search in real FP32 instead, use `QuantizedEmeans(d, k, quantizer=None)`.
+
+Native exhaustive PyTorch assignment preserves the selected operand precision inside
+`torch.autocast` contexts. CPU assignment remains FP32; explicitly selected
+FP16/BF16 CUDA operands retain their precision.
 
 **How the format is chosen:** by your data's type, or by a converter you pass. Apart from that BF16
 default for FP32 data, e-means never converts on its own. The kernels used for each format and GPU
@@ -489,8 +515,21 @@ Here `n_j` and `s_j` are the count and the sum of the batch's points assigned to
 
 - The batch size and the starting step size come from two scaling laws, setting them automatically for any problem size.
 - The step size shrinks during training along a cosine curve, down to a tenth of its starting value.
-- A cluster that receives too few points is revived by splitting a busy cluster in two, as faiss does. By default this is off for $d \le 2$ (see the note on low dimension under Parameters).
-- At the end of the last pass, each centroid is set to the exact mean of the points that pass assigned to it. This costs nothing extra, because those assignments were already made.
+- A cluster that receives too few points is revived by splitting a busy cluster in two, as faiss does. The default rule is described under Cluster revival below.
+- At the end of the last pass, each centroid is set to the exact mean of the points that pass assigned to it (see Cluster revival for revived centroids). This costs nothing extra, because those assignments were already made.
+
+### Cluster revival
+
+The same cost rule applies to `QuantizedEmeans`, `DistributedEmeans` and exhaustive `EmeansShardedCentroids` for their admitted floating and encoded FP8/INT8/UINT8 representations. Their statistics and removal costs use the represented rows in model units. Unencoded floating owners compare raw ranking keys before adding the common row norm; custom `_assign_rows` overrides must accept and honor the keyword-only `scores=True` request. Ordinary `scores=False` calls keep their existing output meaning. IVF fine-search capability and routing are documented separately.
+
+With the default `unused_threshold=None`, `Emeans` and `NumpyEmeans` use cost-based revival. Each cluster keeps running averages of its removal cost $R_j$, the sum of $d_2 - d_1$ over its points ($d_1$, $d_2$: squared distances to the nearest and second-nearest centroids), and of its long axis (Oja's rule). Every five updates, the clusters with $R_j < 0.3$ times the median, or $R_j \le 0$, are candidates: cheapest first, each is paired with the next cluster by the length of its axis, and moves to split it only if that split gains more than the removal costs, $\tfrac{2}{\pi}\lVert U_l \rVert > R_j$ (a candidate with $R_j \le 0$ always moves). A split puts the two copies at $c_j \mp s_j u_j$, $s_j = \sqrt{2 \lVert U_j \rVert / (\pi N_j)}$, the half-means of a Gaussian along the long axis $u_j$ ($U_j$: the running average behind it, $N_j$: the mass before the split). Moves continue until the end of training, and with captured assignments `train` sorts out the last pass at its end: a point assigned before its centroid was revived goes to its second-nearest centroid, or is assigned afresh if that centroid was itself revived after the point was assigned to it; a donor's other points from before its first split after them go to the nearer of the two centroids of that split; then every centroid returns the mean of its final last-pass points (a centroid with none keeps its running position). Without captured assignments, both centroids of a last-pass split return the mean of the points assigned to them after it. Pass a number to use mass-based revival instead. With the removal cost on, `update` only takes statistics from the same model's `accumulate`, and raises otherwise.
+
+Local `QuantizedEmeans.train` uses the same closing search and donor/twin repair
+for captured cost training in floating and encoded representations, including
+explicit quantizers. Closing sums use the rows' training representation and
+decoded units; raw bytes retain numeric units and INT64 sums. Every populated
+centroid returns its final-label mean, and an empty centroid keeps its position.
+
 
 ## Spherical e-means
 
@@ -519,13 +558,91 @@ similarity, labels = em.assign(xs)            # similarity: higher is closer
 - It works with 32-bit and 16-bit floats, not with FP8 or INT8, and not with a centered `CastQuantizer`.
 - The model does not check the norm of your vectors. Vectors that are not of norm 1 are accepted silently. Their labels still follow cosine similarity, but long vectors pull their centroid harder than short ones, and the reported error and similarities are no longer cosine quantities.
 
+## Balanced e-means
+
+**What it is.** Balanced e-means is a balanced clustering method: it reaches near-perfect balance with fast training and low distortion. It adds one learnable bias $b_j$ per cluster and assigns each vector to the centroid that minimizes $\lVert x - c_j \rVert^2 - b_j$. The biases are the dual variables of balanced assignment (the Lagrange multipliers of the equal-size constraints), and after each batch they take a gradient step on the dual: the bias of a cluster that received more than its share goes down, and that of an under-filled one goes up. Balanced e-means thus balances by gradient descent, online, at the same time as the centroids and at the cost of a mini-batch. See the [paper](https://arxiv.org/abs/2611.09501) for details, and the [browser playground](https://e-means.github.io/balanced-playground.html) to watch the biases move the clusters' boundaries in two dimensions.
+
+```python
+import numpy as np, torch
+from faiss.contrib.e_means import NumpyEmeansBalanced, EmeansBalanced
+
+# On the CPU, with NumPy arrays (searches with faiss, never imports PyTorch)
+em = NumpyEmeansBalanced(64, 1024)          # only d and k: the recipe below
+centroids, labels = em.train(x)             # x: float32 NumPy array (n, 64)
+
+# On a GPU, with PyTorch tensors (Triton or CuTe kernels, CUDA graphs)
+em = EmeansBalanced(64, 1024)
+centroids, labels = em.train(xg)            # xg: tensor on the GPU
+distances, labels = em.assign(xg)           # balanced routing: the bias is kept
+distances, labels = em.assign(xg, biased=False)   # plain nearest centroid
+print(em.bias.shape)                        # one bias per cluster
+```
+
+On a GPU, balanced training needs Triton, also with `assignment_backend="native"`. It accepts FP32 data (converted to BF16), FP16 and BF16, and refuses other types. The NumPy and CPU PyTorch classes have no such requirement.
+
+**The training budget.** `nepochs` is the whole budget, in passes over the data (default 25). The last `polish_epochs` of them (default round(0.4 × `nepochs`), so 10 of 25) are the polish: the centroids are frozen and only the bias keeps learning, which is what makes the clusters even. The other `nepochs - polish_epochs` passes (15 of 25) train the centroids and the bias together. The batch size and step size come from the scaling laws at the training passes (the quality law, 8 times smaller than the default throughput law at high dimension). So `EmeansBalanced(d, k, nepochs=10)` trains for 6 passes and polishes for 4.
+
+**Three ways to train.**
+
+| How | Classes | When to use it |
+|---|---|---|
+| `train(x)` | `EmeansBalanced`, `NumpyEmeansBalanced` | The data fits in memory (on the GPU, for `EmeansBalanced`) |
+| `begin`, `step_batch`, `end_epoch`, `finalize` | `EmeansBalanced`, `NumpyEmeansBalanced` | Streaming data: you load and shuffle the batches yourself |
+| The same loop, on every rank | `DistributedEmeansBalanced`, `DistributedNumpyEmeansBalanced` | Several GPUs or processes, each holding part of every batch |
+
+**Caller-driven loop, for streaming data.** Call `begin(n, initial_centroids)`, then `step_batch(rows)` on batches of exactly `recipe["batch_size"]` rows, `end_epoch()` after each pass of `recipe["epoch_rows"][epoch]` rows, and finally `finalize()`. `step_batch` returns the batch's balanced labels. You own loading, shuffling and storing the labels; the model keeps only one batch of workspace. The statistics-only `accumulate` / `update` loop of plain e-means is not supported, because the capacity cap needs the batch rows.
+
+```python
+model.begin(n, initial_centroids)
+for epoch, rows_in_pass in enumerate(model.recipe["epoch_rows"]):
+    # The reader supplies a caller-chosen shuffle of complete B-row batches.
+    for rows, row_ids in read_batches(epoch, rows_in_pass, model.recipe["batch_size"]):
+        labels = model.step_batch(rows)
+        write_labels(epoch, row_ids, labels)  # Optional caller-owned output.
+    model.end_epoch()
+centroids = model.finalize()
+```
+
+**Several GPUs or processes.** `DistributedEmeansBalanced` and `DistributedNumpyEmeansBalanced` run the same loop with every batch split across the R ranks of a process group that you initialize. Each rank passes B/R rows to `step_batch` (n and B must divide by R), and all ranks call `begin`, `end_epoch` and `finalize` together. The capacity cap is computed over the whole batch, not per rank. There is no distributed `train`, CUDA graphs are off, and at small batches the cap's coordination can make several GPUs slower than one. Sharded centroids (`EmeansShardedCentroids`) are not available for balanced e-means. `DistributedNumpyEmeansBalanced` communicates through PyTorch (Gloo), so unlike `NumpyEmeansBalanced` it needs PyTorch installed.
+
+**Parameters.** The arguments specific to `EmeansBalanced` and `NumpyEmeansBalanced`. Their defaults are the recipe of the e-means paper (Appendix "Balanced e-means"):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `u` | `0.02` | Rate of the bias, scaled by the running mean squared distance (rate 0.1) and a cosine schedule from 1 to 0. 0 turns balancing off |
+| `nepochs`, `polish_epochs` | `25`, `None` (10) | Whole budget and polish passes, see above |
+| `polish_u_cap` | `0.02` | Ceiling on the bias rate during the polish: the polish uses min(`u`, `polish_u_cap`) |
+| `batch_law` | `"quality"` | The batch-size law. Balanced e-means defaults to the quality law at every dimension (plain e-means: `"auto"`). `batch_size` and `alpha0` override it, as for `Emeans` |
+| `lower_factor`, `upper_factor` | `1.0`, `1.0` | Allowed cluster sizes, as fractions of the fair share B/k (see Balanced size bands) |
+| `cap_factor` | `2.0` | Capacity cap: in each batch no cluster keeps more than 2 fair shares. A cluster over the cap keeps the vectors with the largest margin over their second choice; the others go to their second choice. The cap widens as the bias rate anneals (`cap_anneal=True`) |
+| `cap_rounds` | `2` | Repair rounds after the cap: vectors that landed in a cluster now over the cap go to their nearest cluster with room. `cap_mode=None` turns the cap off |
+| `unused_threshold` | `0.1` | A cluster is dead when its running count falls below 0.1 times the mean, checked every 5 batches during training. This is a count-based rule, not the cost-based revival of `Emeans` |
+| `cap_phase` | `"both"` | Where the cap applies: `"both"`, `"train"` or `"polish"` |
+| `inplace_quantile` | `0.5` | A dead cluster whose bias is below this quantile of the live clusters' biases (0.5: the median) is revived in place: its bias is raised to that value and its centroid kept. `None` revives every dead cluster by a split |
+| `donor_rule` | `"proportional"` | Which live cluster a split takes: drawn in proportion to usage, or `"largest"` (the most used clusters first) |
+| `split_eps` | `1e-4` | Size of the split's relative perturbation (faiss's multiplicative split) |
+| `alpha_min_factor` | `0.0` | Floor of the centroid step's cosine schedule, as a fraction of `alpha0`: 0 anneals it to zero (plain e-means stops at 0.1) |
+| `cuda_graphs` | `True` | On a GPU with 16-bit data, replays each kind of step as one CUDA graph (`EmeansBalanced` only) |
+
+The other arguments (`d`, `k`, `batch_size`, `alpha0`, `seed`, `verbose`, `max_points_per_centroid`, `assignment_chunk_size`, `centroid_chunk_size`, `assignment_backend`, `capture_assignments`) mean the same as for `Emeans`. `NumpyEmeansBalanced` has no `centroid_chunk_size`, `assignment_backend` or `cuda_graphs`.
+
+**Limits.**
+
+- Training uses `train` or the caller-driven loop; statistics-only `accumulate` / `update` cannot reproduce the capacity cap. With `train`, the dataset must fit on its device.
+- Euclidean distance only (no spherical mode), and `nepochs` must be a whole number of passes.
+- The bias tunes the partition of the training data; vectors from another distribution routed with it balance less well.
+
+### Balanced size bands
+
+By default every cluster aims at exactly the fair share B/k rows per batch. `lower_factor` and `upper_factor` (with `0 < lower_factor <= 1 <= upper_factor`) relax this into a band: for example `lower_factor=0.9, upper_factor=1.2` lets a cluster hold between 0.9 and 1.2 fair shares: outside the band the bias pushes the cluster back in, inside it the bias relaxes toward zero. The capacity cap scales with `upper_factor`. With `lower_factor < 0.1`, the dead-cluster test can revive clusters that the band allows. The band is a target for the bias, not a strict quota on every batch.
+
 ## Demos and tests
 
 ```bash
 python demos/demo_e_means.py --data-dir /path/to/data     # DEEP1M, one GPU, 3 passes, 10 seeds
 torchrun --standalone --nproc-per-node=2 demos/demo_e_means_distributed.py
 torchrun --standalone --nproc-per-node=2 demos/demo_e_means_sharded.py
-python -m unittest discover -s tests -p 'test_e_means.py'
+python -m unittest discover -s tests -p 'test_e_means*.py'
 python -m unittest discover -s tests -p 'torch_test_e_means*.py'
 ```
 

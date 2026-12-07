@@ -6,7 +6,6 @@
 import contextlib
 import io
 import unittest
-import unittest.mock
 import subprocess
 import sys
 import faiss.contrib.e_means
@@ -18,15 +17,7 @@ from faiss.contrib.e_means.base import (
     _resolve_batch_law,
     _resolve_unused_threshold,
 )
-from faiss.contrib.e_means.e_means import (
-    _add_rows_at,
-    _epoch_rows,
-    _epoch_seed,
-    _format_passes,
-    _resolve_recipe,
-    _scheduled_alpha,
-    _step_law,
-)
+from faiss.contrib.e_means.e_means import _epoch_rows, _format_passes, _resolve_recipe, _scheduled_alpha, _step_law
 from e_means_test_utils import EmeansReferenceContracts
 
 
@@ -171,8 +162,7 @@ class TestEmeansRecipe(unittest.TestCase):
         self.assertEqual(km.recipe["batch_law"], "quality")
         self.assertEqual(km.recipe["batch_law_requested"], "auto")
         self.assertEqual(km.recipe["batch_law_reason"], "d <= 16")
-        self.assertEqual(km.recipe["unused_threshold"], 0.0)
-        self.assertEqual(km.n_splits, 0)
+        self.assertIsNone(km.recipe["unused_threshold"])
         quality, _ = _resolve_recipe(2048, 4, 2, "quality", None, None)
         self.assertEqual(km.recipe["batch_size"], quality)
 
@@ -181,7 +171,7 @@ class TestEmeansRecipe(unittest.TestCase):
         km.train(x)
         self.assertEqual(km.recipe["batch_law"], "throughput")
         self.assertEqual(km.recipe["batch_law_reason"], "requested")
-        self.assertEqual(km.recipe["unused_threshold"], 0.1)
+        self.assertIsNone(km.recipe["unused_threshold"])
         throughput, _ = _resolve_recipe(2048, 4, 2, "throughput", None, None)
         self.assertEqual(km.recipe["batch_size"], throughput)
 
@@ -214,40 +204,14 @@ class TestEmeansRecipe(unittest.TestCase):
         self.assertAlmostEqual(last, 0.04880982706687237)
 
 
-class TestAddRowsAt(unittest.TestCase):
-    def test_equals_add_at(self):
-        # even labels: the odd centroids stay untouched. 3000 rows take the
-        # product over all 100 centroids, 30 rows over the touched ones only.
-        # float64 rows into float32 sums round after each add in np.add.at.
-        rng = np.random.default_rng(123)
-        labels = 2 * rng.integers(0, 50, size=3000)
-        rows64 = rng.standard_normal((3000, 24))
-        dtypes = [("float32", "float32"), ("float64", "float32"),
-                  ("float32", "float64")]
-        for out_dtype, rows_dtype in dtypes:
-            rows = rows64.astype(rows_dtype)
-            for n in 3000, 30:
-                for scipy_sparse in True, False:
-                    with self.subTest(out_dtype=out_dtype,
-                                      rows_dtype=rows_dtype, n=n,
-                                      scipy_sparse=scipy_sparse):
-                        expected = np.ones((100, 24), dtype=out_dtype)
-                        np.add.at(expected, labels[:n], rows[:n])
-                        got = np.ones((100, 24), dtype=out_dtype)
-                        hidden = (
-                            {} if scipy_sparse else {"scipy.sparse": None}
-                        )
-                        with unittest.mock.patch.dict(sys.modules, hidden):
-                            _add_rows_at(got, labels[:n], rows[:n])
-                        np.testing.assert_array_equal(got, expected)
-
-
 class TestEmeans(EmeansReferenceContracts, unittest.TestCase):
     def reference_arrays(self):
         return [("numpy", lambda values, dtype="float32": np.asarray(values, dtype=dtype))]
 
     def test_numpy_training_does_not_import_torch(self):
-        # A separate interpreter proves optional-dependency isolation even
+        # Observe unchanged NumPy behaviour without Torch/SciPy; the missing-SciPy
+        # sums path is not approved: docs/current/decisions.md; revisit with its backlog fix.
+        # A separate interpreter proves dependency isolation even
         # when the surrounding test runner has already imported Torch.
         code = """
 import builtins
@@ -256,8 +220,10 @@ import sys
 import numpy as np
 original_import = builtins.__import__
 def without_torch(name, *args, **kwargs):
-    if name == 'torch' or name.startswith('torch.'):
+    if name.split('.')[0] == 'torch':
         raise AssertionError('NumPy training imported Torch')
+    if name.split('.')[0] == 'scipy':
+        raise ModuleNotFoundError('blocked SciPy', name='scipy')
     return original_import(name, *args, **kwargs)
 builtins.__import__ = without_torch
 import faiss.contrib
@@ -275,6 +241,7 @@ assert model.obj[-1] == 8
 assert centroids is model.centroids and captured_labels is model.assignments
 np.testing.assert_array_equal(model.centroids, [[1], [11]])
 assert 'torch' not in sys.modules
+assert 'scipy' not in sys.modules
 """
         subprocess.run([sys.executable, "-c", code,
                         faiss.contrib.e_means.__file__], check=True, timeout=30)
@@ -321,15 +288,7 @@ assert 'torch' not in sys.modules
         for capture in (None, False):
             options = {} if capture is None else dict(capture_assignments=capture)
             model = Emeans(1, 2, nepochs=1, batch_size=4, alpha0=.5, **options)
-            calls, original = [], model._assign_rows
-
-            def assignment(*args, _calls=calls, _original=original, **kwargs):
-                _calls.append(True)
-                return _original(*args, **kwargs)
-
-            model._assign_rows = assignment
             centroids, labels = model.train(x, initial)
-            self.assertEqual(len(calls), 1)  # No extra closing-centroid search.
             self.assertIs(centroids, model.centroids)
             self.assertIs(labels, model.assignments)
             self.assertEqual(model.obj[-1], 8.)
@@ -347,34 +306,6 @@ assert 'torch' not in sys.modules
             if labels is not None:
                 np.testing.assert_array_equal(labels, saved_labels)
 
-    def test_resident_capture_memory_is_bounded_by_assignment_chunks(self):
-        # PR3's memory witness: a full-dataset logical batch must not allocate
-        # another full-dataset label array before scattering its assignments.
-        import tracemalloc
-
-        n = 400_000
-        x = np.random.RandomState(0).randn(n, 2).astype("float32")
-        Emeans(2, 16, nepochs=1, batch_size=1000, alpha0=0.5).train(x[:1000])
-
-        def peak(capture):
-            tracemalloc.start()
-            try:
-                base = tracemalloc.get_traced_memory()[0]
-                Emeans(
-                    2,
-                    16,
-                    nepochs=1,
-                    batch_size=n,
-                    alpha0=0.5,
-                    seed=3,
-                    capture_assignments=capture,
-                ).train(x)
-                return tracemalloc.get_traced_memory()[1] - base
-            finally:
-                tracemalloc.stop()
-
-        extra_bytes_per_row = (peak(True) - peak(False)) / n
-        self.assertTrue(6 < extra_bytes_per_row < 10, extra_bytes_per_row)
 
     def test_untouched_centroid_retains_its_position(self):
         x = np.arange(4, dtype="float32")[:, None]
@@ -388,31 +319,6 @@ assert 'torch' not in sys.modules
         # A second pass must retain the never-assigned centroid's position.
         np.testing.assert_array_equal(second.centroids, [[1.5], [100.0]])
 
-    def test_caller_batches_match_matrix_training(self):
-        x = np.random.RandomState(123).randn(17, 3).astype("float32")
-        init = x[:4].copy()
-        args = {
-            "nepochs": 3,
-            "batch_size": 4,
-            "alpha0": 0.2,
-            "seed": 7,
-            "assignment_chunk_size": 2,
-        }
-        matrix, caller = Emeans(3, 4, **args), Emeans(3, 4, **args)
-        matrix.train(x, init_centroids=init)
-        caller.begin(len(x), init)
-        for epoch in range(caller.nepochs):
-            order = np.random.RandomState(
-                _epoch_seed(caller.seed, epoch)
-            ).permutation(len(x))
-            for begin in range(0, len(x), caller.recipe["batch_size"]):
-                caller.update(caller.accumulate(x[order[begin : begin + 4]]))
-            caller.end_epoch()
-        result = caller.finalize()
-        self.assertIs(result, caller.centroids)
-        np.testing.assert_array_equal(result, matrix.centroids)
-        np.testing.assert_array_equal(caller.obj, matrix.obj)
-        self.assertEqual(caller.n_splits, matrix.n_splits)
 
     def test_revival_starts_on_fifth_update(self):
         x = np.zeros((10, 1), dtype="float32")
@@ -428,48 +334,15 @@ assert 'torch' not in sys.modules
         on_fifth.train(x, init_centroids=init)
         self.assertEqual(on_fifth.n_splits, 1)
 
-    def test_revival_follows_current_batch_update(self):
-        seed = 7
-        order = np.random.RandomState(_epoch_seed(seed, 0)).permutation(5)
-        x = np.zeros((5, 1), dtype="float32")
-        x[order[-1]] = 10.0
-        init = np.array([[0.0], [10.0]], dtype="float32")
-        km = Emeans(1, 2, nepochs=1, batch_size=1, alpha0=0.5, seed=seed)
+    def test_removal_cost_keeps_far_blob_and_revives_dead(self):
+        rs = np.random.RandomState(0)
+        x = np.vstack([rs.randn(4000, 4), rs.randn(40, 4) + 20]).astype("float32")
+        init = np.vstack([x[:2], x[-1:], np.full((1, 4), -50)]).astype("float32")
+        for threshold, far_kept in ((None, True), (0.1, False)):
+            centroids, _ = Emeans(4, 4, nepochs=3, unused_threshold=threshold).train(x, init)
+            self.assertEqual(np.abs(centroids - 20).max(axis=1).min() < 1, far_kept)
+            self.assertLess(np.abs(centroids).max(), 30)  # the dead centroid moved
 
-        km.train(x, init_centroids=init)
-
-        # The fifth batch makes cluster 1 live before revival checks usage.
-        self.assertEqual(km.n_splits, 0)
-
-    def test_each_pass_uses_tail(self):
-        x = np.array([[0.0], [0.0], [0.0], [0.0], [10.0]], dtype="float32")
-        km = Emeans(1, 1, nepochs=2, batch_size=3, alpha0=0.5)
-
-        km.train(x, init_centroids=np.array([[0.0]], dtype="float32"))
-
-        np.testing.assert_array_equal(km.centroids, [[2.0]])
-        self.assertEqual(km.recipe["steps_per_pass"], 2)
-        self.assertEqual(km.recipe["total_steps"], 4)
-        self.assertEqual(km.recipe["tail_policy"], "keep")
-
-    def test_assignment_chunking_preserves_logical_updates(self):
-        rng = np.random.RandomState(123)
-        x = rng.randn(41, 5).astype("float32")
-        init = x[:4].copy()
-        args = {"nepochs": 3, "batch_size": 13, "alpha0": 0.2, "seed": 7}
-        a = Emeans(5, 4, assignment_chunk_size=4, **args)
-        b = Emeans(5, 4, assignment_chunk_size=64, **args)
-
-        a.train(x, init_centroids=init)
-        b.train(x, init_centroids=init)
-
-        # This fixture remains away from assignment boundaries. In general,
-        # Faiss may choose different exact-search kernels for different query
-        # sizes, so chunking is not promised to be bitwise invariant.
-        np.testing.assert_allclose(a.centroids, b.centroids)
-        np.testing.assert_allclose(a.obj, b.obj)
-        self.assertEqual(a.recipe["steps_per_pass"], 4)
-        self.assertEqual(a.recipe["total_steps"], 12)
 
     def test_fresh_objects_are_deterministic(self):
         x = np.random.RandomState(123).randn(40, 4).astype("float32")

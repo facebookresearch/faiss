@@ -20,21 +20,34 @@ _ALPHA_MIN_FACTOR = 0.1
 # Number of logical batch updates between revival checks (Algorithm 1, line 9).
 _CHECK_UNUSED_EVERY = 5
 
+# Above this complete floating contribution, accumulate sums/counts in FP64.
+_FLOAT32_COUNT_LIMIT = 2**24
+
 # Initial EMA mass N_j (Algorithm 1, line 1); c_j represents S_j / N_j.
 # This implementation uses 2**-16; the paper initializes N_j to 1e-10.
 _INIT_USAGE = 2.0**-16
 
-# Relative coordinate perturbation delta for donor splits (Appendix J, Eq. 8).
-_SPLIT_EPSILON = 1e-4
-
 # Revival threshold tau: revive N_j < tau * mean(N) (Algorithm 1, line 9).
 _UNUSED_THRESHOLD = 0.1
 
-# unused_threshold=None (the default) turns revival off at or below this
-# dimension and uses _UNUSED_THRESHOLD above it. On 2-D data, reviving dead
-# clusters costs held-out error: on the foursquare and geonames corpora,
-# switching it off lowered the median held-out error by 7-10% (36 paired
-# runs, 3 passes). By d=3 and d=14 it made no difference.
+# Removal threshold tau_R for unused_threshold=None: c_j may move if its
+# removal cost R_j, the EMA of d2 - d1 over its rows, is below tau_R * median(R)
+# or zero.
+_REMOVAL_THRESHOLD = 0.3
+
+# A (donor l, candidate j) pair moves only if the donor's split gain, Oja's
+# _SPLIT_GAIN * |U_l| = (2/pi)|U_l|, exceeds the candidate's removal cost R_j
+# (a candidate with R_j <= 0 always moves). Without it, every candidate moved:
+# two centroids sharing one cluster each look free to remove (the other takes
+# its rows), both left together, and the cluster was orphaned.
+_SPLIT_GAIN = 2.0 / math.pi
+
+# In classes with mass-based revival, unused_threshold=None (the default) turns
+# revival off at or below this dimension and uses _UNUSED_THRESHOLD above it.
+# On 2-D data, reviving dead clusters by mass costs held-out error: on the
+# foursquare and geonames corpora, switching it off lowered the median held-out
+# error by 7-10% (36 paired runs, 3 passes). By d=3 and d=14 it made no
+# difference.
 _NO_REVIVAL_MAX_D = 2
 
 # batch_law="auto" (the default) picks the quality law at or below this
@@ -62,6 +75,11 @@ _BATCH_LAWS = {
 # execution uses the 0.1 floor in _ALPHA_MIN_FACTOR. Its coefficients also
 # differ from Table 2. _step_law clamps the result to [1e-4, 1].
 _ALPHA_LAW = (0.8244, -0.4617, 0.9003, -0.4498, -0.1057)
+
+
+def _wide_statistics(batch_size):
+    """Choose accumulation width before any chunk of a logical batch."""
+    return batch_size > _FLOAT32_COUNT_LIMIT
 
 
 def _round_power_of_two(value):
@@ -97,6 +115,11 @@ def _resolve_batch_law(batch_law, d):
     if d <= _AUTO_QUALITY_MAX_D:
         return "quality", "d <= %d" % _AUTO_QUALITY_MAX_D
     return "throughput", "d > %d" % _AUTO_QUALITY_MAX_D
+
+
+def _compact_label_dtype(k):
+    """Smallest signed integer type for labels below k and the sentinels -1, -2."""
+    return np.int8 if k <= 127 else np.int16 if k <= 32767 else np.int32
 
 
 def _resolve_unused_threshold(unused_threshold, d):
@@ -166,9 +189,32 @@ def _epoch_rows(n, nepochs):
     return [n] * (whole - 1) + ([remainder] if remainder else []) + [n]
 
 
+def _twin_reassign(order, labels, rows_of, centroids, moved_at, key, target, source, born, stale, span, chunk):
+    """The twin reassignment of ``Emeans._close_split_centroids`` on host arrays, in place on ``labels``."""
+    for begin in range(0, len(order), chunk):
+        index = order[begin:begin + chunk]
+        rank, label = np.arange(begin, begin + len(index)), labels[index]
+        split = np.minimum(np.searchsorted(key, label * span + rank, side="right"), len(key) - 1)
+        child = target[split]
+        twin = ~stale[index] & (source[split] == label) & (born[split] > rank) & (moved_at[child] == born[split])
+        own, child, rows = label[twin], child[twin], rows_of(index[twin])
+        # FP32 differences, squared and summed in FP64; ties to the lower index.
+        near_own = np.square((rows - centroids[own]).astype("float64")).sum(axis=1)
+        near_child = np.square((rows - centroids[child]).astype("float64")).sum(axis=1)
+        labels[index[twin]] = np.where((near_child < near_own) | ((near_child == near_own) & (child < own)), child, own)
+
+
 def _epoch_seed(seed, iteration):
-    """Derive one reproducible permutation seed without ambient RNG state."""
-    return (seed * 1000003 + iteration) % 2**32
+    """Derive one reproducible permutation seed without ambient RNG state.
+
+    A pass must not replay the initialization draw, which uses the same stream
+    seeded with ``seed``. When the pass seed equals ``seed`` (modulo 2**32;
+    at pass 0 only for seeds 0 and 2**31), it moves by the golden-ratio constant.
+    """
+    s = (seed * 1000003 + iteration) % 2**32
+    if s == seed % 2**32:
+        s = (s + 0x9E3779B9) % 2**32
+    return s
 
 
 def _scheduled_alpha(alpha0, step, total_steps):
@@ -195,6 +241,9 @@ def _same_operation(method, implementation, receiver):
 
 class _EmeansBase:
     """Shared batch accounting and update orchestration."""
+
+    _removal_revival = True
+    _revival_before_update = False
 
     def _set_max_points_per_centroid(self, value):
         if value is not None:
@@ -229,9 +278,46 @@ class _EmeansBase:
             self._unit_generation += 1
             self._unit_version = None
 
+    def _resolve_removal_revival(self):
+        """Cost-based revival under the default threshold, if k > 1."""
+        if self.unused_threshold is None and self._removal_revival and self.k > 1:
+            self._unused_threshold = None
+
+    def _keeps_removal_stats(self):
+        """Whether to keep [U | R] and the axes: cost-based revival reads R and
+        U, and every split is placed along the donor's axis from U."""
+        return self._unused_threshold is None or self._unused_threshold > 0
+
     def _revive_unused(self, rng):
         source, target = self._choose_splits(rng)
         return 0 if source is None else self._apply_splits(source, target)
+
+    def _choose_removal_splits(self, removal, usage, axis_norm):
+        """Move centroids cheap to remove (R_j) to split the longest donors.
+
+        Removal costs R_j are host float64; donor inputs N_j and |U_j|
+        follow the donor-selection backend. Evaluate split gain in float64
+        from the FP32 donor ranking norm; keep the existing pair order until
+        the first unpaid pair. Nonpositive removal costs always pay.
+        """
+        candidates = np.flatnonzero(
+            (removal <= 0) | (removal < _REMOVAL_THRESHOLD * np.median(removal)))
+        if len(candidates) == 0:
+            return None, None
+        kept = candidates[np.argsort(removal[candidates], kind="stable")].astype("int64")
+        donors = self._choose_removal_donors(kept, usage, axis_norm)
+        n = min(len(kept), len(donors))
+        donors, kept = donors[:n], kept[:n]
+        gain = _SPLIT_GAIN * axis_norm[donors].astype("float32").astype("float64")
+        pays = (removal[kept] <= 0) | (gain > removal[kept])
+        n = int(np.cumprod(pays).sum())
+        return (donors[:n], kept[:n]) if n else (None, None)
+
+    def _choose_removal_donors(self, kept, usage, axis_norm):
+        donors = usage > 0
+        donors[kept] = False
+        donors = np.flatnonzero(donors)
+        return donors[np.argsort(-axis_norm[donors].astype("float32"), kind="stable")]
 
     def _require_running(self):
         if self._failed:
@@ -240,24 +326,69 @@ class _EmeansBase:
             )
         self._report_header_once()
 
-    def _local_batch_size(self):
+    def _logical_batch_size(self):
         return min(
             self.recipe["batch_size"],
             self.recipe["epoch_rows"][self._epoch] - self._epoch_rows,
         )
+
+    def _local_batch_size(self):
+        return self._logical_batch_size()
+
+    def _complete_statistics(self, accumulation):
+        self._batch_stats[...] = accumulation
+        return self._batch_stats
+
+    def step_batch(self, rows):
+        """Execute the next row batch and return owned labels at that step.
+
+        Ordinary runs accept the prescribed final remainder. Balanced cap
+        repair requires its complete recipe batch. Additive pending statistics
+        cannot be implicitly consumed. Caller rows and labels remain caller-owned.
+        """
+        self._validate_step_rows(rows)
+        try:
+            rows = self._prepare_batch_rows(rows)
+            return self._own_batch_labels(self._execute_row_batch(rows))
+        except BaseException:
+            self._failed = True
+            self.assignments = None
+            self._retire_batches(release=True)
+            raise
+
+    def _validate_step_rows(self, rows):
+        self._validate_row_batch(len(rows))
+        self._validate_batch_rows(rows)
+
+    def _validate_row_batch(self, n):
+        self._require_running()
+        if self.recipe is None or self._centroids is None:
+            raise RuntimeError("step_batch requires a running model initialized by begin")
+        if self._epoch >= len(self.recipe["epoch_rows"]):
+            raise RuntimeError("all prescribed epochs are complete; finalize the model")
+        if self._epoch_rows >= self.recipe["epoch_rows"][self._epoch]:
+            raise RuntimeError("call end_epoch before supplying another batch")
+        if self._pending_stats is not None:
+            raise ValueError("step_batch cannot consume pending additive statistics")
+        if n != self._local_batch_size():
+            raise ValueError("step_batch requires the next complete logical batch")
+
+    def _retire_batches(self, *, release=False):
+        pass
 
     def update(self, stats):
         """Apply one complete batch's statistics, then revive unused clusters.
 
         The caller supplies matching sums, counts, objective and row count
         for the recipe's next logical batch. Shapes, dtypes, values and
-        sequencing are caller responsibilities.
+        sequencing are caller responsibilities. Cost-based revival also
+        needs the removal statistics that only this model's ``accumulate``
+        collects.
         """
         self._require_running()
-        expected_n = min(
-            self.recipe["batch_size"],
-            self.recipe["epoch_rows"][self._epoch] - self._epoch_rows,
-        )
+        if self._unused_threshold is None and stats.get("removal") is not self._batch_removal:
+            raise ValueError("unused_threshold=None needs statistics from this model's accumulate")
+        expected_n = self._logical_batch_size()
         ids, sums, counts, objective = self._prepare_statistics(
             stats, expected_n
         )
@@ -265,8 +396,8 @@ class _EmeansBase:
             self.recipe["alpha0"], self._step, self.recipe["total_steps"]
         )
         try:
-            self._apply_statistics(
-                ids, sums, counts, objective, alpha, 1.0 - alpha, alpha == 1
+            self._commit_batch(
+                ids, sums, counts, objective, alpha, 1.0 - alpha, alpha == 1,
             )
             self._finish_step(expected_n)
         except BaseException:
@@ -274,8 +405,22 @@ class _EmeansBase:
             self.assignments = None
             raise
 
+    def _commit_batch(self, ids, sums, counts, objective, alpha, decay,
+                      replace, context=None):
+        """Commit collected statistics, retaining each algorithm's arithmetic."""
+        context = self._before_update(counts, context)
+        self._apply_batch_statistics(ids, sums, counts, objective, alpha, decay, replace, context)
+
+    def _apply_batch_statistics(self, ids, sums, counts, objective, alpha, decay, replace, context):
+        self._apply_statistics(ids, sums, counts, objective, alpha, decay, replace)
+
+    def _before_update(self, counts, context):
+        # Ordinary revival follows EMA in _finish_step. Balanced updates its
+        # bias and revives against the assignment state before EMA instead.
+        return context
+
     def _finish_step(self, expected_n):
-        if (self._step + 1) % _CHECK_UNUSED_EVERY == 0:
+        if not self._revival_before_update and (self._step + 1) % _CHECK_UNUSED_EVERY == 0:
             self._revive_unused(self._split_rng)
         self._invalidate_readout()
         self._step += 1
@@ -284,6 +429,29 @@ class _EmeansBase:
         self._pending_stats = None
         self._batch_accumulation = self._batch_objective = None
         self._batch_centroids = None
+
+    def _run_epochs(self, x, state):
+        """Resident orchestration shared by both arrays and both algorithms."""
+        batch_size = self.recipe["batch_size"]
+        try:
+            for epoch, rows in enumerate(self.recipe["epoch_rows"]):
+                order = self._begin_resident_epoch(x, epoch, rows, state)
+                for position, begin in enumerate(range(0, rows, batch_size)):
+                    batch = order[begin:min(begin + batch_size, rows)]
+                    self._execute_resident_batch(x, batch, position, state)
+                self.end_epoch()
+            self._finish_resident(x, order, rows, state)
+        finally:
+            order = batch = None
+
+    def _initialize_algorithm(self):
+        pass
+
+    def _start_algorithm_epoch(self):
+        pass
+
+    def _finish_algorithm(self):
+        pass
 
     def _epoch_objective(self):
         return self._objective
@@ -303,7 +471,8 @@ class _EmeansBase:
 
         ``batch_law="auto"`` is resolved here, from the dimension. The recipe
         records the resolved law and why, and the revival threshold the
-        constructor resolved from ``unused_threshold`` and the dimension.
+        constructor resolved from ``unused_threshold`` and the dimension, or
+        None for cost-based revival.
         """
         batch_law, batch_law_reason = _resolve_batch_law(
             self.batch_law, self.d
@@ -344,7 +513,6 @@ class _EmeansBase:
             "alpha_min_factor": _ALPHA_MIN_FACTOR,
             "check_unused_every": _CHECK_UNUSED_EVERY,
             "unused_threshold": self._unused_threshold,
-            "split_epsilon": _SPLIT_EPSILON,
             "init_usage": _INIT_USAGE,
             "seed": self.seed,
             "backend": self._backend,
@@ -439,6 +607,7 @@ class _EmeansBase:
     def end_epoch(self):
         """Finish one complete pass and record its moving-pass objective."""
         self._require_running()
+        self._validate_epoch()
         rows = self.recipe["epoch_rows"][self._epoch]
         self._failed = True
         objective, count_square = self._epoch_totals()
@@ -448,6 +617,7 @@ class _EmeansBase:
             "imbalance_factor": self.k * count_square / (rows * rows),
             "nsplit": self.n_splits - self._splits_before,
         }
+        self._complete_epoch(stat, self._epoch)
         self.iteration_stats.append(stat)
         self._epoch += 1
         if self._epoch < len(self.recipe["epoch_rows"]):
@@ -455,3 +625,10 @@ class _EmeansBase:
         self._failed = False
         if self._reports():
             self._report_epoch(stat, self._epoch - 1)
+
+    def _complete_epoch(self, stat, epoch):
+        """Add algorithm-specific epoch fields before the single report."""
+        pass
+
+    def _validate_epoch(self):
+        pass

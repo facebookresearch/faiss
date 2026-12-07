@@ -9,7 +9,19 @@ Backends own represented centroid layouts, assignment workspace, fused kernel
 selection and capture resources. E-means owns the training state and schedule.
 """
 
+import math
+from dataclasses import dataclass, replace
+
 import torch
+
+
+@dataclass(frozen=True)
+class _AssignmentView:
+    """Borrowed operands for the current preparation, before another update."""
+    prepared: object
+    norm_argument: object
+    represented_rows: object
+    ranking_norms: object
 
 
 def _check_torch_abs_bound(name, bound, *tensors):
@@ -18,6 +30,20 @@ def _check_torch_abs_bound(name, bound, *tensors):
     )
     if not bool((extrema.abs() <= bound).all()):
         raise ValueError(f"{name} must be finite with abs(value) <= {bound:g}")
+
+
+def _half_mean_offsets(axes, norm, mass):
+    """FP64 offsets s_j u_j of a donor's split copies, c_j -/+ s_j u_j.
+
+    s_j = sqrt(2 ||U_j|| / (pi N_j)) puts the copies at the half-means of a
+    Gaussian along the axis u_j, with N_j before halving. A donor whose
+    ||U_j|| or N_j is zero or not finite gets s_j = 0: its copies coincide and
+    are separated like any coincident split operands.
+    """
+    mass = mass.double()
+    valid = (norm > 0) & (mass > 0) & torch.isfinite(norm) & torch.isfinite(mass)
+    spread = torch.sqrt(2.0 * torch.where(valid, norm / torch.where(valid, mass, 1.0), 0.0) / math.pi)
+    return spread[:, None] * axes.double()
 
 
 def _separate_splits(donor, child, dtype=None, quantizer=None):
@@ -82,14 +108,24 @@ def _get_cute_functions():
     return cute._assign_rows, cute._prepare_centroids, cute._check_device
 
 
+def _require_score_operands(rows, centroids):
+    operands = getattr(centroids, "centroids", centroids)
+    floating = (torch.float32, torch.float16, torch.bfloat16)
+    if rows.dtype not in floating or operands.dtype not in floating:
+        raise ValueError("scores=True requires unencoded floating operands")
+
+
 class TorchBackend:
     """Native Torch assignment, accumulation, EMA updates and splitting."""
 
     writes_outputs = False
     name = "native"
+    # assign() can return each row's second-nearest index (second_labels_out).
+    second_labels = True
 
     def __init__(self, centroid_chunk_size):
         self.centroid_chunk_size = centroid_chunk_size
+        self._assignment = None
         self.clear_statistics()
 
     def clear_statistics(self):
@@ -116,7 +152,9 @@ class TorchBackend:
     def fork_query(self):
         import copy
 
-        return copy.copy(self)
+        query = copy.copy(self)
+        query.invalidate_assignment(release=True)
+        return query
 
     def finish_query(self, backend):
         pass
@@ -130,6 +168,21 @@ class TorchBackend:
         )
         return represented, norm
 
+    def prepare_assignment(self, centroids, dtype, offset=None, *, frozen=False):
+        if not frozen or self._assignment is None:
+            self._assignment = self.prepare_centroids(centroids, dtype)
+        prepared, plain = self._assignment
+        norms = plain if offset is None else plain + offset
+        return _AssignmentView(prepared, norms, prepared, norms)
+
+    def mask_assignment(self, view, full):
+        norms = torch.where(full, float("inf"), view.ranking_norms)
+        return replace(view, norm_argument=norms, ranking_norms=norms)
+
+    def invalidate_assignment(self, *, release=False):
+        """Invalidate mirror reuse; captured operands keep their owning references."""
+        self._assignment = None
+
     def assign(
         self,
         x,
@@ -138,12 +191,25 @@ class TorchBackend:
         spherical=False,
         distance_out=None,
         labels_out=None,
+        second_out=None,
+        second_labels_out=None,
+        *,
+        scores=False,
     ):
-        x_norm = None if spherical else x.float().square().sum(dim=1)
+        """``second_labels_out`` (int32, needs ``second_out``) receives the
+        index of the second-nearest centroid; on equal distances the lower
+        index is nearest and the next one second."""
+        if scores:
+            _require_score_operands(x, centroids)
+        x_norm = None if spherical or scores else x.float().square().sum(dim=1)
         best_score = torch.full(
             (len(x),), float("inf"), dtype=torch.float32, device=x.device
         )
         labels = torch.zeros(len(x), dtype=torch.int64, device=x.device)
+        if second_out is not None:
+            second_out.fill_(float("inf"))
+        if second_labels_out is not None:
+            second_labels_out.zero_()
 
         for begin in range(0, len(centroids), self.centroid_chunk_size):
             end = min(begin + self.centroid_chunk_size, len(centroids))
@@ -153,24 +219,46 @@ class TorchBackend:
                 if centroid_norm is None
                 else centroid_norm[begin:end]
             )
-            score = torch.addmm(
-                block_norm[None, :],
-                x,
-                block.t(),
-                alpha=-2.0,
-                **(
-                    {"out_dtype": torch.float32}
-                    if x.dtype != torch.float32
-                    else {}
-                ),
-            )
+            # Keep the selected operand precision under ambient autocast.
+            with torch.autocast(x.device.type, enabled=False):
+                score = torch.addmm(
+                    block_norm[None, :],
+                    x,
+                    block.t(),
+                    alpha=-2.0,
+                    **(
+                        {"out_dtype": torch.float32}
+                        if x.dtype != torch.float32
+                        else {}
+                    ),
+                )
             block_score, block_label = score.min(dim=1)
             better = block_score < best_score
+            if second_out is not None:
+                score.scatter_(1, block_label[:, None], float("inf"))
+                if second_labels_out is None:
+                    block_second = score.amin(dim=1)
+                else:
+                    block_second, block_second_label = score.min(dim=1)
+                    # A new best demotes the old best, unless the block's own
+                    # second is nearer; otherwise the block's best competes.
+                    demoted = best_score <= block_second
+                    candidate = torch.where(
+                        better,
+                        torch.where(demoted, labels, block_second_label + begin),
+                        block_label + begin)
+                    replaced = better | (block_score < second_out)
+                    torch.where(replaced, candidate.int(), second_labels_out,
+                                out=second_labels_out)
+                torch.where(better, best_score.minimum(block_second),
+                            second_out.minimum(block_score), out=second_out)
             torch.where(better, block_score, best_score, out=best_score)
             torch.where(better, block_label + begin, labels, out=labels)
 
+        if second_out is not None and not (spherical or scores):
+            second_out.add_(x_norm).clamp_min_(0)
         return (
-            best_score if spherical else (best_score + x_norm).clamp_min(0)
+            best_score if spherical or scores else (best_score + x_norm).clamp_min(0)
         ), labels
 
     def accumulate(
@@ -209,16 +297,20 @@ class TorchBackend:
         alpha,
         decay,
         replace_usage,
+        *,
+        wide=False,
     ):
         # EMA arithmetic uses FP32; the supplied statistics keep their schema.
-        sums, counts = sums.float(), counts.float()
+        raw_counts = counts
+        counts = counts.float()
         touched = counts > 0
-        # Fixed-shape masks avoid dynamic row selection/host reads. Inactive
-        # lanes divide zero by one; only touched lanes divide by statistics.
-        safe_counts = torch.where(touched, counts, 1)
-        mean = sums.clone()
-        mean.masked_fill_(~touched[:, None], 0)
-        mean /= safe_counts[:, None]
+        # Fixed-shape masks avoid dynamic row selection/host reads.
+        if wide:
+            mean = (sums.double() / torch.where(touched, raw_counts, 1).double()[:, None]).float()
+        else:
+            mean = sums.float().clone()
+            mean.masked_fill_(~touched[:, None], 0)
+            mean /= torch.where(touched, counts, 1)[:, None]
         if not replace_usage:
             all_usage *= decay
         usage = all_usage if ids is None else all_usage[ids]
@@ -226,6 +318,11 @@ class TorchBackend:
         retained = usage if not replace_usage else torch.zeros_like(usage)
         mass = retained + alpha * counts
         weight = alpha * counts / torch.where(touched, mass, 1)
+        if wide:
+            step = torch.as_tensor(alpha, dtype=torch.float32, device=counts.device).double() * raw_counts.double()
+            exact_mass = retained.double() + step
+            weight = (step / torch.where(touched, exact_mass, 1)).float()
+            mass = exact_mass.float()
         position = mean - centroids
         position.mul_(weight[:, None]).add_(centroids)
         torch.where((weight == 1)[:, None], mean, position, out=position)
@@ -242,23 +339,23 @@ class TorchBackend:
         source,
         target,
         dtype,
-        epsilon,
+        axes=None,
+        norm=None,
         quantizer=None,
         separate=None,
         built_in_separation=True,
     ):
         """Split positions and masses.
 
-        ``separate`` preserves distinctions in a quantized representation.
+        ``axes`` (k, d) and ``norm`` (k,) FP64 ||U|| place the copies at
+        c_j -/+ s_j u_j (``_half_mean_offsets``); without them both copies
+        start at c_j. ``separate`` preserves distinctions in a quantized
+        representation.
         """
-        donors = centroids[source]
-        sign = torch.ones(
-            donors.shape[1], dtype=donors.dtype, device=donors.device
-        )
-        sign[1::2] = -1.0
-        offset = epsilon * sign
-        donor_centroids = donors * (1.0 - offset)
-        child_centroids = donors * (1.0 + offset)
+        donors = centroids[source].double()
+        offset = 0.0 if axes is None else _half_mean_offsets(axes[source], norm[source], usage[source])
+        donor_centroids = (donors - offset).float()
+        child_centroids = (donors + offset).float()
         if dtype == torch.float16:
             guarded = (
                 (quantizer._center_rows(donor_centroids), quantizer._center_rows(child_centroids))
@@ -278,7 +375,7 @@ class TorchBackend:
         usage[target] = half_usage
         centroids[target] = child_centroids
 
-    def capture_state(self):
+    def capture_state(self, *, frozen=False):
         return None
 
     def initialize_capture(self):
@@ -298,6 +395,7 @@ class TritonBackend(TorchBackend):
     """Triton layouts and assignment, with optional fused tensor operations."""
 
     name = "triton"
+    second_labels = True
 
     def require_assignment(self, device):
         _get_triton_assign_rows()
@@ -328,7 +426,13 @@ class TritonBackend(TorchBackend):
         spherical=False,
         distance_out=None,
         labels_out=None,
+        second_out=None,
+        second_labels_out=None,
+        *,
+        scores=False,
     ):
+        if scores:
+            _require_score_operands(x, centroids)
         if x.shape[1] != centroids.shape[1]:
             from .triton_assignment import _pad_columns
 
@@ -338,6 +442,9 @@ class TritonBackend(TorchBackend):
             centroids,
             centroid_norm,
             **({"spherical": True} if spherical else {}),
+            **({"second_out": second_out} if second_out is not None else {}),
+            **({"second_labels_out": second_labels_out} if second_labels_out is not None else {}),
+            **({"return_score": True} if scores else {}),
         )
 
     def accumulate(
@@ -353,22 +460,45 @@ class TritonBackend(TorchBackend):
 
             if accumulate_bytes(rows, labels, statistics):
                 return
+        # Sorted segments beat copy + index_add on SM90 GPUs, and from d = 128 on on newer ones.
+        if (rows.is_cuda and rows.dtype in (torch.float32, torch.bfloat16)
+                and (rows.shape[1] >= 128 or torch.cuda.get_device_capability(rows.device)[0] == 9)):
+            from .triton_assignment import accumulate_segments
+
+            if accumulate_segments(rows, labels, statistics):
+                return
         super().accumulate(
             rows, labels, statistics, batch_size, indexed
         )
 
+    def accumulate_removal(self, *args, **kwargs):
+        """Sums, counts and the removal-revival batch statistics in one pass."""
+        from .triton_assignment import accumulate_removal
+
+        return accumulate_removal(*args, **kwargs)
+
+    def removal_update(self, *args):
+        from .triton_assignment import removal_update
+
+        return removal_update(*args)
+
+    def removal_split(self, *args):
+        from .triton_assignment import removal_split
+
+        return removal_split(*args)
+
     def update(
-        self, centroids, usage, ids, sums, counts, alpha, decay, replace_usage
+        self, centroids, usage, ids, sums, counts, alpha, decay, replace_usage, *, wide=False
     ):
         if ids is None and centroids.is_cuda:
             from .triton_assignment import ema_update
 
             if ema_update(
-                sums, counts, centroids, usage, alpha, decay, replace_usage
+                sums, counts, centroids, usage, alpha, decay, replace_usage, wide=wide
             ):
                 return
         super().update(
-            centroids, usage, ids, sums, counts, alpha, decay, replace_usage
+            centroids, usage, ids, sums, counts, alpha, decay, replace_usage, wide=wide
         )
 
     def split(
@@ -378,7 +508,8 @@ class TritonBackend(TorchBackend):
         source,
         target,
         dtype,
-        epsilon,
+        axes=None,
+        norm=None,
         quantizer=None,
         separate=None,
         built_in_separation=True,
@@ -393,7 +524,7 @@ class TritonBackend(TorchBackend):
             from .triton_assignment import _write_float_splits
 
             if _write_float_splits(
-                centroids, usage, source, target, dtype, epsilon, quantizer
+                centroids, usage, source, target, dtype, axes, norm, quantizer
             ):
                 return
         super().split(
@@ -402,7 +533,8 @@ class TritonBackend(TorchBackend):
             source,
             target,
             dtype,
-            epsilon,
+            axes,
+            norm,
             quantizer,
             separate,
             built_in_separation,
@@ -421,6 +553,7 @@ class CuteBackend(TritonBackend):
 
     writes_outputs = True
     name = "cute"
+    second_labels = True
 
     def require_assignment(self, device):
         _get_cute_functions()[2](device)
@@ -432,12 +565,13 @@ class CuteBackend(TritonBackend):
     def __init__(self, centroid_chunk_size):
         super().__init__(centroid_chunk_size)
         self.cache = None
+        self._offset_view = self._masked_view = None
 
     def query_centroids(self, centroids):
         return centroids
 
     def finish_query(self, backend):
-        if isinstance(backend, CuteBackend):
+        if isinstance(backend, CuteBackend) and self._assignment is None:
             self.cache = backend.cache
 
     def prepare_centroids(
@@ -454,6 +588,40 @@ class CuteBackend(TritonBackend):
         )
         return self.cache, None
 
+    @staticmethod
+    def _norm_view(base, previous):
+        if previous is None or previous.centroids is not base.centroids:
+            storage = torch.full_like(base.padded_norms.reshape(-1), float("inf"))
+            return replace(base, norms=storage[:len(base.centroids)],
+                           padded_norms=storage.view(1, -1))
+        return replace(base, norms=previous.norms, padded_norms=previous.padded_norms)
+
+    def prepare_assignment(self, centroids, dtype, offset=None, *, frozen=False):
+        if not frozen or self._assignment is None:
+            self._assignment = self.prepare_centroids(centroids, dtype)
+        base, _ = self._assignment
+        prepared = base
+        if offset is not None:
+            self._offset_view = self._norm_view(base, self._offset_view)
+            prepared = self._offset_view
+            torch.add(base.norms, offset, out=prepared.norms)
+        return _AssignmentView(prepared, None, base.centroids, prepared.norms)
+
+    def mask_assignment(self, view, full):
+        self._masked_view = self._norm_view(view.prepared, self._masked_view)
+        masked = self._masked_view
+        masked.norms.copy_(view.ranking_norms)
+        masked.norms.masked_fill_(full, float("inf"))
+        return replace(view, prepared=masked, ranking_norms=masked.norms)
+
+    def invalidate_assignment(self, *, release=False):
+        if release:
+            # Drop assignment-owned caches; ordinary plain-query forks keep theirs.
+            if self._assignment is not None or self._offset_view is not None or self._masked_view is not None:
+                self.cache = None
+            self._offset_view = self._masked_view = None
+        super().invalidate_assignment()
+
     def assign(
         self,
         x,
@@ -462,13 +630,33 @@ class CuteBackend(TritonBackend):
         spherical=False,
         distance_out=None,
         labels_out=None,
+        second_out=None,
+        second_labels_out=None,
+        *,
+        scores=False,
     ):
+        if scores:
+            _require_score_operands(x, centroids)
         assign, _, _ = _get_cute_functions()
-        return assign(x, centroids, distance_out, labels_out)
+        return assign(x, centroids, distance_out, labels_out,
+                      **({"second_out": second_out} if second_out is not None else {}),
+                      **({"second_labels_out": second_labels_out}
+                         if second_labels_out is not None else {}),
+                      **({"scores": True} if scores else {}))
 
-    def capture_state(self):
+    def accumulate_removal(self, rows, labels, *args, **kwargs):
+        """Consume complete assignment scores and the declared statistical rows."""
+        from .triton_assignment import accumulate_removal
+
+        return accumulate_removal(rows, labels, *args, **kwargs)
+
+    def complete_second(self, rows, labels, second):
+        """Compatibility boundary: every CuTe assignment already completes SECOND."""
+        return None
+
+    def capture_state(self, *, frozen=False):
         state = self.cache
-        if state is not None:
+        if state is not None and not frozen:
             # Capture must record a refresh even after an eager warmup.
             state.source_version = None
         return state
@@ -480,7 +668,12 @@ class CuteBackend(TritonBackend):
             self.cache = None
 
     def capture_bindings(self, state):
-        return tuple(state.bindings.values()) if state is not None else ()
+        if state is None:
+            return ()
+        views = tuple(view for view in (self._offset_view, self._masked_view)
+                      if view is not None and view.centroids is state.centroids)
+        bindings = tuple(state.bindings.values())
+        return views + bindings
 
     def validate_capture(self, state):
         if self.cache is not state:

@@ -475,7 +475,8 @@ Rules:
      differs per level, for example `ReservoirHandler::Reservoir`.
 6. **Architecture code** that is not a SIMD level (prefetch, CPU detection) uses
    `__x86_64__`/`_M_X64` or `__aarch64__`. Keep a branch only if its code is
-   different from the other branches.
+   different from the other branches. `__aarch64__` around code without
+   intrinsics is architecture code under this rule.
 7. **A higher level needs its whole fallback chain** in the same build:
    AVX512_SPR → AVX512_VPOPCNT → AVX512 → AVX2, and ARM_SVE → ARM_NEON. The build
    files do this. Users only select `FAISS_OPT_LEVEL` or the Buck dynamic

@@ -201,7 +201,11 @@ struct DefaultShardingFunction : ShardingFunction {
  * the index to the path given by filename_generator. The centroids must already
  * be added to the index quantizer.
  *
- * @param index             The IVF index containing centroids to shard.
+ * @param index             The IVF index containing centroids to shard: an
+ *                          IndexIVF, or an IndexPreTransform whose sub-index
+ *                          is an IndexIVF. Each shard of an IndexPreTransform
+ *                          is an IndexPreTransform with a copy of the
+ *                          transform chain.
  * @param shard_count       Number of shards.
  * @param filename_template Template for shard filenames.
  * @param sharding_function The function to shard by. The default is ith vector
@@ -211,7 +215,7 @@ struct DefaultShardingFunction : ShardingFunction {
  * @return                  The number of shards written.
  */
 void shard_ivf_index_centroids(
-        IndexIVF* index,
+        Index* index,
         int64_t shard_count = 20,
         const std::string& filename_template = "shard.%d.index",
         ShardingFunction* sharding_function = nullptr,
