@@ -1639,6 +1639,7 @@ def _ema_update_kernel(
     sums, counts, centroids, usage, k, d, sum_stride, count_stride,
     alpha, decay, DECAY: tl.constexpr, BLOCK_K: tl.constexpr, BLOCK_D: tl.constexpr,
     SCALARS: tl.constexpr = False,
+    WIDE: tl.constexpr = False,
 ):
     if SCALARS:
         alpha = tl.load(alpha)
@@ -1648,19 +1649,22 @@ def _ema_update_kernel(
     count = tl.load(counts + row * count_stride, mask=valid, other=0.0).to(tl.float32)
     old_usage = tl.load(usage + row, mask=valid, other=0.0)
     touched = count > 0
-    # Explicit RN operations preserve subnormals without FMA/reassociation.
-    retained = tl.inline_asm_elementwise(
-        "mul.rn.f32 $0, $1, $2;", constraints="=f,f,f",
-        args=[old_usage, decay], dtype=tl.float32, is_pure=True, pack=1,
-    ) if DECAY else 0.0
-    step, mass = tl.inline_asm_elementwise(
-        "{ .reg .f32 increment, total; mul.rn.f32 increment, $2, $3; "
-        "add.rn.f32 total, $4, increment; mov.b32 $0, increment; mov.b32 $1, total; }",
-        constraints="=f,=f,f,f,f", args=[alpha, count, retained],
-        dtype=(tl.float32, tl.float32), is_pure=True, pack=1,
-    )
+    # Keep FP32 operation order; the launch disables fusion and denormal flushing.
+    retained = old_usage * decay if DECAY else 0.0
+    step = alpha * count
+    mass = retained + step
     weight = tl.math.div_rn(step, tl.where(touched, mass, 1.0))
     divisor = tl.where(touched, count, 1.0)[:, None]
+    if WIDE:
+        raw_count = tl.load(counts + row * count_stride, mask=valid, other=0).to(tl.float64)
+        exact_step = tl.full((), alpha, tl.float64) * raw_count
+        if DECAY:
+            exact_retained = retained.to(tl.float64)
+        else:
+            exact_retained = tl.full((BLOCK_K,), 0.0, tl.float64)
+        exact_mass = exact_retained + exact_step
+        weight = (exact_step / tl.where(touched, exact_mass, 1.0)).to(tl.float32)
+        mass = exact_mass.to(tl.float32)
     for begin in range(0, d, BLOCK_D):
         col = (begin + tl.arange(0, BLOCK_D)).to(tl.int64)
         moving = valid[:, None] & touched[:, None] & (col < d)[None, :]
@@ -1669,12 +1673,13 @@ def _ema_update_kernel(
         offset = row[:, None] * d + col[None, :]
         centroid = tl.load(centroids + offset, mask=moving, other=0.0)
         mean = tl.math.div_rn(value, divisor)
-        position = tl.inline_asm_elementwise(
-            "{ .reg .f32 delta, scaled; sub.rn.f32 delta, $1, $2; "
-            "mul.rn.f32 scaled, delta, $3; add.rn.f32 $0, scaled, $2; }",
-            constraints="=f,f,f,f", args=[mean, centroid, weight[:, None]],
-            dtype=tl.float32, is_pure=True, pack=1,
-        )
+        if WIDE:
+            raw_value = tl.load(sums + row[:, None] * sum_stride + col[None, :],
+                                mask=moving, other=0.0).to(tl.float64)
+            mean = (raw_value / tl.where(touched, raw_count, 1.0)[:, None]).to(tl.float32)
+        delta = mean - centroid
+        scaled = delta * weight[:, None]
+        position = scaled + centroid
         tl.store(centroids + offset, tl.where((weight == 1)[:, None], mean, position),
                  mask=moving)
     # Retained usage can be reloaded per layout: finish every read before writing.
@@ -1683,7 +1688,7 @@ def _ema_update_kernel(
              mask=valid)
 
 
-def ema_update(sums, counts, centroids, usage, alpha, decay, replace_usage):
+def ema_update(sums, counts, centroids, usage, alpha, decay, replace_usage, *, wide=False):
     """Apply FP32 CUDA EMA from FP32, raw INT64 or bounded INT32 replay statistics.
 
     State is owned/contiguous; statistics have checked shape/dtype/device.
@@ -1704,9 +1709,10 @@ def ema_update(sums, counts, centroids, usage, alpha, decay, replace_usage):
     with torch.cuda.device(centroids.device):
         _ema_update_kernel[(triton.cdiv(k, block_k),)](
             sums, counts, centroids, usage, k, d, sums.stride(0), counts.stride(0),
-            alpha, decay, DECAY=not replace_usage, SCALARS=isinstance(alpha, torch.Tensor),
+            alpha, decay, DECAY=not replace_usage, SCALARS=isinstance(alpha, torch.Tensor), WIDE=wide,
             BLOCK_K=block_k, BLOCK_D=block_d,
             num_warps=4, enable_fp_fusion=False,
+            **({"allow_flush_denorm": False} if torch.version.hip is not None else {}),
         )
     torch.autograd.graph.increment_version((centroids, usage))
     return True
@@ -2308,6 +2314,9 @@ def _closing_partials_kernel(x, stride_x, stride_inner, index, starts, offsets, 
                 value = tl.load(x + row * stride_x + (cols if UNIT_INNER else cols.to(tl.int64) * stride_inner),
                                 mask=live & valid, other=0.0)
                 if CAST == 1:
+                    # Exact half widening avoids Triton 3.9's SM75 half-to-BF16 lowering.
+                    if value.dtype == tl.float16:
+                        value = value.to(tl.float32)
                     value = value.to(tl.bfloat16)
                 elif CAST == 2:
                     value = value.to(tl.float16)
@@ -2443,6 +2452,9 @@ def _twin_distances(x, stride_x, stride_inner, idx, storage_row, lab, child, twi
         row = tl.load(x + storage_row[:, None] * stride_x
                       + (cols[None, :] if UNIT_INNER else cols[None, :].to(tl.int64) * stride_inner), mask=m, other=0.0)
         if CAST == 1:
+            # Keep the same exact intermediate as the closing sums cast.
+            if row.dtype == tl.float16:
+                row = row.to(tl.float32)
             row = row.to(tl.bfloat16)
         elif CAST == 2:
             row = row.to(tl.float16)
