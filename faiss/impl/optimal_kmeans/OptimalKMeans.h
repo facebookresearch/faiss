@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -145,7 +146,7 @@ void optimal_kmeans_combine_block(
  * by several threads (05_threads.md). Usage:
  *
  *     c->setup();
- *     while (size_t n = c->next_phase()) {
+ *     while (std::size_t n = c->next_phase()) {
  *         c->run_items(i0, i1, stats) for ranges covering [0, n), or
  *         c->run_pending_items(stats), from one or several threads at the
  *         same time
@@ -164,18 +165,19 @@ struct OptimalKMeansBlockCombiner {
     /// guess pass, offsets, trees, list of pairs
     virtual void setup() = 0;
     /// start the next phase, return its number of items (0: done)
-    virtual size_t next_phase() = 0;
+    virtual std::size_t next_phase() = 0;
     /// run the items [i0, i1) of the current phase
     virtual void run_items(
-            size_t i0,
-            size_t i1,
+            std::size_t i0,
+            std::size_t i1,
             OptimalKMeansStats* stats = nullptr) = 0;
     /** run the items of the current phase that no other call has claimed
      * (items are claimed one by one, from an atomic counter), until there
      * are none left. Several threads can call it at the same time; do not
      * mix with run_items in the same phase. Returns the number of items
      * run. */
-    virtual size_t run_pending_items(OptimalKMeansStats* stats = nullptr) = 0;
+    virtual std::size_t run_pending_items(
+            OptimalKMeansStats* stats = nullptr) = 0;
     /// add the counters of the setup and of the result to stats
     virtual void finish(OptimalKMeansStats* stats = nullptr) = 0;
     virtual ~OptimalKMeansBlockCombiner() {}
