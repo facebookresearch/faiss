@@ -671,7 +671,7 @@ InvertedLists* RaBitQSSDInvertedListsIOHook::read(IOReader* f, int io_flags)
             "RaBitQSSDInvertedLists: IO_FLAG_SKIP_IVF_DATA and IO_FLAG_MMAP "
             "are not supported");
     auto ils = std::make_unique<RaBitQSSDInvertedLists>();
-    ils->read_only = io_flags & IO_FLAG_READ_ONLY;
+    ils->read_only = true;
     READ1(ils->nlist);
     READ1(ils->d);
     READ1(ils->mem_dim);
@@ -744,7 +744,6 @@ InvertedLists* RaBitQSSDInvertedListsIOHook::read(IOReader* f, int io_flags)
         }
     }
 
-    ils->open_file();
     return ils.release();
 }
 

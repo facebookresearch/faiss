@@ -50,8 +50,10 @@ struct DiskIOBackend;
  * The codes are written by IndexIVFRaBitQSSD::add, through append(); the
  * generic add_entries / update_entries / get_codes calls are not supported.
  *
- * read_index supports IO_FLAG_READ_ONLY and IO_FLAG_ONDISK_SAME_DIR;
- * IO_FLAG_SKIP_IVF_DATA and IO_FLAG_MMAP are not supported.
+ * read_index makes the lists read-only, whatever the io_flags, and does not
+ * open the file: IndexIVFRaBitQSSD::attach_file opens it.
+ * IO_FLAG_ONDISK_SAME_DIR sets filename; IO_FLAG_SKIP_IVF_DATA and
+ * IO_FLAG_MMAP are not supported.
  */
 struct RaBitQSSDInvertedLists : InvertedLists {
     /// alignment and size unit of all file accesses
