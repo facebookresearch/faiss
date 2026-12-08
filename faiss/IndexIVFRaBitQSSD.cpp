@@ -1318,6 +1318,14 @@ IndexIVFRaBitQSSD::IndexIVFRaBitQSSD() {
 }
 
 void IndexIVFRaBitQSSD::attach_file(const char* filename) {
+    // only read_index leaves the file of the lists closed
+    auto* il = dynamic_cast<RaBitQSSDInvertedLists*>(invlists);
+    if (il && il->fd < 0) {
+        get_ssd_invlists(); // checks that the lists match the index
+        il->filename = filename;
+        il->open_file();
+        return;
+    }
     // the new file is empty: the vectors of the current lists would be lost
     FAISS_THROW_IF_MSG(
             ntotal > 0,
