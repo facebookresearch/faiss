@@ -701,6 +701,11 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::ARM_SVE>(
 }
 
 template <>
+bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::ARM_SVE>(size_t) {
+    return true;
+}
+
+template <>
 size_t fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::ARM_SVE>(
         float* distances_tmp_buffer,
         const float* x,

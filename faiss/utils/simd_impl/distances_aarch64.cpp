@@ -63,6 +63,11 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::ARM_NEON>(
 }
 
 template <>
+bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::ARM_NEON>(size_t) {
+    return false;
+}
+
+template <>
 void fvec_inner_products_ny<SIMDLevel::ARM_NEON>(
         float* dis,
         const float* x,

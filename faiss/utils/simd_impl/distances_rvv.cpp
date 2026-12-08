@@ -436,6 +436,11 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::RISCV_RVV>(
 }
 
 template <>
+bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::RISCV_RVV>(size_t) {
+    return true;
+}
+
+template <>
 void fvec_inner_products_ny<SIMDLevel::RISCV_RVV>(
         float* ip,
         const float* x,

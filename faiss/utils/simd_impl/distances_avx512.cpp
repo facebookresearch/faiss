@@ -165,6 +165,30 @@ void fvec_L2sqr_ny_y_transposed_D(
     }
 }
 
+template <typename LambdaType>
+inline auto with_transposed_kernel_dim(size_t d, LambdaType&& action) {
+    switch (d) {
+        case 1:
+            return action.template operator()<1>();
+        case 2:
+            return action.template operator()<2>();
+        case 3:
+            return action.template operator()<3>();
+        case 4:
+            return action.template operator()<4>();
+        case 6:
+            return action.template operator()<6>();
+        case 8:
+            return action.template operator()<8>();
+        case 12:
+            return action.template operator()<12>();
+        case 16:
+            return action.template operator()<16>();
+        default:
+            return action.template operator()<0>();
+    }
+}
+
 } // namespace
 
 template <>
@@ -177,25 +201,19 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::AVX512>(
         size_t d_offset,
         size_t ny) {
     // optimized for a few special cases
-#define DISPATCH(dval)                             \
-    case dval:                                     \
-        return fvec_L2sqr_ny_y_transposed_D<dval>( \
-                dis, x, y, y_sqlen, d_offset, ny);
-
-    switch (d) {
-        DISPATCH(1)
-        DISPATCH(2)
-        DISPATCH(3)
-        DISPATCH(4)
-        DISPATCH(6)
-        DISPATCH(8)
-        DISPATCH(12)
-        DISPATCH(16)
-        default:
-            return fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
+    with_transposed_kernel_dim(d, [&]<size_t DIM>() {
+        if constexpr (DIM != 0) {
+            fvec_L2sqr_ny_y_transposed_D<DIM>(dis, x, y, y_sqlen, d_offset, ny);
+        } else {
+            fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
                     dis, x, y, y_sqlen, d, d_offset, ny);
-    }
-#undef DISPATCH
+        }
+    });
+}
+
+template <>
+bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::AVX512>(size_t d) {
+    return with_transposed_kernel_dim(d, []<size_t DIM>() { return DIM != 0; });
 }
 
 struct AVX512ElementOpIP : public ElementOpIP {
