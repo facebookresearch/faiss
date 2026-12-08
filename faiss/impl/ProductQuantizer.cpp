@@ -479,7 +479,8 @@ void ProductQuantizer::compute_codes(const float* x, uint8_t* codes, size_t n)
 void ProductQuantizer::compute_distance_table(const float* x, float* dis_table)
         const {
     with_simd_level_with_sve([&]<SIMDLevel SL>() {
-        if (transposed_centroids.empty()) {
+        if (transposed_centroids.empty() ||
+            !fvec_L2sqr_ny_transposed_has_kernel<SL>(dsub)) {
             // use regular version
             for (size_t m = 0; m < M; m++) {
                 fvec_L2sqr_ny<SL>(
