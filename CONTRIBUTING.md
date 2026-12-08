@@ -5,7 +5,14 @@ possible.
 
 ## Our Development Process
 
-We mainly develop Faiss within Facebook. Sometimes, we will sync the
+The "source of truth" for Faiss is Meta's internal version (that is
+sometimes referred to as `fbcode`). The internal version is automatically
+synced to Github.
+
+Github pull requests are imported to fbcode and applied there, before
+being synced back. This requires an import and internal review from
+
+We mainly develop Faiss within Facebook. , we will sync the
 github version of Faiss with the internal state.
 
 ## Pull Requests
@@ -20,6 +27,8 @@ putting too much effort into it.
 4. Ensure the test suite passes.
 5. Make sure your code lints.
 6. If you haven't already, complete the Contributor License Agreement ("CLA").
+7. Create a PR in draft mode
+8. When the tests pass, remove the draft flag
 
 There is a Facebook internal test suite for Faiss, and we need to run
 all changes to Faiss through it.
@@ -42,9 +51,14 @@ outlined on that page and do not file a public issue.
 
 ## Coding Style
 
+If you are using an AI, make sure it reads AGENTS.md and the content of .agents
+If not, please read them yourself.
+
 * 4 spaces for indentation in C++ (no tabs)
 * 80 character line length (both for C++ and Python)
 * C++ language level: C++20
+
+For C++ apply the `.clang-format`.
 
 ## License
 
