@@ -62,19 +62,20 @@ _AUTO_QUALITY_MAX_D = 16
 # Tuples contain (C_B, b_k, b_n, b_T), with T = nepochs. Quality uses one
 # eighth of the throughput coefficient before power-of-two rounding and batch
 # caps.
-# These shipped fits used full passes with 100K-10M training rows; their
-# coefficient values differ from those reported in the paper's Table 2.
+# These shipped fits used full passes with 100K-100M training rows from 23
+# datasets, at the step law below; their coefficient values differ from
+# those reported in the paper's Table 2.
 _BATCH_LAWS = {
-    "throughput": (0.035134, 0.134749, 0.876473, 0.813344),
-    "quality": (0.00439175, 0.134749, 0.876473, 0.813344),
+    "throughput": (0.014486, -0.023788, 1.028066, 0.900220),
+    "quality": (0.00181075, -0.023788, 1.028066, 0.900220),
 }
 
 # Step law alpha0 = C_alpha * k**a_k * B**a_B * n**a_n * T**a_T (Equation 6).
 # Tuple order is (C_alpha, a_k, a_B, a_n, a_T); B is the resolved batch size.
-# This shipped fit also included 100M rows and used a zero-ending cosine;
-# execution uses the 0.1 floor in _ALPHA_MIN_FACTOR. Its coefficients also
+# This shipped fit used full passes with 100K-100M training rows from 23
+# datasets, with the 0.1 floor in _ALPHA_MIN_FACTOR. Its coefficients also
 # differ from Table 2. _step_law clamps the result to [1e-4, 1].
-_ALPHA_LAW = (0.8244, -0.4617, 0.9003, -0.4498, -0.1057)
+_ALPHA_LAW = (1.1171, -0.5596, 0.9644, -0.4310, -0.1379)
 
 
 def _wide_statistics(batch_size):

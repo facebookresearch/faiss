@@ -119,9 +119,9 @@ By default, you only need to configure the number of training passes (`nepochs`)
 
 | Index | Law | Formula |
 |---|---|---|
-| (1) | Batch size (`"throughput"`) | $B = 0.035134 \cdot k^{0.134749} \cdot n^{0.876473} \cdot T^{0.813344}$ |
-| (2) | Batch size (`"quality"`) | $B = 0.00439175 \cdot k^{0.134749} \cdot n^{0.876473} \cdot T^{0.813344}$ |
-| (3) | Starting step size ($\alpha_0$) | $\alpha_0 = 0.8244 \cdot k^{-0.4617} \cdot B^{0.9003} \cdot n^{-0.4498} \cdot T^{-0.1057}$ |
+| (1) | Batch size (`"throughput"`) | $B = 0.014486 \cdot k^{-0.023788} \cdot n^{1.028066} \cdot T^{0.900220}$ |
+| (2) | Batch size (`"quality"`) | $B = 0.00181075 \cdot k^{-0.023788} \cdot n^{1.028066} \cdot T^{0.900220}$ |
+| (3) | Starting step size ($\alpha_0$) | $\alpha_0 = 1.1171 \cdot k^{-0.5596} \cdot B^{0.9644} \cdot n^{-0.4310} \cdot T^{-0.1379}$ |
 
 Variables: $n$ is the total number of vectors, $k$ is the cluster count, $T$ is the number of passes
 (`nepochs`), and $B$ is the batch size.
