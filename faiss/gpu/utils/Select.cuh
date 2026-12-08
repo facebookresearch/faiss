@@ -246,10 +246,14 @@ struct BlockSelect {
     __device__ inline void mergeWarpQ() {
         int laneId = getLaneId();
 
-        // Sort all of the per-thread queues
-        warpSortAnyRegisters<K, V, NumThreadQ, !Dir, Comp>(threadK, threadV);
-
+        // Sort only the top registers that warpMergeAnyRegisters consumes
         constexpr int kNumWarpQRegisters = NumWarpQ / kWarpSize;
+        constexpr int kKeepRegisters = kNumWarpQRegisters < NumThreadQ
+                ? kNumWarpQRegisters
+                : NumThreadQ;
+        warpSortTopRegisters<K, V, NumThreadQ, kKeepRegisters, !Dir, Comp>(
+                threadK, threadV);
+
         K warpKRegisters[kNumWarpQRegisters];
         V warpVRegisters[kNumWarpQRegisters];
 
@@ -525,8 +529,12 @@ struct WarpSelect {
     /// per-thread queues with the warp-wide queue, creating a sorted
     /// list across both
     __device__ inline void mergeWarpQ() {
-        // Sort all of the per-thread queues
-        warpSortAnyRegisters<K, V, NumThreadQ, !Dir, Comp>(threadK, threadV);
+        // Sort only the top registers that warpMergeAnyRegisters consumes
+        constexpr int kKeepRegisters = kNumWarpQRegisters < NumThreadQ
+                ? kNumWarpQRegisters
+                : NumThreadQ;
+        warpSortTopRegisters<K, V, NumThreadQ, kKeepRegisters, !Dir, Comp>(
+                threadK, threadV);
 
         // The warp queue is already sorted, and now that we've sorted the
         // per-thread queue, merge both sorted lists together, producing
