@@ -222,7 +222,8 @@ struct DCBF16 : SQDistanceComputer {
     std::vector<uint16_t> query_bf16;
     float query_norm_sq = 0;
 
-    DCBF16(size_t d, const std::vector<float>&) : d(d), query_bf16(d) {}
+    DCBF16(size_t d_in, const std::vector<float>&)
+            : d(d_in), query_bf16(d_in) {}
 
     template <size_t N>
     void distances(
