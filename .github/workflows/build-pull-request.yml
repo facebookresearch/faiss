@@ -478,6 +478,13 @@ jobs:
             | sudo tee    /etc/apt/sources.list.d/riscv64-ports.list
           echo "deb [arch=riscv64] http://ports.ubuntu.com/ubuntu-ports ${CODENAME}-updates main restricted universe" \
             | sudo tee -a /etc/apt/sources.list.d/riscv64-ports.list
+          # Multi-Arch: same packages (libc6, libgomp1, ...) must have the same
+          # version for amd64 and riscv64. The runner's amd64 sources include
+          # ${CODENAME}-security, so without this pocket apt can only find older
+          # riscv64 versions and stops with "Packages were downgraded and -y
+          # was used without --allow-downgrades".
+          echo "deb [arch=riscv64] http://ports.ubuntu.com/ubuntu-ports ${CODENAME}-security main restricted universe" \
+            | sudo tee -a /etc/apt/sources.list.d/riscv64-ports.list
 
           sudo apt-get update -qq
           sudo apt-get install -y -qq \
