@@ -163,6 +163,7 @@ from faiss.extra_wrappers import (
     knn_hamming,
     pack_bitstrings,
     unpack_bitstrings,
+    optimal_kmeans_combine,
 )
 
 
@@ -322,6 +323,10 @@ def add_ref_in_function(function_name, parameter_no):
 
     setattr(this_module, function_name, replacement_function)
 
+
+add_ref_in_constructor(OptimalKMeansExactEngine, 0)
+add_ref_in_method(OptimalKMeansExactEngine, "add_level", 0)
+add_ref_in_method(OptimalKMeansCompressedLevel, "set_disk_cache", 1)
 
 if "GPU" in get_compile_options():
     add_ref_in_constructor(GpuIndexIVFFlat, 1)

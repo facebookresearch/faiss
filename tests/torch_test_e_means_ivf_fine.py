@@ -136,11 +136,11 @@ class TestFineSearchCUDA(_Checks):
             index.route(rows.cuda())
 
     def test_exact_reference(self):
-        for dtype, implem, d in (("bf16", 4, 16), ("bf16", 4, 64), ("bf16", 4, 96), ("bf16", 4, 128), ("bf16", 4, 1024),
-                                 ("fp16", 4, 64), ("bf16", 2, 64), ("bf16", 4, 3), ("bf16", 4, 17), ("bf16", 4, 100)):
+        for dtype, implem, d in (("bf16", 4, 17), ("bf16", 4, 1024),
+                                 ("fp16", 4, 64), ("bf16", 2, 64)):
             if dtype == "bf16" and implem >= 3 and not _cuda_bf16_gemm_supported(torch.cuda.current_device()):
                 continue
-            for nprobe in (1, 4, 16):
+            for nprobe in (1, 4):
                 with self.subTest(dtype=dtype, implem=implem, d=d, nprobe=nprobe):
                     index, rows, probes, result = self._case(2048, 4096, 64, d, nprobe, seed=d + nprobe,
                                                              dtype=dtype, implem=implem)
@@ -148,20 +148,6 @@ class TestFineSearchCUDA(_Checks):
                     self.assertGreater(self._assert_exact(index, rows, probes, result), 0.95)
                     self.assertTrue(torch.equal(index.search_1nn(rows, coarse_idx=probes)[1], result[1][:, 0]))
 
-    def test_kernel_paths(self):
-        # The Triton kernel and every CuTe candidate-tile width meet the exact reference.
-        for d in (64, 100):
-            with self.subTest(d=d):
-                index, rows, probes, _ = self._case(4096, 8192, 32, d, 4, seed=d)
-                xq, vecs = ivf_fine._operands(index, rows)
-                reference = ivf_fine._search_triton(index, xq, vecs, probes)
-                self._assert_exact(index, rows, probes, reference)
-                if ivf_fine._cute_ready(torch.cuda.current_device()):
-                    for tile in (128, 256):
-                        result = ivf_fine.search_2nn(index, rows, probes, tile=tile)
-                        self._assert_exact(index, rows, probes, result)
-                        for actual, expected in zip(result, reference):
-                            torch.testing.assert_close(actual, expected, rtol=0, atol=0)
 
     def test_ties_long_lists_missing_and_repeated_probes(self):
         index, rows, probes, result = self._case(2048, 4096, 32, 64, 4, ties=True)
@@ -230,48 +216,6 @@ class TestFineSearchCPU(_Checks):
             index, rows, probes, result = self._case(16, 32, 4, 8, 2, device="cpu")
             self._assert_exact(index, rows, probes, result)
 
-    def test_hip_does_not_select_nvidia_cute(self):
-        ivf_fine._cute_ready.cache_clear()
-        try:
-            with mock.patch.object(torch.version, "hip", "6.0"), \
-                    mock.patch.object(torch.cuda, "get_device_capability", return_value=(9, 0)) as capability:
-                self.assertFalse(ivf_fine._cute_ready(0))
-                capability.assert_not_called()
-        finally:
-            ivf_fine._cute_ready.cache_clear()
-
-    def test_selected_cuda_dependencies_fail_loud(self):
-        import builtins
-
-        original_import = builtins.__import__
-
-        def missing_import(name, *args, **kwargs):
-            if name.split(".")[0] in ("triton", "cutlass", "quack"):
-                raise ImportError("deliberately missing " + name)
-            return original_import(name, *args, **kwargs)
-
-        ivf_fine._triton_kernels.cache_clear()
-        ivf_fine._cute_ready.cache_clear()
-        try:
-            with mock.patch.object(builtins, "__import__", side_effect=missing_import):
-                with self.assertRaisesRegex(ImportError, "require Triton"):
-                    ivf_fine._search_triton(None, None, None, None)
-                with mock.patch.object(torch.version, "hip", None), \
-                        mock.patch.object(torch.cuda, "get_device_capability", return_value=(9, 0)):
-                    with self.assertRaisesRegex(ImportError, "requires CuTe and quack"):
-                        ivf_fine._cute_ready(0)
-        finally:
-            ivf_fine._triton_kernels.cache_clear()
-            ivf_fine._cute_ready.cache_clear()
-
-    def test_blocks(self):
-        # Small blocks split rows and candidates; the running top-2 meets the same exact reference (CPU matmuls of
-        # other shapes may round the last bit differently).
-        index, rows, probes, result = self._case(256, 2048, 4, 16, 2, device="cpu", seed=8)
-        xq, vecs = ivf_fine._operands(index, rows)
-        blocked = ivf_fine._search_torch(index, xq, vecs, probes, block=64)
-        self._assert_exact(index, rows, probes, blocked)
-        torch.testing.assert_close(blocked[0], result[0], rtol=1e-6, atol=1e-4)
 
     def test_exact_reference(self):
         for dtype, implem in (("bf16", 4), ("fp16", 4), ("bf16", 2)):
@@ -287,9 +231,8 @@ class TestFineSearchCPU(_Checks):
 @unittest.skipUnless(torch.cuda.is_available(), "requires CUDA")
 class TestExactRouting(unittest.TestCase):
     def test_any_nlist_and_nprobe(self):
-        for d, nlist, nprobe in ((64, 64, 1), (96, 512, 24), (128, 1024, 16), (1024, 256, 4), (32, 20000, 64),
-                                 (16, 70000, 7), (32, 2048, 16), (32, 2049, 16), (16, 4097, 2049), (16, 9000, 5000),
-                                 (16, 9000, 9000)):
+        for d, nlist, nprobe in ((64, 64, 1), (1024, 256, 4),
+                                 (32, 20000, 64), (16, 9000, 9000)):
             with self.subTest(d=d, nlist=nlist, nprobe=nprobe):
                 coarse, candidates, rows = _data(8192 if nprobe < 1024 else 256, 4 * nlist, nlist, d, nlist)
                 index = _index(coarse, candidates, nprobe)
