@@ -22,7 +22,7 @@
  */
 
 #include <cuda_fp16.h>
-#ifndef FAISS_CUVS_LEGACY_CAGRA_API
+#ifndef USE_AMD_ROCM
 #include <cuvs/preprocessing/quantize/bbq.hpp>
 #endif
 #include <faiss/IndexFlat.h>
@@ -1419,6 +1419,32 @@ TEST(TestGpuIndexCagra, DatasetAsyncRebindResetAndDestruction) {
     third.reset();
 }
 
+// Searches every row of `values` in `cpu` and compares the top 10 results
+// with an exact search.
+double exportedRecallAt10(
+        faiss::IndexHNSWCagra& cpu,
+        const std::vector<float>& values,
+        int dim) {
+    constexpr int k = 10;
+    const idx_t rows = values.size() / dim;
+    faiss::IndexFlatL2 exact(dim);
+    exact.add(rows, values.data());
+    std::vector<float> distances(rows * k);
+    std::vector<idx_t> expected(rows * k);
+    std::vector<idx_t> labels(rows * k);
+    exact.search(rows, values.data(), k, distances.data(), expected.data());
+    faiss::SearchParametersHNSW params;
+    params.efSearch = 64;
+    cpu.search(
+            rows, values.data(), k, distances.data(), labels.data(), &params);
+    size_t hits = 0;
+    for (idx_t i = 0; i < rows * k; ++i) {
+        auto first = expected.begin() + i / k * k;
+        hits += std::find(first, first + k, labels[i]) != first + k;
+    }
+    return static_cast<double>(hits) / (rows * k);
+}
+
 TEST(TestGpuIndexCagra, MultiGpuDatasetBuildAndCpuExport) {
     int deviceCount = 0;
     ASSERT_EQ(cudaGetDeviceCount(&deviceCount), cudaSuccess);
@@ -1450,7 +1476,11 @@ TEST(TestGpuIndexCagra, MultiGpuDatasetBuildAndCpuExport) {
     ASSERT_TRUE(index.is_trained);
     EXPECT_EQ(index.ntotal, rows);
     EXPECT_FALSE(index.isSearchReady());
-    EXPECT_EQ(index.get_knngraph().size(), rows * options.graph_degree);
+    const auto graph = index.get_knngraph();
+    ASSERT_EQ(graph.size(), rows * options.graph_degree);
+    EXPECT_TRUE(std::all_of(graph.begin(), graph.end(), [](idx_t id) {
+        return id >= 0 && id < rows;
+    }));
     EXPECT_THROW(index.updateDataset(source), faiss::FaissException);
     faiss::IndexHNSWCagra cpu;
     cpu.base_level_only = true;
@@ -1460,11 +1490,7 @@ TEST(TestGpuIndexCagra, MultiGpuDatasetBuildAndCpuExport) {
     cpu.reconstruct_n(0, rows, exported.data());
     EXPECT_EQ(exported, values);
     index.reset();
-    float distance;
-    idx_t label;
-    cpu.search(1, values.data(), 1, &distance, &label);
-    EXPECT_EQ(label, 0);
-    EXPECT_FLOAT_EQ(distance, 0.0f);
+    EXPECT_GT(exportedRecallAt10(cpu, values, dim), 0.98);
 }
 
 template <typename T>
@@ -1666,7 +1692,7 @@ void checkTypedExport(NumericType type) {
     }
 }
 
-#ifndef FAISS_CUVS_LEGACY_CAGRA_API
+#ifndef USE_AMD_ROCM
 // Exact 0/1 vectors need no quantizer training: the endpoints of [0, 1]
 // have codes 0 and 2^bits - 1. Keep every allocation outside the Faiss Dataset.
 template <typename T>

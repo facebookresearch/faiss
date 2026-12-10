@@ -218,10 +218,6 @@ function(generate_ivf_interleaved_code)
     "64|2048|8"
   )
 
-  if (FAISS_ENABLE_ROCM)
-     list(TRANSFORM FAISS_GPU_SRC REPLACE cu$ hip)
-  endif()
-
   # Traverse through the Cartesian product of X and Y
   foreach(sub_codec ${SUB_CODEC_TYPE})
   foreach(metric_type ${SUB_METRIC_TYPE})
@@ -319,38 +315,22 @@ if(FAISS_ENABLE_CUVS)
   # respective classes/types in the headers are explicitly marked
   # as 'public' so they can be used by consumers
   set_source_files_properties(
-    GpuIndexCagra.${GPU_EXT_PREFIX}
-    GpuDistance.${GPU_EXT_PREFIX}
-    GpuIndexIVFFlat.${GPU_EXT_PREFIX}
-    GpuIndexIVFPQ.${GPU_EXT_PREFIX}
-    GpuIndexFlat.${GPU_EXT_PREFIX}
+    GpuIndexCagra.cu
+    GpuDistance.cu
+    GpuIndexIVFFlat.cu
+    GpuIndexIVFPQ.cu
+    GpuIndexFlat.cu
     StandardGpuResources.cpp
-    impl/CuvsCagra.${GPU_EXT_PREFIX}
-    impl/CuvsFlatIndex.${GPU_EXT_PREFIX}
-    impl/CuvsIVFFlat.${GPU_EXT_PREFIX}
-    impl/CuvsIVFPQ.${GPU_EXT_PREFIX}
-    impl/CuvsIVFSQ.${GPU_EXT_PREFIX}
-    utils/CuvsFilterConvert.${GPU_EXT_PREFIX}
-    utils/CuvsUtils.${GPU_EXT_PREFIX}
+    impl/CuvsCagra.cu
+    impl/CuvsFlatIndex.cu
+    impl/CuvsIVFFlat.cu
+    impl/CuvsIVFPQ.cu
+    impl/CuvsIVFSQ.cu
+    utils/CuvsFilterConvert.cu
+    utils/CuvsUtils.cu
     TARGET_DIRECTORY faiss
     PROPERTIES COMPILE_OPTIONS "-fvisibility=hidden")
   target_compile_definitions(faiss_gpu_objs PUBLIC USE_NVIDIA_CUVS=1)
-
-  if(FAISS_ENABLE_ROCM)
-    # hipVS exposes the older cuVS CAGRA API (cagra::index, member
-    # update_dataset) instead of device_padded_index.
-    foreach(target faiss faiss_avx2 faiss_avx512 faiss_avx512_spr faiss_gpu_objs)
-      target_compile_definitions(${target} PUBLIC FAISS_CUVS_LEGACY_CAGRA_API)
-    endforeach()
-  endif()
-endif()
-
-if(FAISS_ENABLE_CUVS AND FAISS_ENABLE_ROCM)
-  # GpuResources.h / StandardGpuResources.h expose libhipcxx and rmm types
-  # that only parse as HIP, so compile the .cpp files as HIP too.
-  set(_faiss_gpu_cpp ${FAISS_GPU_SRC})
-  list(FILTER _faiss_gpu_cpp INCLUDE REGEX "\\.cpp$")
-  set_source_files_properties(${_faiss_gpu_cpp} PROPERTIES LANGUAGE HIP)
 endif()
 
 # Export FAISS_GPU_HEADERS variable to parent scope.
@@ -380,6 +360,9 @@ if (FAISS_ENABLE_ROCM)
     # cuvs exports bare hipblas/hipsolver/... link names, and CMake drops the
     # ROCm lib dir from link_directories as an implicit directory.
     target_link_options(faiss_gpu_objs INTERFACE -L$<TARGET_LINKER_FILE_DIR:roc::hipblas>)
+    # GpuResources.h and StandardGpuResources.h expose libhipcxx and rmm types
+    # that only parse as HIP. The other sources are already .hip files.
+    set_source_files_properties(${FAISS_GPU_SRC} PROPERTIES LANGUAGE HIP)
   endif()
   target_compile_options(faiss_gpu_objs PRIVATE)
 else()

@@ -12,10 +12,9 @@
 #include <faiss/impl/FaissAssert.h>
 
 #include <cuvs/neighbors/common.hpp>
-#ifdef FAISS_CUVS_LEGACY_CAGRA_API
+#ifdef USE_AMD_ROCM
 #include <raft/core/device_mdarray.hpp>
 #include <raft/util/cudart_utils.hpp>
-#include <numeric>
 #else
 #include <cuvs/preprocessing/quantize/bbq.hpp>
 #endif
@@ -52,12 +51,13 @@ size_t elementSize(NumericType numericType) {
 }
 
 // Row width (in elements) CAGRA requires for search-compatible storage.
-int64_t cagraRequiredRowWidth(int64_t dim, size_t elementSize) {
-#ifdef FAISS_CUVS_LEGACY_CAGRA_API
-    const size_t align = std::lcm<size_t>(16, elementSize);
-    return ((dim * elementSize + align - 1) / align * align) / elementSize;
+int64_t cagraRequiredRowWidth(int64_t dim, NumericType numericType) {
+    const size_t size = elementSize(numericType);
+#ifdef USE_AMD_ROCM
+    // Element sizes are 1, 2 and 4, so rows align to 16 bytes.
+    return (dim * size + 15) / 16 * 16 / size;
 #else
-    return cuvs::neighbors::cagra_required_row_width(dim, elementSize);
+    return cuvs::neighbors::cagra_required_row_width(dim, size);
 #endif
 }
 
@@ -121,7 +121,7 @@ void validateDevicePointer(const void* data, idx_t numRows, int device) {
             "Dataset pointer belongs to a different CUDA device");
 }
 
-#ifndef FAISS_CUVS_LEGACY_CAGRA_API
+#ifndef USE_AMD_ROCM
 void validateBBQQuantizer(
         const BBQQuantizer& quantizer,
         idx_t numRows,
@@ -190,26 +190,20 @@ std::unique_ptr<DatasetStorage> makeOwnedStorage(
     const auto rows = source.getNumRows();
     const auto dim = static_cast<int64_t>(source.getDim());
     const auto stride = source.getRowStride();
-#ifdef FAISS_CUVS_LEGACY_CAGRA_API
-    // Zero-filled, CAGRA-aligned device copy owned by the Dataset.
-    const auto paddedStride = cagraRequiredRowWidth(dim, sizeof(T));
-    auto owner =
-            raft::make_device_matrix<T, int64_t>(handle, rows, paddedStride);
+#ifdef USE_AMD_ROCM
+    // Zero-filled, CAGRA-aligned device copy owned by the Dataset. Mirrors
+    // cuVS make_device_padded_dataset, which rejects input that is already
+    // CAGRA compatible.
+    RAFT_EXPECTS(
+            !source.isCagraCompatible(),
+            "Dataset is already CAGRA compatible; no padded copy is needed");
+    const auto rowWidth = cagraRequiredRowWidth(dim, source.getNumericType());
+    auto owner = raft::make_device_matrix<T, int64_t>(handle, rows, rowWidth);
     const auto stream = handle.get_stream();
-    CUDA_VERIFY(cudaMemsetAsync(
-            owner.data_handle(),
-            0,
-            static_cast<size_t>(rows) * paddedStride * sizeof(T),
-            stream.value()));
+    checkCuda(cudaMemsetAsync(
+            owner.data_handle(), 0, owner.size() * sizeof(T), stream.value()));
     raft::copy_matrix(
-            owner.data_handle(),
-            static_cast<size_t>(paddedStride),
-            data,
-            static_cast<size_t>(stride),
-            static_cast<size_t>(dim),
-            static_cast<size_t>(rows),
-            stream);
-    handle.sync_stream();
+            owner.data_handle(), rowWidth, data, stride, dim, rows, stream);
     using Owner = raft::device_matrix<T, int64_t>;
     return std::make_unique<TypedDatasetStorage<Owner>>(std::move(owner));
 #else
@@ -333,7 +327,7 @@ Dataset Dataset::viewDeviceBBQ(
         NumericType numericType,
         int device,
         const BBQQuantizer* secondary) {
-#ifdef FAISS_CUVS_LEGACY_CAGRA_API
+#ifdef USE_AMD_ROCM
     // hipVS does not provide the cuVS BBQ quantization API.
     FAISS_THROW_MSG("BBQ datasets are not supported with hipVS");
 #else
@@ -363,15 +357,7 @@ Dataset Dataset::makeDevicePadded(
     FAISS_THROW_IF_NOT_MSG(
             src.layout != Layout::BBQ,
             "Dataset::makeDevicePadded requires a dense Dataset");
-    const auto stride =
-            cagraRequiredRowWidth(src.dim, elementSize(src.numericType));
-#ifdef FAISS_CUVS_LEGACY_CAGRA_API
-    // Match cuVS's make_device_padded_dataset, which rejects input that is
-    // already CAGRA compatible.
-    RAFT_EXPECTS(
-            !source.isCagraCompatible(),
-            "Dataset is already CAGRA compatible; no padded copy is needed");
-#endif
+    const auto stride = cagraRequiredRowWidth(src.dim, src.numericType);
     validateMetadata(
             source.getData(), src.numRows, src.dim, src.numericType, stride);
     auto impl = std::make_unique<Impl>(
@@ -448,8 +434,7 @@ bool Dataset::isCagraCompatible() const {
     const auto& impl = getImpl();
     return impl.layout != Layout::BBQ && isDevice() &&
             reinterpret_cast<uintptr_t>(getData()) % 16 == 0 &&
-            impl.rowStride ==
-            cagraRequiredRowWidth(impl.dim, elementSize(impl.numericType));
+            impl.rowStride == cagraRequiredRowWidth(impl.dim, impl.numericType);
 }
 
 Dataset Dataset::view() const {
