@@ -76,7 +76,7 @@ class IndexAccuracy(unittest.TestCase):
         index.polysemous_training.n_iter = 50000
         index.polysemous_training.n_redo = 1
         res = ev.launch("normal PQ", index)
-        ev.evalres(res)
+        e_baseline = ev.evalres(res)
         index.search_type = faiss.IndexPQ.ST_polysemous
 
         index.polysemous_ht = int(M / 16.0 * 58)
@@ -84,15 +84,14 @@ class IndexAccuracy(unittest.TestCase):
         stats = faiss.cvar.indexPQ_stats
         stats.reset()
 
-        res = ev.launch("Polysemous ht=%d" % index.polysemous_ht, index)
-        ev.evalres(res)
+        # launch() would add the database a second time
+        res = index.search(ev.xq, ev.k)
+        e_polysemous = ev.evalres(res)
         # The randu dataset is difficult, so we are not too picky on
         # the results. Here we assert that we have < 10 % loss when
         # computing full PQ on fewer than 20% of the data.
         assert stats.n_hamming_pass < stats.ncode / 5
-        # Test disabled because difference is 0.17 on aarch64
-        # TODO check why???
-        # assert e_polysemous[10] > e_baseline[10] - 0.1
+        self.assertGreater(e_polysemous[10], e_baseline[10] - 0.1)
 
     def test_polysemous_OOM(self):
         """this used to cause OOM when training polysemous with large
