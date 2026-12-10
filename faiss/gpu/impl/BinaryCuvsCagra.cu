@@ -126,46 +126,10 @@ void BinaryCuvsCagra::train(const Dataset& dataset) {
     }
 
     const auto n = dataset.getNumRows();
-    const auto* data = static_cast<const uint8_t*>(dataset.getData());
-#ifdef FAISS_CUVS_LEGACY_CAGRA_API
-    // Legacy build only takes dense matrices; Faiss attaches its own
-    // (possibly padded) storage afterwards via updateDataset.
-    index_params_.attach_dataset_on_build = false;
-    bool deviceInput = dataset.isDevice();
-    std::vector<uint8_t> packed;
-    if (dataset.getRowStride() != dataset.getDim()) {
-        packed.resize(n * dataset.getDim());
-        dataset.copyToHost(packed.data());
-        data = packed.data();
-        deviceInput = false;
-    }
-    if (deviceInput) {
-        cuvs_index = std::make_shared<CuvsIndex>(cuvs::neighbors::cagra::build(
-                raft_handle,
-                index_params_,
-                raft::make_device_matrix_view<const uint8_t, int64_t>(
-                        data, n, dataset.getDim())));
-    } else {
-        cuvs_index = std::make_shared<CuvsIndex>(cuvs::neighbors::cagra::build(
-                raft_handle,
-                index_params_,
-                raft::make_host_matrix_view<const uint8_t, int64_t>(
-                        data, n, dataset.getDim())));
-        raft_handle.sync_stream();
-    }
-    if (dataset.isCagraCompatible()) {
-        // The index was built without a dataset; borrow the caller's storage.
-        // Use the original device pointer, not the (possibly host-packed)
-        // graph-build buffer `data`.
-        cuvs_index->update_dataset(
-                raft_handle,
-                raft::make_device_strided_matrix_view<const uint8_t, int64_t>(
-                        static_cast<const uint8_t*>(dataset.getData()),
-                        n,
-                        dataset.getDim(),
-                        dataset.getRowStride()));
-    }
+#ifdef USE_AMD_ROCM
+    cuvs_index = buildCagraGraph<uint8_t>(raft_handle, index_params_, dataset);
 #else
+    const auto* data = static_cast<const uint8_t*>(dataset.getData());
     auto buildGraph = [&](auto datasetView) {
         return std::make_shared<CuvsIndex>(
                 raft_handle,
@@ -210,6 +174,11 @@ void BinaryCuvsCagra::train(const Dataset& dataset) {
 #endif
     dataset_.emplace(dataset.view());
     n_ = n;
+#ifdef USE_AMD_ROCM
+    if (dataset.isCagraCompatible()) {
+        updateDataset(dataset);
+    }
+#endif
 }
 
 void BinaryCuvsCagra::updateDataset(const Dataset& dataset) {
@@ -223,9 +192,9 @@ void BinaryCuvsCagra::updateDataset(const Dataset& dataset) {
             dataset.isCagraCompatible(),
             "Search requires a compatible device Dataset; use Dataset::makeDevicePadded");
     auto borrowed = dataset.view();
-#ifdef FAISS_CUVS_LEGACY_CAGRA_API
     const auto& raft_handle = resources_->getRaftHandleCurrentDevice();
     raft_handle.sync_stream();
+#ifdef USE_AMD_ROCM
     cuvs_index->update_dataset(
             raft_handle,
             raft::make_device_strided_matrix_view<const uint8_t, int64_t>(
@@ -240,8 +209,6 @@ void BinaryCuvsCagra::updateDataset(const Dataset& dataset) {
             dataset.getRowStride());
     auto view = cuvs::neighbors::device_padded_dataset_view<uint8_t, int64_t>(
             physical, dataset.getDim());
-    const auto& raft_handle = resources_->getRaftHandleCurrentDevice();
-    raft_handle.sync_stream();
     *cuvs_index = cuvs::neighbors::cagra::update_dataset(
             raft_handle, std::move(*cuvs_index), view);
 #endif

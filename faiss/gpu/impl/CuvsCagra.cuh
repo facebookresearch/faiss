@@ -38,6 +38,11 @@
 #include <cuvs/neighbors/ivf_pq.hpp>
 #include <raft/core/device_mdarray.hpp>
 
+#ifdef USE_AMD_ROCM
+#include <raft/core/device_resources.hpp>
+#include <vector>
+#endif
+
 namespace faiss {
 
 /// Algorithm used to build underlying CAGRA graph
@@ -53,6 +58,48 @@ enum class cagra_search_algo {
 enum class cagra_hash_mode { HASH = 0, SMALL = 1, AUTO = 100 };
 
 namespace gpu {
+
+#ifdef USE_AMD_ROCM
+// hipVS has the older cuVS CAGRA API: cagra::index with a member
+// update_dataset, in place of device_padded_index.
+template <typename T>
+using CuvsCagraIndex = cuvs::neighbors::cagra::index<T, uint32_t>;
+
+/// hipVS builds only from dense rows. The caller attaches the vectors with
+/// updateDataset.
+template <typename T>
+std::shared_ptr<CuvsCagraIndex<T>> buildCagraGraph(
+        const raft::device_resources& res,
+        cuvs::neighbors::cagra::index_params params,
+        const Dataset& dataset) {
+    params.attach_dataset_on_build = false;
+    auto build = [&](auto view) {
+        return std::make_shared<CuvsCagraIndex<T>>(
+                cuvs::neighbors::cagra::build(res, params, view));
+    };
+    const auto n = dataset.getNumRows();
+    const auto dim = dataset.getDim();
+    const auto* data = static_cast<const T*>(dataset.getData());
+    if (dataset.getRowStride() == dim) {
+        return dataset.isDevice()
+                ? build(raft::make_device_matrix_view<const T, int64_t>(
+                          data, n, dim))
+                : build(raft::make_host_matrix_view<const T, int64_t>(
+                          data, n, dim));
+    }
+    std::vector<T> packed(static_cast<size_t>(n) * dim);
+    dataset.copyToHost(packed.data());
+    auto index =
+            build(raft::make_host_matrix_view<const T, int64_t>(
+                    packed.data(), n, dim));
+    // The packed rows are temporary; finish the build before releasing them.
+    res.sync_stream();
+    return index;
+}
+#else
+template <typename T>
+using CuvsCagraIndex = cuvs::neighbors::cagra::device_padded_index<T, uint32_t>;
+#endif
 
 template <typename data_t = float>
 class CuvsCagra {
@@ -122,12 +169,7 @@ class CuvsCagra {
     const Dataset& getDataset() const;
 
    private:
-#ifdef FAISS_CUVS_LEGACY_CAGRA_API
-    using CuvsIndex = cuvs::neighbors::cagra::index<data_t, uint32_t>;
-#else
-    using CuvsIndex =
-            cuvs::neighbors::cagra::device_padded_index<data_t, uint32_t>;
-#endif
+    using CuvsIndex = CuvsCagraIndex<data_t>;
     /// Collection of GPU resources that we use
     GpuResources* resources_;
 

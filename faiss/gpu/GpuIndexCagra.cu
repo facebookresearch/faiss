@@ -39,6 +39,7 @@
 #include <raft/core/device_resources_snmg.hpp>
 #include <raft/core/resource/multi_gpu.hpp>
 #include <raft/util/cudart_utils.hpp>
+#include <raft/core/copy.cuh>
 // clang-format off
 #if __has_include(<cuvs/neighbors/cagra_optimize.hpp>)
 // Some cuVS versions put helpers::optimize in its own header.
@@ -555,19 +556,14 @@ void GpuIndexCagra::trainAllNeighbors_(const Dataset& input) {
                         ? an_config.refinement_rate
                         : 0.0f);
 
-#if defined(FAISS_CUVS_LEGACY_CAGRA_API) && \
-        !defined(FAISS_CAGRA_DEVICE_OPTIMIZE)
-        // Only the device-output overload exists; stage through the device.
+#ifdef USE_AMD_ROCM
+        // hipVS only has the device-output overload.
         auto deviceIndices = raft::make_device_matrix<int64_t, int64_t>(
-                clique, n, static_cast<int64_t>(intermediate_degree));
+                clique, n, intermediate_degree);
         cuvs::neighbors::all_neighbors::build(
                 clique, an_params, dataset, deviceIndices.view());
+        raft::copy(clique, indices.view(), deviceIndices.view());
         raft::resource::sync_stream(clique);
-        CUDA_VERIFY(cudaMemcpy(
-                indices.data_handle(),
-                deviceIndices.data_handle(),
-                static_cast<size_t>(n) * intermediate_degree * sizeof(int64_t),
-                cudaMemcpyDefault));
 #else
         cuvs::neighbors::all_neighbors::build(
                 clique, an_params, dataset, indices.view());
@@ -797,7 +793,7 @@ void GpuIndexCagra::copyFrom(
     }
     if (dataset) {
         auto& handle = resources_->getRaftHandleCurrentDevice();
-        const auto stream = handle.get_stream();
+        const cuda::stream_ref stream = handle.get_stream();
         // Finish previous uses before overwriting a possibly reused buffer.
         handle.sync_stream();
         auto* destination =
@@ -805,10 +801,7 @@ void GpuIndexCagra::copyFrom(
         const size_t width = static_cast<size_t>(index->d) * elementBytes;
         const size_t pitch = dataset->getRowStride() * elementBytes;
         CUDA_VERIFY(cudaMemsetAsync(
-                destination,
-                0,
-                index->ntotal * pitch,
-                cuda::stream_ref{stream}.get()));
+                destination, 0, index->ntotal * pitch, stream.get()));
         raft::copy_matrix(
                 destination,
                 pitch,
