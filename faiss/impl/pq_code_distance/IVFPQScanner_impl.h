@@ -23,7 +23,7 @@
 #include <faiss/impl/pq_code_distance/pq_code_distance-inl.h>
 #include <faiss/impl/simd_dispatch.h>
 #include <faiss/invlists/DirectMap.h>
-#include <faiss/utils/distances_dispatch.h>
+#include <faiss/utils/distances.h>
 #include <faiss/utils/hamming.h>
 
 namespace faiss {
@@ -277,7 +277,7 @@ struct IVFPQScannerT : QueryTables {
         }
         if (METRIC_TYPE == METRIC_INNER_PRODUCT) {
             ivfpq.quantizer->reconstruct(key, residual_vec);
-            on_the_fly_dis0 = fvec_inner_product_dispatch(residual_vec, qi, d);
+            on_the_fly_dis0 = fvec_inner_product(residual_vec, qi, d);
         } else {
             ivfpq.quantizer->compute_residual(qi, residual_vec, key);
         }
@@ -286,11 +286,10 @@ struct IVFPQScannerT : QueryTables {
     float distance_to_code_on_the_fly(const uint8_t* code) const {
         pq.decode(code, decoded_vec);
         if (METRIC_TYPE == METRIC_INNER_PRODUCT) {
-            return on_the_fly_dis0 +
-                    fvec_inner_product_dispatch(decoded_vec, qi, d);
+            return on_the_fly_dis0 + fvec_inner_product(decoded_vec, qi, d);
         }
         const float* dvec = by_residual ? residual_vec : qi;
-        return fvec_L2sqr_dispatch(decoded_vec, dvec, d);
+        return fvec_L2sqr(decoded_vec, dvec, d);
     }
 
     /// nothing is precomputed: access residuals on-the-fly
