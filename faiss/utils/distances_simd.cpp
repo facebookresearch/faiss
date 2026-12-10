@@ -8,6 +8,7 @@
 // -*- c++ -*-
 
 #include <faiss/utils/distances.h>
+#include <faiss/utils/simd_impl/masked_sum.h>
 
 #include <cmath>
 #include <cstring>
@@ -43,6 +44,14 @@ void fvec_madd<SIMDLevel::NONE>(
 }
 
 template <>
+float fvec_masked_sum<SIMDLevel::NONE>(
+        const float* x,
+        const uint8_t* bits,
+        size_t d) {
+    return masked_sum<SIMDLevel::NONE>(x, bits, d);
+}
+
+template <>
 void fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
         float* dis,
         const float* x,
@@ -64,6 +73,11 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
 
         dis[i] = x_sqlen + y_sqlen[i] - 2 * dp;
     }
+}
+
+template <>
+bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::NONE>(size_t) {
+    return false;
 }
 
 template <>

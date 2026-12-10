@@ -31,6 +31,9 @@
 #include <faiss/IndexIVF.h>
 #include <faiss/IndexIVFAdditiveQuantizer.h>
 #include <faiss/IndexIVFAdditiveQuantizerFastScan.h>
+#ifdef FAISS_ENABLE_DISK_IVF
+#include <faiss/IndexIVFRaBitQSSD.h>
+#endif
 #include <faiss/IndexIVFEDEN.h>
 #include <faiss/IndexIVFFlat.h>
 #include <faiss/IndexIVFFlatPanorama.h>
@@ -116,7 +119,8 @@ static void write_index_header(const Index* idx, IOWriter* f) {
 void write_VectorTransform(const VectorTransform* vt, IOWriter* f) {
     if (const HadamardRotation* hr =
                 dynamic_cast<const HadamardRotation*>(vt)) {
-        uint32_t h = fourcc("HRot");
+        // HR64: d_out padded to a multiple of 64 rather than a power of 2.
+        uint32_t h = fourcc(hr->pad_to_power_of_2 ? "HRot" : "HR64");
         WRITE1(h);
         WRITE1(hr->seed);
     } else if (
@@ -432,7 +436,9 @@ static void write_PiPNN(const PiPNN& pipnn, IOWriter* f) {
     WRITE1(pipnn.c_max);
     WRITE1(pipnn.c_min);
     WRITE1(pipnn.leader_cap);
-    WRITE1(pipnn.replicas);
+    // Former replicas field, kept so that the format does not change.
+    const int replicas = 1;
+    WRITE1(replicas);
     WRITE1(pipnn.leader_fraction);
     WRITE1(pipnn.alpha);
     WRITEVECTOR(pipnn.fanout);
@@ -442,6 +448,7 @@ static void write_PiPNN(const PiPNN& pipnn, IOWriter* f) {
     WRITE1(pipnn.ntotal);
     WRITE1(pipnn.entry_point);
     WRITEANDCHECK(pipnn.graph.data(), pipnn.graph.size());
+    WRITEVECTOR(pipnn.next_copy);
 }
 
 // Write RaBitQuantizer for 1-bit format (backward compatible)
@@ -1164,6 +1171,23 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
         WRITE1(ivrq->qb);
         write_InvertedLists(ivrq->invlists, f);
     }
+#ifdef FAISS_ENABLE_DISK_IVF
+    else if (
+            const IndexIVFRaBitQSSD* ivdr =
+                    dynamic_cast<const IndexIVFRaBitQSSD*>(idx)) {
+        uint32_t h = fourcc("IwDr");
+        WRITE1(h);
+        write_ivf_header(ivdr, f);
+        write_RaBitQuantizer(&ivdr->rabitq, f, true);
+        WRITE1(ivdr->mem_dim);
+        WRITE1(ivdr->use_hacc);
+        WRITE1(ivdr->drain_alpha);
+        WRITE1(ivdr->qd_per_thread);
+        WRITEVECTOR(ivdr->centroid_norms);
+        WRITEVECTOR(ivdr->centroid_scales);
+        write_InvertedLists(ivdr->invlists, f);
+    }
+#endif // FAISS_ENABLE_DISK_IVF
 #ifdef FAISS_ENABLE_SVS
     else if (
             const IndexSVSVamana* svs =
@@ -1225,19 +1249,20 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
             WRITEVECTOR(svs->stored_vectors);
         }
     } else if (
-            const IndexSVSFlat* svs = dynamic_cast<const IndexSVSFlat*>(idx)) {
+            const IndexSVSFlat* svs_flat =
+                    dynamic_cast<const IndexSVSFlat*>(idx)) {
         uint32_t h = fourcc("ISVF");
         WRITE1(h);
         write_index_header(idx, f);
 
-        bool initialized = (svs->impl != nullptr);
+        bool initialized = (svs_flat->impl != nullptr);
         WRITE1(initialized);
         if (initialized) {
             // Wrap SVS I/O and stream to IOWriter
             faiss::BufferedIOWriter bwr(f);
             faiss::svs_io::WriterStreambuf wbuf(&bwr);
             std::ostream os(&wbuf);
-            svs->serialize_impl(os);
+            svs_flat->serialize_impl(os);
             os.flush();
         }
     } else if (
@@ -1395,8 +1420,10 @@ static void write_binary_multi_hash_map(
         int b,
         size_t ntotal,
         IOWriter* f) {
+    // id_bits is also used to store the bucket sizes, which can be equal
+    // to ntotal, so it must be able to represent ntotal itself.
     int id_bits = 0;
-    while ((ntotal > (size_t(1) << id_bits))) {
+    while (ntotal >= (size_t(1) << id_bits)) {
         id_bits++;
     }
     WRITE1(id_bits);

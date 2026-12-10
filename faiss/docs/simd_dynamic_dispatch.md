@@ -1,4 +1,4 @@
-# SIMD Dynamic Dispatch — Migration Guide
+# SIMD Dynamic Dispatch
 
 ## Overview
 
@@ -9,21 +9,25 @@ that is run on a machine that does not support it will crash with SIGILL
 (illegal instruction signal), therefore it is important to select the right
 implementation for the current machine.
 
-Faiss is transitioning from a **monolithic SIMD** model to a **dynamic
-dispatch** model. New code should be written with dynamic dispatch in mind.
+Faiss uses **dynamic dispatch** (DD): a single library contains the code for
+all the SIMD levels of an architecture, and selects the best one at runtime.
+All SIMD code in Faiss is written this way.
 
-In  the following we'll use AVX2 as a running example, but the same applies to
+In the following we'll use AVX2 as a running example, but the same applies to
 other SIMD flavors.
 
-### Monolithic SIMD (legacy)
+### Before: monolithic SIMD
 
-The whole library is compiled with e.g. `-mavx2`, which enables the `__AVX2__`
-macro. Code explicitly optimized for AVX2 is guarded with `#ifdef __AVX2__`.
-The compiler may also auto-vectorize scalar code using AVX2.
+Faiss used to compile the whole library with e.g. `-mavx2`, which enables the
+`__AVX2__` macro, and guarded code optimized for AVX2 with `#ifdef __AVX2__`.
+This was easy for developers, but Faiss had to be compiled separately for each
+SIMD level (`faiss`, `faiss_avx2`, `faiss_avx512`, `faiss_avx512_spr`), and
+clients had to build, ship and load the right variant. With dynamic dispatch,
+one binary runs at the best level on every machine.
 
-This is easy for developers but means Faiss must be compiled separately for
-each SIMD level (AVX2, AVX512, AVX512_SPR). Clients must link to the right
-variant.
+The monolithic build modes still exist (`FAISS_OPT_LEVEL=avx2`, `avx512`, ...);
+in these modes, the same code is compiled for one level only and dispatch is
+resolved at compile time (see [Key Principles](#key-principles)).
 
 ### Why not just runtime-check and branch?
 
@@ -53,15 +57,15 @@ This forces two requirements:
 2. Common code must be compiled **without** SIMD flags to prevent
    auto-vectorization
 
-### Dynamic Dispatch (DD)
+### How dynamic dispatch works
 
 SIMD code is isolated in specific files (e.g., `distances_avx2.cpp`). Only
 these files are compiled with `-mavx2`; common files get baseline flags
 (`-mpopcnt -msse4 -mno-avx -mno-avx2` on x86; no special flags on ARM) so
 the compiler cannot accidentally issue AVX2 instructions.
 
-Of course none of these functions should use SIMD-specific data types like
-`__m256` or `float32x4_t`.
+Of course none of the functions shared between these files should use
+SIMD-specific data types like `__m256` or `float32x4_t`.
 
 Functions are tagged with a `SIMDLevel` template parameter (e.g.,
 `fvec_L2sqr<SIMDLevel::AVX2>`). A non-templated wrapper dispatches at runtime
@@ -89,37 +93,18 @@ At runtime, the SIMD level defaults to the highest available but can be
 overridden via `SIMDConfig::set_level` or the `FAISS_SIMD_LEVEL` environment
 variable (DD mode only).
 
-## The Conversion Recipe
+## Writing SIMD code
 
-Every module conversion follows a 4-step recipe. We use a simple function as a
+Adding a SIMD-optimized function takes 4 steps. We use a simple function as a
 running example.
 
-### Step 1: Templatize on SIMDLevel
+### Step 1: Template the function on SIMDLevel
 
-Replace `#ifdef __AVX2__` guards with `template <SIMDLevel SL>` enclosed in `#ifdef COMPILE_SIMD_AVX2`.
-
-Optionally replace raw intrinsic types (`__m256`, `float32x4x2_t`) with portable `simdlib` wrappers
-(`simd8float32`, `simd8uint32`) where possible — see the note on simdlib
-coverage below.
-
-**Before:**
-
-```cpp
-// functions.h
-void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c);
-
-// functions.cpp
-void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c) {
-#ifdef __AVX2__
-    // AVX2 implementation
-#else
-    for (size_t i = 0; i < n; i++)
-        c[i] = a[i] + bf * b[i];
-#endif
-}
-```
-
-**After:**
+Declare the per-level implementations as a `template <SIMDLevel SL>` function,
+and keep a non-template public function that dispatches to them. Use
+portable `simdlib` wrappers (`simd8float32`, `simd8uint32`) instead of raw
+intrinsic types (`__m256`, `float32x4x2_t`) where possible — see the note on
+simdlib coverage below.
 
 ```cpp
 // functions.h
@@ -128,22 +113,22 @@ void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c) {
 template <SIMDLevel SL>
 void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c);
 
-// functions.cpp
 // Non-template public API (dispatches at runtime in DD mode)
 void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c);
 ```
 
+In the monolithic model, this was a single function with an
+`#ifdef __AVX2__` block around the AVX2 implementation and the scalar loop in
+the `#else` branch. Do not write new code this way: in DD mode, common files
+are not compiled with `-mavx2`, so the AVX2 branch silently disappears.
 
+### Step 2: Put each level in its own translation unit
 
-### Step 2: Split into per-SIMD translation units
-
-Move SIMD specializations into per-ISA `.cpp` files, each guarded by
-`#ifdef COMPILE_SIMD_*`. The original file retains only the `NONE` (scalar)
-specialization and the dispatch wrapper.
+Each SIMD specialization goes in a per-ISA `.cpp` file. The common file
+contains only the `NONE` (scalar) specialization and the dispatch wrapper.
 
 ```cpp
-// functions_avx2.cpp — compiled with -mavx2
-#ifdef COMPILE_SIMD_AVX2
+// functions_avx2.cpp — compiled with -mavx2, only in builds with AVX2
 #include "functions.h"
 #include <immintrin.h>
 
@@ -152,7 +137,6 @@ void fvec_madd<SIMDLevel::AVX2>(
         size_t n, const float* a, float bf, const float* b, float* c) {
     // AVX2 intrinsics implementation
 }
-#endif
 ```
 
 ```cpp
@@ -180,15 +164,16 @@ void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c) {
 
 **Key rules for per-SIMD TUs:**
 
-- Guard the entire file with `#ifdef COMPILE_SIMD_AVX2` (not `#ifdef __AVX2__`).
-  `COMPILE_SIMD_*` is a build-system define — a **link-time promise** that the
+- Do not guard the file. Register it in `FAISS_SIMD_AVX2_SRC` in
+  `CMakeLists.txt` and in `SIMD_FILES` in `xplat.bzl` (Step 4). The build
+  compiles it only with the AVX2 flags, and only in builds that define
+  `COMPILE_SIMD_AVX2`.
+- `COMPILE_SIMD_*` is a build-system define — a **link-time promise** that the
   specialization will be available when linking. `__AVX2__` is a compiler
   define that says intrinsics are available in this TU. Both are true for SIMD
   TUs, but only `COMPILE_SIMD_*` is true for common TUs in DD mode. This is
   what allows the common TU to reference `fvec_madd<SIMDLevel::AVX2>` without
   defining it — `COMPILE_SIMD_AVX2` promises the linker will find it.
-- Include the ISA-specific intrinsic headers (`<immintrin.h>`,
-  `<arm_neon.h>`, `<arm_sve.h>`) inside the guard.
 - Never pass SIMD data types (`__m256`, `float32x4_t`) across TU boundaries.
   The public interface uses plain `float*`, `uint8_t*`, etc.
 
@@ -275,6 +260,8 @@ set(FAISS_SIMD_RVV_SRC
 # Also add any new headers to FAISS_HEADERS
 ```
 
+The common file (`functions.cpp`) goes in `FAISS_SRC`.
+
 To enable DD mode with CMake, configure with `FAISS_OPT_LEVEL=dd`:
 
 ```bash
@@ -284,8 +271,6 @@ cmake -B build_dd -DFAISS_OPT_LEVEL=dd -DBUILD_TESTING=ON .
 This builds a single `faiss` library with all SIMD variants compiled in and
 runtime dispatch enabled. Compare with the monolithic modes (`avx2`, `avx512`,
 `generic`) which build separate per-level libraries.
-
-Remove the old monolithic source files from `FAISS_SRC` if they were there.
 
 #### Buck (Meta internal)
 
@@ -313,9 +298,7 @@ between per-ISA `.cpp` files. Sometimes this is done via a shared `-inl.h`
 header. The key is that each per-ISA TU compiles the shared code with its own
 SIMD flags.
 When using a shared `-inl.h`, each per-ISA `.cpp` includes the `-inl.h`, setting
-a macro `THE_SIMD_LEVEL` that indicates which template to instanciate.
-
-
+a macro `THE_SIMD_LEVEL` that indicates which template to instantiate.
 
 ### Two ways to trigger template instantiation
 
@@ -405,27 +388,100 @@ void my_kernel(...) {
 // avx2.cpp
 #include <faiss/impl/simdlib/simdlib_avx2.h>  // must come first
 #include "kernel-inl.h"   // sees AVX2 specialization of simd8float32_tpl
-// trigger instantiation here (see below)
+// trigger instantiation here (see above)
 
 // neon.cpp
 #include <faiss/impl/simdlib/simdlib_neon.h>   // must come first
 #include "kernel-inl.h"   // sees NEON specialization of simd8float32_tpl
-// trigger instantiation here (see below)
+// trigger instantiation here (see above)
 ```
 
 
+## SIMD guard rules
+
+Two kinds of macros select SIMD code, and `utils/simd_levels.h` combines them:
+
+| Macro | Defined by | Meaning | Defined in |
+|---|---|---|---|
+| `COMPILE_SIMD_<L>` (`COMPILE_SIMD_AVX2`, `COMPILE_SIMD_ARM_NEON`, ...) | Faiss build files | The library contains code for level L. | Every file of the `faiss` target. Not in code outside Faiss. |
+| `__AVX2__`, `__AVX512F__`, `__F16C__`, `__aarch64__`, `__ARM_FEATURE_SVE`, ... | The compiler | The current file can use these instructions. | Only files with the matching flags. |
+| `FAISS_SIMD_TU(L)` | `utils/simd_levels.h` | Both of the above are true. | Any file that includes `simd_levels.h`. |
+
+Example: an x86 DD build that includes AVX512.
+
+| File | `COMPILE_SIMD_AVX512` | `__AVX512F__` | `FAISS_SIMD_TU(AVX512)` |
+|---|---|---|---|
+| `utils/distances.cpp` (common file, baseline flags) | defined | not defined | 0 |
+| `utils/simd_impl/distances_avx512.cpp` (per-level file) | defined | defined | 1 |
+| A program outside Faiss | not defined | not defined | 0 |
+
+Rules:
+
+1. **Per-level code** lives in a per-level `.cpp` file (`*_avx512.cpp`,
+   `*-neon.cpp`), or in a header that only per-level files include and whose
+   name contains the level (`hamming_computer-avx2.h`). Such a header has no
+   guard. Register the `.cpp` file in `FAISS_SIMD_<L>_SRC` in `CMakeLists.txt`
+   and in `SIMD_FILES` in `xplat.bzl` (RVV files: CMake only). The `.cpp` file
+   has no whole-file guard: the build compiles it only with the flags of L, and
+   only in builds that define `COMPILE_SIMD_<L>`, so such a guard is always
+   true. The compiler flags of a level must not exceed what the runtime
+   detection checks.
+2. **Common code** uses `COMPILE_SIMD_<L>` only to declare, reference or dispatch
+   to per-level code, never around intrinsics. Declare every per-level
+   specialization in its header under `COMPILE_SIMD_<L>`. Example:
+   `fp16_kernels.h` declares `fp16_madd<SIMDLevel::AVX512>` only under
+   `COMPILE_SIMD_AVX512`. Without the guard, a build without
+   `fp16_kernels_avx512.cpp` does not link. With `__AVX512F__`, common files
+   never see the declaration, so dispatch never uses the AVX512 kernel. Only
+   the common files in `COMPILE_SIMD_FILES` in `tests/test_simd_registry.py`
+   test `COMPILE_SIMD_<L>`. Add a file there only after review.
+3. **Fallback** is the dispatch mask only. To make AVX512 machines use the AVX2
+   version, leave AVX512 out of the mask (for example
+   `AVAILABLE_SIMD_LEVELS_BASE_NO_AVX512`). Do not write forwarding
+   specializations. Common code reaches per-level code only through
+   `with_simd_level` and `with_selected_simd_levels`, not through
+   `foo<SINGLE_SIMD_LEVEL>`.
+4. **Level code in a header that common files include** uses
+   `#if FAISS_SIMD_TU(L)`, for example `#if FAISS_SIMD_TU(AVX512)` in
+   `kernels_simd512.h`. Raw compiler macros for SIMD features are allowed only in
+   the headers listed in `tests/test_simd_registry.py`. Example: `fp16.h` uses
+   `__F16C__`, so an AVX2 file (`-mf16c`) gets F16C instructions and a common
+   file gets plain C.
+5. **Linkage.** The linker keeps one copy of an inline or template function. If
+   files with different flags compile different code under one name, a baseline
+   caller can run AVX2 or AVX-512 instructions. A function whose code differs
+   between files therefore has internal linkage (`static inline` or an anonymous
+   namespace), or a `SIMDLevel` template parameter that only files of that level
+   instantiate. This also applies to every external-linkage function that inlines
+   such code, and to these cases:
+   - A default virtual function is defined in a common `.cpp` file, not in the
+     header, for example `DistanceComputer::distances_batch_4`.
+   - A standard container in per-level code has an element or hash type that
+     differs per level, for example `ReservoirHandler::Reservoir`.
+6. **Architecture code** that is not a SIMD level (prefetch, CPU detection) uses
+   `__x86_64__`/`_M_X64` or `__aarch64__`. Keep a branch only if its code is
+   different from the other branches. `__aarch64__` around code without
+   intrinsics is architecture code under this rule.
+7. **A higher level needs its whole fallback chain** in the same build:
+   AVX512_SPR → AVX512_VPOPCNT → AVX512 → AVX2, and ARM_SVE → ARM_NEON. The build
+   files do this. Users only select `FAISS_OPT_LEVEL` or the Buck dynamic
+   dispatch setting.
+
+`tests/test_simd_registry.py` checks rules 1, 2 and 4, and that CMake and Buck
+list the same per-level files.
+
 ## Key Principles
 
-1. **Static dispatch is zero-overhead.** In static mode, `with_simd_level`
-   compiles to a direct call — no switch, no indirection.
+1. **Static dispatch is zero-overhead.** In the monolithic build modes,
+   `with_simd_level` compiles to a direct call — no switch, no indirection.
 
 2. **Per-file SIMD flags.** Only SIMD TUs get `-mavx2` etc. Common files get
    baseline flags to prevent auto-vectorization that could cause SIGILL.
 
 3. **`COMPILE_SIMD_*` over compiler macros.** Use `COMPILE_SIMD_AVX2` (build
    system control) instead of `__AVX2__` (compiler feature detection) for
-   dispatch guards. Lower-level headers like `simdlib.h` still use compiler
-   macros for intrinsic type selection.
+   dispatch guards, and `FAISS_SIMD_TU(L)` for level code in shared headers.
+   See [SIMD guard rules](#simd-guard-rules).
 
 4. **Dispatch once, outside the loop.** Call `with_simd_level` at the
    factory/constructor boundary. The constructed object carries its
@@ -442,22 +498,21 @@ void my_kernel(...) {
    in `utils/simd_levels.h`.
 
 7. **Build system parity.** Every change must be reflected in both
-   CMakeLists.txt and Buck's xplat.bzl.
+   CMakeLists.txt and Buck's xplat.bzl. `tests/test_simd_registry.py` checks
+   the per-level file lists.
 
-## Conversion approach
-
-The conversion to dynamic dispatch is progressive, over several months. During the process,
-the static dispatch should continue functioning and there should be no performance degradation.
+## `SINGLE_SIMD_LEVEL` in older code
 
 `SINGLE_SIMD_LEVEL` is a compile-time constant from
 [`simd_levels.h`](https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/utils/simd_levels.h#L33-L48)
-that equals the compiled-in SIMD level in static mode, or `NONE` in DD mode
-on x86 / `ARM_NEON` on ARM. It exists as migration scaffolding so that
-pre-DD code compiles unchanged in DD mode. The converted DD code should use
-`with_simd_level` dispatch, not rely on the default template parameter.
+that equals the compiled-in SIMD level in the monolithic modes, or `NONE` in
+DD mode on x86 / `ARM_NEON` on ARM. It lets code written before dynamic
+dispatch compile unchanged in DD mode, where it runs at the baseline level. Do
+not use it in new code: use `with_simd_level` dispatch instead of relying on a
+default template parameter, and convert such code to dispatch when you
+optimize it.
 
-
-## Modules Converted
+## Reference implementations
 
 | Module | Per-SIMD files | Key pattern |
 |--------|---------------|-------------|
@@ -469,7 +524,8 @@ pre-DD code compiles unchanged in DD mode. The converted DD code should use
 
 ## Testing
 
-Build and test in multiple modes to catch DD issues.
+Build and test in both DD and monolithic modes: a SIMD change can work in one
+and break the other.
 
 ### CMake
 

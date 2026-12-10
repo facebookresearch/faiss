@@ -1,6 +1,6 @@
 // @lint-ignore-every LICENSELINT
 /**
- * Copyright (c) Meta Platforms, Inc. and its affiliates.
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
@@ -113,6 +113,30 @@ id<MTLComputePipelineState> MetalKernels::pipeline(const char* name) {
         return nil;
     cache_[key] = ps;
     return ps;
+}
+
+void MetalKernels::encodeHammingDistanceTopK(
+        id<MTLComputeCommandEncoder> enc,
+        id<MTLBuffer> queries,
+        id<MTLBuffer> database,
+        id<MTLBuffer> outDist,
+        id<MTLBuffer> outIdx,
+        uint32_t nq,
+        uint32_t nb,
+        uint32_t codeSize,
+        uint32_t k) {
+    FAISS_THROW_IF_NOT(nq > 0 && nb > 0 && codeSize > 0 && k > 0 && k <= 512);
+    auto ps = pipeline("hamming_distance_topk");
+    FAISS_THROW_IF_NOT_MSG(ps, "Metal Hamming pipeline unavailable");
+    [enc setComputePipelineState:ps];
+    [enc setBuffer:queries offset:0 atIndex:0];
+    [enc setBuffer:database offset:0 atIndex:1];
+    [enc setBuffer:outDist offset:0 atIndex:2];
+    [enc setBuffer:outIdx offset:0 atIndex:3];
+    uint32_t args[] = {nq, nb, codeSize, k};
+    [enc setBytes:args length:sizeof(args) atIndex:4];
+    [enc dispatchThreadgroups:MTLSizeMake(nq, 1, 1)
+            threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
 }
 
 void MetalKernels::encodeDistanceMatrix(

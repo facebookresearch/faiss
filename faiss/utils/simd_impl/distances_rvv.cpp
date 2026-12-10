@@ -9,8 +9,6 @@
 
 #include <faiss/utils/distances.h>
 
-#ifdef COMPILE_SIMD_RISCV_RVV
-
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/utils/extra_distances.h>
 #include <riscv_vector.h>
@@ -438,6 +436,11 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::RISCV_RVV>(
 }
 
 template <>
+bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::RISCV_RVV>(size_t) {
+    return true;
+}
+
+template <>
 void fvec_inner_products_ny<SIMDLevel::RISCV_RVV>(
         float* ip,
         const float* x,
@@ -651,5 +654,3 @@ DEFINE_VECTOR_DISTANCE_RVV_FALLBACK(METRIC_GOWER)
 #define THE_SIMD_LEVEL SIMDLevel::RISCV_RVV
 // NOLINTNEXTLINE(facebook-hte-InlineHeader)
 #include <faiss/utils/simd_impl/IVFFlatScanner-inl.h>
-
-#endif // COMPILE_SIMD_RISCV_RVV

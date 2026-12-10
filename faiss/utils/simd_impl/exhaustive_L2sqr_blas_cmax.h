@@ -106,6 +106,19 @@ void exhaustive_L2sqr_blas_cmax(
         Top1BlockResultHandler<CMax<float, int64_t>>& res,
         const float* y_norms);
 
+/// Per-call block sizes; the original overload retains its global defaults.
+template <SIMDLevel>
+void exhaustive_L2sqr_blas_cmax(
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t nx,
+        size_t ny,
+        Top1BlockResultHandler<CMax<float, int64_t>>& res,
+        const float* y_norms,
+        size_t query_block_size,
+        size_t database_block_size);
+
 /// Same as exhaustive_L2sqr_blas_cmax for packed IEEE binary16 queries.
 template <SIMDLevel>
 void exhaustive_L2sqr_blas_cmax_fp16(

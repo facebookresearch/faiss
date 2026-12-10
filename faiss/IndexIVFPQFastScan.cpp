@@ -334,6 +334,7 @@ struct IVFPQFastScanScanner : InvertedListScanner {
             const IDSelector* sel_in)
             : InvertedListScanner(store_pairs_in, sel_in), index(index_in) {
         this->keep_max = is_similarity_metric(index_in.metric_type);
+        this->code_size = index_in.code_size;
         residual.resize(index_in.d);
     }
 
@@ -367,7 +368,7 @@ struct IVFPQFastScanScanner : InvertedListScanner {
         // implemented for all vector distances, although only L2 and IP are
         // supported by FastScan
         with_VectorDistance(pq.dsub, index.metric_type, 0.0, [&](auto vd) {
-            int m;
+            size_t m;
             for (m = 0; m + 1 < pq.M; m += 2) {
                 const float* cent;
                 uint8_t c = *code++;

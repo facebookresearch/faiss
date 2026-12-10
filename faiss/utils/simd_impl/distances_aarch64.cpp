@@ -6,8 +6,7 @@
  */
 
 #include <faiss/utils/distances.h>
-
-#ifdef __aarch64__
+#include <faiss/utils/simd_impl/masked_sum.h>
 
 #include <arm_neon.h>
 #include <limits>
@@ -42,6 +41,14 @@ void fvec_madd<SIMDLevel::ARM_NEON>(
 }
 
 template <>
+float fvec_masked_sum<SIMDLevel::ARM_NEON>(
+        const float* x,
+        const uint8_t* bits,
+        size_t d) {
+    return masked_sum<SIMDLevel::ARM_NEON>(x, bits, d);
+}
+
+template <>
 void fvec_L2sqr_ny_transposed<SIMDLevel::ARM_NEON>(
         float* dis,
         const float* x,
@@ -53,6 +60,11 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::ARM_NEON>(
     // Use autovectorized implementation
     fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
             dis, x, y, y_sqlen, d, d_offset, ny);
+}
+
+template <>
+bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::ARM_NEON>(size_t) {
+    return false;
 }
 
 template <>
@@ -150,5 +162,3 @@ int fvec_madd_and_argmin<SIMDLevel::ARM_NEON>(
 }
 
 } // namespace faiss
-
-#endif // __aarch64__

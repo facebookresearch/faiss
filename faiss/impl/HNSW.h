@@ -118,11 +118,11 @@ struct HNSW {
     std::vector<int> cum_nneighbor_per_level;
 
     /// level of each vector (base level = 1), size = ntotal
-    std::vector<int> levels;
+    MaybeOwnedVector<int> levels;
 
     /// offsets[i] is the offset in the neighbors array where vector i is stored
     /// size ntotal + 1
-    std::vector<size_t> offsets;
+    MaybeOwnedVector<size_t> offsets;
 
     /// neighbors[offsets[i]:offsets[i+1]] is the list of neighbors of vector i
     /// for all levels. this is where all storage goes.
@@ -338,9 +338,12 @@ struct HNSWLinkSampleSearch {
 
     virtual ~HNSWLinkSampleSearch() = default;
 
-    /// HNSW search (k = 1) of all sample vectors.
-    virtual void search(const SearchParametersHNSW* params, idx_t* labels)
-            const = 0;
+    /// HNSW search (k = 1) of the m sample vectors `ids` (null: the first m).
+    virtual void search(
+            const SearchParametersHNSW* params,
+            size_t m,
+            const idx_t* ids,
+            idx_t* labels) const = 0;
 
     /** Exact search (k = 1) of the m sample vectors `ids`. nearer[j] is 1 when
      * exact[j] is nearer than found[j] by more than rounding differences. */
