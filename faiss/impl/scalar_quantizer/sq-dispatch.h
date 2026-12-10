@@ -347,13 +347,13 @@ constexpr bool is_dimension_compatible(size_t d) {
     }
 }
 
-// Distance computers and scanners. At AVX512 the 16-bit float codecs decode
-// a partial last block, so they take any d.
+// Distance computers and scanners. At AVX512 and AVX2 the 16-bit float codecs
+// decode a partial last block, so they take any d.
 template <SIMDLevel SL2>
 constexpr bool is_dimension_compatible(
         size_t d,
         ScalarQuantizer::QuantizerType qtype) {
-    return (SL2 == SIMDLevel::AVX512 &&
+    return ((SL2 == SIMDLevel::AVX512 || SL2 == SIMDLevel::AVX2) &&
             (qtype == ScalarQuantizer::QT_fp16 ||
              qtype == ScalarQuantizer::QT_bf16)) ||
             is_dimension_compatible<SL2>(d);
