@@ -199,6 +199,9 @@ function(generate_ivf_interleaved_code)
     "faiss::gpu::Codec<5, 1>"
     "faiss::gpu::Codec<6, 1>"
     "faiss::gpu::CodecFloat"
+    "faiss::gpu::Codec<0, 1, true>"
+    "faiss::gpu::Codec<1, 1, true>"
+    "faiss::gpu::Codec<6, 1, true>"
   )
 
   set(SUB_METRIC_TYPE
@@ -230,6 +233,11 @@ function(generate_ivf_interleaved_code)
     list(GET threads_and_warps 0 sub_threads)
     list(GET threads_and_warps 1 sub_num_warp_q)
     list(GET threads_and_warps 2 sub_num_thread_q)
+
+    # The interleaved scan uses the shared memory codecs only for k <= 512
+    if(sub_codec MATCHES "true>$" AND sub_num_warp_q GREATER 512)
+      continue()
+    endif()
 
     # Define the output file name
     set(filename "template_${sub_codec}_${metric_type}_${sub_threads}_${sub_num_warp_q}_${sub_num_thread_q}")
