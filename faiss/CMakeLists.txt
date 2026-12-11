@@ -108,6 +108,7 @@ endif()
 set(FAISS_SRC
   AutoTune.cpp
   Clustering.cpp
+  Emeans.cpp
   SuperKMeans.cpp
   IVFlib.cpp
   Index.cpp
@@ -259,6 +260,7 @@ endif()
 set(FAISS_HEADERS
   AutoTune.h
   Clustering.h
+  Emeans.h
   SuperKMeans.h
   IVFlib.h
   Index.h

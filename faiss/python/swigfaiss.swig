@@ -201,6 +201,7 @@ typedef uint64_t size_t;
 #endif // FAISS_ENABLE_DISK_IVF
 
 #include <faiss/Clustering.h>
+#include <faiss/Emeans.h>
 #include <faiss/SuperKMeans.h>
 #include <faiss/impl/AdSampling.h>
 #include <faiss/impl/ClusteringInitialization.h>
@@ -601,6 +602,7 @@ void gpu_sync_all_devices()
 %include  <faiss/IndexFlat.h>
 %include  <faiss/impl/ClusteringInitialization.h>
 %include  <faiss/Clustering.h>
+%include  <faiss/Emeans.h>
 %include  <faiss/SuperKMeans.h>
 %include  <faiss/impl/AdSampling.h>
 
