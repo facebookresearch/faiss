@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstring>
 #include <functional>
+#include <limits>
 #include <numeric>
 #include <string>
 #include <unordered_map>
@@ -250,6 +251,13 @@ double kmeans1d(const float* x, size_t n, size_t nclusters, float* centroids) {
     for (idx_t k = 1; k < static_cast<idx_t>(nclusters); ++k) {
         // we define C here
         auto C = [&D, &CC, &k](idx_t m, idx_t i) {
+            // The k-th cluster covers [i, m]. Keep it non-empty (i <= m) and
+            // leave at least one point to each of the k clusters before it
+            // (i >= k). Without this, ties on duplicate values pick empty
+            // clusters and the backtracking below reads out of bounds.
+            if (i > m || i < k) {
+                return std::numeric_limits<float>::max();
+            }
             if (i == 0) {
                 return CC(i, m);
             }
