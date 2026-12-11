@@ -415,6 +415,20 @@ class TestPreassigned(unittest.TestCase):
             l0, l1 = lims[q], lims[q + 1]
             self.assertTrue(set(I[q]) <= set(IR[l0:l1]))
 
+    def test_add_preassigned_temporary_ids(self):
+        # the ids array must stay alive until add_core has read it, also
+        # when the caller passes a temporary array
+        d, n, nlist = 8, 200, 4
+        rs = np.random.RandomState(0)
+        xb = rs.rand(n, d).astype("float32")
+        index = faiss.IndexIVFFlat(faiss.IndexFlatL2(d), d, nlist)
+        index.train(xb[: nlist * 10])
+        ids = np.arange(n, dtype="int64") + 1000
+        ivf_tools.add_preassigned(index, xb, np.arange(n) % nlist, ids=ids + 0)
+        index.nprobe = nlist
+        _, I = index.search(xb, 1)
+        np.testing.assert_array_equal(I.ravel(), ids)
+
     @unittest.skipIf(
         platform.system() == "Windows",
         "test_binary hangs for Windows on newer versions of MKL.",
