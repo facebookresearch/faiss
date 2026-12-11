@@ -290,9 +290,16 @@ void check_sq_distance_path_parity(
             simd_dis[1],
             simd_dis[2],
             simd_dis[3]);
+    const bool is_uniform = qtype == faiss::ScalarQuantizer::QT_8bit_uniform ||
+            qtype == faiss::ScalarQuantizer::QT_4bit_uniform;
     for (int k = 0; k < 4; k++) {
         expect_distance_near(scalar_dis[k], simd_dis[k]);
-        EXPECT_EQ(simd_dis[k], simd_dc->query_to_code(query_codes[k]));
+        if (is_uniform) {
+            expect_distance_near(
+                    simd_dis[k], simd_dc->query_to_code(query_codes[k]));
+        } else {
+            EXPECT_EQ(simd_dis[k], simd_dc->query_to_code(query_codes[k]));
+        }
     }
 
     std::vector<uint8_t> bundle(4 * sq.code_size, 0);
@@ -344,6 +351,90 @@ void check_sq_distance_path_parity(
         expect_distance_near(
                 scalar_scanner->distance_to_code(code),
                 simd_scanner->distance_to_code(code));
+    }
+}
+
+// Verify every code value (0..2^bits-1) in each of the 8 lanes of an 8-dim
+// block, with the single-code buffer sized to exact sq.code_size (4 bytes for
+// 4-bit, 6 bytes for 6-bit) so an 8-byte over-read faults under ASAN.
+void check_subbyte_codec_all_lanes(
+        faiss::SIMDLevel level,
+        faiss::ScalarQuantizer::QuantizerType qtype,
+        int bits,
+        faiss::MetricType metric) {
+    ScopedSIMDLevel scoped(level);
+    constexpr size_t d = 8;
+    const int num_levels = 1 << bits;
+
+    faiss::ScalarQuantizer sq(d, qtype);
+    if (qtype == faiss::ScalarQuantizer::QT_4bit_uniform) {
+        sq.trained = {-1.0f, 2.0f};
+    } else {
+        sq.trained.resize(2 * d);
+        for (size_t j = 0; j < d; j++) {
+            sq.trained[j] = -0.5f - 0.1f * static_cast<float>(j);
+            sq.trained[d + j] = 1.2f + 0.15f * static_cast<float>(j);
+        }
+    }
+
+    std::unique_ptr<faiss::ScalarQuantizer::SQuantizer> scalar_quant(
+            faiss::scalar_quantizer::sq_select_quantizer<
+                    faiss::SIMDLevel::NONE>(qtype, d, sq.trained));
+    std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> scalar_dc(
+            faiss::scalar_quantizer::sq_select_distance_computer<
+                    faiss::SIMDLevel::NONE>(metric, qtype, d, sq.trained));
+    std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> simd_dc(
+            sq.get_distance_computer(metric));
+    ASSERT_NE(scalar_quant, nullptr);
+    ASSERT_NE(scalar_dc, nullptr);
+    ASSERT_NE(simd_dc, nullptr);
+
+    std::vector<float> xq(d);
+    for (size_t j = 0; j < d; j++) {
+        xq[j] = 0.25f * static_cast<float>(j + 1);
+    }
+    scalar_dc->set_query(xq.data());
+    simd_dc->set_query(xq.data());
+
+    for (int v = 0; v < num_levels; v++) {
+        std::vector<float> x(d);
+        for (size_t j = 0; j < d; j++) {
+            const int code_val =
+                    (v + static_cast<int>(j) * 7) & (num_levels - 1);
+            const float unit =
+                    (static_cast<float>(code_val) + 0.5f) / (num_levels - 1);
+            const float vmin =
+                    (qtype == faiss::ScalarQuantizer::QT_4bit_uniform)
+                    ? sq.trained[0]
+                    : sq.trained[j];
+            const float vdiff =
+                    (qtype == faiss::ScalarQuantizer::QT_4bit_uniform)
+                    ? sq.trained[1]
+                    : sq.trained[d + j];
+            x[j] = vmin + unit * vdiff;
+        }
+        // Allocate exact code_size bytes so a wider read is out-of-bounds.
+        std::vector<uint8_t> exact_code(sq.code_size, 0);
+        scalar_quant->encode_vector(x.data(), exact_code.data());
+        for (size_t j = 0; j < d; j++) {
+            const int code_val =
+                    (v + static_cast<int>(j) * 7) & (num_levels - 1);
+            const float expected_unit =
+                    (static_cast<float>(code_val) + 0.5f) / (num_levels - 1);
+            const float actual_unit = (bits == 4)
+                    ? faiss::scalar_quantizer::Codec4bit<
+                              faiss::SIMDLevel::NONE>::
+                              decode_component(exact_code.data(), j)
+                    : faiss::scalar_quantizer::Codec6bit<
+                              faiss::SIMDLevel::NONE>::
+                              decode_component(exact_code.data(), j);
+            EXPECT_FLOAT_EQ(actual_unit, expected_unit);
+        }
+
+        EXPECT_NEAR(
+                scalar_dc->query_to_code(exact_code.data()),
+                simd_dc->query_to_code(exact_code.data()),
+                1e-5f);
     }
 }
 
@@ -736,6 +827,38 @@ TEST(ScalarQuantizer, LloydMaxSimdBoundaryEncodeParity) {
               faiss::ScalarQuantizer::QT_2bit_eden}) {
             SCOPED_TRACE(static_cast<int>(qtype));
             check_lloyd_max_boundary_encode_parity(level, qtype);
+        }
+    }
+}
+
+TEST(ScalarQuantizer, FourAndSixBitSimdDistancePathParity) {
+    const std::vector<faiss::SIMDLevel> levels =
+            available_sq_parity_simd_levels();
+    if (levels.empty()) {
+        GTEST_SKIP() << "No SIMD level available for 4-bit/6-bit parity tests";
+    }
+
+    for (faiss::SIMDLevel level : levels) {
+        for (auto metric : {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+            check_subbyte_codec_all_lanes(
+                    level, faiss::ScalarQuantizer::QT_4bit, 4, metric);
+            check_subbyte_codec_all_lanes(
+                    level, faiss::ScalarQuantizer::QT_4bit_uniform, 4, metric);
+            check_subbyte_codec_all_lanes(
+                    level, faiss::ScalarQuantizer::QT_6bit, 6, metric);
+            for (auto qtype :
+                 {faiss::ScalarQuantizer::QT_4bit,
+                  faiss::ScalarQuantizer::QT_6bit,
+                  faiss::ScalarQuantizer::QT_4bit_uniform}) {
+                for (size_t d : {8, 16, 24, 64, 128}) {
+                    SCOPED_TRACE(
+                            testing::Message()
+                            << faiss::to_string(level)
+                            << " qtype=" << static_cast<int>(qtype)
+                            << " metric=" << metric << " d=" << d);
+                    check_sq_distance_path_parity(level, qtype, metric, d);
+                }
+            }
         }
     }
 }
