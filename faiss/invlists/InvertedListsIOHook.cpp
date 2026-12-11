@@ -42,6 +42,7 @@ struct IOHookTable : std::vector<InvertedListsIOHook*> {
 #endif
 #ifdef FAISS_ENABLE_DISK_IVF
         push_back(new RaBitQSSDInvertedListsIOHook());
+        push_back(new RaBitQSSDInvertedListsIOHook(true));
 #endif
         push_back(new BlockInvertedListsIOHook());
     }

@@ -503,6 +503,14 @@ static void write_ivf_header(const IndexIVF* ivf, IOWriter* f) {
 }
 
 void write_index(const Index* idx, IOWriter* f, int io_flags) {
+#ifdef FAISS_ENABLE_DISK_IVF
+    auto* counted = dynamic_cast<BufferedIOWriter*>(f);
+    if (!counted) {
+        BufferedIOWriter writer(f);
+        write_index(idx, &writer, io_flags);
+        return;
+    }
+#endif
     if (idx == nullptr) {
         // eg. for a storage component of HNSW that is set to nullptr
         uint32_t h = fourcc("null");
@@ -1443,6 +1451,14 @@ static void write_binary_multi_hash_map(
 }
 
 void write_index_binary(const IndexBinary* idx, IOWriter* f) {
+#ifdef FAISS_ENABLE_DISK_IVF
+    auto* counted = dynamic_cast<BufferedIOWriter*>(f);
+    if (!counted) {
+        BufferedIOWriter writer(f);
+        write_index_binary(idx, &writer);
+        return;
+    }
+#endif
     if (const IndexBinaryFlat* idxf =
                 dynamic_cast<const IndexBinaryFlat*>(idx)) {
         uint32_t h = fourcc("IBxF");

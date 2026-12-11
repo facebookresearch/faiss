@@ -1034,7 +1034,7 @@ struct RaBitQSSDSearcher {
             const size_t n_iter = (n + kBatchSize - 1) / kBatchSize;
             ListScanState state;
             state.remaining_in_page = int(il.records_per_page);
-            state.mem_data = il.mem_data[list_no].get();
+            state.mem_data = il.mem_data[list_no].data();
             for (size_t iter = 0; iter < n_iter; ++iter) {
                 scan_batch(n, i, pruning_threshold(results, 1.0f), state, iter);
                 rerank_read_pages();
