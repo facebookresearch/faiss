@@ -27,6 +27,7 @@ namespace {
 
 // Constants of the Python version (faiss/contrib/e_means).
 constexpr double kAlphaMinFactor = 0.1;
+constexpr size_t kCheckUnusedEvery = 5;
 constexpr float kInitUsage = 1.0f / 65536;
 constexpr int kAutoQualityMaxD = 16;
 constexpr size_t kAssignmentChunkSize = 65536;
@@ -106,11 +107,89 @@ EmeansRecipe make_recipe(
 }
 
 /*********************************************************
+ * Revival
+ *********************************************************/
+
+struct Splits {
+    std::vector<int64_t> sources; // donors, split in two
+    std::vector<int64_t> targets; // centroids moved to the donors
+};
+
+/// revive light clusters by splitting mass-sampled donors
+Splits choose_mass_splits(Emeans& em) {
+    const size_t k = em.k;
+    const float threshold =
+            std::accumulate(em.usage.begin(), em.usage.end(), 0.0) *
+            em.unused_threshold / k;
+    std::vector<int64_t> unused, donors;
+    for (size_t j = 0; j < k; j++) {
+        if (em.usage[j] < threshold) {
+            unused.push_back(j);
+        } else {
+            donors.push_back(j);
+        }
+    }
+    const size_t nsplit = std::min(unused.size(), donors.size());
+    if (nsplit == 0) {
+        return {};
+    }
+    // Gumbel top-k: sampling without replacement
+    std::vector<double> keys(k);
+    for (size_t j = 0; j < k; j++) {
+        // uniform in (0, 1), both ends excluded
+        const double u = (em.split_rng.rand_int() + 0.5) / 0x1p31;
+        keys[j] = std::log(em.usage[j]) - std::log(-std::log(u));
+    }
+    std::partial_sort(
+            donors.begin(),
+            donors.begin() + nsplit,
+            donors.end(),
+            [&](int64_t a, int64_t b) { return keys[a] > keys[b]; });
+    donors.resize(nsplit);
+    unused.resize(nsplit);
+    return {donors, unused};
+}
+
+/** Move each target onto its source and split the pair along the source's
+ * axis u: c -/+ s u, s = sqrt(2 |U| / (pi N)), the half-means of a Gaussian
+ * along u. Both get half of the source's mass and statistics. */
+void apply_splits(Emeans& em, const Splits& s) {
+    const size_t d = em.d;
+    for (size_t i = 0; i < s.sources.size(); i++) {
+        const int64_t src = s.sources[i], dst = s.targets[i];
+        float* rs = em.removal_stats.data() + src * (d + 1);
+        const double norm = std::sqrt(fvec_norm_L2sqr(rs, d));
+        const double spread = std::isfinite(norm)
+                ? std::sqrt(2.0 * (norm / em.usage[src]) / std::numbers::pi)
+                : 0;
+        float* c = em.positions.data() + src * d;
+        float* child = em.positions.data() + dst * d;
+        const float* axis = em.axes.data() + src * d;
+        fvec_madd(d, c, float(spread), axis, child);
+        fvec_madd(d, c, -float(spread), axis, c);
+        if (std::equal(c, c + d, child)) {
+            const float next = std::nextafter(child[0], INFINITY);
+            child[0] = std::isfinite(next)
+                    ? next
+                    : std::nextafter(child[0], -INFINITY);
+        }
+        em.usage[src] = em.usage[dst] = em.usage[src] / 2;
+        for (size_t j = 0; j <= d; j++) {
+            rs[j] /= 2;
+        }
+        std::copy(rs, rs + d + 1, em.removal_stats.begin() + dst * (d + 1));
+        std::copy(axis, axis + d, em.axes.begin() + dst * d);
+    }
+    em.n_splits += s.sources.size();
+}
+
+/*********************************************************
  * Batches
  *********************************************************/
 
 void start_epoch(Emeans& em) {
     em.epoch_rows_done = 0;
+    em.splits_before = em.n_splits;
     em.pass_counts.assign(em.k, 0);
     em.objective = 0;
     const bool last = em.epoch + 1 == em.recipe.epoch_rows.size();
@@ -141,6 +220,20 @@ void accumulate_chunk(Emeans& em, size_t m, const float* x, int64_t* labels) {
                 lab[i] < 0, "input contains NaN, Inf or overflowing values");
         obj += dis[i];
     }
+    if (!em.removal_stats.empty()) {
+        // without second-nearest distances, the removal costs stay 0
+        accumulate_removal_stats(
+                d,
+                m,
+                k,
+                x,
+                lab,
+                dis.data(),
+                dis.data(),
+                c,
+                em.axes.data(),
+                em.batch_removal.data());
+    }
     em.batch_objective += obj;
     accumulate_cluster_sums(d, m, k, x, lab, em.batch_stats.data());
 }
@@ -165,12 +258,34 @@ void accumulate_rows(Emeans& em, size_t m, const float* x, int64_t* labels) {
     }
 }
 
-/// EMA update of the masses and centroids, and the pass totals.
+/// EMA update of the masses, centroids and removal statistics, and the pass
+/// totals.
 void apply_statistics(Emeans& em, double alpha) {
     const size_t k = em.k, d = em.d;
     const double decay = 1.0 - alpha;
     const float alpha_f = alpha, decay_f = decay;
     const float* stats = em.batch_stats.data();
+    if (!em.removal_stats.empty()) {
+        // EMA of U: every row decays, touched rows add their sums of p y
+        std::vector<int64_t> touched;
+        for (size_t j = 0; j < k; j++) {
+            float* u = em.removal_stats.data() + j * (d + 1);
+            for (size_t t = 0; t < d; t++) {
+                u[t] *= decay_f;
+            }
+            if (stats[j * (d + 1) + d] != 0) {
+                touched.push_back(j);
+            }
+        }
+        update_removal_axes(
+                d,
+                touched.size(),
+                touched.data(),
+                alpha_f,
+                em.batch_removal.data(),
+                em.removal_stats.data(),
+                em.axes.data());
+    }
     em.objective += em.batch_objective;
     // at alpha = 1, touched centroids become their batch means and empty
     // clusters keep their mass
@@ -230,7 +345,17 @@ void Emeans::begin(idx_t n_in, const float* init_centroids) {
     usage.assign(k, kInitUsage);
     batch_stats.assign(k * (d + 1), 0);
     pending_rows = 0;
+    split_rng = RandomGenerator(uint64_t(seed) + 15486557);
+    const bool revival = unused_threshold > 0;
+    removal_stats.assign(revival ? k * (d + 1) : 0, 0);
+    batch_removal.assign(revival ? k * (d + 1) : 0, 0);
+    axes.assign(revival ? k * d : 0, 0);
+    if (revival) {
+        float_randn(axes.data(), k * d, seed);
+        fvec_renorm_L2(d, k, axes.data());
+    }
     iteration_stats.clear();
+    n_splits = 0;
     step = epoch = 0;
     start_epoch(*this);
     t0 = getmillisecs();
@@ -261,6 +386,9 @@ void Emeans::update() {
             pending_rows);
     apply_statistics(
             *this, scheduled_alpha(recipe.alpha0, step, recipe.total_steps));
+    if ((step + 1) % kCheckUnusedEvery == 0 && !removal_stats.empty()) {
+        apply_splits(*this, choose_mass_splits(*this));
+    }
     step++;
     epoch_rows_done += expected;
     pending_rows = 0;
@@ -282,6 +410,7 @@ void Emeans::end_epoch() {
     stat.obj = objective;
     stat.time = (getmillisecs() - t0) / 1000.0;
     stat.imbalance_factor = k * count_square / (double(rows) * rows);
+    stat.nsplit = static_cast<int>(n_splits - splits_before);
     iteration_stats.push_back(stat);
     epoch++;
     if (epoch < recipe.epoch_rows.size()) {
@@ -316,11 +445,13 @@ void Emeans::finalize() {
             }
         }
     }
-    for (auto* v : {
-                 &positions,
-                 &usage,
-                 &batch_stats,
-         }) {
+    for (auto* v :
+         {&positions,
+          &usage,
+          &batch_stats,
+          &removal_stats,
+          &batch_removal,
+          &axes}) {
         *v = std::vector<float>();
     }
     pass_sums = std::vector<double>();

@@ -28,8 +28,26 @@ def rand_perm(n, seed):
     return perm
 
 
+class SplitUniforms:
+    """random_sample() with the uniforms of the Emeans donor sampling"""
+
+    def __init__(self, seed):
+        self.rng = faiss.RandomGenerator(seed + 15486557)
+
+    def random_sample(self, n):
+        return np.array([(self.rng.rand_int() + 0.5) / 2**31 for _ in range(n)])
+
+
 class OrderedNumpyEmeans(NumpyEmeans):
-    """NumpyEmeans with the pass shuffles of Emeans.train()"""
+    """NumpyEmeans with the random draws of Emeans.train(): pass shuffles,
+    starting axes and donor sampling"""
+
+    def begin(self, n, init_centroids):
+        super().begin(n, init_centroids)
+        self._split_rng = SplitUniforms(self.seed)
+        if self._axes is not None:
+            self._axes = faiss.randn((self.k, self.d), self.seed)
+            faiss.normalize_L2(self._axes)
 
     def _begin_resident_epoch(self, x, epoch, rows, state):
         super()._begin_resident_epoch(x, epoch, rows, state)
@@ -80,12 +98,18 @@ class TestEmeansQuality(unittest.TestCase):
         means = sums[counts > 0] / counts[counts > 0, None]
         np.testing.assert_allclose(
             centroids[counts > 0], means, rtol=1e-4, atol=1e-4)
+        return em
 
     def test_default(self):
         self.assert_close_to_python(randn(20000, 32), 64)
 
     def test_fractional_epochs(self):
         self.assert_close_to_python(randn(20000, 32), 64, nepochs=0.4)
+
+    def test_mass_revival(self):
+        em = self.assert_close_to_python(
+            randn(20000, 32), 64, unused_threshold=0.1)
+        self.assertGreater(em.n_splits, 0)
 
 
 class TestEmeans(unittest.TestCase):
@@ -103,7 +127,8 @@ class TestEmeans(unittest.TestCase):
         np.testing.assert_array_equal(labels, [0, 0, 1, 1])
 
     def test_same_run_as_python(self):
-        # same starting centroids and shuffles: train() matches NumpyEmeans
+        # same starting centroids and random draws: train() matches
+        # NumpyEmeans
         cases = [
             (1000, 4, 8, {"nepochs": 2.5, "batch_size": 300, "alpha0": 1}),
             (1000, 4, 8, {"nepochs": 2.5, "batch_size": 300, "alpha0": 0.5}),
@@ -111,17 +136,21 @@ class TestEmeans(unittest.TestCase):
             (20000, 32, 64, {"nepochs": 0.4}),
             # batches larger than the 65536-row assignment chunk
             (200_000, 32, 1024, {"nepochs": 1.25, "batch_size": 65537}),
+            (20000, 32, 64, {"unused_threshold": 0.1}),
+            (10000, 8, 64,
+             {"nepochs": 1, "batch_size": 50, "unused_threshold": 0.1}),
         ]
         for n, d, k, kwargs in cases:
             with self.subTest(n=n, **kwargs):
                 x = randn(n, d)
                 em = faiss.Emeans(d, k, **kwargs)
                 centroids, labels = em.train(x, x[:k])
-                py = OrderedNumpyEmeans(d, k, **NO_REVIVAL, **kwargs)
+                py = OrderedNumpyEmeans(d, k, **{**NO_REVIVAL, **kwargs})
                 py_centroids, py_labels = py.train(x, x[:k])
                 np.testing.assert_array_equal(labels, py_labels)
                 np.testing.assert_allclose(
                     centroids, py_centroids, rtol=1e-5, atol=1e-6)
+                self.assertEqual(em.n_splits, py.n_splits)
                 for i, stat in enumerate(py.iteration_stats):
                     self.assertAlmostEqual(
                         em.iteration_stats.at(i).obj / stat["obj"], 1, 6)
