@@ -115,33 +115,60 @@ struct Codec8bit<SIMDLevel::ARM_NEON> : Codec8bit<SIMDLevel::NONE> {
     }
 };
 
+namespace {
+
+// (c + 0.5) / levels for the 8 integer codes c in c8.
+FAISS_ALWAYS_INLINE simd8float32
+codes_to_unit_interval(uint16x8_t c8, float levels) {
+    const float32x4_t scale = vdupq_n_f32(1.f / levels);
+    const float32x4_t offset = vdupq_n_f32(0.5f / levels);
+    return simd8float32(
+            float32x4x2_t{
+                    vfmaq_f32(
+                            offset,
+                            vcvtq_f32_u32(vmovl_u16(vget_low_u16(c8))),
+                            scale),
+                    vfmaq_f32(
+                            offset, vcvtq_f32_u32(vmovl_high_u16(c8)), scale)});
+}
+
+} // namespace
+
 template <>
 struct Codec4bit<SIMDLevel::ARM_NEON> : Codec4bit<SIMDLevel::NONE> {
+    // Component 2k is the low nibble of byte k, component 2k + 1 the high
+    // nibble.
     static FAISS_ALWAYS_INLINE simd8float32
     decode_8_components(const uint8_t* code, size_t i) {
-        float32_t result[8] = {};
-        for (size_t j = 0; j < 8; j++) {
-            result[j] =
-                    Codec4bit<SIMDLevel::NONE>::decode_component(code, i + j);
-        }
-        float32x4_t res1 = vld1q_f32(result);
-        float32x4_t res2 = vld1q_f32(result + 4);
-        return simd8float32(float32x4x2_t{res1, res2});
+        const uint8x8_t bytes =
+                vreinterpret_u8_u32(vdup_n_u32(load_u32(code + (i >> 1))));
+        const uint8x8_t nibbles =
+                vzip1_u8(vand_u8(bytes, vdup_n_u8(0xf)), vshr_n_u8(bytes, 4));
+        return codes_to_unit_interval(vmovl_u8(nibbles), 15.f);
     }
 };
 
 template <>
 struct Codec6bit<SIMDLevel::ARM_NEON> : Codec6bit<SIMDLevel::NONE> {
+    // Component k is bits [6k, 6k + 6) of the 6 bytes read as a little-endian
+    // integer. Each 16-bit lane gets the 2 bytes that hold its bits, then a
+    // per-lane right shift and a mask extract them. Only 6 bytes are read:
+    // the last code of an array can end there.
     static FAISS_ALWAYS_INLINE simd8float32
     decode_8_components(const uint8_t* code, size_t i) {
-        float32_t result[8] = {};
-        for (size_t j = 0; j < 8; j++) {
-            result[j] =
-                    Codec6bit<SIMDLevel::NONE>::decode_component(code, i + j);
-        }
-        float32x4_t res1 = vld1q_f32(result);
-        float32x4_t res2 = vld1q_f32(result + 4);
-        return simd8float32(float32x4x2_t{res1, res2});
+        const uint8_t* c = code + (i >> 2) * 3;
+        const uint64_t packed = static_cast<uint64_t>(load_u32(c)) |
+                (static_cast<uint64_t>(load_u16(c + 4)) << 32);
+        static constexpr uint8_t kLaneBytes[16] = {
+                0, 1, 0, 1, 1, 2, 2, 3, 3, 4, 3, 4, 4, 5, 5, 6};
+        static constexpr int16_t kRightShifts[8] = {
+                0, -6, -4, -2, 0, -6, -4, -2};
+        const uint16x8_t windows = vreinterpretq_u16_u8(vqtbl1q_u8(
+                vcombine_u8(vcreate_u8(packed), vdup_n_u8(0)),
+                vld1q_u8(kLaneBytes)));
+        const uint16x8_t c6 = vandq_u16(
+                vshlq_u16(windows, vld1q_s16(kRightShifts)), vdupq_n_u16(63));
+        return codes_to_unit_interval(c6, 63.f);
     }
 };
 
