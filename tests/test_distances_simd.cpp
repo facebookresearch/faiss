@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <random>
@@ -47,8 +48,11 @@ TEST(TestFvecL2sqrNy, D2) {
 
     // 1/2/4/8 hit the dedicated per-dimension kernels; the multiples of 4, 8
     // and 16 reach the `lanes1`..`lanes4` kernels on 128/256/512-bit SVE
-    // respectively, and 3/5 fall through to the scalar tail.
-    for (const auto dim : {1, 2, 3, 4, 5, 8, 12, 16, 24, 32, 48, 64}) {
+    // respectively, and 3/5 fall through to the scalar tail. 7, 9, 40 and 96
+    // have no dedicated kernel on any level. From 96, the x86, NEON and NONE
+    // levels compute one distance at a time.
+    for (const auto dim :
+         {1, 2, 3, 4, 5, 7, 8, 9, 12, 16, 24, 32, 40, 48, 64, 96}) {
         std::vector<float> x(dim, 0);
         for (size_t i = 0; i < x.size(); i++) {
             x[i] = u(rng);
@@ -115,9 +119,13 @@ TEST(TestFvecL2sqr, distances_L2_squared_y_transposed) {
 
     // ny = 8/16/32 are exact multiples of the SVE vector length on 256/512/1024
     // bit implementations, so they leave no partial-predicate tail; 5 and 11
-    // do.
-    for (const auto ny : {5, 8, 11, 16, 32}) {
-        for (const auto d : {1, 2, 3, 4, 5, 6, 7, 8, 12, 16}) {
+    // do. The kernel for any d scores blocks of 64 in chunks of 256, and reads
+    // 8 rows of y per pass. 37 and 70 add vector and scalar tails, and 400
+    // adds a second chunk of two blocks. d = 9, 10 and 40 need more than one
+    // pass. d = 5, 7, 9, 10, 16 and 40 have no dedicated x86 kernel. With
+    // d = 0, each distance is y_sqlen.
+    for (const auto ny : {5, 8, 11, 16, 32, 37, 70, 400}) {
+        for (const auto d : {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 16, 40}) {
             std::vector<float> x(d);
             float x_sqlen = 0;
             for (size_t i = 0; i < x.size(); i++) {
@@ -127,9 +135,9 @@ TEST(TestFvecL2sqr, distances_L2_squared_y_transposed) {
             std::vector<float> y(d * ny);
             std::vector<float> y_sqlens(ny, 0);
             for (int i = 0; i < ny; i++) {
-                for (size_t j = 0; j < y.size(); j++) {
-                    y[j] = uniform(rng);
-                    y_sqlens[i] += y[j] * y[j];
+                for (int j = 0; j < d; j++) {
+                    y[i + j * ny] = uniform(rng);
+                    y_sqlens[i] += y[i + j * ny] * y[i + j * ny];
                 }
             }
 
@@ -142,7 +150,7 @@ TEST(TestFvecL2sqr, distances_L2_squared_y_transposed) {
                 true_distances[i] = x_sqlen + y_sqlens[i] - 2 * dp;
             }
 
-            std::vector<float> distances(ny);
+            std::vector<float> distances(ny, -1);
             faiss::fvec_L2sqr_ny_transposed(
                     distances.data(),
                     x.data(),
@@ -166,9 +174,13 @@ TEST(TestFvecL2sqr, nearest_L2_squared_y_transposed) {
 
     // ny = 8/16/32 are exact multiples of the SVE vector length on 256/512/1024
     // bit implementations, so they leave no partial-predicate tail; 5 and 11
-    // do.
-    for (const auto ny : {5, 8, 11, 16, 32}) {
-        for (const auto d : {1, 2, 3, 4, 5, 6, 7, 8, 12, 16}) {
+    // do. The kernel for any d scores blocks of 64 in chunks of 256, and reads
+    // 8 rows of y per pass. 37 and 70 add vector and scalar tails, and 400
+    // adds a second chunk of two blocks. d = 9, 10 and 40 need more than one
+    // pass. d = 5, 7, 9, 10, 16 and 40 have no dedicated x86 kernel. With
+    // d = 0, each distance is y_sqlen.
+    for (const auto ny : {5, 8, 11, 16, 32, 37, 70, 400}) {
+        for (const auto d : {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 16, 40}) {
             std::vector<float> x(d);
             float x_sqlen = 0;
             for (size_t i = 0; i < x.size(); i++) {
@@ -178,9 +190,9 @@ TEST(TestFvecL2sqr, nearest_L2_squared_y_transposed) {
             std::vector<float> y(d * ny);
             std::vector<float> y_sqlens(ny, 0);
             for (int i = 0; i < ny; i++) {
-                for (size_t j = 0; j < y.size(); j++) {
-                    y[j] = uniform(rng);
-                    y_sqlens[i] += y[j] * y[j];
+                for (int j = 0; j < d; j++) {
+                    y[i + j * ny] = uniform(rng);
+                    y_sqlens[i] += y[i + j * ny] * y[i + j * ny];
                 }
             }
 
@@ -192,14 +204,8 @@ TEST(TestFvecL2sqr, nearest_L2_squared_y_transposed) {
                 }
                 distances[i] = x_sqlen + y_sqlens[i] - 2 * dp;
             }
-            size_t true_nearest_idx = 0;
-            float min_dis = HUGE_VALF;
-            for (int i = 0; i < ny; i++) {
-                if (distances[i] < min_dis) {
-                    min_dis = distances[i];
-                    true_nearest_idx = i;
-                }
-            }
+            const float min_dis =
+                    *std::min_element(distances.begin(), distances.end());
 
             std::vector<float> buffer(ny);
             size_t nearest_idx = faiss::fvec_L2sqr_ny_nearest_y_transposed(
@@ -211,7 +217,10 @@ TEST(TestFvecL2sqr, nearest_L2_squared_y_transposed) {
                     ny, // no need for special offset to test all lines of code
                     ny);
 
-            ASSERT_EQ(nearest_idx, true_nearest_idx)
+            // Several centroids can share the smallest distance, and the
+            // kernels can return any of them.
+            ASSERT_LT(nearest_idx, size_t(ny));
+            ASSERT_EQ(distances[nearest_idx], min_dis)
                     << "Mismatching fvec_L2sqr_ny_nearest_y_transposed results for d = "
                     << d << ", ny = " << ny;
         }

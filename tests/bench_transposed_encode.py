@@ -109,6 +109,9 @@ def main() -> None:
     # dsub in {1,2,4,8} -> the fast _D specialization is taken.
     run_case(d=128, m=32, nbits=8, nb=50_000, ntrain=20_000, n_repeat=2)
     run_case(d=64, m=16, nbits=8, nb=50_000, ntrain=20_000, n_repeat=2)
+    # dsub in {5, 7} -> the kernel for any d.
+    run_case(d=160, m=32, nbits=8, nb=50_000, ntrain=20_000, n_repeat=2)
+    run_case(d=224, m=32, nbits=8, nb=50_000, ntrain=20_000, n_repeat=2)
     # dsub=16 -> _D fast path NOT taken (control: no AVX512 vs NONE gap).
     run_case(d=128, m=8, nbits=8, nb=50_000, ntrain=20_000, n_repeat=2)
     sys.stdout.flush()

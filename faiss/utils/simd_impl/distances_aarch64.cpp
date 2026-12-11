@@ -57,14 +57,13 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::ARM_NEON>(
         size_t d,
         size_t d_offset,
         size_t ny) {
-    // Use autovectorized implementation
-    fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
+    fvec_L2sqr_ny_transposed_simd<simd8float32_tpl<SL>, 8>(
             dis, x, y, y_sqlen, d, d_offset, ny);
 }
 
 template <>
-bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::ARM_NEON>(size_t) {
-    return false;
+bool fvec_L2sqr_ny_transposed_preferred<SIMDLevel::ARM_NEON>(size_t) {
+    return true;
 }
 
 template <>
@@ -84,7 +83,7 @@ void fvec_L2sqr_ny<SIMDLevel::ARM_NEON>(
         const float* y,
         size_t d,
         size_t ny) {
-    fvec_L2sqr_ny<SIMDLevel::NONE>(dis, x, y, d, ny);
+    fvec_L2sqr_ny_generic<SL>(dis, x, y, d, ny);
 }
 
 template <>
@@ -107,7 +106,7 @@ size_t fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::ARM_NEON>(
         size_t d,
         size_t d_offset,
         size_t ny) {
-    return fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::NONE>(
+    return fvec_L2sqr_ny_nearest_y_transposed_simd<simd8float32_tpl<SL>, 8>(
             distances_tmp_buffer, x, y, y_sqlen, d, d_offset, ny);
 }
 

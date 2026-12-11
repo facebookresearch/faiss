@@ -436,7 +436,7 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::RISCV_RVV>(
 }
 
 template <>
-bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::RISCV_RVV>(size_t) {
+bool fvec_L2sqr_ny_transposed_preferred<SIMDLevel::RISCV_RVV>(size_t) {
     return true;
 }
 

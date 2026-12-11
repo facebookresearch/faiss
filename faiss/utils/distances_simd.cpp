@@ -60,24 +60,14 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
         size_t d,
         size_t d_offset,
         size_t ny) {
-    float x_sqlen = 0;
-    for (size_t j = 0; j < d; j++) {
-        x_sqlen += x[j] * x[j];
-    }
-
-    for (size_t i = 0; i < ny; i++) {
-        float dp = 0;
-        for (size_t j = 0; j < d; j++) {
-            dp += x[j] * y[i + j * d_offset];
-        }
-
-        dis[i] = x_sqlen + y_sqlen[i] - 2 * dp;
-    }
+    fvec_L2sqr_ny_transposed_simd<simd8float32_tpl<SL>, 8>(
+            dis, x, y, y_sqlen, d, d_offset, ny);
 }
 
 template <>
-bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::NONE>(size_t) {
-    return false;
+bool fvec_L2sqr_ny_transposed_preferred<SIMDLevel::NONE>(size_t d) {
+    // The row path is faster from d = 16 on aarch64, and from d = 32 on x86.
+    return d < 16;
 }
 
 template <>
@@ -110,10 +100,7 @@ void fvec_L2sqr_ny<SIMDLevel::NONE>(
         const float* y,
         size_t d,
         size_t ny) {
-    for (size_t i = 0; i < ny; i++) {
-        dis[i] = fvec_L2sqr(x, y, d);
-        y += d;
-    }
+    fvec_L2sqr_ny_generic<SL>(dis, x, y, d, ny);
 }
 
 template <>
@@ -147,20 +134,8 @@ size_t fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::NONE>(
         size_t d,
         size_t d_offset,
         size_t ny) {
-    fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
+    return fvec_L2sqr_ny_nearest_y_transposed_simd<simd8float32_tpl<SL>, 8>(
             distances_tmp_buffer, x, y, y_sqlen, d, d_offset, ny);
-
-    size_t nearest_idx = 0;
-    float min_dis = HUGE_VALF;
-
-    for (size_t i = 0; i < ny; i++) {
-        if (distances_tmp_buffer[i] < min_dis) {
-            min_dis = distances_tmp_buffer[i];
-            nearest_idx = i;
-        }
-    }
-
-    return nearest_idx;
 }
 
 template <>

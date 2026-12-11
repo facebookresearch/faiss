@@ -8,6 +8,8 @@
 #pragma once
 
 #include <faiss/utils/distances.h>
+// NOLINTNEXTLINE(facebook-hte-InlineHeader)
+#include <faiss/utils/simd_impl/distances_autovec-inl.h>
 
 #include <immintrin.h>
 
@@ -206,7 +208,7 @@ void fvec_L2sqr_ny_ref(
         DISPATCH(8)
         DISPATCH(12)
         default:
-            fvec_L2sqr_ny<SIMDLevel::NONE>(dis, x, y, d, ny);
+            fvec_L2sqr_ny_generic<SL>(dis, x, y, d, ny);
             return;
     }
 #undef DISPATCH
