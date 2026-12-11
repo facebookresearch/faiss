@@ -215,28 +215,19 @@ void runIVFFlatScanTile(
     auto grid = dim3(listIds.getSize(1), listIds.getSize(0));
     auto block = dim3(warpSize * kIVFFlatScanWarps);
 
-#define RUN_IVF_FLAT                                                    \
-    do {                                                                \
-        auto scanCodec = codec;                                         \
-        size_t smemBytes = scanCodec.getSmemSize(dim);                  \
-        if (smemBytes > 0 &&                                            \
-            !tryConfigureKernelDynamicSmem(                             \
-                    ivfFlatScan<decltype(scanCodec), decltype(metric)>, \
-                    smemBytes)) {                                       \
-            scanCodec.setUseSmem(false);                                \
-            smemBytes = 0;                                              \
-        }                                                               \
-        ivfFlatScan<<<grid, block, smemBytes, stream>>>(                \
-                queries,                                                \
-                useResidual,                                            \
-                residualBase,                                           \
-                listIds,                                                \
-                listData.data(),                                        \
-                listLengths.data(),                                     \
-                scanCodec,                                              \
-                metric,                                                 \
-                prefixSumOffsets,                                       \
-                allDistances);                                          \
+#define RUN_IVF_FLAT                                                  \
+    do {                                                              \
+        ivfFlatScan<<<grid, block, codec.getSmemSize(dim), stream>>>( \
+                queries,                                              \
+                useResidual,                                          \
+                residualBase,                                         \
+                listIds,                                              \
+                listData.data(),                                      \
+                listLengths.data(),                                   \
+                codec,                                                \
+                metric,                                               \
+                prefixSumOffsets,                                     \
+                allDistances);                                        \
     } while (0)
 
 #define HANDLE_METRICS                             \
@@ -255,13 +246,10 @@ void runIVFFlatScanTile(
         HANDLE_METRICS;
     } else {
         switch (scalarQ->qtype) {
-            case ScalarQuantizer::QuantizerType::QT_8bit: {
-                Codec<ScalarQuantizer::QuantizerType::QT_8bit, 1> codec(
-                        scalarQ->code_size,
-                        scalarQ->gpuTrained.data(),
-                        scalarQ->gpuTrained.data() + dim);
-                HANDLE_METRICS;
-            } break;
+            case ScalarQuantizer::QuantizerType::QT_8bit:
+                callPerDimCodec<ScalarQuantizer::QuantizerType::QT_8bit>(
+                        scalarQ, dim, [&](auto codec) { HANDLE_METRICS; });
+                break;
             case ScalarQuantizer::QuantizerType::QT_8bit_uniform: {
                 Codec<ScalarQuantizer::QuantizerType::QT_8bit_uniform, 1> codec(
                         scalarQ->code_size,
@@ -279,13 +267,10 @@ void runIVFFlatScanTile(
                         scalarQ->code_size);
                 HANDLE_METRICS;
             } break;
-            case ScalarQuantizer::QuantizerType::QT_4bit: {
-                Codec<ScalarQuantizer::QuantizerType::QT_4bit, 1> codec(
-                        scalarQ->code_size,
-                        scalarQ->gpuTrained.data(),
-                        scalarQ->gpuTrained.data() + dim);
-                HANDLE_METRICS;
-            } break;
+            case ScalarQuantizer::QuantizerType::QT_4bit:
+                callPerDimCodec<ScalarQuantizer::QuantizerType::QT_4bit>(
+                        scalarQ, dim, [&](auto codec) { HANDLE_METRICS; });
+                break;
             case ScalarQuantizer::QuantizerType::QT_4bit_uniform: {
                 Codec<ScalarQuantizer::QuantizerType::QT_4bit_uniform, 1> codec(
                         scalarQ->code_size,

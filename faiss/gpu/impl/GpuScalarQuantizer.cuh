@@ -60,8 +60,13 @@ struct GpuScalarQuantizer : public ScalarQuantizer {
 // QT is the quantizer type implemented
 // DimMultiple is the minimum guaranteed dimension multiple of the vectors
 // encoded (used for ensuring alignment for memory load/stores)
-template <int QT, int DimMultiple>
+// UseSmem stages the per-dimension parameters in shared memory
+template <int QT, int DimMultiple, bool UseSmem = false>
 struct Codec {};
+
+// Largest dimension for which the IVF scans stage the per-dimension parameters
+// in shared memory. Larger staging lowers occupancy.
+constexpr int kSQSmemMaxDim = 2048;
 
 /////
 //
@@ -80,7 +85,6 @@ struct CodecFloat {
     size_t getSmemSize(int dim) {
         return 0;
     }
-    void setUseSmem(bool /*use*/) {}
     inline __device__ void initKernel(float* smem, int dim) {}
 
     inline __device__ void decode(void* data, idx_t vec, int d, float* out)
@@ -151,7 +155,6 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_fp16, 1> {
     size_t getSmemSize(int dim) {
         return 0;
     }
-    void setUseSmem(bool /*use*/) {}
     inline __device__ void initKernel(float* smem, int dim) {}
 
     inline __device__ void decode(void* data, idx_t vec, int d, float* out)
@@ -242,7 +245,6 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_8bit_uniform, DimMultiple> {
     size_t getSmemSize(int dim) {
         return 0;
     }
-    void setUseSmem(bool /*use*/) {}
     inline __device__ void initKernel(float* smem, int dim) {
         // We are performing vmin + vdiff * (v + 0.5) / (2^bits - 1)
         // This can be simplified to vmin' + vdiff' * v where:
@@ -356,8 +358,8 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_8bit_uniform, DimMultiple> {
 };
 
 // Uniform quantization per each dimension
-template <int DimMultiple>
-struct Codec<ScalarQuantizer::QuantizerType::QT_8bit, DimMultiple> {
+template <int DimMultiple, bool UseSmem>
+struct Codec<ScalarQuantizer::QuantizerType::QT_8bit, DimMultiple, UseSmem> {
     /// How many dimensions per iteration we are handling for encoding or
     /// decoding
     static constexpr int kDimPerIter = DimMultiple;
@@ -365,48 +367,42 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_8bit, DimMultiple> {
 
     Codec(int vecBytes, float* min, float* diff)
             : bytesPerVec(vecBytes),
-              useSmem(true),
               vmin(min),
               vdiff(diff),
               smemVmin(nullptr),
               smemVdiff(nullptr) {}
 
     size_t getSmemSize(int dim) {
-        return sizeof(float) * static_cast<size_t>(dim) * 2;
-    }
-
-    void setUseSmem(bool use) {
-        useSmem = use;
+        return UseSmem ? sizeof(float) * dim * 2 : 0;
     }
 
     // Initialize shared memory and local storage
     // It is up to the user to call a trailing syncthreads (after any other
     // initialization required has been done)
     inline __device__ void initKernel(float* smem, int dim) {
-        if (!useSmem) {
-            return;
-        }
+        if constexpr (UseSmem) {
+            smemVmin = smem;
+            smemVdiff = smem + dim;
 
-        smemVmin = smem;
-        smemVdiff = smem + dim;
-
-        for (auto i = threadIdx.x; i < dim; i += blockDim.x) {
-            // We are performing vmin + vdiff * (v + 0.5) / (2^bits - 1)
-            // This can be simplified to vmin' + vdiff' * v where:
-            // vdiff' = vdiff / (2^bits - 1)
-            // vmin' = vmin + 0.5 * vdiff'
-            auto vd = vdiff[i] * (1.0f / 255.0f);
-            smemVmin[i] = vmin[i] + 0.5f * vd;
-            smemVdiff[i] = vd;
+            for (auto i = threadIdx.x; i < dim; i += blockDim.x) {
+                // We are performing vmin + vdiff * (v + 0.5) / (2^bits - 1)
+                // This can be simplified to vmin' + vdiff' * v where:
+                // vdiff' = vdiff / (2^bits - 1)
+                // vmin' = vmin + 0.5 * vdiff'
+                auto vd = vdiff[i] * (1.0f / 255.0f);
+                smemVmin[i] = vmin[i] + 0.5f * vd;
+                smemVdiff[i] = vd;
+            }
         }
     }
 
     inline __device__ float decodeHelper(uint8_t v, int realDim) const {
-        if (useSmem) {
+        if constexpr (UseSmem) {
             return smemVmin[realDim] + (float)v * smemVdiff[realDim];
+        } else {
+            auto vd = vdiff[realDim] * (1.0f / 255.0f);
+            return (vmin[realDim] + 0.5f * vd) + (float)v * vd;
         }
-        auto vd = vdiff[realDim] * (1.0f / 255.0f);
-        return (vmin[realDim] + 0.5f * vd) + (float)v * vd;
     }
 
     inline __device__ void decode(void* data, idx_t vec, int d, float* out)
@@ -505,7 +501,6 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_8bit, DimMultiple> {
     }
 
     int bytesPerVec;
-    bool useSmem;
 
     // gmem pointers
     const float* vmin;
@@ -527,7 +522,6 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_8bit_direct, 1> {
     size_t getSmemSize(int dim) {
         return 0;
     }
-    void setUseSmem(bool /*use*/) {}
     inline __device__ void initKernel(float* smem, int dim) {}
 
     inline __device__ void decode(void* data, idx_t vec, int d, float* out)
@@ -586,52 +580,46 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_8bit_direct, 1> {
 //
 /////
 
-template <>
-struct Codec<ScalarQuantizer::QuantizerType::QT_6bit, 1> {
+template <bool UseSmem>
+struct Codec<ScalarQuantizer::QuantizerType::QT_6bit, 1, UseSmem> {
     Codec(int vecBytes, float* min, float* diff)
             : bytesPerVec(vecBytes),
-              useSmem(true),
               vmin(min),
               vdiff(diff),
               smemVmin(nullptr),
               smemVdiff(nullptr) {}
 
     size_t getSmemSize(int dim) {
-        return sizeof(float) * static_cast<size_t>(dim) * 2;
-    }
-
-    void setUseSmem(bool use) {
-        useSmem = use;
+        return UseSmem ? sizeof(float) * dim * 2 : 0;
     }
 
     // Initialize shared memory and local storage
     // It is up to the user to call a trailing syncthreads (after any other
     // initialization required has been done)
     inline __device__ void initKernel(float* smem, int dim) {
-        if (!useSmem) {
-            return;
-        }
+        if constexpr (UseSmem) {
+            smemVmin = smem;
+            smemVdiff = smem + dim;
 
-        smemVmin = smem;
-        smemVdiff = smem + dim;
-
-        for (auto i = threadIdx.x; i < dim; i += blockDim.x) {
-            // We are performing vmin + vdiff * (v + 0.5) / (2^bits - 1)
-            // This can be simplified to vmin' + vdiff' * v where:
-            // vdiff' = vdiff / (2^bits - 1)
-            // vmin' = vmin + 0.5 * vdiff'
-            auto vd = vdiff[i] * (1.0f / 63.0f);
-            smemVmin[i] = vmin[i] + 0.5f * vd;
-            smemVdiff[i] = vd;
+            for (auto i = threadIdx.x; i < dim; i += blockDim.x) {
+                // We are performing vmin + vdiff * (v + 0.5) / (2^bits - 1)
+                // This can be simplified to vmin' + vdiff' * v where:
+                // vdiff' = vdiff / (2^bits - 1)
+                // vmin' = vmin + 0.5 * vdiff'
+                auto vd = vdiff[i] * (1.0f / 63.0f);
+                smemVmin[i] = vmin[i] + 0.5f * vd;
+                smemVdiff[i] = vd;
+            }
         }
     }
 
     inline __device__ float decodeHelper(uint8_t v, int realDim) const {
-        if (useSmem) {
+        if constexpr (UseSmem) {
             return smemVmin[realDim] + (float)v * smemVdiff[realDim];
+        } else {
+            auto vd = vdiff[realDim] * (1.0f / 63.0f);
+            return (vmin[realDim] + 0.5f * vd) + (float)v * vd;
         }
-        auto vd = vdiff[realDim] * (1.0f / 63.0f);
-        return (vmin[realDim] + 0.5f * vd) + (float)v * vd;
     }
 
     inline __device__ uint8_t encodeHelper(float v, int realDim) const {
@@ -655,7 +643,6 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_6bit, 1> {
     }
 
     int bytesPerVec;
-    bool useSmem;
 
     // gmem pointers
     const float* vmin;
@@ -685,7 +672,6 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_4bit_uniform, 1> {
     size_t getSmemSize(int dim) {
         return 0;
     }
-    void setUseSmem(bool /*use*/) {}
     inline __device__ void initKernel(float* smem, int dim) {
         // We are performing vmin + vdiff * (v + 0.5) / (2^bits - 1)
         // This can be simplified to vmin' + vdiff' * v where:
@@ -766,30 +752,25 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_4bit_uniform, 1> {
     float vdiff;
 };
 
-template <>
-struct Codec<ScalarQuantizer::QuantizerType::QT_4bit, 1> {
+template <bool UseSmem>
+struct Codec<ScalarQuantizer::QuantizerType::QT_4bit, 1, UseSmem> {
     /// How many dimensions per iteration we are handling for encoding or
     /// decoding
     static constexpr int kDimPerIter = 2;
 
     Codec(int vecBytes, float* min, float* diff)
             : bytesPerVec(vecBytes),
-              useSmem(true),
               vmin(min),
               vdiff(diff),
               smemVmin(nullptr),
               smemVdiff(nullptr) {}
 
     size_t getSmemSize(int dim) {
-        return sizeof(float) * static_cast<size_t>(dim) * 2;
-    }
-
-    void setUseSmem(bool use) {
-        useSmem = use;
+        return UseSmem ? sizeof(float) * dim * 2 : 0;
     }
 
     inline __device__ void initKernel(float* smem, int dim) {
-        if (useSmem) {
+        if constexpr (UseSmem) {
             smemVmin = smem;
             smemVdiff = smem + dim;
 
@@ -802,17 +783,18 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_4bit, 1> {
                 smemVmin[i] = vmin[i] + 0.5f * vd;
                 smemVdiff[i] = vd;
             }
-        }
 
-        __syncthreads();
+            __syncthreads();
+        }
     }
 
     inline __device__ float decodeHelper(uint8_t v, int realDim) const {
-        if (useSmem) {
+        if constexpr (UseSmem) {
             return smemVmin[realDim] + (float)v * smemVdiff[realDim];
+        } else {
+            auto vd = vdiff[realDim] / 15.0f;
+            return (vmin[realDim] + 0.5f * vd) + (float)v * vd;
         }
-        auto vd = vdiff[realDim] / 15.0f;
-        return (vmin[realDim] + 0.5f * vd) + (float)v * vd;
     }
 
     inline __device__ void decode(void* data, idx_t vec, int d, float* out)
@@ -883,7 +865,6 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_4bit, 1> {
     }
 
     int bytesPerVec;
-    bool useSmem;
 
     // gmem pointers
     const float* vmin;
@@ -893,6 +874,20 @@ struct Codec<ScalarQuantizer::QuantizerType::QT_4bit, 1> {
     float* smemVmin;
     float* smemVdiff;
 };
+
+// Calls f with the QT_8bit, QT_6bit or QT_4bit codec of sq. The codec stages
+// its per-dimension parameters in shared memory when AllowSmem is true and
+// dim <= kSQSmemMaxDim.
+template <int QT, bool AllowSmem = true, typename F>
+void callPerDimCodec(GpuScalarQuantizer* sq, idx_t dim, F f) {
+    float* vmin = sq->gpuTrained.data();
+    if constexpr (AllowSmem) {
+        if (dim <= kSQSmemMaxDim) {
+            return f(Codec<QT, 1, true>(sq->code_size, vmin, vmin + dim));
+        }
+    }
+    f(Codec<QT, 1>(sq->code_size, vmin, vmin + dim));
+}
 
 } // namespace gpu
 } // namespace faiss
