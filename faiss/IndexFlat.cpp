@@ -436,6 +436,11 @@ void IndexFlatL2::clear_l2norms() {
     cached_l2norms.shrink_to_fit();
 }
 
+void IndexFlatL2::permute_entries(const idx_t* perm) {
+    IndexFlatCodes::permute_entries(perm);
+    clear_l2norms();
+}
+
 FlatCodesDistanceComputer* IndexFlatL2::get_FlatCodesDistanceComputer() const {
     if (metric_type == METRIC_L2) {
         if (!cached_l2norms.empty()) {
