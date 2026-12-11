@@ -244,6 +244,8 @@ Several options can be passed to CMake, among which:
     `faiss` library that contains code for all the SIMD levels of the
     architecture and selects the best one at runtime. The PyPI packages are
     built with `dd`, except on Windows, where they are built with `generic`.
+    On aarch64, only `dd` builds contain the `ARM_SVE_BF16` level, which the
+    `QT_bf16` scalar quantizer uses on CPUs with SVE BF16.
   - `-DFAISS_USE_LTO=ON` in order to enable [Link-Time Optimization](https://en.wikipedia.org/wiki/Link-time_optimization) (default is `OFF`, possible values are `ON` and `OFF`).
 - BLAS-related options:
   - `-DBLA_VENDOR=Intel10_64_dyn -DMKL_LIBRARIES=/path/to/mkl/libs` to use the

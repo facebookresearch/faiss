@@ -53,6 +53,13 @@ constexpr int AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT =
 constexpr int AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR =
         AVAILABLE_SIMD_LEVELS_BASE | (1 << int(SIMDLevel::AVX512_SPR));
 
+// BASE_WITH_SPR_SVE_BF16: BASE_WITH_SPR + ARM_SVE_BF16, for the scalar
+// quantizer distance computers and scanners, which have BF16 versions at both
+// levels.
+constexpr int AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR_SVE_BF16 =
+        AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR |
+        (1 << int(SIMDLevel::ARM_SVE_BF16));
+
 // BASE_WITH_SVE: BASE + ARM_SVE, for functions with dedicated SVE
 // implementations.
 constexpr int AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE =
@@ -68,6 +75,8 @@ constexpr SIMDLevel get_simd_fallback(SIMDLevel level) {
             return SIMDLevel::AVX512;
         case SIMDLevel::AVX512:
             return SIMDLevel::AVX2;
+        case SIMDLevel::ARM_SVE_BF16:
+            return SIMDLevel::ARM_SVE;
         case SIMDLevel::ARM_SVE:
             return SIMDLevel::ARM_NEON;
         case SIMDLevel::AVX2:
@@ -159,6 +168,15 @@ inline auto with_selected_simd_levels(LambdaType&& action) {
 #endif
 
             // For ARM, try from highest to lowest level
+#ifdef COMPILE_SIMD_ARM_SVE_BF16
+        case SIMDLevel::ARM_SVE_BF16:
+            if constexpr (
+                    available_levels & (1 << int(SIMDLevel::ARM_SVE_BF16))) {
+                return action.template operator()<SIMDLevel::ARM_SVE_BF16>();
+            }
+            [[fallthrough]];
+#endif
+
 #ifdef COMPILE_SIMD_ARM_SVE
         case SIMDLevel::ARM_SVE:
             if constexpr (available_levels & (1 << int(SIMDLevel::ARM_SVE))) {
@@ -190,7 +208,7 @@ inline auto with_selected_simd_levels(LambdaType&& action) {
     // time. We mirror the DD fallthrough behavior at compile time via
     // dispatch_with_fallback, which recursively walks get_simd_fallback:
     //   x86:   AVX512_SPR -> AVX512_VPOPCNT -> AVX512 -> AVX2 -> NONE
-    //   ARM:   ARM_SVE -> ARM_NEON -> NONE
+    //   ARM:   ARM_SVE_BF16 -> ARM_SVE -> ARM_NEON -> NONE
     //   RISCV: RISCV_RVV -> NONE
     // The first level in the chain that appears in available_levels is
     // selected; if none match, NONE is used unconditionally.

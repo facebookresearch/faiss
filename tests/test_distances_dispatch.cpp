@@ -44,6 +44,7 @@ std::vector<SIMDLevel> available_levels() {
             SIMDLevel::AVX512_VPOPCNT,
             SIMDLevel::ARM_NEON,
             SIMDLevel::ARM_SVE,
+            SIMDLevel::ARM_SVE_BF16,
     };
     std::vector<SIMDLevel> out;
     for (auto lv : all) {
@@ -63,6 +64,7 @@ std::vector<SIMDLevel> available_fp16_levels() {
             SIMDLevel::AVX512_VPOPCNT,
             SIMDLevel::ARM_NEON,
             SIMDLevel::ARM_SVE,
+            SIMDLevel::ARM_SVE_BF16,
             SIMDLevel::RISCV_RVV,
     };
     std::vector<SIMDLevel> out;
