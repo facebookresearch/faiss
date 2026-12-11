@@ -349,6 +349,73 @@ def handle_SuperKMeans(the_class):
     replace_method(the_class, "train", replacement_train)
 
 
+def handle_Emeans(the_class):
+
+    def replacement_init(self, d, k, **kwargs):
+        """Keyword arguments set fields of EmeansParameters, as in
+        NumpyEmeans: batch_law is "auto", "throughput" or "quality"."""
+        self.__init___c(d, k)
+        for name, value in kwargs.items():
+            # AttributeError for a misspelled name
+            getattr(faiss.EmeansParameters, name)
+            if name == "batch_law":
+                value = getattr(faiss, "EmeansBatchLaw_" + value.upper())
+            setattr(self, name, value)
+
+    def replacement_train(self, x, init_centroids=None):
+        """Train e-means on the vectors x, shape (n, self.d), from
+        init_centroids, shape (k, d), or from k random rows of x.
+
+        Returns the centroids, shape (k, d), and the label of each vector in
+        the last pass (-1 for rows it skipped), shape (n,), or None without
+        capture_assignments.
+        """
+        n, d = x.shape
+        assert d == self.d
+        x = np.ascontiguousarray(x, dtype="float32")
+        if init_centroids is not None:
+            init_centroids = np.ascontiguousarray(
+                init_centroids, dtype="float32")
+            assert init_centroids.shape == (self.k, d)
+            self.train_c(n, swig_ptr(x), swig_ptr(init_centroids))
+        else:
+            self.train_c(n, swig_ptr(x))
+        labels = (faiss.vector_to_array(self.assignments)
+                  if self.capture_assignments else None)
+        return faiss.vector_to_array(self.centroids).reshape(self.k, d), labels
+
+    def replacement_begin(self, n, init_centroids):
+        init_centroids = np.ascontiguousarray(init_centroids, dtype="float32")
+        assert init_centroids.shape == (self.k, self.d)
+        self.begin_c(n, swig_ptr(init_centroids))
+
+    def replacement_accumulate(self, x):
+        """Returns the nearest current centroid of each row of x."""
+        n, d = x.shape
+        assert d == self.d
+        x = np.ascontiguousarray(x, dtype="float32")
+        labels = np.empty(n, dtype="int64")
+        self.accumulate_c(n, swig_ptr(x), swig_ptr(labels))
+        return labels
+
+    def replacement_assign(self, x):
+        """Returns the squared distance to the nearest final centroid of each
+        row of x and its id."""
+        n, d = x.shape
+        assert d == self.d
+        x = np.ascontiguousarray(x, dtype="float32")
+        distances = np.empty(n, dtype="float32")
+        labels = np.empty(n, dtype="int64")
+        self.assign_c(n, swig_ptr(x), swig_ptr(distances), swig_ptr(labels))
+        return distances, labels
+
+    replace_method(the_class, "__init__", replacement_init)
+    replace_method(the_class, "train", replacement_train)
+    replace_method(the_class, "begin", replacement_begin)
+    replace_method(the_class, "accumulate", replacement_accumulate)
+    replace_method(the_class, "assign", replacement_assign)
+
+
 def handle_Clustering1D(the_class):
 
     def replacement_train_exact(self, x):
