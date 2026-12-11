@@ -331,6 +331,7 @@ void IndexIVFFlatDedup::search_preassigned(
 
     std::vector<idx_t> labels2(k);
     std::vector<float> dis2(k);
+    const IDSelector* sel = params ? params->sel : nullptr;
 
     for (int64_t i = 0; i < n; i++) {
         idx_t* labels1 = labels + i * k;
@@ -353,6 +354,10 @@ void IndexIVFFlatDedup::search_preassigned(
                 dis2[j] = dis;
                 j++;
                 for (auto it = range.first; j < k && it != range.second; ++it) {
+                    // the search above filtered the representatives only
+                    if (sel && !sel->is_member(it->second)) {
+                        continue;
+                    }
                     labels2[j] = it->second;
                     dis2[j] = dis;
                     j++;
