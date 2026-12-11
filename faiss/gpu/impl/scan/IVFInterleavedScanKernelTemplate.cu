@@ -50,27 +50,41 @@ void IVFINT_RUN<
 
     const dim3 grid(nprobe, std::min(nq, (idx_t)getMaxGridCurrentDevice().y));
 
+    size_t smemBytes = codec.getSmemSize(dim);
+    if (smemBytes > 0 &&
+        !tryConfigureKernelDynamicSmem(
+                ivfInterleavedScan<
+                        SUB_CODEC_TYPE,
+                        SUB_METRIC_TYPE,
+                        SUB_THREADS,
+                        SUB_NUM_WARP_Q,
+                        SUB_NUM_THREAD_Q>,
+                smemBytes)) {
+        codec.setUseSmem(false);
+        smemBytes = 0;
+    }
+
     ivfInterleavedScan<
             SUB_CODEC_TYPE,
             SUB_METRIC_TYPE,
             SUB_THREADS,
             SUB_NUM_WARP_Q,
-            SUB_NUM_THREAD_Q>
-            <<<grid, SUB_THREADS, codec.getSmemSize(dim), stream>>>(
-                    queries,
-                    residualBase,
-                    listIds,
-                    listData.data(),
-                    listIndices.data(),
-                    indicesOptions,
-                    listLengths.data(),
-                    codec,
-                    metric,
-                    k,
-                    distanceTemp,
-                    indicesTemp,
-                    useResidual,
-                    tieBreak);
+            SUB_NUM_THREAD_Q><<<grid, SUB_THREADS, smemBytes, stream>>>(
+            queries,
+            residualBase,
+            listIds,
+            listData.data(),
+            listIndices.data(),
+            indicesOptions,
+            listLengths.data(),
+            codec,
+            metric,
+            k,
+            distanceTemp,
+            indicesTemp,
+            useResidual,
+            tieBreak);
+    CUDA_TEST_ERROR();
 
     runIVFInterleavedScan2(
             distanceTemp,

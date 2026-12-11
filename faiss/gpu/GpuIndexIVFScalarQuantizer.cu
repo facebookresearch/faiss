@@ -97,30 +97,6 @@ GpuIndexIVFScalarQuantizer::~GpuIndexIVFScalarQuantizer() {}
 void GpuIndexIVFScalarQuantizer::verifySQSettings_() const {
     FAISS_THROW_IF_NOT_MSG(
             isSQSupported(sq.qtype), "Unsupported scalar QuantizerType on GPU");
-
-    if (shouldUseCuvs_()) {
-        return;
-    }
-
-    // Check the amount of shared memory per block available based on our type
-    // is sufficient
-    // This check was previously in IVFFlatScan.cu, moved here to apply upon
-    // index construction
-    if (sq.qtype == ScalarQuantizer::QuantizerType::QT_8bit ||
-        sq.qtype == ScalarQuantizer::QuantizerType::QT_4bit) {
-        // There are quantization parameters per each dimension for these SQ
-        // types. These parameters are retained in shared memory for access
-        int maxDim =
-                getMaxSharedMemPerBlock(config_.device) / (sizeof(float) * 2);
-
-        FAISS_THROW_IF_NOT_FMT(
-                this->d < maxDim,
-                "GpuIndexIVFScalarQuantizer: Insufficient shared memory "
-                "available on the GPU for QT_8bit or QT_4bit with %d "
-                "dimensions; maximum dimensions possible is %d",
-                this->d,
-                maxDim);
-    }
 }
 
 bool GpuIndexIVFScalarQuantizer::shouldUseCuvs_() const {
