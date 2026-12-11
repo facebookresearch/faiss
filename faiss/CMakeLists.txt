@@ -726,7 +726,15 @@ if(FAISS_ENABLE_SVS)
   target_link_libraries(faiss_avx512_spr PUBLIC svs::svs_runtime)
   target_link_libraries(faiss_sve PUBLIC svs::svs_runtime)
 
-  install(DIRECTORY ${svs_SOURCE_DIR}/lib/ DESTINATION ${CMAKE_INSTALL_LIBDIR} FILES_MATCHING PATTERN "libsvs_runtime.so*")
+  get_target_property(_svs_loc svs::svs_runtime IMPORTED_LOCATION_RELWITHDEBUGINFO)
+  if(NOT _svs_loc)
+    get_target_property(_svs_loc svs::svs_runtime IMPORTED_LOCATION_RELEASE)
+  endif()
+  if(_svs_loc)
+    get_filename_component(_svs_lib_dir "${_svs_loc}" DIRECTORY)
+    install(DIRECTORY ${_svs_lib_dir}/ DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            FILES_MATCHING PATTERN "libsvs_runtime.so*")
+  endif()
 endif()
 
 if(FAISS_ENABLE_DISK_IVF)

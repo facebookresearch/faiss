@@ -20,6 +20,10 @@ inputs:
     description: 'Enable SVS support.'
     required: false
     default: OFF
+  svs_runtime_url:
+    description: 'SVS C++ runtime bindings tarball used when svs is ON.'
+    required: false
+    default: 'https://github.com/intel/ScalableVectorSearch/releases/download/nightly/svs-cpp-runtime-bindings-2026-12-03-1791.tar.gz'
   metal:
     description: 'Enable Metal GPU backend (macOS Apple Silicon).'
     required: false
@@ -138,7 +142,10 @@ runs:
 
         # install SVS runtime for SVS builds
         if [ "${{ inputs.svs }}" = "ON" ]; then
-          conda install -y -q -p "$CONDA" libsvs-runtime=0.5.1 -c conda-forge
+          SVS_RUNTIME_ROOT="$RUNNER_TEMP/svs_runtime"
+          mkdir -p "$SVS_RUNTIME_ROOT"
+          curl -fsSL --retry 3 "${{ inputs.svs_runtime_url }}" | tar -xz -C "$SVS_RUNTIME_ROOT"
+          echo "SVS_RUNTIME_ROOT=$SVS_RUNTIME_ROOT" >> "$GITHUB_ENV"
         fi
 
         # install test packages
@@ -360,6 +367,10 @@ runs:
         eval "$(conda shell.bash hook)"
         conda activate "$CONDA"
         conda list -p "$CONDA" --show-channel-urls
+        SVS_ARGS=()
+        if [ "${{ inputs.svs }}" = "ON" ]; then
+          SVS_ARGS=(-Dsvs_runtime_DIR="$SVS_RUNTIME_ROOT/lib/cmake/svs_runtime")
+        fi
         ROCM_ARGS=()
         if [ "${{ inputs.rocm }}" = "ON" ]; then
           # The pip ROCm SDK from the install step, the copy torch loads.
@@ -386,6 +397,7 @@ runs:
         fi
         cmake -B build \
               "${ROCM_ARGS[@]}" \
+              "${SVS_ARGS[@]}" \
               -DBUILD_TESTING=ON \
               -DBUILD_SHARED_LIBS=ON \
               -DFAISS_ENABLE_GPU=${{ inputs.gpu }} \
