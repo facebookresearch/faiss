@@ -254,6 +254,16 @@ class TestClustering1D(unittest.TestCase):
         self.subtest_cluster1d(1000, 20)
         self.subtest_cluster1d(1000, 256)
 
+    def test_cluster1d_more_clusters_than_values(self):
+        # kmeans1d used to read out of bounds when k exceeded the number of
+        # distinct values
+        x = np.ones((4, 1), dtype="float32")
+        for k in (2, 3):
+            clus = faiss.Clustering1D(k)
+            clus.train_exact(x)
+            centroids = faiss.vector_to_array(clus.centroids)
+            np.testing.assert_array_equal(centroids, np.ones(k, dtype="float32"))
+
     def test_smawk(self):
         # example in http://web.cs.unlv.edu/larmore/Courses/CSC477/monge.pdf.
         A = [
