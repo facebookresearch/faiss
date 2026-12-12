@@ -267,6 +267,20 @@ class TestInspect(unittest.TestCase):
 
 class TestRangeEval(unittest.TestCase):
 
+    def test_filter_range_results_with_empty_queries(self):
+        lims = np.array([0, 0, 3, 3, 3, 4, 6, 6], dtype=np.uint64)
+        distances = np.array([2, 1, 0, 3, 0.5, 2.5], dtype=np.float32)
+        ids = np.arange(10, 16, dtype=np.int64)
+
+        new_lims, new_distances, new_ids = evaluation.filter_range_results(
+            lims, distances, ids, 2
+        )
+
+        np.testing.assert_array_equal(new_lims, [0, 0, 2, 2, 2, 2, 3, 3])
+        self.assertEqual(new_lims.dtype, lims.dtype)
+        np.testing.assert_array_equal(new_distances, [1, 0, 0.5])
+        np.testing.assert_array_equal(new_ids, [11, 12, 14])
+
     def test_precision_recall(self):
         Iref = [[1, 2, 3], [5, 6], [], []]
         Inew = [[1, 2], [6, 7], [1], []]
