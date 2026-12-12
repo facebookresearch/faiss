@@ -7,6 +7,10 @@
 
 #pragma once
 
+#if defined(THE_SIMD_LEVEL) || defined(THE_LEVEL_TO_DISPATCH)
+#error "distances_dispatch.h must not be included from per-SIMD-level translation units"
+#endif
+
 /**
  * @file distances_dispatch.h
  * @brief Inlineable dispatch wrappers for distance functions.

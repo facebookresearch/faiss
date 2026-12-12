@@ -30,7 +30,8 @@ void accumulate_to_mem_impl<SIMDLevel::AVX512>(
         uint16_t* accu) {
     // Use AVX2-level handler (256-bit StoreResultHandler) since the 512-bit
     // kernels reduce to AVX2-level simd16uint16 via FixedStorage512.
-    StoreResultHandler<SIMDLevel::AVX2> handler(accu, ntotal2);
+    struct AVX512Tag {};
+    StoreResultHandler<SIMDLevel::AVX2, AVX512Tag> handler(accu, ntotal2);
     DummyScaler<SIMDLevel::AVX512> scaler;
     // kernel_accumulate_block in decompose_qbs.h selects pq4_kernel_qbs_512
     // via #ifdef __AVX512F__ (which is set for this TU).

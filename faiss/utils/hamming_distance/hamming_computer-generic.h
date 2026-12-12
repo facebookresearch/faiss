@@ -16,6 +16,8 @@
 
 namespace faiss {
 
+namespace {
+
 /* Duff's device + byte remainder tail for HammingComputerDefault.
  * Processes uint64 words starting at index i_start using popcount,
  * then handles any remaining bytes via lookup table. */
@@ -88,6 +90,8 @@ inline int hamming_popcount_tail(
     }
     return accu;
 }
+
+} // namespace
 
 /***************************************************************************
  * HammingComputer NONE specializations — scalar bodies.

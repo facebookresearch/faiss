@@ -192,7 +192,7 @@ struct DummyResultHandler : SIMDResultHandler<SL> {
  *
  * j0 is the current upper-left block of the matrix
  */
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL_256>
+template <SIMDLevel SL = SINGLE_SIMD_LEVEL_256, class LinkageTag = void>
 struct StoreResultHandler : SIMDResultHandler<SL> {
     using typename SIMDResultHandler<SL>::simd16uint16;
 
