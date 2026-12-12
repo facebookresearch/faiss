@@ -28,11 +28,11 @@ def knn_intersection_measure(I1, I2):
 
 def filter_range_results(lims, D, I, thresh):
     """select a set of results"""
-    nq = lims.size - 1
     mask = D < thresh
     new_lims = np.zeros_like(lims)
-    for i in range(nq):
-        new_lims[i + 1] = new_lims[i] + mask[lims[i] : lims[i + 1]].sum()
+    for i in np.flatnonzero(lims[:-1] < lims[1:]):
+        new_lims[i + 1] = np.count_nonzero(mask[lims[i] : lims[i + 1]])
+    np.cumsum(new_lims, out=new_lims)
     return new_lims, D[mask], I[mask]
 
 
