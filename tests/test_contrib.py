@@ -675,6 +675,32 @@ class TestClustering(unittest.TestCase):
         self.assertTrue(np.all(assign_bal >= 0))
         self.assertTrue(np.all(assign_bal < nc))
 
+    def test_balanced_clustering_empty_clusters(self):
+        ds = datasets.SyntheticDataset(32, 10000, 10000, 0)
+        nc = 100
+
+        km = faiss.Kmeans(ds.d, nc, seed=1)
+        km.train(ds.get_train())
+
+        # a strong shift leaves many centroids without any vector at the
+        # first iteration
+        xb = ds.get_database().copy()
+        rs = np.random.RandomState(123)
+        xb += rs.randn(ds.d).astype("float32")
+
+        _, assign_unc = faiss.knn(xb, km.centroids, 1)
+        bc = np.bincount(assign_unc.ravel(), minlength=nc)
+        self.assertGreater((bc == 0).sum(), 0)
+
+        _, stats = clustering.balanced_assignment_with_penalties(
+            xb, km.centroids, alpha=0.1, num_iter=20
+        )
+
+        # empty clusters keep a positive penalty, so none of them can grow
+        # unchecked
+        self.assertGreater(stats["penalty_min"], 0)
+        self.assertLess(stats["binsize_max"], 5 * len(xb) / nc)
+
 
 class TestBigBatchSearch(unittest.TestCase):
 
