@@ -11,7 +11,9 @@
 #include <algorithm>
 #include <atomic>
 #include <exception>
+#include <limits>
 #include <memory>
+#include <numeric>
 #include <string>
 #include <typeinfo>
 
@@ -21,6 +23,7 @@
 #include <faiss/impl/DistanceComputer.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/FaissException.h>
+#include <faiss/impl/IndexGraphSinkRepair.h>
 #include <faiss/impl/VisitedTable.h>
 
 namespace faiss {
@@ -67,6 +70,151 @@ void IndexPiPNN::build() {
             storage->ntotal > 0, "IndexPiPNN: cannot build over 0 vectors");
     pipnn.build(*storage, verbose);
     ntotal = storage->ntotal;
+}
+
+namespace {
+
+std::pair<size_t, size_t> link_pipnn_sink(
+        PiPNN& graph,
+        DistanceComputer& dis,
+        bool similarity,
+        idx_t sink,
+        const detail::GraphSinkTargets& targets,
+        int max_links,
+        const std::vector<int32_t>& representative) {
+    if (representative[sink] != sink) {
+        return {0, 0};
+    }
+    if (!graph.graph.is_owned) {
+        graph.graph = std::vector<int32_t>(
+                graph.graph.data(), graph.graph.data() + graph.graph.size());
+    }
+    int32_t* row = graph.graph.data() + size_t(sink) * size_t(graph.R);
+    for (int j = 0; j < graph.R && row[j] >= 0; j++) {
+        FAISS_THROW_IF_NOT(row[j] < graph.ntotal);
+    }
+    detail::GraphSinkTargets canonical;
+    canonical.reserve(targets.size());
+    for (const auto& [target, count] : targets) {
+        canonical.emplace_back(representative[target], count);
+    }
+    return detail::link_graph_sink(
+            row,
+            size_t(graph.R),
+            sink,
+            canonical,
+            max_links,
+            similarity,
+            [&](int32_t target) { return dis.symmetric_dis(sink, target); });
+}
+
+GraphSinkRepairStats add_pipnn_links_impl(
+        IndexPiPNN& index,
+        idx_t n,
+        const uint8_t* x,
+        NumericType numeric_type,
+        const Index* codec,
+        const GraphSinkRepairParameters& params,
+        const SearchParametersPiPNN* search_params) {
+    FAISS_THROW_IF_NOT_MSG(index.storage, "PiPNN sink repair needs storage");
+    FAISS_THROW_IF_NOT(n >= 0);
+    FAISS_THROW_IF_NOT_MSG(
+            !search_params || !search_params->sel,
+            "PiPNN sink repair requires unfiltered assignment");
+    if (n == 0 || index.ntotal == 0) {
+        return {};
+    }
+    FAISS_THROW_IF_NOT_MSG(
+            index.is_built() && index.pipnn.ntotal == index.ntotal &&
+                    index.storage->ntotal == index.ntotal,
+            "PiPNN sink repair needs a built graph");
+    index.pipnn.check_params();
+    FAISS_THROW_IF_NOT(index.ntotal <= std::numeric_limits<int32_t>::max());
+    FAISS_THROW_IF_NOT(
+            index.pipnn.graph.size() ==
+            size_t(index.ntotal) * size_t(index.pipnn.R));
+
+    IndexPiPNN work(index.storage, index.pipnn.R);
+    work.pipnn = index.pipnn;
+    work.use_visited_hashset = index.use_visited_hashset;
+    std::vector<int32_t> representative(size_t(index.ntotal));
+    std::iota(representative.begin(), representative.end(), int32_t(0));
+    if (work.pipnn.next_copy.size() != 0) {
+        FAISS_THROW_IF_NOT(work.pipnn.next_copy.size() == size_t(index.ntotal));
+        for (size_t i = 0; i < representative.size(); i++) {
+            const auto next = work.pipnn.next_copy[i];
+            if (next >= 0) {
+                FAISS_THROW_IF_NOT(size_t(next) > i && next < index.ntotal);
+                representative[next] = representative[i];
+            }
+        }
+    }
+    auto callbacks = detail::make_index_graph_sink_callbacks(
+            work, *work.storage, n, x, numeric_type, codec, search_params);
+    std::unique_ptr<DistanceComputer> dis(
+            work.storage->get_distance_computer());
+    callbacks.link_sink = [&](idx_t sink,
+                              const detail::GraphSinkTargets& targets,
+                              int max_links) {
+        return link_pipnn_sink(
+                work.pipnn,
+                *dis,
+                is_similarity_metric(work.metric_type),
+                sink,
+                targets,
+                max_links,
+                representative);
+    };
+    const auto result =
+            detail::repair_graph_sinks(index.ntotal, n, callbacks, params);
+    if (result.n_links_added || result.n_links_replaced) {
+        index.pipnn.graph = std::move(work.pipnn.graph);
+    }
+    return result;
+}
+
+} // namespace
+
+GraphSinkRepairStats IndexPiPNN::add_links_from_sample(
+        idx_t n,
+        const float* x,
+        const GraphSinkRepairParameters& params,
+        const SearchParametersPiPNN* search_params) {
+    return add_links_from_sample_ex(
+            n, x, NumericType::Float32, params, search_params);
+}
+
+GraphSinkRepairStats IndexPiPNN::add_links_from_sample_ex(
+        idx_t n,
+        const void* x,
+        NumericType numeric_type,
+        const GraphSinkRepairParameters& params,
+        const SearchParametersPiPNN* search_params) {
+    FAISS_THROW_IF_NOT_MSG(
+            numeric_type == NumericType::Float32 ||
+                    numeric_type == NumericType::Float16,
+            "PiPNN sink repair supports Float32 and Float16");
+    return add_pipnn_links_impl(
+            *this,
+            n,
+            static_cast<const uint8_t*>(x),
+            numeric_type,
+            nullptr,
+            params,
+            search_params);
+}
+
+GraphSinkRepairStats IndexPiPNN::add_links_from_sample_encoded(
+        idx_t n,
+        const uint8_t* x,
+        const Index* codec,
+        const GraphSinkRepairParameters& params,
+        const SearchParametersPiPNN* search_params) {
+    FAISS_THROW_IF_NOT_MSG(codec, "PiPNN sink repair needs a codec");
+    FAISS_THROW_IF_NOT_MSG(
+            codec->d == d, "PiPNN sink repair codec dimension mismatch");
+    return add_pipnn_links_impl(
+            *this, n, x, NumericType::Float32, codec, params, search_params);
 }
 
 void IndexPiPNN::search(

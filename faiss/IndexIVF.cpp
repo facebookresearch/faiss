@@ -24,6 +24,7 @@
 
 #include <faiss/IndexFlat.h>
 #include <faiss/IndexHNSW.h>
+#include <faiss/IndexPiPNN.h>
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/CodePacker.h>
 #include <faiss/impl/FaissAssert.h>
@@ -83,6 +84,29 @@ void add_hnsw_quantizer_links(
     }
 }
 
+void add_pipnn_quantizer_links(
+        IndexPiPNN& pipnn,
+        size_t n,
+        const uint8_t* x,
+        NumericType numeric_type,
+        const Index* codec,
+        bool verbose) {
+    const size_t samples = std::min(
+            n, size_t(pipnn.link_samples_per_node) * size_t(pipnn.ntotal));
+    const auto stats = codec
+            ? pipnn.add_links_from_sample_encoded(samples, x, codec)
+            : pipnn.add_links_from_sample_ex(samples, x, numeric_type);
+    if (verbose) {
+        printf("PiPNN quantizer links from %zd samples: %zd sinks found, "
+               "%zd remaining, %zd links added, %zd replaced\n",
+               samples,
+               stats.n_sinks_found,
+               stats.n_sinks_remaining,
+               stats.n_links_added,
+               stats.n_links_replaced);
+    }
+}
+
 /** Trains `q1` on rows encoded by `codec` or, if codec is null, stored as
  * `numeric_type`. */
 void train_q1_impl(
@@ -102,6 +126,10 @@ void train_q1_impl(
         auto* hnsw = dynamic_cast<IndexHNSW*>(quantizer);
         if (hnsw && hnsw->level_0_link_samples_per_node > 0) {
             add_hnsw_quantizer_links(*hnsw, n, x, numeric_type, codec, verbose);
+        } else if (auto* pipnn = dynamic_cast<IndexPiPNN*>(quantizer);
+                   pipnn && pipnn->link_samples_per_node > 0) {
+            add_pipnn_quantizer_links(
+                    *pipnn, n, x, numeric_type, codec, verbose);
         }
     };
 

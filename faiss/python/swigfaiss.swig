@@ -682,6 +682,7 @@ void gpu_sync_all_devices()
 
 %include  <faiss/IndexNSG.h>
 
+%include  <faiss/impl/GraphSinkRepair.h>
 %include  <faiss/impl/PiPNN.h>
 %include  <faiss/IndexPiPNN.h>
 
