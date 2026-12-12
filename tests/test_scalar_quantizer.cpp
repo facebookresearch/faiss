@@ -807,6 +807,8 @@ TEST(ScalarQuantizer, LloydMaxSimdDistancePathParity) {
               faiss::ScalarQuantizer::QT_8bit_eden}) {
             SCOPED_TRACE(static_cast<int>(qtype));
             check_sq_distance_path_parity(level, qtype, faiss::METRIC_L2, 32);
+            check_sq_distance_path_parity(
+                    level, qtype, faiss::METRIC_INNER_PRODUCT, 32);
         }
     }
 }
@@ -1016,16 +1018,23 @@ TEST(ScalarQuantizer, Float16AccumulatorLoopParity) {
     } restore_flag;
     faiss::SIMDConfig::sq_avx512_4_accumulators = true;
     for (faiss::SIMDLevel level :
-         {faiss::SIMDLevel::AVX512, faiss::SIMDLevel::AVX2}) {
+         {faiss::SIMDLevel::AVX512,
+          faiss::SIMDLevel::AVX2,
+          faiss::SIMDLevel::ARM_NEON}) {
         if (!faiss::SIMDConfig::is_simd_level_available(level)) {
             continue;
         }
         for (auto qtype :
              {faiss::ScalarQuantizer::QT_fp16,
-              faiss::ScalarQuantizer::QT_bf16}) {
+              faiss::ScalarQuantizer::QT_bf16,
+              faiss::ScalarQuantizer::QT_8bit_uniform,
+              faiss::ScalarQuantizer::QT_8bit}) {
             for (auto metric :
                  {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
-                for (size_t d : {111, 120, 568}) {
+                for (size_t d : {16, 111, 120, 568}) {
+                    if (level == faiss::SIMDLevel::ARM_NEON && d % 8 != 0) {
+                        continue;
+                    }
                     SCOPED_TRACE(
                             testing::Message()
                             << "level=" << static_cast<int>(level)

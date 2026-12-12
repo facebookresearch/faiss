@@ -437,14 +437,14 @@ struct SimilarityL2<SIMDLevel::ARM_NEON> {
         simd8float32 yiv(yi);
         yi += 8;
         simd8float32 tmp = yiv - x;
-        accu8 = accu8 + tmp * tmp;
+        accu8 = fmadd(tmp, tmp, accu8);
     }
 
     FAISS_ALWAYS_INLINE void add_8_components_2(
             simd8float32 x,
             simd8float32 y_2) {
         simd8float32 tmp = y_2 - x;
-        accu8 = accu8 + tmp * tmp;
+        accu8 = fmadd(tmp, tmp, accu8);
     }
 
     FAISS_ALWAYS_INLINE float result_8() {
@@ -488,13 +488,13 @@ struct SimilarityIP<SIMDLevel::ARM_NEON> {
     FAISS_ALWAYS_INLINE void add_8_components(simd8float32 x) {
         simd8float32 yiv(yi);
         yi += 8;
-        accu8 = accu8 + yiv * x;
+        accu8 = fmadd(yiv, x, accu8);
     }
 
     FAISS_ALWAYS_INLINE void add_8_components_2(
             simd8float32 x1,
             simd8float32 x2) {
-        accu8 = accu8 + x1 * x2;
+        accu8 = fmadd(x1, x2, accu8);
     }
 
     FAISS_ALWAYS_INLINE float result_8() {
