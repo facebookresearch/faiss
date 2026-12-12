@@ -819,6 +819,47 @@ class TestIndependentQuantizer(unittest.TestCase):
 
         self.assertLess(perf_ref, perf_new)
 
+    def test_lp_metric_arg(self):
+        # L1 and L2 rank these two vectors in opposite orders
+        xb = np.array([[3, 0], [2, 2]], dtype="float32")
+        xq = np.zeros((1, 2), dtype="float32")
+
+        quantizer = faiss.IndexFlat(2, faiss.METRIC_Lp)
+        quantizer.metric_arg = 1
+        index_ivf = faiss.IndexIVFFlat(quantizer, 2, 1, faiss.METRIC_Lp)
+        index_ivf.metric_arg = 1
+        index_ivf.train(xq)
+        index_ivf.add(xb)
+        index = faiss.IndexIVFIndependentQuantizer(quantizer, index_ivf)
+        self.assertEqual(index.metric_arg, 1)
+
+        index_ref = faiss.IndexFlat(2, faiss.METRIC_Lp)
+        index_ref.metric_arg = 1
+        index_ref.add(xb)
+        Dref, Iref = index_ref.search(xq, 2)
+        np.testing.assert_array_equal(Iref, [[0, 1]])
+
+        D, I = index.search(xq, 2)
+        np.testing.assert_array_equal(I, Iref)
+        np.testing.assert_allclose(D, Dref)
+
+        index2 = faiss.deserialize_index(faiss.serialize_index(index))
+        self.assertEqual(index2.metric_arg, 1)
+        D2, I2 = index2.search(xq, 2)
+        np.testing.assert_array_equal(I2, Iref)
+
+        # files written before the fix hold the default 0 in the header
+        index.metric_arg = 0
+        index3 = faiss.deserialize_index(faiss.serialize_index(index))
+        self.assertEqual(index3.metric_arg, 1)
+
+        # changing the exponent on the sub-indexes after construction
+        # changes the ranking (L2 puts [2, 2] first)
+        quantizer.metric_arg = 2
+        index_ivf.metric_arg = 2
+        D, I = index.search(xq, 2)
+        np.testing.assert_array_equal(I, [[1, 0]])
+
     def test_precomputed_tables(self):
         """see how precomputed tables behave with centroid distance
         estimates from a mismatching coarse quantizer"""
