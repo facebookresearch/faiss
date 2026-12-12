@@ -33,8 +33,8 @@ enum class SIMDLevel {
     RISCV_RVV,
 
     // Appended to preserve the numeric values of the existing public enum.
-    // AVX-512 core features plus AVX512_VPOPCNTDQ and AVX512_BITALG
-    // (Ice Lake, Zen 4, etc.).
+    // AVX-512 core features plus AVX512_VPOPCNTDQ, AVX512_BITALG and
+    // AVX512_VBMI (Ice Lake, Zen 4, etc.).
     AVX512_VPOPCNT,
 
     COUNT
