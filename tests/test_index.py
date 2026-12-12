@@ -74,6 +74,35 @@ class TestIndexFlat(unittest.TestCase):
     def test_noblas(self):
         self.do_test(10)
 
+    def test_l2_range_with_precomputed_norms(self):
+        xb = np.array(
+            [[0, 0], [1, 0], [5, 1], [2, 1], [4, 2]], dtype="float32"
+        )
+        xq = np.array([[3, 1]], dtype="float32")
+        start, end = 2, 5
+        selector = faiss.IDSelectorRange(start, end)
+        threshold = faiss.cvar.distance_compute_blas_threshold
+        self.addCleanup(
+            setattr, faiss.cvar, "distance_compute_blas_threshold", threshold
+        )
+        faiss.cvar.distance_compute_blas_threshold = 0
+
+        distances = ((xb[start:end] - xq) ** 2).sum(axis=1)
+        order = distances.argsort()
+        D = np.empty(len(order), dtype="float32")
+        I = np.empty(len(order), dtype="int64")
+        ptr = faiss.swig_ptr
+        for shift in (0, 7):
+            y, x = xb + shift, xq + shift
+            norms = (y ** 2).sum(axis=1)
+            for supplied_norms in (None, ptr(norms)):
+                faiss.knn_L2sqr(
+                    ptr(x), ptr(y), y.shape[1], len(x), len(y), len(order),
+                    ptr(D), ptr(I), supplied_norms, selector,
+                )
+                np.testing.assert_array_equal(I, start + order)
+                np.testing.assert_array_equal(D, distances[order])
+
     def test_with_blas_top2(self):
         self.set_blas_blocks(small=True)
         try:

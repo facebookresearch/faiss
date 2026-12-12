@@ -1039,6 +1039,9 @@ void knn_L2sqr(
         int64_t imax = std::min(selr->imax, int64_t(ny));
         ny = imax - imin;
         y += d * imin;
+        if (y_norm2) {
+            y_norm2 += imin;
+        }
         sel = nullptr;
     }
     if (auto sela = dynamic_cast<const IDSelectorArray*>(sel)) {
