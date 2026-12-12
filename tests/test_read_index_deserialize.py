@@ -1341,15 +1341,15 @@ class TestReadIndexDeserialize(FaissTestCase):
     # RaBitQDistanceComputerNotQ). qb=0 is not supported for the FastScan
     # variants Irfn / Iwrn, which need quantized queries for SIMD.
 
-    def _rabitq_flat_buf(self, fourcc, multibit, qb):
+    def _rabitq_flat_buf(self, fourcc, multibit, qb, ntotal=0, codes=()):
         buf = bytearray()
         push_fourcc(buf, fourcc)
-        push_index_header(buf, 4, 0)
+        push_index_header(buf, 4, ntotal)
         if multibit:
             push_rabitq_multibit(buf, 4)
         else:
             push_rabitq(buf, 4)
-        push_vector(buf, UINT8, [])  # codes
+        push_vector(buf, UINT8, codes)
         push_vector(buf, FLOAT, [0, 0, 0, 0])  # center
         push_val(buf, UINT8, qb)
         return buf
@@ -1367,6 +1367,21 @@ class TestReadIndexDeserialize(FaissTestCase):
 
     def test_rabitq_qb_zero_accepted_ixrr(self):
         read_index(self._rabitq_flat_buf("Ixrr", True, 0))
+
+    # ntotal = 100 with code_size = 1 needs 100 bytes of codes; the file
+    # stores 4.
+
+    def test_rabitq_codes_size_mismatch_ixrq(self):
+        buf = self._rabitq_flat_buf(
+            "Ixrq", False, 0, ntotal=100, codes=[0] * 4
+        )
+        self.expect_read_throws(buf, "codes.size()")
+
+    def test_rabitq_codes_size_mismatch_ixrr(self):
+        buf = self._rabitq_flat_buf(
+            "Ixrr", True, 0, ntotal=100, codes=[0] * 4
+        )
+        self.expect_read_throws(buf, "codes.size()")
 
     def _rabitq_fastscan_buf(self, qb):
         buf = bytearray()
