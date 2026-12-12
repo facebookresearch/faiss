@@ -287,3 +287,117 @@ class TestPQDistancesToCodes(unittest.TestCase):
         index = faiss.index_factory(32, "IVF1,PQ16x4fs")
         index.train(xt)
         self.check(index, xt, n=50)
+
+
+@for_all_simd_levels
+class TestPQApproxDistancesToCodes(unittest.TestCase):
+    """approx_distances_to_codes returns a bound on its error. With
+    scalar_gather set and a SIMD level with AVX512_VBMI, M % 16 == 0 and
+    n >= 16 run the uint8 table kernel; the other cases return the
+    distances_to_codes values and a bound of 0."""
+
+    def setUp(self):
+        super().setUp()
+        self.scalar_gather = faiss.cvar.SIMDConfig_scalar_gather
+        faiss.cvar.SIMDConfig_scalar_gather = True
+
+    def tearDown(self):
+        faiss.cvar.SIMDConfig_scalar_gather = self.scalar_gather
+        super().tearDown()
+
+    def make_index(self, M, metric, use_precomputed_table=0):
+        rs = np.random.RandomState(123)
+        d = 4 * M
+        xt = rs.rand(5000, d).astype("float32") - 0.5
+        index = faiss.index_factory(d, f"IVF4,PQ{M}np", metric)
+        index.train(xt)
+        index.use_precomputed_table = use_precomputed_table
+        index.precompute_table()
+        return index, xt
+
+    def vbmi_level(self):
+        return faiss.SIMDConfig.get_level() in (
+            faiss.SIMDLevel_AVX512_VPOPCNT,
+            faiss.SIMDLevel_AVX512_SPR,
+        )
+
+    def run_test(self, M, metric, use_precomputed_table=0):
+        index, xt = self.make_index(M, metric, use_precomputed_table)
+        uses_kernel = self.vbmi_level() and M % 16 == 0
+        scanner = index.get_InvertedListScanner(False, None, None)
+        for q in (0, 1):
+            scanner.set_query(faiss.swig_ptr(xt[q]))
+            # list 1 after list 0: the L2 tables change with the list
+            for list_no in (0, 1):
+                scanner.set_list(list_no, 0.25)
+                for n in (15, 64, 203):
+                    with self.subTest(q=q, list_no=list_no, n=n):
+                        codes = index.pq.compute_codes(xt[100:100 + n])
+                        self.check(scanner, codes, uses_kernel and n >= 16)
+
+    def check(self, scanner, codes, uses_kernel):
+        n = len(codes)
+        approx = np.empty(n, dtype="float32")
+        bound = scanner.approx_distances_to_codes(
+            n, faiss.swig_ptr(codes), faiss.swig_ptr(approx)
+        )
+        block = np.empty(n, dtype="float32")
+        scanner.distances_to_codes(
+            n, faiss.swig_ptr(codes), faiss.swig_ptr(block)
+        )
+        if not uses_kernel:
+            self.assertEqual(bound, 0)
+            np.testing.assert_array_equal(approx, block)
+            return
+        # the codes that can enter the results get the distances_to_codes
+        # values
+        recomputed = np.array(
+            [scanner.block_distance_to_code(faiss.swig_ptr(c)) for c in codes],
+            dtype="float32",
+        )
+        np.testing.assert_array_equal(recomputed, block)
+        err = np.abs(approx.astype("float64") - block)
+        self.assertGreater(bound, 0)
+        self.assertLessEqual(err.max(), bound)
+        # the rounding errors of the M entries mostly cancel
+        self.assertLess(err.mean(), 0.25 * bound)
+
+    def test_tiny_table(self):
+        # A table range below 255 * FLT_MIN has no normal float scale.
+        index, xt = self.make_index(16, faiss.METRIC_INNER_PRODUCT)
+        scanner = index.get_InvertedListScanner(False, None, None)
+        query = xt[0] * np.float32(1e-37)
+        scanner.set_query(faiss.swig_ptr(query))
+        scanner.set_list(0, 0)
+        self.check(scanner, index.pq.compute_codes(xt[100:164]), False)
+
+    def test_level_change(self):
+        # The scanner checks the SIMD level at each call, not when it is
+        # created.
+        if faiss.SIMDConfig.get_level() != faiss.SIMDLevel_AVX512_VPOPCNT:
+            self.skipTest("needs AVX512_VPOPCNT")
+        index, xt = self.make_index(16, faiss.METRIC_INNER_PRODUCT)
+        scanner = index.get_InvertedListScanner(False, None, None)
+        scanner.set_query(faiss.swig_ptr(xt[0]))
+        scanner.set_list(0, 0.25)
+        faiss.SIMDConfig.set_level(faiss.SIMDLevel_AVX512)
+        self.check(scanner, index.pq.compute_codes(xt[100:164]), False)
+
+    def test_IP_M16(self):
+        self.run_test(16, faiss.METRIC_INNER_PRODUCT)
+
+    def test_IP_M32(self):
+        self.run_test(32, faiss.METRIC_INNER_PRODUCT)
+
+    def test_IP_M128(self):
+        self.run_test(128, faiss.METRIC_INNER_PRODUCT)
+
+    def test_IP_M30(self):
+        # M % 16 != 0 keeps distances_to_codes
+        self.run_test(30, faiss.METRIC_INNER_PRODUCT)
+
+    def test_L2_M32(self):
+        self.run_test(32, faiss.METRIC_L2)
+
+    def test_L2_M32_precomputed(self):
+        self.run_test(32, faiss.METRIC_L2, use_precomputed_table=1)

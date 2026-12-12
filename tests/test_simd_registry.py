@@ -71,6 +71,7 @@ COMPILER_MACRO_HEADERS = {
 COMPILE_SIMD_FILES = {
     "impl/ProductQuantizer.cpp",  # selects the dsub2 kernels
     "impl/nndescent/gram.h",  # declares the gram_upper_rows kernel
+    "impl/pq_code_distance/pq_lut8.h",  # declares the pq_lut8_distances kernel
     "impl/optimal_kmeans/BlockCombiner-inl.h",  # declares the engines
     "impl/pq_code_distance/pq_code_distance-generic.h",  # scalar NEON body
     "impl/scalar_quantizer/EDENQuantizer.cpp",

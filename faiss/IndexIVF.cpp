@@ -1734,6 +1734,18 @@ void InvertedListScanner::distances_to_codes(
     }
 }
 
+float InvertedListScanner::approx_distances_to_codes(
+        size_t n,
+        const uint8_t* codes,
+        float* distances) const {
+    distances_to_codes(n, codes, distances);
+    return 0;
+}
+
+float InvertedListScanner::block_distance_to_code(const uint8_t* code) const {
+    return distance_to_code(code);
+}
+
 void InvertedListScanner::set_list(idx_t list_no_in, float /* coarse_dis */) {
     this->list_no = list_no_in;
 }
