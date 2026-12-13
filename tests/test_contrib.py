@@ -326,6 +326,34 @@ class TestRangeEval(unittest.TestCase):
             np.testing.assert_array_almost_equal(ref_precisions, precisions)
             np.testing.assert_array_almost_equal(ref_recalls, recalls)
 
+    def test_range_PR_multiple_thresholds_duplicate_ids(self):
+        # Regression test for duplicate IDs in range search results:
+        # each matching ground-truth ID must only be counted once (first
+        # occurrence in distance order) while keeping all hits in precision.
+        ref_lims = np.array([0, 1], dtype="int64")
+        ref_I = np.array([7], dtype="int64")
+        new_lims = np.array([0, 4], dtype="int64")
+        new_D = np.array([0.0, 1.0, 4.0, 9.0], dtype="float32")
+        new_I = np.array([7, 7, 7, 99], dtype="int64")
+        thresholds = np.array([0.5, 2.0, 5.0, 10.0], dtype="float32")
+
+        for mode in "overall", "average":
+            precisions, recalls = evaluation.range_PR_multiple_thresholds(
+                ref_lims, ref_I, new_lims, new_D, new_I, thresholds, mode=mode
+            )
+            for i, thr in enumerate(thresholds):
+                lims2, _, I2 = evaluation.filter_range_results(
+                    new_lims, new_D, new_I, thr
+                )
+                ref_p, ref_r = evaluation.range_PR(
+                    ref_lims, ref_I, lims2, I2, mode=mode
+                )
+                self.assertAlmostEqual(precisions[i], ref_p)
+                self.assertAlmostEqual(recalls[i], ref_r)
+            # At threshold 10.0: 1 unique match out of 4 hits -> P=0.25, R=1.0
+            self.assertAlmostEqual(precisions[-1], 0.25)
+            self.assertAlmostEqual(recalls[-1], 1.0)
+
 
 class TestOperatingPoints(unittest.TestCase):
 
