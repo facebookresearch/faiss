@@ -44,6 +44,16 @@ def _check_dtype_uint8(codes):
     return np.ascontiguousarray(codes)
 
 
+def _check_writable(arr, name=None):
+    """Ensure a caller-supplied output buffer is a writable NumPy array."""
+    if not isinstance(arr, np.ndarray):
+        raise ValueError("input not a numpy array")
+    if not arr.flags.writeable:
+        if name is not None:
+            raise ValueError(f"output array '{name}' is read-only")
+        raise ValueError("output array is read-only")
+
+
 def _numeric_to_str(numeric_type):
     if numeric_type == faiss.Float32:
         return "float32"
@@ -620,6 +630,7 @@ def handle_Index(the_class):
         if labels is None:
             labels = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(labels, "labels")
             assert labels.shape == (n, k)
 
         self.assign_c(n, swig_ptr(x), swig_ptr(labels), k)
@@ -717,11 +728,13 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         if numeric_type == faiss.Float32:
@@ -783,16 +796,19 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         if R is None:
             R = np.empty((n, k, d), dtype=np.float32)
         else:
+            _check_writable(R, "R")
             assert R.shape == (n, k, d)
 
         self.search_and_reconstruct_c(
@@ -855,11 +871,13 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         code_size_1 = self.code_size
@@ -869,6 +887,7 @@ def handle_Index(the_class):
         if codes is None:
             codes = np.empty((n, k, code_size_1), dtype=np.uint8)
         else:
+            _check_writable(codes, "codes")
             assert codes.shape == (n, k, code_size_1)
 
         self.search_and_return_codes_c(
@@ -928,6 +947,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty(self.d, dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (self.d,)
 
         self.reconstruct_c(key, swig_ptr(x))
@@ -953,6 +973,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty((n, self.d), dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (n, self.d)
         self.reconstruct_batch_c(n, swig_ptr(key), swig_ptr(x))
         return x
@@ -981,6 +1002,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty((ni, self.d), dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (ni, self.d)
 
         self.reconstruct_n_c(n0, ni, swig_ptr(x))
@@ -1083,11 +1105,13 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         Iq = np.ascontiguousarray(Iq, dtype="int64")
@@ -1183,6 +1207,7 @@ def handle_Index(the_class):
         if codes is None:
             codes = np.empty((n, code_size), dtype=np.uint8)
         else:
+            _check_writable(codes, "codes")
             assert codes.shape == (n, code_size)
 
         self.sa_encode_c(n, swig_ptr(x), swig_ptr(codes))
@@ -1196,6 +1221,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty((n, self.d), dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (n, self.d)
 
         self.sa_decode_c(n, swig_ptr(codes), swig_ptr(x))
@@ -1353,6 +1379,7 @@ def handle_IndexBinary(the_class):
         if x is None:
             x = np.empty((ni, self.code_size), dtype=np.uint8)
         else:
+            _check_writable(x, "x")
             assert x.shape == (ni, self.code_size)
 
         self.reconstruct_n_c(n0, ni, swig_ptr(x))
@@ -1490,6 +1517,7 @@ def handle_IndexBinary(the_class):
         if labels is None:
             labels = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(labels, "labels")
             assert labels.shape == (n, k)
 
         self.assign_c(n, swig_ptr(x), swig_ptr(labels), k)
@@ -1631,6 +1659,7 @@ def handle_IndexRowwiseMinMax(the_class):
             Query vectors, shape (n, d) where d is appropriate for the index.
             `dtype` must be float32.
         """
+        _check_writable(x, "x")
         n, d = x.shape
         assert d == self.d
         x = np.ascontiguousarray(x, dtype="float32")
@@ -1642,6 +1671,7 @@ def handle_IndexRowwiseMinMax(the_class):
 def handle_CodePacker(the_class):
 
     def replacement_pack_1(self, x, offset, block):
+        _check_writable(block, "block")
         assert x.shape == (self.code_size,)
         nblock, block_size = block.shape
         assert block_size == self.block_size
@@ -1789,6 +1819,7 @@ def handle_CodeSet(the_class):
         if inserted is None:
             inserted = np.empty(n, dtype=bool)
         else:
+            _check_writable(inserted, "inserted")
             assert inserted.shape == (n,)
 
         self.insert_c(n, swig_ptr(codes), swig_ptr(inserted))

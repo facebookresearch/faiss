@@ -10,6 +10,7 @@
 
 import numpy as np
 
+from faiss.class_wrappers import _check_writable
 from faiss.loader import *
 
 import faiss
@@ -145,6 +146,7 @@ def eval_intersection(I1, I2):
 
 
 def normalize_L2(x):
+    _check_writable(x, "x")
     fvec_renorm_L2(x.shape[1], x.shape[0], swig_ptr(x))
 
 
@@ -212,6 +214,7 @@ def matrix_bucket_sort_inplace(tab, nbucket=None, nt=0):
     lims : array_like
         cumulative sum of bucket sizes (size vmax + 1)
     """
+    _check_writable(tab, "tab")
     assert tab.dtype == "int32" or tab.dtype == "int64"
     nrow, ncol = tab.shape
     if nbucket is None:
