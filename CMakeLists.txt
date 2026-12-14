@@ -60,7 +60,7 @@ if(NOT DEFINED FAISS_ENABLE_METAL)
   endif()
 endif()
 
-if(FAISS_ENABLE_CUVS)
+if(FAISS_ENABLE_CUVS AND NOT FAISS_ENABLE_ROCM)
   include(cmake/thirdparty/fetch_rapids.cmake)
   include(rapids-cmake)
   include(rapids-cpm)
@@ -74,7 +74,7 @@ if(FAISS_ENABLE_CUVS)
 endif()
 
 project(faiss
-  VERSION 1.16.0
+  VERSION 1.16.1
   DESCRIPTION "A library for efficient similarity search and clustering of dense vectors."
   HOMEPAGE_URL "https://github.com/facebookresearch/faiss"
   LANGUAGES ${FAISS_LANGUAGES})
@@ -95,6 +95,7 @@ option(FAISS_ENABLE_PYTHON "Build Python extension." ON)
 option(FAISS_ENABLE_C_API "Build C API." OFF)
 option(FAISS_ENABLE_EXTRAS "Build extras like benchmarks and demos" ON)
 option(FAISS_USE_LTO "Enable Link-Time optimization" OFF)
+option(FAISS_WARNINGS_AS_ERRORS "Fail the build of the Faiss library on compiler warnings (GCC and Clang)." OFF)
 if(APPLE AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
   set(_FAISS_METAL_DEFAULT ON)
 else()
@@ -103,6 +104,10 @@ endif()
 option(FAISS_ENABLE_METAL "Enable Metal GPU backend for Apple Silicon."
   ${_FAISS_METAL_DEFAULT})
 option(FAISS_ENABLE_SVS "Enable SVS (Intel(R) Scalable Vector Search) integration." OFF)
+option(FAISS_ENABLE_DISK_IVF "Build IndexIVFRaBitQSSD (Linux only, needs libaio)." OFF)
+if(FAISS_ENABLE_DISK_IVF AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  message(FATAL_ERROR "FAISS_ENABLE_DISK_IVF is only supported on Linux")
+endif()
 set(FAISS_SVS_RUNTIME_VERSION "v0" CACHE STRING "Version of the SVS runtime API to use")
 set_property(CACHE FAISS_SVS_RUNTIME_VERSION PROPERTY STRINGS "v0")
 
@@ -119,6 +124,12 @@ if(FAISS_ENABLE_GPU)
     enable_language(CUDA)
     set(GPU_EXT_PREFIX "cu")
   endif()
+endif()
+
+if(FAISS_ENABLE_CUVS AND FAISS_ENABLE_ROCM)
+  # cuvs-dependencies.cmake find_dependency(OpenMP) must succeed, otherwise
+  # raft and rmm are silently dropped.
+  find_package(OpenMP REQUIRED)
 endif()
 
 if(FAISS_ENABLE_CUVS AND NOT TARGET cuvs::cuvs)

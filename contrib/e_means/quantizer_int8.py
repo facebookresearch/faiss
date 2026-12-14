@@ -34,6 +34,7 @@ import math
 
 import torch
 
+from .device_capability import nvidia_capability
 from .quantizer import _ldexp, _transform
 
 
@@ -173,11 +174,7 @@ def _check_int8_support(device):
     """Reject devices outside the qualified INT8 assignment targets."""
     if device.type != "cuda":
         raise ValueError("INT8 assignment requires a CUDA tensor")
-    capability = torch.cuda.get_device_capability(device)
-    if (
-        getattr(torch.version, "hip", None) is not None
-        or capability not in ((8, 0), (9, 0), (10, 0))
-    ):
+    if nvidia_capability(device) not in ((8, 0), (9, 0), (10, 0)):
         raise RuntimeError(
             "INT8 assignment requires an NVIDIA SM80, SM90, or SM100 GPU"
         )

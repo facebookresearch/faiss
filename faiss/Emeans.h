@@ -1,0 +1,125 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+#include <faiss/Clustering.h>
+
+namespace faiss {
+
+enum class EmeansBatchLaw {
+    AUTO,       ///< QUALITY at d <= 16, THROUGHPUT above
+    THROUGHPUT, ///< fewer, larger batches: faster training
+    QUALITY,    ///< batches about 8 times smaller: lower error
+};
+
+struct EmeansParameters {
+    /// passes over the training set, may be fractional
+    double nepochs = 5;
+    EmeansBatchLaw batch_law = EmeansBatchLaw::AUTO;
+    /// batch size; 0 = chosen by batch_law
+    size_t batch_size = 0;
+    /// initial EMA step; 0 = chosen by the step law from the batch size
+    double alpha0 = 0;
+    /// seeds all random draws
+    int64_t seed = 1234;
+    bool verbose = false;
+    /// train() returns each row's label from the last pass
+    bool capture_assignments = true;
+};
+
+/// Training plan, set by begin().
+struct EmeansRecipe {
+    size_t batch_size = 0;
+    double alpha0 = 0;
+    /// rows of each pass: nepochs = 2.3 gives {n, 0.3 n, n}; below 1 pass,
+    /// {nepochs * n}
+    std::vector<size_t> epoch_rows;
+    size_t total_steps = 0;
+};
+
+/** E-means clustering (mini-batch k-means with EMA updates), C++ port of
+ * NumpyEmeans (faiss/contrib/e_means) with the same settings.
+ *
+ * train() runs the whole loop. A caller that streams the data calls begin(),
+ * then accumulate() and update() for each batch of the recipe, end_epoch()
+ * after each pass, and finalize().
+ */
+struct Emeans : EmeansParameters {
+    size_t d; ///< dimension of the vectors
+    size_t k; ///< number of centroids
+
+    /// final centroids (k * d), set by finalize()
+    std::vector<float> centroids;
+    /// labels of the last pass of train() (n, -1 for rows it skipped), if
+    /// capture_assignments
+    std::vector<int64_t> assignments;
+    /// one entry per pass; time_search stays 0
+    std::vector<ClusteringIterationStats> iteration_stats;
+    EmeansRecipe recipe;
+
+    // Training state, between begin() and finalize().
+    size_t n = 0;                    ///< training rows
+    std::vector<float> positions;    ///< EMA centroids (k * d)
+    std::vector<float> usage;        ///< EMA masses (k)
+    std::vector<float> batch_stats;  ///< batch sums | counts (k * (d + 1))
+    double batch_objective = 0;      ///< error of the batch so far
+    size_t pending_rows = 0;         ///< rows in the batch so far
+    std::vector<double> pass_counts; ///< counts of the current pass (k)
+    std::vector<double> pass_sums;   ///< sums of the last pass (k * d)
+    double objective = 0;            ///< error of the current pass
+    size_t step = 0;                 ///< updates so far
+    size_t epoch = 0;                ///< current pass
+    size_t epoch_rows_done = 0;      ///< rows updated in the current pass
+    double t0 = 0;                   ///< begin() time, in ms
+
+    Emeans(int d, int k, const EmeansParameters& params = {});
+
+    /** Train on n vectors.
+     *
+     * @param x               training vectors, size n * d
+     * @param init_centroids  initial centroids (k * d), or nullptr to draw k
+     *                        random rows of x (needs n >= k)
+     */
+    void train(idx_t n, const float* x, const float* init_centroids = nullptr);
+
+    /// Start a caller-driven run on n training rows from init_centroids
+    /// (k * d, not null).
+    void begin(idx_t n, const float* init_centroids);
+
+    /** Assign rows of the next batch to the current centroids and add them
+     * to the batch statistics. A batch may come in several calls, up to its
+     * remaining rows.
+     *
+     * @param labels  output nearest centroid of each row (size n), or nullptr
+     */
+    void accumulate(idx_t n, const float* x, int64_t* labels = nullptr);
+
+    /// Apply the batch once it is complete (the last batch of a pass may be
+    /// shorter than recipe.batch_size).
+    void update();
+
+    /// End a pass once all its batches are applied.
+    void end_epoch();
+
+    /// After the last pass: each centroid becomes the mean of the rows that
+    /// pass assigned to it (unchanged if none); frees the training state.
+    void finalize();
+
+    /** Nearest final centroid of each vector.
+     *
+     * @param distances  output squared L2 distances, size n
+     * @param labels     output centroid ids, size n
+     */
+    void assign(idx_t n, const float* x, float* distances, int64_t* labels)
+            const;
+};
+
+} // namespace faiss

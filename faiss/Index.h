@@ -17,7 +17,7 @@
 
 #define FAISS_VERSION_MAJOR 1
 #define FAISS_VERSION_MINOR 16
-#define FAISS_VERSION_PATCH 0
+#define FAISS_VERSION_PATCH 1
 
 // Macro to combine the version components into a single string
 #ifndef FAISS_STRINGIFY
@@ -136,7 +136,7 @@ struct Index {
     virtual void train(idx_t n, const float* x);
 
     /// Train from caller-controlled storage. Unsupported by default.
-    virtual void train(const gpu::Dataset& dataset);
+    virtual void train_dataset(const gpu::Dataset& dataset);
 
     /** Perform training on a representative set of vectors and a representative
      * set of queries
@@ -171,7 +171,7 @@ struct Index {
     virtual void add(idx_t n, const float* x) = 0;
 
     /// Add caller-controlled storage. Unsupported by default.
-    virtual void add(const gpu::Dataset& dataset);
+    virtual void add_dataset(const gpu::Dataset& dataset);
 
     virtual void add_ex(idx_t n, const void* x, NumericType numeric_type) {
         if (numeric_type == NumericType::Float32) {

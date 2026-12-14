@@ -76,6 +76,11 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
 }
 
 template <>
+bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::NONE>(size_t) {
+    return false;
+}
+
+template <>
 void fvec_inner_products_ny<SIMDLevel::NONE>(
         float* ip,
         const float* x,
