@@ -18,6 +18,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <numeric>
 #include <set>
 #include <string>
 #include <tuple>
@@ -610,7 +611,7 @@ TEST(PiPNNKernels, LeafL2CopiedRowIsNearestAndNonNegative) {
 
 // pairwise_distances matches the float64 reference, and leaf_knn equals the
 // (distance, index)-smallest non-self entries of its rows, bitwise, then -1 /
-// +inf padding. The final prune relies on this agreement.
+// +inf padding.
 TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
     namespace pkt = pipnn_kernel_test;
     const size_t d = 24;
@@ -1174,59 +1175,96 @@ TEST(PiPNNMedoid, RejectsInvalidVectors) {
     }
 }
 
-TEST(PiPNNRobustPrune, HandExamples) {
-    std::vector<int32_t> out;
-    auto prune = [&](const float* D,
-                     const std::vector<int32_t>& cand,
-                     faiss::MetricType metric,
-                     float alpha,
-                     int R) {
-        std::vector<int> order(cand.size());
-        out.resize(R);
+// 41 candidates with descending ids, so the 4-wide and scalar distance paths,
+// id tie-breaks and the R cap all run. Integer coordinates make every distance
+// exact, so the result equals a direct RobustPrune.
+TEST(PiPNNRobustPrune, MatchesDirectPrune) {
+    const size_t d = 4, m = 42;
+    const int R = 5;
+    const float alpha = 1.2f;
+    faiss::RandomGenerator rng(5);
+    std::vector<float> X(m * d);
+    for (float& v : X) {
+        v = float(rng.rand_int(7) - 3);
+    }
+    std::vector<const float*> rows(m);
+    for (size_t t = 0; t < m; t++) {
+        rows[t] = X.data() + t * d;
+    }
+    std::vector<int32_t> ids(m);
+    std::iota(ids.rbegin(), ids.rend(), 100);
+    std::vector<float> dx(m - 1);
+    std::vector<int> order(m - 1);
+    std::vector<int32_t> out(R);
+    for (faiss::MetricType metric :
+         {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+        const bool ip = metric == faiss::METRIC_INNER_PRODUCT;
+        auto dist = [&](size_t a, size_t b) {
+            return ip ? -faiss::fvec_inner_product(rows[a], rows[b], d)
+                      : faiss::fvec_L2sqr(rows[a], rows[b], d);
+        };
+        std::vector<size_t> sorted(m - 1);
+        std::iota(sorted.begin(), sorted.end(), 1);
+        std::sort(sorted.begin(), sorted.end(), [&](size_t a, size_t b) {
+            return std::make_pair(dist(0, a), ids[a]) <
+                    std::make_pair(dist(0, b), ids[b]);
+        });
+        std::vector<size_t> kept;
+        std::vector<int32_t> want;
+        for (size_t c : sorted) {
+            bool pruned = false;
+            for (size_t y : kept) {
+                pruned |= ip ? dist(y, c) < alpha * dist(0, c)
+                             : alpha * dist(y, c) < dist(0, c);
+            }
+            if (!pruned) {
+                kept.push_back(c);
+                want.push_back(ids[c]);
+            }
+        }
+        want.resize(R, -1);
         pipnn::robust_prune(
-                D,
-                cand.size() + 1,
-                cand.data(),
+                rows.data(),
+                nullptr,
+                m,
+                d,
+                ids.data() + 1,
                 metric,
                 alpha,
                 R,
+                dx.data(),
                 order.data(),
                 out.data());
+        EXPECT_EQ(out, want);
+    }
+}
+
+// IP with norms 16 and 32 prunes by cosine. Entries +-1 or +-2 on 256
+// coordinates make every norm and cosine exact, so reading rows in place
+// must give the graph of gathered, renormalized rows. Row 0 stays
+// zero (inverse norm 0).
+TEST(PiPNNFinalPrune, InPlaceRowsMatchGathered) {
+    // Not an exact flat type, so the final prune gathers its rows.
+    struct GatheredFlat : faiss::IndexFlat {
+        using faiss::IndexFlat::IndexFlat;
     };
-
-    // L2: x = 0 on a line, candidates 5, 6, 7 at 1, 2 and -1.5.
-    // clang-format off
-    const float L2[16] = {
-            0,     1,     4,      2.25f,
-            1,     0,     1,      6.25f,
-            4,     1,     0,      12.25f,
-            2.25f, 6.25f, 12.25f, 0};
-    // clang-format on
-    // alpha 1.2: 5 prunes 6 (1.2 * 1 < 4); 7 survives (1.2 * 6.25 > 2.25).
-    prune(L2, {5, 6, 7}, faiss::METRIC_L2, 1.2f, 3);
-    EXPECT_EQ(out, std::vector<int32_t>({5, 7, -1}));
-    prune(L2, {5, 6, 7}, faiss::METRIC_L2, 5.0f, 3); // 5 >= 4
-    EXPECT_EQ(out, std::vector<int32_t>({5, 7, 6}));
-
-    // IP, d = -dot: c is pruned by y if d(y, c) < alpha * d(x, c).
-    // clang-format off
-    const float IP[16] = {
-            -5, -4, -3,    -2,
-            -4, -5, -4,    -1,
-            -3, -4, -5,    -2.5f,
-            -2, -1, -2.5f, -5};
-    // clang-format on
-    // alpha 1: 5 prunes 6 (-4 < -3); 7 survives (-1 >= -2).
-    prune(IP, {5, 6, 7}, faiss::METRIC_INNER_PRODUCT, 1.0f, 3);
-    EXPECT_EQ(out, std::vector<int32_t>({5, 7, -1}));
-    prune(IP, {5, 6, 7}, faiss::METRIC_INNER_PRODUCT, 1.5f, 3);
-    EXPECT_EQ(out, std::vector<int32_t>({5, 6, 7})); // -4 >= -4.5
-
-    // Candidates 9 and 8 at +1 and -1: the tie goes to the lower id, and R
-    // caps the row.
-    const float tie[9] = {0, 1, 1, 1, 0, 4, 1, 4, 0};
-    prune(tie, {9, 8}, faiss::METRIC_L2, 1.2f, 1);
-    EXPECT_EQ(out, std::vector<int32_t>({8}));
+    const size_t n = 500, d = faiss::pipnn::kInPlaceMinDim;
+    std::vector<float> x(n * d);
+    faiss::SplitMix64RandomGenerator rng(5);
+    for (size_t i = 1; i < n; i++) {
+        const float s = rng.next() % 2 ? 1.0f : 2.0f;
+        for (size_t j = 0; j < 256; j++) {
+            x[i * d + j] = rng.next() % 2 ? s : -s;
+        }
+    }
+    faiss::IndexFlat in_place(d, faiss::METRIC_INNER_PRODUCT);
+    GatheredFlat gathered(d, faiss::METRIC_INNER_PRODUCT);
+    in_place.add(n, x.data());
+    gathered.add(n, x.data());
+    faiss::PiPNN a = small_params(), b = small_params();
+    a.build(in_place);
+    b.build(gathered);
+    EXPECT_EQ(graph_of(a), graph_of(b));
 }
 
 // Counts reconstruct() calls, one per row read; call number throw_at throws.

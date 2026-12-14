@@ -80,6 +80,13 @@ void gather_rows(
         size_t k,
         float* out);
 
+/// Smaller rows are faster to read from gathered copies.
+constexpr int kInPlaceMinDim = 768;
+
+/// Rows to read in place, or null: exact IndexFlat, IndexFlatL2 or IndexFlatIP
+/// with d >= kInPlaceMinDim (IndexFlatPanorama stores rows in another layout).
+const float* flat_rows(const Index& storage);
+
 /// Grows a per-thread scratch table and never shrinks it: AlignedTable::resize
 /// reallocates whenever the rounded capacity changes, shrinking included.
 inline void ensure_size(AlignedTable<float, 64>& table, size_t n) {

@@ -14,6 +14,7 @@
 #include <typeinfo>
 #include <vector>
 
+#include <faiss/IndexFlat.h>
 #include <faiss/IndexScalarQuantizer.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/utils/Heap.h>
@@ -320,6 +321,16 @@ void gather_rows(
     for (size_t i = 0; i < k; i++) {
         storage.reconstruct(ids[i], out + i * d);
     }
+}
+
+const float* flat_rows(const Index& storage) {
+    const auto& t = typeid(storage);
+    if (storage.d < kInPlaceMinDim ||
+        (t != typeid(IndexFlat) && t != typeid(IndexFlatL2) &&
+         t != typeid(IndexFlatIP))) {
+        return nullptr;
+    }
+    return static_cast<const IndexFlat&>(storage).get_xb();
 }
 
 } // namespace pipnn
