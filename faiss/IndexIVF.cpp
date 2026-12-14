@@ -24,6 +24,7 @@
 
 #include <faiss/IndexFlat.h>
 #include <faiss/IndexHNSW.h>
+#include <faiss/IndexPiPNN.h>
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/CodePacker.h>
 #include <faiss/impl/FaissAssert.h>
@@ -102,6 +103,14 @@ void train_q1_impl(
         auto* hnsw = dynamic_cast<IndexHNSW*>(quantizer);
         if (hnsw && hnsw->level_0_link_samples_per_node > 0) {
             add_hnsw_quantizer_links(*hnsw, n, x, numeric_type, codec, verbose);
+        }
+        auto* pipnn = dynamic_cast<IndexPiPNN*>(quantizer);
+        if (pipnn && pipnn->link_samples_per_node > 0 && !pipnn->defer_build) {
+            pipnn->add_links_from_sample(
+                    std::min(n, pipnn->link_samples_per_node * nlist),
+                    x,
+                    numeric_type,
+                    codec);
         }
     };
 
