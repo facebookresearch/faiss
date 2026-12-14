@@ -341,6 +341,7 @@ set(FAISS_HEADERS
   impl/EDENQuantizer.h
   impl/FaissAssert.h
   impl/FaissException.h
+  impl/GraphSinkRepair.h
   impl/HNSW.h
   impl/hnsw/LockVector.h
   impl/hnsw/MinimaxHeap.h

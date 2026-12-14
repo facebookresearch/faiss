@@ -25,10 +25,13 @@
 #include <vector>
 
 #include <faiss/IndexFlat.h>
+#include <faiss/IndexIVFFlat.h>
+#include <faiss/IndexPiPNN.h>
 #include <faiss/IndexScalarQuantizer.h>
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/FaissException.h>
+#include <faiss/impl/GraphSinkRepair.h>
 #include <faiss/impl/PiPNN.h>
 #include <faiss/impl/pipnn/HashPrune.h>
 #include <faiss/impl/pipnn/Partition.h>
@@ -1333,3 +1336,65 @@ TEST_F(PiPNNBuilt, InterruptStopsTheBuild) {
 }
 
 } // namespace pipnn_build_test
+
+/*************************************************************
+ * Sink repair
+ *************************************************************/
+
+namespace {
+
+// Python cannot override add().
+struct BrokenGraphQuantizer : faiss::IndexPiPNNFlat {
+    BrokenGraphQuantizer() : faiss::IndexPiPNNFlat(1, 32) {}
+
+    void add(faiss::idx_t n, const float* x) override {
+        faiss::IndexPiPNNFlat::add(n, x);
+        std::fill_n(pipnn.graph.data(), pipnn.graph.size(), -1);
+    }
+};
+
+// With as many training vectors as lists, k-means copies them to the centroids
+// without searching the quantizer.
+const std::vector<float> kCentroids = {0, 100, 200, 300, 400, 500, 600, 700};
+
+std::vector<faiss::idx_t> train_and_assign(BrokenGraphQuantizer& quantizer) {
+    faiss::IndexIVFFlat index(&quantizer, 1, kCentroids.size());
+    index.train(kCentroids.size(), kCentroids.data());
+    std::vector<faiss::idx_t> labels(kCentroids.size());
+    quantizer.assign(kCentroids.size(), kCentroids.data(), labels.data());
+    return labels;
+}
+
+} // namespace
+
+TEST(PiPNNSinkRepair, IVFTrainingRepairsQuantizer) {
+    const std::vector<faiss::idx_t> exact = {0, 1, 2, 3, 4, 5, 6, 7};
+    BrokenGraphQuantizer quantizer;
+    EXPECT_EQ(train_and_assign(quantizer), exact);
+    BrokenGraphQuantizer disabled;
+    disabled.link_samples_per_node = 0;
+    EXPECT_NE(train_and_assign(disabled), exact);
+}
+
+// PiPNN rows can be full, and the copies of a code map to one target.
+TEST(PiPNNSinkRepair, LinkSinkReplacesFarthestHalf) {
+    const auto distance = [](int32_t neighbor) { return float(neighbor); };
+    int32_t row[] = {1, 2, 3, 4, -1};
+    EXPECT_EQ(
+            faiss::detail::link_sink(
+                    row,
+                    5,
+                    {{1, 6}, {5, 5}, {5, 4}, {6, 3}, {7, 2}, {8, 1}},
+                    4,
+                    false,
+                    distance),
+            (std::pair<size_t, size_t>(1, 2)));
+    EXPECT_EQ(
+            (std::set<int32_t>(row, row + 5)),
+            (std::set<int32_t>{1, 2, 5, 6, 7}));
+    int32_t ip_row[] = {1, 2, 3, 4};
+    faiss::detail::link_sink(ip_row, 4, {{6, 2}, {7, 1}}, 4, true, distance);
+    EXPECT_EQ(
+            (std::set<int32_t>(ip_row, ip_row + 4)),
+            (std::set<int32_t>{3, 4, 6, 7}));
+}

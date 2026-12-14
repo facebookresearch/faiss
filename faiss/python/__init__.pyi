@@ -3554,6 +3554,7 @@ class IndexPiPNN(Index):
     storage: Index
     own_fields: bool
     defer_build: bool
+    link_samples_per_node: int
 
     @overload
     def __init__(self) -> None: ...
