@@ -23,6 +23,7 @@ CMAKE_LEVELS = {
     "AVX512_SPR": "AVX512_SPR",
     "NEON": "ARM_NEON",
     "SVE": "ARM_SVE",
+    "SVE_BF16": "ARM_SVE_BF16",
     "RVV": "RISCV_RVV",
 }
 
@@ -121,7 +122,7 @@ WORD_LEVELS = {
     "avx512": {"AVX512", "AVX512_VPOPCNT", "AVX512_SPR"},
     "sse": {"AVX2", "AVX512", "AVX512_VPOPCNT", "AVX512_SPR"},
     "neon": {"ARM_NEON"},
-    "sve": {"ARM_SVE"},
+    "sve": {"ARM_SVE", "ARM_SVE_BF16"},
     "rvv": {"RISCV_RVV"},
     "riscv": {"RISCV_RVV"},
 }
