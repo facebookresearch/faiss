@@ -1532,6 +1532,34 @@ if cuda_supported:
             torch.use_deterministic_algorithms(deterministic, warn_only=warn_only)
 
 
+    def _check_removal_update(self, k, d):
+        from faiss.contrib.e_means.triton_assignment import removal_update
+
+        g = torch.Generator(device="cuda").manual_seed(0)
+        stats = torch.randn(k, d + 1, device="cuda", generator=g)
+        batch = torch.randn(k, d + 1, device="cuda", generator=g)
+        stats[0, :d], batch[0, :d] = 0, 0  # |U| = 0 keeps the previous axis
+        axes = torch.randn(k, d, device="cuda", generator=g)
+        norms = torch.empty(k, device="cuda")
+        expected_stats = stats * 0.75 + 0.5 * batch
+        u = expected_stats[:, :d].double()
+        expected_axes = axes.clone()
+        expected_axes[1:] = (u[1:] / u[1:].norm(dim=1, keepdim=True)).float()
+        self.assertTrue(removal_update(stats, batch, axes, 0.5, 0.75, norms))
+        torch.testing.assert_close(stats, expected_stats, rtol=0, atol=0)
+        torch.testing.assert_close(batch, torch.zeros_like(batch), rtol=0, atol=0)
+        # FP64 norms summed in another order: at most one FP32 rounding apart.
+        torch.testing.assert_close(axes, expected_axes, rtol=2**-23, atol=0)
+        torch.testing.assert_close(norms, u.norm(dim=1).float(), rtol=2**-23, atol=0)
+
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
+    def test_triton_removal_update_power_of_two_d(self):
+        self._check_removal_update(1000, 1024)
+
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
+    def test_triton_removal_update_small_d(self):
+        self._check_removal_update(33, 7)
+
     @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
     def test_triton_dense_ema_rounding_and_subnormals(self):
         from faiss.contrib.e_means.triton_assignment import ema_update
