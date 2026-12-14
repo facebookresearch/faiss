@@ -12,6 +12,7 @@
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/IDSelector.h>
+#include <faiss/impl/simd_dispatch.h>
 #include <faiss/utils/Heap.h>
 #include <faiss/utils/hamming.h>
 #include <cstring>
@@ -75,6 +76,30 @@ void IndexBinaryFlat::search(
                     sel);
         }
     }
+}
+
+void IndexBinaryFlat::search_jaccard(
+        idx_t n,
+        const uint8_t* x,
+        idx_t k,
+        float* similarities,
+        idx_t* labels,
+        const SearchParameters* params) const {
+    FAISS_THROW_IF_NOT(k > 0);
+    FAISS_THROW_IF_NOT(n >= 0);
+    FAISS_THROW_IF_NOT(code_size > 0);
+    with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() {
+        jaccard_knn_fixSL<SL>(
+                x,
+                xb.data(),
+                n,
+                ntotal,
+                k,
+                code_size,
+                similarities,
+                labels,
+                params ? params->sel : nullptr);
+    });
 }
 
 size_t IndexBinaryFlat::remove_ids(const IDSelector& sel) {

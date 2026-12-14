@@ -1381,6 +1381,24 @@ def handle_IndexBinary(the_class):
         )
         return distances, labels
 
+    def replacement_search_jaccard(self, x, k, *, params=None):
+        """Return the k largest Jaccard (binary Tanimoto) similarities and IDs.
+
+        x is a packed uint8 array of shape (n, d // 8). Two empty sets
+        score zero. Ties favor smaller IDs. Missing hits have ID -1 and
+        the lowest finite float32 score.
+        """
+        x = _check_dtype_uint8(x)
+        n, d = x.shape
+        if d != self.code_size or k <= 0:
+            raise ValueError("Expected d // 8 bytes per query and positive k")
+        scores = np.empty((n, k), dtype=np.float32)
+        labels = np.empty((n, k), dtype=np.int64)
+        self.search_jaccard_c(
+            n, swig_ptr(x), k, swig_ptr(scores), swig_ptr(labels), params
+        )
+        return scores, labels
+
     def replacement_search_preassigned(self, x, k, Iq, Dq):
         n, d = x.shape
         x = _check_dtype_uint8(x)
@@ -1499,6 +1517,12 @@ def handle_IndexBinary(the_class):
     replace_method(the_class, "add_with_ids", replacement_add_with_ids)
     replace_method(the_class, "train", replacement_train)
     replace_method(the_class, "search", replacement_search)
+    replace_method(
+        the_class,
+        "search_jaccard",
+        replacement_search_jaccard,
+        ignore_missing=True,
+    )
     replace_method(the_class, "assign", replacement_assign)
     replace_method(the_class, "range_search", replacement_range_search)
     replace_method(the_class, "reconstruct", replacement_reconstruct)
