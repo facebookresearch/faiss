@@ -1359,6 +1359,7 @@ class RaBitQuantizer(Quantizer):
     # Core attributes
     centroid: Any  # float* - pointer to centroid (not serialized)
     metric_type: MetricType  # metric type for the quantizer
+    nb_bits: int  # number of bits per dimension (1-9)
 
     def __init__(self, d: int = 0, metric: MetricType = METRIC_L2) -> None: ...
     @overload
