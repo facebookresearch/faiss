@@ -396,14 +396,23 @@ void final_prune(
     const size_t d = size_t(storage.d);
     const MetricType metric = storage.metric_type;
     int32_t* graph = st.graph.get();
+    const float* base = flat_rows(storage);
+    std::vector<float> inv;
+    if (base && cosine) {
+        inv.resize(size_t(storage.ntotal));
+        fvec_norms_L2(inv.data(), base, d, inv.size());
+        for (float& v : inv) {
+            v = v > 0 ? 1 / v : 0;
+        }
+    }
     for (ReservoirChunk& ch : st.chunks) {
         std::exception_ptr ex;
         std::atomic<bool> interrupt{false};
 #pragma omp parallel
         {
             AlignedTable<float, 64> X;
-            AlignedTable<float, 64> D;
-            std::vector<float> norms;
+            std::vector<const float*> rows;
+            std::vector<float> dx, scale;
             std::vector<int32_t> ids;
             std::vector<int> order;
             size_t n_done = 0;
@@ -417,31 +426,44 @@ void final_prune(
                     const ReservoirRef r = st.reservoir(size_t(i));
                     const size_t l = *r.count;
                     const size_t m = l + 1;
-                    ensure_size(X, m * d);
-                    ensure_size(D, m * m);
-                    norms.resize(m);
+                    rows.resize(m);
+                    dx.resize(l);
                     ids.resize(m);
                     order.resize(l);
                     ids[0] = dup.id(size_t(i));
                     for (size_t t = 0; t < l; t++) {
                         ids[1 + t] = r.slots[t].id;
                     }
-                    gather_rows(storage, ids.data(), m, X.get());
-                    if (cosine) {
-                        fvec_renorm_L2(d, m, X.get());
+                    if (base) {
+                        for (size_t t = 0; t < m; t++) {
+                            rows[t] = base + ids[t] * d;
+                        }
+                        if (!inv.empty()) {
+                            scale.resize(m);
+                            for (size_t t = 0; t < m; t++) {
+                                scale[t] = inv[ids[t]];
+                            }
+                        }
+                    } else {
+                        ensure_size(X, m * d);
+                        gather_rows(storage, ids.data(), m, X.get());
+                        if (cosine) {
+                            fvec_renorm_L2(d, m, X.get());
+                        }
+                        for (size_t t = 0; t < m; t++) {
+                            rows[t] = X.get() + t * d;
+                        }
                     }
-                    for (size_t t = 0; t < m; t++) {
-                        norms[t] = fvec_norm_L2sqr(X.get() + t * d, d);
-                    }
-                    pairwise_distances(
-                            X.get(), norms.data(), m, d, metric, D.get());
                     robust_prune(
-                            D.get(),
+                            rows.data(),
+                            inv.empty() ? nullptr : scale.data(),
                             m,
+                            d,
                             ids.data() + 1,
                             metric,
                             alpha,
                             R,
+                            dx.data(),
                             order.data(),
                             graph + size_t(ids[0]) * size_t(R));
                     if (omp_get_thread_num() == 0 && n_done++ % 64 == 0 &&
@@ -461,28 +483,92 @@ void final_prune(
 } // namespace
 
 void robust_prune(
-        const float* D,
+        const float* const* rows,
+        const float* scale,
         size_t m,
+        size_t d,
         const int32_t* cand,
         MetricType metric,
         float alpha,
         int R,
+        float* dx,
         int* order,
         int32_t* out) {
     const size_t l = m - 1;
+    const bool is_ip = metric == METRIC_INNER_PRODUCT;
+    auto ip_dist = [&](float dot, size_t a, size_t b) {
+        return scale ? -(dot * scale[a] * scale[b]) : -dot;
+    };
+    auto dist4 = [&](size_t a, const size_t* b, float* dis) {
+        if (!is_ip) {
+            fvec_L2sqr_batch_4(
+                    rows[a],
+                    rows[b[0]],
+                    rows[b[1]],
+                    rows[b[2]],
+                    rows[b[3]],
+                    d,
+                    dis[0],
+                    dis[1],
+                    dis[2],
+                    dis[3]);
+            return;
+        }
+        fvec_inner_product_batch_4(
+                rows[a],
+                rows[b[0]],
+                rows[b[1]],
+                rows[b[2]],
+                rows[b[3]],
+                d,
+                dis[0],
+                dis[1],
+                dis[2],
+                dis[3]);
+        for (int t = 0; t < 4; t++) {
+            dis[t] = ip_dist(dis[t], a, b[t]);
+        }
+    };
+    auto dist = [&](size_t a, size_t b) {
+        return is_ip ? ip_dist(fvec_inner_product(rows[a], rows[b], d), a, b)
+                     : fvec_L2sqr(rows[a], rows[b], d);
+    };
+    size_t j = 0;
+    for (; j + 4 <= l; j += 4) {
+        const size_t b[4] = {1 + j, 2 + j, 3 + j, 4 + j};
+        dist4(0, b, dx + j);
+    }
+    for (; j < l; j++) {
+        dx[j] = dist(0, 1 + j);
+    }
     std::iota(order, order + l, 0);
     std::sort(order, order + l, [&](int a, int b) {
-        return CMin<float, int32_t>::cmp2(D[1 + a], D[1 + b], cand[a], cand[b]);
+        return CMin<float, int32_t>::cmp2(dx[a], dx[b], cand[a], cand[b]);
     });
-    const bool is_ip = metric == METRIC_INNER_PRODUCT;
+    auto prunes = [&](float dyc, float dxc) {
+        return is_ip ? dyc < alpha * dxc : alpha * dyc < dxc;
+    };
     int na = 0;
     for (size_t t = 0; t < l && na < R; t++) {
         const int c = order[t];
-        const float dxc = D[1 + c];
-        const bool kept = std::none_of(order, order + na, [&](int y) {
-            const float dyc = D[size_t(1 + y) * m + 1 + c];
-            return is_ip ? dyc < alpha * dxc : alpha * dyc < dxc;
-        });
+        const float dxc = dx[c];
+        bool kept = true;
+        int y = 0;
+        for (; kept && y + 4 <= na; y += 4) {
+            const size_t b[4] = {
+                    size_t(1 + order[y]),
+                    size_t(1 + order[y + 1]),
+                    size_t(1 + order[y + 2]),
+                    size_t(1 + order[y + 3])};
+            float dyc[4];
+            dist4(1 + c, b, dyc);
+            kept =
+                    !(prunes(dyc[0], dxc) || prunes(dyc[1], dxc) ||
+                      prunes(dyc[2], dxc) || prunes(dyc[3], dxc));
+        }
+        for (; kept && y < na; y++) {
+            kept = !prunes(dist(1 + c, 1 + order[y]), dxc);
+        }
         if (kept) {
             order[na++] = c; // na <= t: never overwrites an unread entry
         }

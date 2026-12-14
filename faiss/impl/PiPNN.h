@@ -35,15 +35,19 @@ constexpr size_t kMedoidBlock = size_t(1) << 16;
 /// returns the L2 medoid: the point closest to the mean, lowest id on ties.
 int32_t medoid_and_validate(const Index& storage, float* norm_cv = nullptr);
 
-/// RobustPrune of x (row 0 of the m x m D) over cand[t] (row 1 + t) in
-/// (D, id) order; writes <= R ids to out, -1 padded. order: m - 1 ints.
+/// RobustPrune of x = rows[0] over cand[t] = rows[1 + t] in (dist, id) order,
+/// dist squared L2 or -dot (times scale[a] * scale[b] for rows a and b if scale
+/// is set). Writes <= R ids to out, -1 padded. dx, order: m - 1 entries.
 void robust_prune(
-        const float* D,
+        const float* const* rows,
+        const float* scale,
         size_t m,
+        size_t d,
         const int32_t* cand,
         MetricType metric,
         float alpha,
         int R,
+        float* dx,
         int* order,
         int32_t* out);
 
