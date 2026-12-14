@@ -590,6 +590,29 @@ struct InvertedListScanner {
             const uint8_t* codes,
             float* distances) const;
 
+    /** compute approximate distances to n consecutive codes of code_size
+     * bytes, and return a bound.
+     *
+     * If the bound is 0, the distances are those of distances_to_codes.
+     *
+     * If the bound is larger than 0, then for each code j,
+     * |distances[j] - block_distance_to_code(code j)| <= bound. A caller that
+     * keeps the best results calls block_distance_to_code only for the codes
+     * that can still enter them. It then gets the results of
+     * distances_to_codes.
+     *
+     * The default implementation calls distances_to_codes and returns 0. */
+    virtual float approx_distances_to_codes(
+            size_t n,
+            const uint8_t* codes,
+            float* distances) const;
+
+    /** compute one distance with the same float result as
+     * distances_to_codes for a block for which approx_distances_to_codes
+     * returns a bound larger than 0. The default implementation calls
+     * distance_to_code. */
+    virtual float block_distance_to_code(const uint8_t* code) const;
+
     /** scan a set of codes, compute distances to current query, and
      * update heap of results if necessary. Default implementation
      * calls distance_to_code.

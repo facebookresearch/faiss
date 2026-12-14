@@ -12,6 +12,7 @@
 #endif
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <type_traits>
 
@@ -21,6 +22,7 @@
 #include <faiss/impl/platform_macros.h>
 #include <faiss/impl/pq_code_distance/IVFPQ_QueryTables.h>
 #include <faiss/impl/pq_code_distance/pq_code_distance-inl.h>
+#include <faiss/impl/pq_code_distance/pq_lut8.h>
 #include <faiss/impl/simd_dispatch.h>
 #include <faiss/invlists/DirectMap.h>
 #include <faiss/utils/distances.h>
@@ -80,6 +82,14 @@ struct WrappedSearchResult {
  * group of sub-quantizers. */
 constexpr size_t kPQBlockMinCodes = 16;
 
+/// Sum of the entries of 4 sub-quantizers, in the order of the block kernel.
+/// SL as in PQCodeDistanceScalar.
+template <SIMDLevel SL>
+inline float pq_sum4_8bit(const float* tab, size_t ksub, uint32_t w) {
+    return (tab[w & 255] + tab[ksub + ((w >> 8) & 255)]) +
+            (tab[2 * ksub + ((w >> 16) & 255)] + tab[3 * ksub + (w >> 24)]);
+}
+
 /** For each sub-quantizer, a block of codes reads one 1 KB table slice, which
  * stays in L1; code by code, a table larger than L1 makes every lookup an L1
  * miss. SL as in PQCodeDistanceScalar. */
@@ -105,9 +115,7 @@ void pq_distances_8bit_by_block(
             for (size_t b = 0; b < nb; b++) {
                 uint32_t w;
                 memcpy(&w, c + b * M, sizeof(w));
-                acc[b] += (tab[w & 255] + tab[ksub + ((w >> 8) & 255)]) +
-                        (tab[2 * ksub + ((w >> 16) & 255)] +
-                         tab[3 * ksub + (w >> 24)]);
+                acc[b] += pq_sum4_8bit<SL>(tab, ksub, w);
             }
         }
         for (; m < M; m++, tab += ksub) {
@@ -120,6 +128,28 @@ void pq_distances_8bit_by_block(
             acc[b] += dis0;
         }
     }
+}
+
+/// One distance of pq_distances_8bit_by_block, with the same float result.
+template <SIMDLevel SL>
+float pq_distance_8bit_block_order(
+        size_t M,
+        const float* sim_table,
+        float dis0,
+        const uint8_t* code) {
+    constexpr size_t ksub = PQCodeDistanceScalar8<SL>::ksub;
+    float acc = 0;
+    const float* tab = sim_table;
+    size_t m = 0;
+    for (; m + 4 <= M; m += 4, tab += 4 * ksub) {
+        uint32_t w;
+        memcpy(&w, code + m, sizeof(w));
+        acc += pq_sum4_8bit<SL>(tab, ksub, w);
+    }
+    for (; m < M; m++, tab += ksub) {
+        acc += tab[code[m]];
+    }
+    return acc + dis0;
 }
 
 /*****************************************************
@@ -497,6 +527,12 @@ struct IVFPQScanner : IVFPQScannerT<idx_t, METRIC_TYPE, PQCodeDist>,
     int precompute_mode;
     const IDSelector* sel;
 
+    /// approx_distances_to_codes uses a uint8 copy of sim_table
+    bool use_lut8;
+    /// the uint8 copy is built at the first use after sim_table changes
+    mutable PQLut8 lut8;
+    mutable bool lut8_valid = false;
+
     IVFPQScanner(
             const IndexIVFPQ& ivfpq_in,
             bool store_pairs_in,
@@ -508,6 +544,7 @@ struct IVFPQScanner : IVFPQScannerT<idx_t, METRIC_TYPE, PQCodeDist>,
         this->store_pairs = store_pairs_in;
         this->keep_max = is_similarity_metric(METRIC_TYPE);
         this->code_size = this->pq.code_size;
+        use_lut8 = precompute_mode == 2 && this->pq.nbits == 8;
     }
 
     void set_query(const float* query) override {
@@ -516,6 +553,7 @@ struct IVFPQScanner : IVFPQScannerT<idx_t, METRIC_TYPE, PQCodeDist>,
         } else {
             this->init_query(query);
         }
+        lut8_valid = false;
     }
 
     void set_list(idx_t list_no_in, float coarse_dis_in) override {
@@ -523,6 +561,11 @@ struct IVFPQScanner : IVFPQScannerT<idx_t, METRIC_TYPE, PQCodeDist>,
         this->init_list(list_no_in, coarse_dis_in, precompute_mode);
         if (precompute_mode == 0) {
             this->prepare_on_the_fly_distance();
+        }
+        // With residuals, the L2 table depends on the list. The inner
+        // product table depends only on the query, and the list adds dis0.
+        if (this->by_residual && METRIC_TYPE == METRIC_L2) {
+            lut8_valid = false;
         }
     }
 
@@ -536,16 +579,24 @@ struct IVFPQScanner : IVFPQScannerT<idx_t, METRIC_TYPE, PQCodeDist>,
                         this->pq.M, this->pq.nbits, this->sim_table, code);
     }
 
-    void distances_to_codes(size_t n, const uint8_t* codes, float* distances)
-            const override {
+    static constexpr bool kHasBlockKernel =
+            has_scalar_8bit_kernel<THE_SIMD_LEVEL>() &&
+            std::is_same_v<typename PQCodeDist::PQDecoder, PQDecoder8>;
+
+    /// whether distances_to_codes uses pq_distances_8bit_by_block for
+    /// blocks of kPQBlockMinCodes codes or more
+    bool uses_block_kernel() const {
         // Where gathers are fast (Intel), the block kernel is faster at
         // M <= 64, and the per-code gather kernels are faster at M = 128
         // unless all cores are busy.
-        if constexpr (
-                has_scalar_8bit_kernel<THE_SIMD_LEVEL>() &&
-                std::is_same_v<typename PQCodeDist::PQDecoder, PQDecoder8>) {
-            if (precompute_mode == 2 && n >= kPQBlockMinCodes &&
-                (SIMDConfig::scalar_gather || this->pq.M <= 64)) {
+        return kHasBlockKernel && precompute_mode == 2 &&
+                (SIMDConfig::scalar_gather || this->pq.M <= 64);
+    }
+
+    void distances_to_codes(size_t n, const uint8_t* codes, float* distances)
+            const override {
+        if constexpr (kHasBlockKernel) {
+            if (n >= kPQBlockMinCodes && uses_block_kernel()) {
                 pq_distances_8bit_by_block<THE_SIMD_LEVEL>(
                         this->pq.M,
                         this->sim_table,
@@ -557,6 +608,40 @@ struct IVFPQScanner : IVFPQScannerT<idx_t, METRIC_TYPE, PQCodeDist>,
             }
         }
         InvertedListScanner::distances_to_codes(n, codes, distances);
+    }
+
+    float block_distance_to_code(const uint8_t* code) const override {
+        if constexpr (kHasBlockKernel) {
+            if (uses_block_kernel()) {
+                return pq_distance_8bit_block_order<THE_SIMD_LEVEL>(
+                        this->pq.M, this->sim_table, this->dis0, code);
+            }
+        }
+        return distance_to_code(code);
+    }
+
+    float approx_distances_to_codes(
+            size_t n,
+            const uint8_t* codes,
+            float* distances) const override {
+        // pq_lut8_supported reads the SIMD level and scalar_gather, which
+        // can change after the scanner is created.
+        if (!use_lut8 || n < kPQBlockMinCodes ||
+            !pq_lut8_supported(this->pq.M) || !uses_block_kernel()) {
+            distances_to_codes(n, codes, distances);
+            return 0;
+        }
+        if (!lut8_valid) {
+            lut8.build(this->pq.M, this->sim_table);
+            lut8_valid = true;
+        }
+        const float bound = lut8.bound(this->dis0);
+        if (!lut8.usable || !std::isfinite(bound)) {
+            distances_to_codes(n, codes, distances);
+            return 0;
+        }
+        pq_lut8_distances(lut8, this->dis0, n, codes, distances);
+        return bound;
     }
 
     size_t scan_codes(

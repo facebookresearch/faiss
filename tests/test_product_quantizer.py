@@ -244,6 +244,19 @@ class TestPQTables(unittest.TestCase):
 
 @for_all_simd_levels
 class TestPQDistancesToCodes(unittest.TestCase):
+    """distances_to_codes matches distance_to_code. approx_distances_to_codes
+    returns a bound on its error. With scalar_gather set and a SIMD level
+    with AVX512_VBMI, M % 16 == 0 and n >= 16 run the uint8 table kernel;
+    the other cases return the distances_to_codes values and a bound of 0."""
+
+    def setUp(self):
+        super().setUp()
+        self.scalar_gather = faiss.cvar.SIMDConfig_scalar_gather
+
+    def tearDown(self):
+        faiss.cvar.SIMDConfig_scalar_gather = self.scalar_gather
+        super().tearDown()
+
     def check(self, index, xt, n=203):
         codes = index.pq.compute_codes(xt[:n])
         scanner = index.get_InvertedListScanner(False, None, None)
@@ -258,6 +271,34 @@ class TestPQDistancesToCodes(unittest.TestCase):
             [scanner.distance_to_code(faiss.swig_ptr(c)) for c in codes],
             rtol=1e-5,
         )
+        self.check_approx(scanner, codes, False)
+
+    def check_approx(self, scanner, codes, uses_kernel):
+        n = len(codes)
+        approx = np.empty(n, dtype="float32")
+        bound = scanner.approx_distances_to_codes(
+            n, faiss.swig_ptr(codes), faiss.swig_ptr(approx)
+        )
+        block = np.empty(n, dtype="float32")
+        scanner.distances_to_codes(
+            n, faiss.swig_ptr(codes), faiss.swig_ptr(block)
+        )
+        if not uses_kernel:
+            self.assertEqual(bound, 0)
+            np.testing.assert_array_equal(approx, block)
+            return
+        # the codes that can enter the results get the distances_to_codes
+        # values
+        recomputed = np.array(
+            [scanner.block_distance_to_code(faiss.swig_ptr(c)) for c in codes],
+            dtype="float32",
+        )
+        np.testing.assert_array_equal(recomputed, block)
+        err = np.abs(approx.astype("float64") - block)
+        self.assertGreater(bound, 0)
+        self.assertLessEqual(err.max(), bound)
+        # the rounding errors of the M entries mostly cancel
+        self.assertLess(err.mean(), 0.25 * bound)
 
     def test_8bit(self):
         # With scalar_gather clear, M = 30 takes the block kernel (M % 4 != 0
@@ -265,20 +306,16 @@ class TestPQDistancesToCodes(unittest.TestCase):
         # a multiple of the block size; n = 15 is below kPQBlockMinCodes and
         # takes the per-code fallback. Inner product makes dis0 nonzero.
         rs = np.random.RandomState(456)
-        original = faiss.cvar.SIMDConfig_scalar_gather
         faiss.cvar.SIMDConfig_scalar_gather = False
-        try:
-            for M in [30, 128]:
-                xt = rs.rand(10000, 4 * M).astype("float32")
-                index = faiss.index_factory(
-                    4 * M, f"IVF1,PQ{M}np", faiss.METRIC_INNER_PRODUCT
-                )
-                index.train(xt)
-                for n in [15, 203]:
-                    with self.subTest(M=M, n=n):
-                        self.check(index, xt, n=n)
-        finally:
-            faiss.cvar.SIMDConfig_scalar_gather = original
+        for M in [30, 128]:
+            xt = rs.rand(10000, 4 * M).astype("float32")
+            index = faiss.index_factory(
+                4 * M, f"IVF1,PQ{M}np", faiss.METRIC_INNER_PRODUCT
+            )
+            index.train(xt)
+            for n in [15, 203]:
+                with self.subTest(M=M, n=n):
+                    self.check(index, xt, n=n)
 
     def test_fastscan(self):
         # the default distances_to_codes steps by code_size
@@ -287,3 +324,65 @@ class TestPQDistancesToCodes(unittest.TestCase):
         index = faiss.index_factory(32, "IVF1,PQ16x4fs")
         index.train(xt)
         self.check(index, xt, n=50)
+
+    def make_ivfpq(self, M, metric, use_precomputed_table=0):
+        rs = np.random.RandomState(123)
+        d = 4 * M
+        xt = rs.rand(5000, d).astype("float32") - 0.5
+        index = faiss.index_factory(d, f"IVF4,PQ{M}np", metric)
+        index.train(xt)
+        index.use_precomputed_table = use_precomputed_table
+        index.precompute_table()
+        return index, xt
+
+    def test_8bit_approx(self):
+        # M = 30 is not a multiple of 16 and keeps distances_to_codes.
+        faiss.cvar.SIMDConfig_scalar_gather = True
+        vbmi = faiss.SIMDConfig.get_level() in (
+            faiss.SIMDLevel_AVX512_VPOPCNT,
+            faiss.SIMDLevel_AVX512_SPR,
+        )
+        IP, L2 = faiss.METRIC_INNER_PRODUCT, faiss.METRIC_L2
+        for M, metric, precomputed in [
+            (16, IP, 0),
+            (32, IP, 0),
+            (128, IP, 0),
+            (30, IP, 0),
+            (32, L2, 0),
+            (32, L2, 1),
+        ]:
+            index, xt = self.make_ivfpq(M, metric, precomputed)
+            scanner = index.get_InvertedListScanner(False, None, None)
+            for q in (0, 1):
+                scanner.set_query(faiss.swig_ptr(xt[q]))
+                # list 1 after list 0: the L2 tables change with the list
+                for list_no in (0, 1):
+                    scanner.set_list(list_no, 0.25)
+                    for n in (15, 64, 203):
+                        with self.subTest(
+                            M=M, metric=metric, precomputed=precomputed,
+                            q=q, list_no=list_no, n=n,
+                        ):
+                            codes = index.pq.compute_codes(xt[100:100 + n])
+                            uses_kernel = vbmi and M % 16 == 0 and n >= 16
+                            self.check_approx(scanner, codes, uses_kernel)
+
+    def test_8bit_approx_fallback(self):
+        faiss.cvar.SIMDConfig_scalar_gather = True
+        index, xt = self.make_ivfpq(16, faiss.METRIC_INNER_PRODUCT)
+        codes = index.pq.compute_codes(xt[100:164])
+        scanner = index.get_InvertedListScanner(False, None, None)
+        with self.subTest("tiny table"):
+            # A table range below 255 * FLT_MIN has no normal float scale.
+            query = xt[0] * np.float32(1e-37)
+            scanner.set_query(faiss.swig_ptr(query))
+            scanner.set_list(0, 0)
+            self.check_approx(scanner, codes, False)
+        if faiss.SIMDConfig.get_level() == faiss.SIMDLevel_AVX512_VPOPCNT:
+            with self.subTest("level change"):
+                # The scanner checks the SIMD level at each call, not when
+                # it is created.
+                scanner.set_query(faiss.swig_ptr(xt[0]))
+                scanner.set_list(0, 0.25)
+                faiss.SIMDConfig.set_level(faiss.SIMDLevel_AVX512)
+                self.check_approx(scanner, codes, False)
