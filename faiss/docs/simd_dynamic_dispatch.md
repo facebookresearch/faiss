@@ -459,6 +459,10 @@ Rules:
      header, for example `DistanceComputer::distances_batch_4`.
    - A standard container in per-level code has an element or hash type that
      differs per level, for example `ReservoirHandler::Reservoir`.
+   - Per-level code must not call inline runtime dispatchers
+     (`with_simd_level*`, `with_selected_simd_levels`, or the `*_dispatch`
+     wrappers in `utils/distances_dispatch.h`): call the out-of-line public
+     wrapper (e.g. `fvec_L2sqr`) or the `<SL>` specialization directly.
 6. **Architecture code** that is not a SIMD level (prefetch, CPU detection) uses
    `__x86_64__`/`_M_X64` or `__aarch64__`. Keep a branch only if its code is
    different from the other branches. `__aarch64__` around code without
@@ -468,7 +472,8 @@ Rules:
    ARM_NEON. The build files do this. Users only select `FAISS_OPT_LEVEL` or the
    Buck dynamic dispatch setting.
 
-`tests/test_simd_registry.py` checks rules 1, 2 and 4, and that CMake and Buck
+`tests/test_simd_registry.py` checks rules 1, 2 and 4, that per-level files do
+not reach inline runtime dispatch headers (rule 5), and that CMake and Buck
 list the same per-level files.
 
 ## Key Principles

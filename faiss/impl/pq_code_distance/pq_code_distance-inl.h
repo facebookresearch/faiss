@@ -22,7 +22,6 @@
 
 #include <faiss/impl/ProductQuantizer.h>
 #include <faiss/impl/platform_macros.h>
-#include <faiss/impl/simd_dispatch.h>
 #include <faiss/utils/simd_levels.h>
 
 namespace faiss {

@@ -757,6 +757,32 @@ struct Run_search_L2sqr_fp16 {
 
 } // anonymous namespace
 
+const float* Fp16QueryTiles::tile(size_t i0, size_t i1, float* x_norms) {
+    if (i1 > chunk_end) {
+        if (!buffer) {
+            const size_t tile_rows = i1 - i0;
+            chunk_rows =
+                    tile_rows *
+                    std::max<size_t>(
+                            1, chunk_bytes / (tile_rows * d * sizeof(float)));
+            chunk_rows = std::min(chunk_rows, nx - i0);
+            buffer.reset(new float[chunk_rows * d]);
+        }
+        chunk_begin = i0;
+        chunk_end = std::min(nx, i0 + chunk_rows);
+        const int64_t n = static_cast<int64_t>(chunk_end - chunk_begin);
+#pragma omp parallel for if (n * static_cast<int64_t>(d) > (1 << 16))
+        for (int64_t i = 0; i < n; i++) {
+            float* row = buffer.get() + i * d;
+            fp16_to_fp32(d, x + (chunk_begin + i) * d, row);
+            if (x_norms) {
+                x_norms[chunk_begin + i] = fvec_norm_L2sqr(row, d);
+            }
+        }
+    }
+    return buffer.get() + (i0 - chunk_begin) * d;
+}
+
 /*******************************************************
  * KNN driver functions
  *******************************************************/
