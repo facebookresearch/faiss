@@ -403,21 +403,19 @@ void run_leaf(
         faiss::MetricType metric,
         int k,
         std::vector<int32_t>& idx,
-        std::vector<float>& dist) {
-    const std::vector<float> norms = norms_of(X, s, d);
+        std::vector<float>& dist,
+        const float* precomputed_norms = nullptr) {
+    std::vector<float> owned_norms;
+    const float* norms_ptr = precomputed_norms;
+    if (!norms_ptr) {
+        owned_norms = norms_of(X, s, d);
+        norms_ptr = owned_norms.data();
+    }
     faiss::AlignedTable<float, 64> gram = nan_table(s * s);
     idx.assign(s * size_t(k), 7); // garbage: every slot must be written
     dist.assign(s * size_t(k), 7.0f);
     faiss::pipnn::leaf_knn(
-            X,
-            norms.data(),
-            s,
-            d,
-            metric,
-            k,
-            gram.get(),
-            idx.data(),
-            dist.data());
+            X, norms_ptr, s, d, metric, k, gram.get(), idx.data(), dist.data());
 }
 
 } // namespace pipnn_kernel_test
@@ -652,7 +650,8 @@ TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
                 }
                 std::vector<int32_t> idx;
                 std::vector<float> dist;
-                pkt::run_leaf(X.get(), n, d, metric, k, idx, dist);
+                pkt::run_leaf(
+                        X.get(), n, d, metric, k, idx, dist, norms.data());
                 EXPECT_EQ(idx, want_idx);
                 EXPECT_EQ(dist, want_dist);
             }
