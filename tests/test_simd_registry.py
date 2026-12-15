@@ -100,14 +100,6 @@ DISPATCH_HEADERS = {
     "impl/simd_dispatch.h",
 }
 
-# Legacy bridge header that declares HeapWithBucketsCMaxFloat and
-# ApproxTopK_mode_t alongside inline with_simd_level_256bit wrappers, reached
-# by per-level files via utils/hamming.h and impl/approx_topk/simdlib256-inl.h.
-# Add a header here only after review.
-SIMD_DISPATCH_TRANSITIVE_ALLOWED = {
-    "impl/approx_topk/approx_topk.h",
-}
-
 DISPATCH_CALL = re.compile(
     r"\bwith_(?:selected_)?simd_level\w*\b|\bfvec_\w+_dispatch\s*\("
 )
@@ -439,11 +431,6 @@ class SIMDRegistryTest(unittest.TestCase):
                 cur, chain = stack.pop()
                 for nxt in get_inc(cur):
                     if nxt in DISPATCH_HEADERS:
-                        if (
-                            nxt == "impl/simd_dispatch.h"
-                            and cur in SIMD_DISPATCH_TRANSITIVE_ALLOWED
-                        ):
-                            continue
                         via = " -> ".join(chain + [nxt])
                         errors.append(
                             f"{start}: reaches {nxt} ({via}); call the "

@@ -459,6 +459,7 @@ set(FAISS_HEADERS
   utils/distances_fused/distances_fused.h
   utils/distances_fused/simdlib_kernel-inl.h
   impl/approx_topk/approx_topk.h
+  impl/approx_topk/approx_topk_types.h
   impl/approx_topk/generic.h
   impl/approx_topk/rq_beam_search_tab.h
   impl/approx_topk/rq_beam_search_tab-inl.h
