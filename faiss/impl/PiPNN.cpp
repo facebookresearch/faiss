@@ -75,7 +75,8 @@ struct BuildState {
     std::unique_ptr<int32_t[]> graph;
 
     BuildState(size_t n_slots, size_t n, const PiPNN& p, size_t chunk)
-            : capacity(size_t(p.reservoir_size)), chunk_size(chunk) {
+            : capacity(size_t(p.effective_reservoir_size())),
+              chunk_size(chunk) {
         const size_t per_point = capacity * sizeof(Slot) + 2;
         for (size_t begin = 0; begin < n_slots; begin += chunk_size) {
             ReservoirChunk ch;
@@ -308,7 +309,7 @@ void fill_reservoirs(
     // n <= c_max is a single leaf; there each point offers its
     // reservoir_size nearest instead of its leaf_k nearest.
     const size_t k =
-            n <= size_t(p.c_max) ? size_t(p.reservoir_size) : size_t(p.leaf_k);
+            n <= size_t(p.c_max) ? st.capacity : size_t(p.effective_leaf_k());
 
     const Hyperplanes hp(storage.d, p.hash_bits, p.seed);
     std::vector<std::mutex> locks(kNumLocks);
@@ -808,26 +809,35 @@ float PiPNN::effective_alpha(MetricType metric) const {
     return alpha != 0 ? alpha : 1.2f;
 }
 
+int PiPNN::effective_leaf_k() const {
+    return leaf_k != 0 ? leaf_k : std::max(2, (R + 31) / 32);
+}
+
+int PiPNN::effective_reservoir_size() const {
+    return reservoir_size != 0 ? reservoir_size : std::max(64, R);
+}
+
 void PiPNN::check_params() const {
     FAISS_THROW_IF_NOT_FMT(R >= 1, "PiPNN: R must be >= 1, got %d", R);
-    FAISS_THROW_IF_NOT_FMT(
-            leaf_k >= 1 && leaf_k <= c_max,
-            "PiPNN: need 1 <= leaf_k <= c_max, got leaf_k=%d c_max=%d",
-            leaf_k,
-            c_max);
     FAISS_THROW_IF_NOT_FMT(
             hash_bits >= 1 && hash_bits <= 16,
             "PiPNN: hash_bits must be in [1, 16], got %d",
             hash_bits);
     FAISS_THROW_IF_NOT_FMT(
-            reservoir_size >= 1 && reservoir_size <= 255,
-            "PiPNN: reservoir_size must be in [1, 255], got %d",
-            reservoir_size);
+            effective_reservoir_size() <= 255,
+            "PiPNN: reservoir_size must be <= 255, got %d",
+            effective_reservoir_size());
     FAISS_THROW_IF_NOT_FMT(
-            R <= reservoir_size,
+            R <= effective_reservoir_size(),
             "PiPNN: need R <= reservoir_size, got R=%d reservoir_size=%d",
             R,
             reservoir_size);
+    // after the checks above, which bound R
+    FAISS_THROW_IF_NOT_FMT(
+            leaf_k >= 0 && effective_leaf_k() <= c_max,
+            "PiPNN: need 0 (auto) <= leaf_k <= c_max, got leaf_k=%d c_max=%d",
+            effective_leaf_k(),
+            c_max);
     for (int f : fanout) {
         FAISS_THROW_IF_NOT_FMT(
                 f >= 1, "PiPNN: every fanout must be >= 1, got %d", f);
