@@ -326,10 +326,9 @@ void fill_reservoirs(
         sc.norms.resize(s);
         sc.sketches.resize(s * 16);
         for (size_t i = 0; i < s; i++) {
-            const float* x = sc.vecs.get() + i * d;
-            sc.norms[i] = fvec_norm_L2sqr(x, d);
-            hp.sketch(x, sc.sketches.data() + i * 16);
+            sc.norms[i] = fvec_norm_L2sqr(sc.vecs.get() + i * d, d);
         }
+        hp.sketch_rows(sc.vecs.get(), s, sc.sketches.data());
         ensure_size(sc.gram, s * s);
         sc.nn_idx.resize(s * k);
         sc.nn_dist.resize(s * k);

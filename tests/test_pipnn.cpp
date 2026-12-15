@@ -40,6 +40,7 @@
 #include <faiss/utils/AlignedTable.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/random.h>
+#include <faiss/utils/simd_levels.h>
 
 using faiss::pipnn::distance_key;
 using faiss::pipnn::Hyperplanes;
@@ -267,24 +268,23 @@ TEST(PiPNNSketch, InvalidArgs) {
 TEST(PiPNNSketch, ProjectionIndependentOfBuffer) {
     const int d = 37;
     const int m = 12;
+    const size_t n = 5;
     Hyperplanes hp(d, m, 7);
     std::vector<float> h(size_t(m) * d);
     faiss::float_randn(h.data(), h.size(), 7);
-    std::vector<float> x(d);
-    faiss::float_randn(x.data(), d, 99);
-    // The same vector at an odd offset of another buffer, with a misaligned
-    // output, must give a bitwise-identical sketch.
-    std::vector<float> shifted(3 + d);
-    std::copy(x.begin(), x.end(), shifted.begin() + 3);
-    float a[16];
-    std::vector<float> b(17);
-    hp.sketch(x.data(), a);
-    hp.sketch(shifted.data() + 3, b.data() + 1);
-    EXPECT_EQ(0, std::memcmp(a, b.data() + 1, sizeof(a)));
+    std::vector<float> X(n * d), a(n * 16), b(17);
+    faiss::float_randn(X.data(), X.size(), 99);
+    hp.sketch_rows(X.data(), n, a.data());
+    // Each row alone, with a misaligned output, must give the bitwise-identical
+    // sketch it has in the batch.
+    for (size_t r = 0; r < n; r++) {
+        hp.sketch_rows(X.data() + r * d, 1, b.data() + 1);
+        EXPECT_EQ(0, std::memcmp(&a[r * 16], &b[1], 16 * sizeof(float)));
+    }
     for (int i = 0; i < m; i++) {
         double s = 0;
         for (int j = 0; j < d; j++) {
-            s += double(x[j]) * double(h[size_t(i) * d + j]);
+            s += double(X[j]) * double(h[size_t(i) * d + j]);
         }
         EXPECT_NEAR(a[i], s, 1e-4 * (1 + std::abs(s))) << i;
     }
@@ -418,6 +418,19 @@ void run_leaf(
             gram.get(),
             idx.data(),
             dist.data());
+}
+
+// Infinite entries must match exactly: EXPECT_NEAR fails on inf - inf.
+void expect_near(
+        const std::vector<float>& got,
+        const std::vector<float>& want) {
+    for (size_t t = 0; t < want.size(); t++) {
+        if (std::isinf(want[t])) {
+            EXPECT_EQ(got[t], want[t]);
+        } else {
+            EXPECT_NEAR(got[t], want[t], 1e-4f * (1 + std::abs(want[t])));
+        }
+    }
 }
 
 } // namespace pipnn_kernel_test
@@ -609,9 +622,9 @@ TEST(PiPNNKernels, LeafL2CopiedRowIsNearestAndNonNegative) {
     EXPECT_LE(dist[7 * k], 1e-4f);
 }
 
-// pairwise_distances matches the float64 reference, and leaf_knn equals the
-// (distance, index)-smallest non-self entries of its rows, bitwise, then -1 /
-// +inf padding.
+// pairwise_distances matches the float64 reference, and leaf_knn returns the
+// (distance, index)-smallest non-self entries of its rows, then -1 / +inf
+// padding. Distances match up to rounding: only SIMDLevel::NONE uses BLAS.
 TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
     namespace pkt = pipnn_kernel_test;
     const size_t d = 24;
@@ -654,10 +667,61 @@ TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
                 std::vector<float> dist;
                 pkt::run_leaf(X.get(), n, d, metric, k, idx, dist);
                 EXPECT_EQ(idx, want_idx);
-                EXPECT_EQ(dist, want_dist);
+                pkt::expect_near(dist, want_dist);
             }
         }
     }
+}
+
+// s = 57 reaches every row tile and a partial last panel; s = 2 a panel of
+// under 8 columns and padding. k = 2 makes the top-k thresholds bind; k = 50
+// puts nearly every distance in the output. d = 37 leaves a tail in each loop.
+TEST(PiPNNKernels, EveryLevelMatchesNone) {
+    namespace pkt = pipnn_kernel_test;
+    using faiss::SIMDConfig;
+    using faiss::SIMDLevel;
+    if (!SIMDConfig::is_simd_level_available(SIMDLevel::NONE)) {
+        GTEST_SKIP() << "static build: only one SIMD level";
+    }
+    const SIMDLevel prev = SIMDConfig::get_level();
+    auto run_all = [&](SIMDLevel level) {
+        SIMDConfig::set_level(level);
+        std::vector<int32_t> ids;
+        std::vector<float> values;
+        const size_t d = 37;
+        for (size_t s : {2, 57}) {
+            const auto X = pkt::random_table(s * d, int64_t(s * 100 + d));
+            for (faiss::MetricType metric :
+                 {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+                for (int k : {2, 50}) {
+                    std::vector<int32_t> idx;
+                    std::vector<float> dist;
+                    pkt::run_leaf(X.get(), s, d, metric, k, idx, dist);
+                    ids.insert(ids.end(), idx.begin(), idx.end());
+                    values.insert(values.end(), dist.begin(), dist.end());
+                }
+            }
+            std::vector<float> sketch(s * 16);
+            Hyperplanes(int(d), 16, 7).sketch_rows(X.get(), s, sketch.data());
+            values.insert(values.end(), sketch.begin(), sketch.end());
+            // The level kernels see a ranking only as a + b * dot; L2 is
+            // the one with both terms.
+            const auto out = pkt::run_stripe(
+                    X.get(), s, X.get(), s, d, pkt::Ranking::L2, 2);
+            ids.insert(ids.end(), out.begin(), out.end());
+        }
+        return std::make_tuple(ids, values);
+    };
+    const auto [ids0, values0] = run_all(SIMDLevel::NONE);
+    for (SIMDLevel level : {SIMDLevel::AVX2, SIMDLevel::AVX512}) {
+        if (!SIMDConfig::is_simd_level_available(level)) {
+            continue;
+        }
+        const auto [ids, values] = run_all(level);
+        EXPECT_EQ(ids, ids0);
+        pkt::expect_near(values, values0);
+    }
+    SIMDConfig::set_level(prev);
 }
 
 TEST(PiPNNKernels, RejectBadArguments) {
