@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -29,9 +30,10 @@ struct EmeansParameters {
     size_t batch_size = 0;
     /// initial EMA step; 0 = chosen by the step law from the batch size
     double alpha0 = 0;
-    /// 0: no revival; > 0: clusters whose mass is below this fraction of the
-    /// mean move to split heavy clusters
-    double unused_threshold = 0;
+    /// < 0: centroids cheap to remove move to split the clusters with the
+    /// longest axes (cost-based revival); 0: no revival; > 0: clusters whose
+    /// mass is below this fraction of the mean move to split heavy clusters
+    double unused_threshold = -1;
     /// seeds all random draws
     int64_t seed = 1234;
     bool verbose = false;
@@ -86,12 +88,19 @@ struct Emeans : EmeansParameters {
     size_t splits_before = 0;        ///< n_splits at the start of the pass
     double t0 = 0;                   ///< begin() time, in ms
 
-    // Revival state. removal_stats rows are [U | 0]: U is the EMA of the
-    // Oja long-axis sums p y; batch_removal holds the batch sums.
+    // Revival state. removal_stats rows are [U | R]: the EMAs of the Oja
+    // long-axis sums p y and of the removal cost (sum of d2 - d1 over the
+    // cluster's rows); batch_removal holds their batch sums.
     std::vector<float> removal_stats; ///< k * (d + 1)
     std::vector<float> batch_removal; ///< k * (d + 1)
     std::vector<float> axes;          ///< unit long axes (k * d)
     RandomGenerator split_rng;        ///< draws of the mass-based revival
+
+    // Closing handover of train(): for each centroid, how many last-pass
+    // rows were assigned when it was last revived (-1: never); each split's
+    // (donor, rows assigned before it, revived centroid).
+    std::vector<int64_t> moved_at;
+    std::vector<std::array<int64_t, 3>> split_events;
 
     Emeans(int d, int k, const EmeansParameters& params = {});
 
@@ -105,6 +114,7 @@ struct Emeans : EmeansParameters {
 
     /// Start a caller-driven run on n training rows from init_centroids
     /// (k * d, not null).
+    /// Unlike train(), it ends without the closing handover.
     void begin(idx_t n, const float* init_centroids);
 
     /** Assign rows of the next batch to the current centroids and add them

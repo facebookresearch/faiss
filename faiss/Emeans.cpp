@@ -29,6 +29,8 @@ namespace {
 constexpr double kAlphaMinFactor = 0.1;
 constexpr size_t kCheckUnusedEvery = 5;
 constexpr float kInitUsage = 1.0f / 65536;
+constexpr double kRemovalThreshold = 0.3;
+constexpr double kSplitGain = 2.0 / std::numbers::pi;
 constexpr int kAutoQualityMaxD = 16;
 constexpr size_t kAssignmentChunkSize = 65536;
 // (C_B, b_k, b_n, b_T) of B = C_B k^b_k n^b_n nepochs^b_T
@@ -107,6 +109,39 @@ EmeansRecipe make_recipe(
 }
 
 /*********************************************************
+ * Assignment
+ *********************************************************/
+
+/** Nearest centroid of each row, and with second != nullptr the
+ * second-nearest, by squared L2 distance. */
+void assign_rows(
+        const Emeans& em,
+        size_t n,
+        const float* x,
+        const float* centroids,
+        float* distances,
+        int64_t* labels,
+        float* second = nullptr,
+        int32_t* second_labels = nullptr) {
+    const size_t nn = second ? 2 : 1;
+    std::vector<float> dis(n * nn);
+    std::vector<int64_t> ids(n * nn);
+    knn_L2sqr(x, centroids, em.d, n, em.k, nn, dis.data(), ids.data());
+    for (size_t i = 0; i < n; i++) {
+        const float d0 = dis[i * nn], d1 = dis[i * nn + nn - 1];
+        const int64_t l0 = ids[i * nn], l1 = ids[i * nn + nn - 1];
+        distances[i] = d0;
+        labels[i] = l0;
+        if (second) {
+            second[i] = d1;
+        }
+        if (second_labels) {
+            second_labels[i] = int32_t(l1);
+        }
+    }
+}
+
+/*********************************************************
  * Revival
  *********************************************************/
 
@@ -123,6 +158,49 @@ struct Splits {
     std::vector<int64_t> sources; // donors, split in two
     std::vector<int64_t> targets; // centroids moved to the donors
 };
+
+/// cost-based: pair the centroids cheapest to remove with the donors with the
+/// longest axes, while the split gains more than the removal costs
+Splits choose_removal_splits(const Emeans& em) {
+    const size_t k = em.k, d = em.d;
+    std::vector<double> removal(k);
+    std::vector<float> axis_norm(k);
+    for (size_t j = 0; j < k; j++) {
+        const float* row = em.removal_stats.data() + j * (d + 1);
+        removal[j] = row[d];
+        axis_norm[j] = norm_L2(d, row);
+    }
+    std::vector<double> sorted = removal;
+    std::sort(sorted.begin(), sorted.end());
+    const double median =
+            k % 2 ? sorted[k / 2] : (sorted[k / 2 - 1] + sorted[k / 2]) / 2;
+    std::vector<int64_t> candidates, donors;
+    for (size_t j = 0; j < k; j++) {
+        if (removal[j] <= 0 || removal[j] < kRemovalThreshold * median) {
+            candidates.push_back(j);
+        } else if (em.usage[j] > 0) {
+            donors.push_back(j);
+        }
+    }
+    std::stable_sort(
+            candidates.begin(), candidates.end(), [&](int64_t a, int64_t b) {
+                return removal[a] < removal[b];
+            });
+    std::stable_sort(donors.begin(), donors.end(), [&](int64_t a, int64_t b) {
+        return axis_norm[a] > axis_norm[b];
+    });
+    Splits s;
+    for (size_t i = 0; i < std::min(candidates.size(), donors.size()); i++) {
+        const double cost = removal[candidates[i]];
+        const double gain = kSplitGain * axis_norm[donors[i]];
+        if (cost > 0 && gain <= cost) {
+            break;
+        }
+        s.sources.push_back(donors[i]);
+        s.targets.push_back(candidates[i]);
+    }
+    return s;
+}
 
 /// revive light clusters by splitting mass-sampled donors
 Splits choose_mass_splits(Emeans& em) {
@@ -188,8 +266,140 @@ void apply_splits(Emeans& em, const Splits& s) {
         }
         std::copy(rs, rs + d + 1, em.removal_stats.begin() + dst * (d + 1));
         std::copy(axis, axis + d, em.axes.begin() + dst * d);
+        if (!em.moved_at.empty()) {
+            const int64_t born = em.epoch_rows_done + em.pending_rows;
+            em.moved_at[dst] = born;
+            em.split_events.push_back({src, born, dst});
+        } else if (!em.pass_sums.empty() && em.unused_threshold < 0) {
+            // no handover: neither end keeps its rows from before the split
+            for (int64_t j : {src, dst}) {
+                std::fill_n(em.pass_sums.begin() + j * d, d, 0.0);
+                em.pass_counts[j] = 0;
+            }
+        }
     }
     em.n_splits += s.sources.size();
+}
+
+/*********************************************************
+ * Closing handover (train() with captured labels and cost-based revival)
+ *********************************************************/
+
+/** Last-pass rows assigned to a centroid before it moved take their
+ * second-nearest centroid (second_labels, in visiting order), unless that one
+ * also moved after them; those are assigned again. Returns which rows were
+ * relabelled. */
+std::vector<bool> hand_over_rows(
+        const Emeans& em,
+        const float* x,
+        const std::vector<int>& order,
+        std::vector<int64_t>& labels,
+        const std::vector<int32_t>& second_labels) {
+    std::vector<bool> stale(labels.size());
+    std::vector<int64_t> search;
+    for (int64_t rank = 0; rank < int64_t(order.size()); rank++) {
+        const int64_t i = order[rank];
+        if (rank >= em.moved_at[labels[i]]) {
+            continue;
+        }
+        stale[i] = true;
+        const int64_t second = second_labels[rank];
+        if (second >= 0 && em.moved_at[second] <= rank) {
+            labels[i] = second;
+        } else {
+            search.push_back(i);
+        }
+    }
+    const size_t d = em.d, chunk = kAssignmentChunkSize;
+    for (size_t begin = 0; begin < search.size(); begin += chunk) {
+        const size_t m = std::min(chunk, search.size() - begin);
+        std::vector<float> rows(m * d), dis(m);
+        std::vector<int64_t> lab(m);
+        for (size_t r = 0; r < m; r++) {
+            std::copy_n(x + search[begin + r] * d, d, rows.data() + r * d);
+        }
+        assign_rows(
+                em,
+                m,
+                rows.data(),
+                em.positions.data(),
+                dis.data(),
+                lab.data());
+        for (size_t r = 0; r < m; r++) {
+            labels[search[begin + r]] = lab[r];
+        }
+    }
+    return stale;
+}
+
+/// squared L2 distance: float differences, squared and summed in double
+double l2sqr(size_t d, const float* a, const float* b) {
+    double s = 0;
+    for (size_t t = 0; t < d; t++) {
+        const double diff = a[t] - b[t];
+        s += diff * diff;
+    }
+    return s;
+}
+
+/** A row assigned to a donor before the donor's first split after it goes to
+ * the nearer of that split's two centroids, if the moved one has not moved
+ * again; rows hand_over_rows relabelled stay. Then rebuild the closing sums of
+ * every centroid whose rows changed. */
+void close_split_centroids(
+        Emeans& em,
+        const float* x,
+        const std::vector<int>& order,
+        std::vector<int64_t>& labels,
+        const std::vector<bool>& stale) {
+    const size_t k = em.k, d = em.d;
+    std::sort(em.split_events.begin(), em.split_events.end());
+    std::vector<bool> rebuild(k);
+    for (const auto& [src, born, dst] : em.split_events) {
+        rebuild[src] = rebuild[dst] = true;
+    }
+    const float* c = em.positions.data();
+    for (int64_t rank = 0; rank < int64_t(order.size()); rank++) {
+        const int64_t i = order[rank], own = labels[i];
+        if (stale[i]) {
+            rebuild[own] = true;
+            continue;
+        }
+        // first split of own after rank
+        const auto next = std::lower_bound(
+                em.split_events.begin(),
+                em.split_events.end(),
+                std::array<int64_t, 3>{own, rank + 1, 0});
+        if (next == em.split_events.end()) {
+            continue;
+        }
+        const auto [donor, born, child] = *next;
+        if (donor != own || em.moved_at[child] != born) {
+            continue;
+        }
+        const float* row = x + i * d;
+        const double to_child = l2sqr(d, row, c + child * d);
+        const double to_own = l2sqr(d, row, c + own * d);
+        if (to_child < to_own || (to_child == to_own && child < own)) {
+            labels[i] = child;
+        }
+    }
+    for (size_t j = 0; j < k; j++) {
+        if (rebuild[j]) {
+            std::fill_n(em.pass_sums.begin() + j * d, d, 0.0);
+            em.pass_counts[j] = 0;
+        }
+    }
+    for (int64_t i : order) {
+        const int64_t j = labels[i];
+        if (rebuild[j]) {
+            double* sum = em.pass_sums.data() + j * d;
+            for (size_t t = 0; t < d; t++) {
+                sum[t] += x[i * d + t];
+            }
+            em.pass_counts[j] += 1;
+        }
+    }
 }
 
 /*********************************************************
@@ -216,13 +426,27 @@ size_t next_batch_size(const Emeans& em) {
     return std::min(em.recipe.batch_size, pass_rows(em) - em.epoch_rows_done);
 }
 
-void accumulate_chunk(Emeans& em, size_t m, const float* x, int64_t* labels) {
+void accumulate_chunk(
+        Emeans& em,
+        size_t m,
+        const float* x,
+        int64_t* labels,
+        int32_t* second_labels) {
     const size_t d = em.d, k = em.k;
     const float* c = em.positions.data();
-    std::vector<float> dis(m);
+    const bool cost = em.unused_threshold < 0;
+    std::vector<float> dis(m), second(cost ? m : 0);
     std::vector<int64_t> own_labels(labels ? 0 : m);
     int64_t* lab = labels ? labels : own_labels.data();
-    knn_L2sqr(x, c, d, m, k, 1, dis.data(), lab);
+    assign_rows(
+            em,
+            m,
+            x,
+            c,
+            dis.data(),
+            lab,
+            cost ? second.data() : nullptr,
+            second_labels);
     double obj = 0;
     for (size_t i = 0; i < m; i++) {
         FAISS_THROW_IF_MSG(
@@ -230,7 +454,7 @@ void accumulate_chunk(Emeans& em, size_t m, const float* x, int64_t* labels) {
         obj += dis[i];
     }
     if (!em.removal_stats.empty()) {
-        // without second-nearest distances, the removal costs stay 0
+        // mass-based revival reads only U: d2 = d1 keeps the removal costs 0
         accumulate_removal_stats(
                 d,
                 m,
@@ -238,7 +462,7 @@ void accumulate_chunk(Emeans& em, size_t m, const float* x, int64_t* labels) {
                 x,
                 lab,
                 dis.data(),
-                dis.data(),
+                cost ? second.data() : dis.data(),
                 c,
                 em.axes.data(),
                 em.batch_removal.data());
@@ -247,7 +471,13 @@ void accumulate_chunk(Emeans& em, size_t m, const float* x, int64_t* labels) {
     accumulate_cluster_sums(d, m, k, x, lab, em.batch_stats.data());
 }
 
-void accumulate_rows(Emeans& em, size_t m, const float* x, int64_t* labels) {
+/// accumulate() with optional second-nearest labels for the handover
+void accumulate_rows(
+        Emeans& em,
+        size_t m,
+        const float* x,
+        int64_t* labels,
+        int32_t* second_labels) {
     const size_t target = next_batch_size(em);
     FAISS_THROW_IF_NOT_FMT(
             m <= target - em.pending_rows,
@@ -262,7 +492,11 @@ void accumulate_rows(Emeans& em, size_t m, const float* x, int64_t* labels) {
     for (size_t begin = 0; begin < m; begin += chunk) {
         const size_t mi = std::min(chunk, m - begin);
         accumulate_chunk(
-                em, mi, x + begin * d, labels ? labels + begin : nullptr);
+                em,
+                mi,
+                x + begin * d,
+                labels ? labels + begin : nullptr,
+                second_labels ? second_labels + begin : nullptr);
         em.pending_rows += mi;
     }
 }
@@ -275,13 +509,15 @@ void apply_statistics(Emeans& em, double alpha) {
     const float alpha_f = alpha, decay_f = decay;
     const float* stats = em.batch_stats.data();
     if (!em.removal_stats.empty()) {
-        // EMA of U: every row decays, touched rows add their sums of p y
+        // EMAs of U and R: every row decays, then adds its batch sums (U:
+        // touched rows only)
         std::vector<int64_t> touched;
         for (size_t j = 0; j < k; j++) {
             float* u = em.removal_stats.data() + j * (d + 1);
-            for (size_t t = 0; t < d; t++) {
+            for (size_t t = 0; t <= d; t++) {
                 u[t] *= decay_f;
             }
+            u[d] += alpha_f * em.batch_removal[j * (d + 1) + d];
             if (stats[j * (d + 1) + d] != 0) {
                 touched.push_back(j);
             }
@@ -355,7 +591,7 @@ void Emeans::begin(idx_t n_in, const float* init_centroids) {
     batch_stats.assign(k * (d + 1), 0);
     pending_rows = 0;
     split_rng = RandomGenerator(uint64_t(seed) + 15486557);
-    const bool revival = unused_threshold > 0;
+    const bool revival = unused_threshold != 0;
     removal_stats.assign(revival ? k * (d + 1) : 0, 0);
     batch_removal.assign(revival ? k * (d + 1) : 0, 0);
     axes.assign(revival ? k * d : 0, 0);
@@ -363,6 +599,8 @@ void Emeans::begin(idx_t n_in, const float* init_centroids) {
         float_randn(axes.data(), k * d, seed);
         fvec_renorm_L2(d, k, axes.data());
     }
+    moved_at.clear();
+    split_events.clear();
     iteration_stats.clear();
     n_splits = 0;
     step = epoch = 0;
@@ -383,7 +621,7 @@ void Emeans::begin(idx_t n_in, const float* init_centroids) {
 }
 
 void Emeans::accumulate(idx_t n_in, const float* x, int64_t* labels) {
-    accumulate_rows(*this, n_in, x, labels);
+    accumulate_rows(*this, n_in, x, labels, nullptr);
 }
 
 void Emeans::update() {
@@ -396,7 +634,10 @@ void Emeans::update() {
     apply_statistics(
             *this, scheduled_alpha(recipe.alpha0, step, recipe.total_steps));
     if ((step + 1) % kCheckUnusedEvery == 0 && !removal_stats.empty()) {
-        apply_splits(*this, choose_mass_splits(*this));
+        apply_splits(
+                *this,
+                unused_threshold < 0 ? choose_removal_splits(*this)
+                                     : choose_mass_splits(*this));
     }
     step++;
     epoch_rows_done += expected;
@@ -470,13 +711,15 @@ void Emeans::finalize() {
 namespace {
 
 /// gather the rows order[0:m] of x in chunks of kAssignmentChunkSize,
-/// accumulate them and, if requested, capture their labels by row
+/// accumulate them and, if requested, capture their labels by row and their
+/// second-nearest labels in visiting order
 void accumulate_batch(
         Emeans& em,
         const float* x,
         const int* order,
         size_t m,
-        int64_t* labels) {
+        int64_t* labels,
+        int32_t* second_labels) {
     const size_t d = em.d, chunk = kAssignmentChunkSize;
     std::vector<float> rows;
     std::vector<int64_t> lab(labels ? std::min(chunk, m) : 0);
@@ -486,7 +729,12 @@ void accumulate_batch(
         for (size_t r = 0; r < mc; r++) {
             std::copy_n(x + order[c0 + r] * d, d, rows.data() + r * d);
         }
-        accumulate_rows(em, mc, rows.data(), labels ? lab.data() : nullptr);
+        accumulate_rows(
+                em,
+                mc,
+                rows.data(),
+                labels ? lab.data() : nullptr,
+                second_labels ? second_labels + c0 : nullptr);
         for (size_t r = 0; labels && r < mc; r++) {
             labels[order[c0 + r]] = lab[r];
         }
@@ -513,10 +761,15 @@ void train_rows(
     }
     em.begin(n, init_centroids);
     labels.assign(em.capture_assignments ? n : 0, -1);
+    std::vector<int32_t> second_labels(
+            em.capture_assignments && em.unused_threshold < 0 ? n : 0);
     const size_t nepoch = em.recipe.epoch_rows.size();
     std::vector<int> order(n);
     for (size_t e = 0; e < nepoch; e++) {
         const bool last = e + 1 == nepoch;
+        if (last && !second_labels.empty()) {
+            em.moved_at.assign(k, -1);
+        }
         rand_perm(order.data(), n, uint64_t(em.seed) + 1 + e);
         while (const size_t m = next_batch_size(em)) {
             accumulate_batch(
@@ -524,11 +777,21 @@ void train_rows(
                     x,
                     order.data() + em.epoch_rows_done,
                     m,
-                    last && !labels.empty() ? labels.data() : nullptr);
+                    last && !labels.empty() ? labels.data() : nullptr,
+                    last && !second_labels.empty()
+                            ? second_labels.data() + em.epoch_rows_done
+                            : nullptr);
             em.update();
             InterruptCallback::check();
         }
         em.end_epoch();
+    }
+    if (!em.split_events.empty()) {
+        // below one epoch, the last pass covers a prefix of order
+        order.resize(em.recipe.epoch_rows.back());
+        const std::vector<bool> stale =
+                hand_over_rows(em, x, order, labels, second_labels);
+        close_split_centroids(em, x, order, labels, stale);
     }
     em.finalize();
 }
