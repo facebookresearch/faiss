@@ -147,6 +147,7 @@ typedef uint64_t size_t;
 
 #include <faiss/IndexRowwiseMinMax.h>
 
+#include <faiss/impl/approx_topk/approx_topk_types.h>
 #include <faiss/impl/FaissAssert.h>
 
 #include <faiss/IndexBinaryFlat.h>
@@ -806,7 +807,7 @@ void gpu_sync_all_devices()
 %template(IndexBinaryIDMap2) faiss::IndexIDMap2Template<faiss::IndexBinary>;
 
 
-%include <faiss/impl/approx_topk/approx_topk.h>
+%include <faiss/impl/approx_topk/approx_topk_types.h>
 
 #ifdef FAISS_ENABLE_SVS
 %ignore faiss::to_svs_storage_kind;
