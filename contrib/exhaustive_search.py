@@ -168,6 +168,11 @@ def range_ground_truth(
     returns it block by block.
     """
     nq, d = xq.shape
+    empty_I = np.empty(0, dtype="int64")
+    empty_D = np.empty(0, dtype="float32")
+    if nq == 0:
+        return np.zeros(1, dtype="uint64"), empty_D, empty_I
+
     t0 = time.time()
     xq = np.ascontiguousarray(xq, dtype="float32")
 
@@ -202,8 +207,6 @@ def range_ground_truth(
         i0 += ni
         LOG.info("%d db elements, %.3f s" % (i0, time.time() - t0))
 
-    empty_I = np.zeros(0, dtype="int64")
-    empty_D = np.zeros(0, dtype="float32")
     # import pdb; pdb.set_trace()
     D = [(np.hstack(i) if i != [] else empty_D) for i in D]
     I = [(np.hstack(i) if i != [] else empty_I) for i in I]

@@ -205,6 +205,30 @@ jobs:
     if: ${{ needs.changes.outputs.has_gpu_changes == 'true' || github.event_name != 'pull_request' }}
     runs-on: linux-amd-rocm-mi325-ubuntu-24
     container:
+      image: public.ecr.aws/docker/library/ubuntu:24.04
+      options: --device=/dev/kfd --device=/dev/dri --ipc=host --shm-size 16G --group-add video --cap-add=SYS_PTRACE --cap-add=SYS_ADMIN
+    steps:
+      - name: Container setup
+        run: |
+            if [ -f /.dockerenv ]; then
+              apt-get update && apt-get install -y sudo && apt-get install -y git
+              git config --global --add safe.directory '*'
+            else
+              echo 'Skipping. Current job is not running inside a container.'
+            fi
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build and Test (cmake)
+        uses: ./.github/actions/build_cmake
+        with:
+          gpu: ON
+          rocm: ON
+  linux-x86_64-GPU-w-ROCm-hipVS-cmake:
+    name: Linux x86_64 GPU w/ ROCm + hipVS (cmake)
+    needs: [linux-x86_64-cmake, changes]
+    if: ${{ needs.changes.outputs.has_gpu_changes == 'true' || github.event_name != 'pull_request' }}
+    runs-on: linux-amd-rocm-mi325-ubuntu-24
+    container:
       image: ubuntu:24.04
       options: --device=/dev/kfd --device=/dev/dri --ipc=host --shm-size 16G --group-add video --cap-add=SYS_PTRACE --cap-add=SYS_ADMIN
     steps:
@@ -223,6 +247,7 @@ jobs:
         with:
           gpu: ON
           rocm: ON
+          cuvs: ON
   linux-x86_64-GPU-w-CUVS-cmake:
     name: Linux x86_64 GPU w/ cuVS (cmake)
     needs: [linux-x86_64-cmake, changes]
@@ -420,7 +445,7 @@ jobs:
     if: ${{ needs.changes.outputs.has_gpu_changes == 'true' || github.event_name != 'pull_request' }}
     runs-on: 4-core-ubuntu-gpu-t4
     env:
-      CUDA_ARCHS: "75-real;80;86-real;90;100;120"
+      CUDA_ARCHS: "75-real;120-real"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -477,6 +502,13 @@ jobs:
           echo "deb [arch=riscv64] http://ports.ubuntu.com/ubuntu-ports ${CODENAME} main restricted universe" \
             | sudo tee    /etc/apt/sources.list.d/riscv64-ports.list
           echo "deb [arch=riscv64] http://ports.ubuntu.com/ubuntu-ports ${CODENAME}-updates main restricted universe" \
+            | sudo tee -a /etc/apt/sources.list.d/riscv64-ports.list
+          # Multi-Arch: same packages (libc6, libgomp1, ...) must have the same
+          # version for amd64 and riscv64. The runner's amd64 sources include
+          # ${CODENAME}-security, so without this pocket apt can only find older
+          # riscv64 versions and stops with "Packages were downgraded and -y
+          # was used without --allow-downgrades".
+          echo "deb [arch=riscv64] http://ports.ubuntu.com/ubuntu-ports ${CODENAME}-security main restricted universe" \
             | sudo tee -a /etc/apt/sources.list.d/riscv64-ports.list
 
           sudo apt-get update -qq

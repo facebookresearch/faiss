@@ -1,5 +1,13 @@
 /*
- * Copyright (c) Meta Platforms, Inc. and affiliates.
+ * Portions Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/*
+ * Portions Copyright 2026 Arm Limited and/or its affiliates
+ * <open-source-office@arm.com>
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
@@ -176,6 +184,10 @@ void fvec_L2sqr_ny_transposed(
         size_t d,
         size_t d_offset,
         size_t ny);
+
+/* true if fvec_L2sqr_ny_transposed<SIMDLevel> has a vector kernel for d */
+template <SIMDLevel>
+bool fvec_L2sqr_ny_transposed_has_kernel(size_t d);
 
 /* compute ny square L2 distance between x and a set of contiguous y vectors
    and return the index of the nearest vector.
@@ -369,7 +381,9 @@ void pairwise_indexed_inner_product(
  * KNN functions
  ***************************************************************************/
 
-// threshold on nx * d above which we switch to BLAS to compute distances
+// threshold on nx * d above which we switch to BLAS to compute distances.
+// On Arm, inside an OpenMP parallel region, BLAS also wins when d >= 64,
+// nx >= 4, and nx * d * ny >= 32 * distance_compute_blas_threshold.
 FAISS_API extern int distance_compute_blas_threshold;
 
 // block sizes for BLAS distance computations
@@ -454,6 +468,37 @@ void knn_L2sqr(
         int64_t* indexes,
         const float* y_norm2 = nullptr,
         const IDSelector* sel = nullptr);
+
+/** Search using authoritative FP32 database score norms and per-call blocks.
+ *
+ * Scores use the existing norm-expansion kernels: ||x||^2 + y_norm2[j]
+ * - 2 * x.y[j], with the existing nonnegative clamp. y_norm2 may include a
+ * bias/offset or +infinity mask; returned scores need not be plain L2
+ * distances. The caller is responsible for their interpretation.
+ *
+ * Uses the same top-k handlers, fused/SIMD BLAS and database-parallel paths
+ * as knn_L2sqr with forced norm expansion, without reading/writing the BLAS
+ * threshold or block globals. Result-handler selection (including
+ * distance_compute_min_k_reservoir) and the OpenMP thread count follow the
+ * normal knn_L2sqr policies. Blocks must be positive; y_norm2 must contain
+ * ny entries for a nonempty database. No selector is supported.
+ *
+ * Outputs have nx * k entries, sorted by score. With ny == 0, each entry
+ * has the existing neutral distance and -1 ID; nx == 0 writes no outputs.
+ * Other input/output storage requirements are the same as knn_L2sqr.
+ */
+void knn_L2sqr_with_norms(
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t nx,
+        size_t ny,
+        size_t k,
+        float* distances,
+        int64_t* indexes,
+        const float* y_norm2,
+        size_t query_block_size,
+        size_t database_block_size);
 
 /** knn_inner_product for packed IEEE binary16 queries (x: nx * d uint16_t).
  *

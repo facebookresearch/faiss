@@ -409,6 +409,16 @@ class TestPiPNNClone(unittest.TestCase):
         del index
         np.testing.assert_equal((graph_of(clone), clone.search(xq, K)), ref)
 
+    def test_clone_survives_sink_repair(self):
+        _, xb, _ = get_dataset_2(DIM, 0, 2000, 0)
+        index = faiss.IndexPiPNNFlat(DIM, 16)
+        index.add(xb)
+        # every search stops at the entry point
+        faiss.rev_swig_ptr(index.pipnn.graph.data(), len(xb) * 16)[:] = -1
+        clone = faiss.clone_index(index)  # shares the graph rows
+        index.add_links_from_sample(len(xb), faiss.swig_ptr(xb), faiss.Float32)
+        np.testing.assert_array_equal(graph_of(clone)[0], -1)
+
 
 class TestPiPNNFactory(unittest.TestCase):
     def test_strings(self):
@@ -429,6 +439,36 @@ class TestPiPNNFactory(unittest.TestCase):
 
 
 class TestPiPNNCoarseQuantizer(unittest.TestCase):
+    def test_ivf_deferred_build(self):
+        training = (
+            np.arange(128) % 8 * 100 + np.arange(128) // 8 * 0.01
+        ).astype("float32").reshape(-1, 1)
+        for mode in (0, 2):
+            with self.subTest(quantizer_trains_alone=mode):
+                quantizer = faiss.IndexPiPNNFlat(1, 32)
+                quantizer.defer_build = True
+                self.assertGreater(quantizer.link_samples_per_node, 0)
+                index = faiss.IndexIVFFlat(quantizer, 1, 8)
+                index.quantizer_trains_alone = mode
+                assignment = faiss.IndexFlatL2(1)
+                index.clustering_index = assignment
+                index.cp.min_points_per_centroid = 1
+                index.train(training)
+                self.assertTrue(index.is_trained)
+                self.assertEqual(quantizer.ntotal, 8)
+                self.assertFalse(quantizer.is_built())
+                with self.assertRaisesRegex(RuntimeError, "call build"):
+                    quantizer.add_links_from_sample(
+                        len(training), faiss.swig_ptr(training), faiss.Float32
+                    )
+                quantizer.build()
+                index.add(training)
+                self.assertEqual(index.ntotal, len(training))
+                np.testing.assert_array_equal(
+                    quantizer.search(training, 1)[1],
+                    quantizer.storage.search(training, 1)[1],
+                )
+
     def test_ivf_pipnn(self):
         xt, _, xq = get_dataset_2(DIM, 10000, 0, NQ)
         index = faiss.index_factory(DIM, "IVF256_PiPNN,Flat")
@@ -437,3 +477,36 @@ class TestPiPNNCoarseQuantizer(unittest.TestCase):
         index.train(xt)
         centroids = quantizer.reconstruct_n(0, quantizer.ntotal)
         self.assertGreaterEqual(recall(quantizer, centroids, xq), 0.95)
+
+
+class TestPiPNNSinkRepair(unittest.TestCase):
+    def test_sample_formats(self):
+        queries = np.full((20, 1), 690, dtype="float32")
+        codec = faiss.IndexScalarQuantizer(1, faiss.ScalarQuantizer.QT_8bit)
+        codec.train(queries)
+        samples = (
+            ("fp32", queries, faiss.Float32, None),
+            ("fp16", queries.astype("float16"), faiss.Float16, None),
+            ("encoded", codec.sa_encode(queries), faiss.Float32, codec),
+        )
+        for name, sample, numeric_type, sample_codec in samples:
+            with self.subTest(sample=name):
+                index = faiss.IndexPiPNNFlat(1, 2)
+                index.add((np.arange(8) * 100).astype("float32").reshape(-1, 1))
+                # 0 <-> 1 <-> 2 and nothing else: queries near 7 stop at 2
+                graph = np.full((8, 2), -1, dtype="int32")
+                graph[0, 0] = 1
+                graph[1] = [0, 2]
+                graph[2] = [0, 1]
+                links = faiss.MaybeOwnedVectorInt32()
+                faiss.copy_array_to_vector(graph.ravel(), links)
+                index.pipnn.graph = links
+                index.pipnn.entry_point = 0
+                np.testing.assert_array_equal(index.search(queries, 1)[1], 2)
+                index.add_links_from_sample(
+                    len(sample), faiss.swig_ptr(sample), numeric_type,
+                    sample_codec
+                )
+                np.testing.assert_equal(
+                    index.search(queries, 1), index.storage.search(queries, 1)
+                )

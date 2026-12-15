@@ -127,6 +127,23 @@ class TestExhaustiveSearch(unittest.TestCase):
     def test_range_IP(self):
         self.do_test_range(faiss.METRIC_INNER_PRODUCT)
 
+    def test_range_empty_queries(self):
+        xq = np.empty((0, 2), dtype="float32")
+        xb = np.array([[0, 1], [2, 3]], dtype="float32")
+        database = iter([xb])
+
+        actual = range_ground_truth(xq, database, 1.0, ngpu=0)
+
+        self.assertIs(next(database, None), xb)
+        expected = (
+            np.array([0], dtype="uint64"),
+            np.empty(0, dtype="float32"),
+            np.empty(0, dtype="int64"),
+        )
+        for result, reference in zip(actual, expected):
+            self.assertEqual(result.dtype, reference.dtype)
+            np.testing.assert_array_equal(result, reference)
+
     def test_query_iterator(self):
         ds = datasets.SyntheticDataset(32, 0, 1000, 1000)
         xq = ds.get_queries()

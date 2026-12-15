@@ -239,10 +239,10 @@ endif()
 
 if(FAISS_ENABLE_GPU)
   if(FAISS_ENABLE_ROCM)
-    target_link_libraries(swigfaiss PRIVATE hip::host)
-    target_link_libraries(swigfaiss_avx2 PRIVATE hip::host)
-    target_link_libraries(swigfaiss_avx512 PRIVATE hip::host)
-    target_link_libraries(swigfaiss_avx512_spr PRIVATE hip::host)
+    target_link_libraries(swigfaiss PRIVATE hip::host $<$<BOOL:${FAISS_ENABLE_CUVS}>:cuvs::cuvs>)
+    target_link_libraries(swigfaiss_avx2 PRIVATE hip::host $<$<BOOL:${FAISS_ENABLE_CUVS}>:cuvs::cuvs>)
+    target_link_libraries(swigfaiss_avx512 PRIVATE hip::host $<$<BOOL:${FAISS_ENABLE_CUVS}>:cuvs::cuvs>)
+    target_link_libraries(swigfaiss_avx512_spr PRIVATE hip::host $<$<BOOL:${FAISS_ENABLE_CUVS}>:cuvs::cuvs>)
     target_link_libraries(faiss_example_external_module PRIVATE hip::host)
   else()
     find_package(CUDAToolkit REQUIRED)
@@ -531,6 +531,12 @@ install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../../contrib/"
 # Install contrib/e_means subpackage documentation
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../contrib/e_means/README.md"
   DESTINATION faiss/contrib/e_means
+)
+
+# Install contrib/optimal_kmeans subpackage documentation
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../../contrib/optimal_kmeans/"
+  DESTINATION faiss/contrib/optimal_kmeans
+  FILES_MATCHING PATTERN "*.md"
 )
 
 # Install contrib/torch subpackage data files

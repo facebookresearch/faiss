@@ -29,10 +29,11 @@ namespace faiss {
  * every SIMDLevel has a concrete specialization.
  ***************************************************************************/
 
-#define FAISS_INHERIT_HAMMING(Class)                                     \
-    template <>                                                          \
-    struct Class##_tpl<SIMDLevel::AVX2> : Class##_tpl<SIMDLevel::NONE> { \
-        using Class##_tpl<SIMDLevel::NONE>::Class##_tpl;                 \
+#define FAISS_INHERIT_HAMMING(Class)                                          \
+    template <>                                                               \
+    struct Class##                                                            \
+            _tpl<SIMDLevel::AVX2> : detail::Class##_scalar<SIMDLevel::AVX2> { \
+        using detail::Class##_scalar<SIMDLevel::AVX2>::Class##_scalar;        \
     }
 
 FAISS_INHERIT_HAMMING(HammingComputer16);

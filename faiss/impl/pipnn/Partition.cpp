@@ -268,6 +268,7 @@ std::unique_ptr<uint16_t[]> assign_leaders(
 #pragma omp parallel
     {
         AlignedTable<float, 64> stripe_vecs, leader_vecs, dist;
+        std::vector<const float*> stripe_rows, leader_rows;
         std::vector<float> leader_norms;
         size_t n_done = 0;
 #pragma omp for schedule(FAISS_OMP_DYNAMIC)
@@ -284,25 +285,27 @@ std::unique_ptr<uint16_t[]> assign_leaders(
                     const SplitInfo& sp = plan.splits[item.split];
                     const size_t S = std::min(kStripe, nd.size - item.begin);
                     const size_t L = sp.leaders.size();
-                    ensure_size(stripe_vecs, S * d);
-                    ensure_size(leader_vecs, L * d);
                     ensure_size(dist, S * L);
                     leader_norms.resize(L);
-                    gather_rows(
+                    row_pointers(
                             storage,
                             nd.ids + item.begin,
                             S,
-                            stripe_vecs.data());
-                    gather_rows(
-                            storage, sp.leaders.data(), L, leader_vecs.data());
+                            stripe_vecs,
+                            stripe_rows);
+                    row_pointers(
+                            storage,
+                            sp.leaders.data(),
+                            L,
+                            leader_vecs,
+                            leader_rows);
                     for (size_t l = 0; l < L; l++) {
-                        leader_norms[l] =
-                                fvec_norm_L2sqr(leader_vecs.data() + l * d, d);
+                        leader_norms[l] = fvec_norm_L2sqr(leader_rows[l], d);
                     }
                     stripe_assign(
-                            stripe_vecs.data(),
+                            stripe_rows.data(),
                             S,
-                            leader_vecs.data(),
+                            leader_rows.data(),
                             leader_norms.data(),
                             L,
                             d,
