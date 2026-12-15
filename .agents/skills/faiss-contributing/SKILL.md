@@ -59,7 +59,7 @@ Run one Python test file while you iterate, for example `pytest tests/test_index
 
 - **Headers**: add to `FAISS_HEADERS`.
 - **Common source files** (no SIMD): add to `FAISS_SRC`.
-- **SIMD-specific source files**: add to the matching `FAISS_SIMD_<LEVEL>_SRC` list. Per-level files get per-file compiler flags for their level; common files get baseline-only flags. A SIMD file has no whole-file guard. Guard rules and the level list are in `faiss/docs/simd_dynamic_dispatch_migration.md`.
+- **SIMD-specific source files**: add to the matching `FAISS_SIMD_<LEVEL>_SRC` list. Per-level files get per-file compiler flags for their level; common files get baseline-only flags. A SIMD file has no whole-file guard. Guard rules and the level list are in `faiss/docs/simd_dynamic_dispatch.md`.
 - **C++ tests**: add to `FAISS_TEST_SRC` in `tests/CMakeLists.txt`.
 
 ## Add a metric type
@@ -103,7 +103,7 @@ Many proposals solve a real problem with a solution too specific for the core li
 - A subclass after its base class in a `DOWNCAST`, `index_write.cpp` or `TRYCLONE` chain: the base-class branch wins.
 - A negated condition inside a `FAISS_THROW_IF_NOT*` macro: pick the macro polarity that lets you write the condition positively (see `AGENTS.md`).
 - Private struct members, or smart pointers in SWIG-bound ownership: use raw pointers with explicit `own_fields` ownership, plus a `*_up()` variant where a function returns ownership.
-- A whole-file guard in a per-level SIMD file, or a compiler macro that decides whether a SIMD level exists: see `faiss/docs/simd_dynamic_dispatch_migration.md`.
+- A whole-file guard in a per-level SIMD file, or a compiler macro that decides whether a SIMD level exists: see `faiss/docs/simd_dynamic_dispatch.md`.
 
 ## Pull request checklist
 

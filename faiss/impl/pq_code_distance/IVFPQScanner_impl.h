@@ -21,7 +21,6 @@
 #include <faiss/impl/platform_macros.h>
 #include <faiss/impl/pq_code_distance/IVFPQ_QueryTables.h>
 #include <faiss/impl/pq_code_distance/pq_code_distance-inl.h>
-#include <faiss/impl/simd_dispatch.h>
 #include <faiss/invlists/DirectMap.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/hamming.h>

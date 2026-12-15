@@ -12,7 +12,7 @@ Write "Faiss", not "FAISS", in any comment or doc, and correct existing mis-capi
 |---|---|
 | Contributing with an agent | `.agents/skills/faiss-contributing/SKILL.md` |
 | Contributing a pull request | `CONTRIBUTING.md` |
-| SIMD code or a SIMD level | `faiss/docs/simd_dynamic_dispatch_migration.md` |
+| SIMD code or a SIMD level | `faiss/docs/simd_dynamic_dispatch.md` |
 | Choosing an index for a use case | [Guidelines to choose an index](https://github.com/facebookresearch/faiss/wiki/Guidelines-to-choose-an-index) |
 | Benchmark code | `benchs/` (Python scripts), `perf_tests/` (gbench targets) |
 | C API, Python packaging | `c_api/`, `faiss/python/`, `pyproject.toml` |

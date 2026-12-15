@@ -14,8 +14,6 @@
 #include <faiss/impl/simdlib/simdlib_dispatch.h>
 #include <faiss/utils/simd_levels.h>
 
-#include <faiss/impl/simd_dispatch.h>
-
 #include <faiss/IndexIVF.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/IDSelector.h>
