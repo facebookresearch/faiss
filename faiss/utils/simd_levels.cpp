@@ -69,12 +69,22 @@ bool SIMDConfig::has_dynamic_dispatch() {
     return (hwcap2 & HWCAP2_SVEBF16) != 0 && (hwcap2 & HWCAP2_BF16) != 0;
 }
 
+// The ARM_NEON_BF16 files are compiled with +bf16 and use only the Advanced
+// SIMD BF16 instructions.
+[[maybe_unused]] static bool has_neon_bf16() {
+    return (getauxval(AT_HWCAP2) & HWCAP2_BF16) != 0;
+}
+
 #elif defined(__APPLE__)
 // Apple Silicon does NOT support SVE
 [[maybe_unused]] static bool has_sve() {
     return false;
 }
 [[maybe_unused]] static bool has_sve_bf16() {
+    return false;
+}
+// Not detected yet on Apple Silicon (M2 and later have FEAT_BF16).
+[[maybe_unused]] static bool has_neon_bf16() {
     return false;
 }
 
@@ -86,6 +96,9 @@ bool SIMDConfig::has_dynamic_dispatch() {
 [[maybe_unused]] static bool has_sve_bf16() {
     return false;
 }
+[[maybe_unused]] static bool has_neon_bf16() {
+    return false;
+}
 
 #endif // __linux__ / __APPLE__ / other
 
@@ -94,6 +107,9 @@ bool SIMDConfig::has_dynamic_dispatch() {
     return false;
 }
 [[maybe_unused]] static bool has_sve_bf16() {
+    return false;
+}
+[[maybe_unused]] static bool has_neon_bf16() {
     return false;
 }
 #endif
@@ -204,6 +220,9 @@ uint64_t compiled_simd_levels() {
 #endif
 #ifdef COMPILE_SIMD_ARM_SVE_BF16
     mask |= uint64_t(1) << static_cast<int>(SIMDLevel::ARM_SVE_BF16);
+#endif
+#ifdef COMPILE_SIMD_ARM_NEON_BF16
+    mask |= uint64_t(1) << static_cast<int>(SIMDLevel::ARM_NEON_BF16);
 #endif
 #ifdef COMPILE_SIMD_RISCV_RVV
     mask |= uint64_t(1) << static_cast<int>(SIMDLevel::RISCV_RVV);
@@ -387,6 +406,18 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
     }
 #endif
 
+#ifdef COMPILE_SIMD_ARM_NEON_BF16
+    // Selected only on machines without SVE: ARM_NEON_BF16 falls back to
+    // ARM_NEON, so selecting it on an SVE machine would skip the SVE kernels.
+    if (has_neon_bf16()) {
+        supported_simd_levels |=
+                (1 << static_cast<int>(SIMDLevel::ARM_NEON_BF16));
+        if (detected_level == SIMDLevel::ARM_NEON) {
+            detected_level = SIMDLevel::ARM_NEON_BF16;
+        }
+    }
+#endif
+
 #if defined(__riscv) && defined(COMPILE_SIMD_RISCV_RVV)
     // RVV is always available on RISC-V builds compiled with
     // rv64gcv_zvfhmin: that ISA (including Zvfhmin, used by the QT_fp16
@@ -506,6 +537,8 @@ std::string to_string(SIMDLevel level) {
             return "ARM_SVE";
         case SIMDLevel::ARM_SVE_BF16:
             return "ARM_SVE_BF16";
+        case SIMDLevel::ARM_NEON_BF16:
+            return "ARM_NEON_BF16";
         case SIMDLevel::RISCV_RVV:
             return "RISCV_RVV";
         case SIMDLevel::COUNT:
@@ -538,6 +571,9 @@ SIMDLevel to_simd_level(const std::string& level_str) {
     }
     if (level_str == "ARM_SVE_BF16") {
         return SIMDLevel::ARM_SVE_BF16;
+    }
+    if (level_str == "ARM_NEON_BF16") {
+        return SIMDLevel::ARM_NEON_BF16;
     }
     if (level_str == "RISCV_RVV") {
         return SIMDLevel::RISCV_RVV;

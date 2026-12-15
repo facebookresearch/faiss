@@ -3198,6 +3198,7 @@ SIMDLevel_ARM_SVE: int
 SIMDLevel_RISCV_RVV: int
 SIMDLevel_AVX512_VPOPCNT: int
 SIMDLevel_ARM_SVE_BF16: int
+SIMDLevel_ARM_NEON_BF16: int
 SIMDLevel_COUNT: int
 
 def compiled_simd_levels() -> int: ...

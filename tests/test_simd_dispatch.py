@@ -69,6 +69,7 @@ def get_available_simd_levels():
         "ARM_NEON",
         "ARM_SVE",
         "ARM_SVE_BF16",
+        "ARM_NEON_BF16",
         "RISCV_RVV",
     ]
     levels = []
@@ -394,6 +395,50 @@ for lvl in range(int(faiss.SIMDLevel_COUNT)):
             f"detected={detected}, cpu_capable={capable}",
         )
 
+
+    def test_neon_bf16_detection_matches_cpu_features(self):
+        """The ARM_NEON_BF16 code is compiled with +bf16, so the level
+        requires Advanced SIMD BF16. It is selected by default only on
+        machines without SVE."""
+        import platform
+
+        import faiss
+
+        if "DD" not in faiss.get_compile_options():
+            self.skipTest(
+                "Not a DD build - SIMD level is fixed at compile time"
+            )
+
+        if platform.machine().lower() not in ("aarch64", "arm64"):
+            self.skipTest("aarch64-only test")
+
+        if not is_simd_level_compiled("ARM_NEON_BF16"):
+            self.skipTest("ARM_NEON_BF16 is not compiled into this build")
+
+        if os.environ.get("FAISS_SIMD_LEVEL"):
+            self.skipTest(
+                "FAISS_SIMD_LEVEL is already set, which collapses the "
+                "supported set"
+            )
+
+        flags = get_cpu_flags()
+        if flags is None:
+            self.skipTest("/proc/cpuinfo not available")
+        if "asimd" not in flags:
+            # qemu-user shows the /proc/cpuinfo of the host.
+            self.skipTest("/proc/cpuinfo does not describe an aarch64 CPU")
+
+        capable = "bf16" in flags
+        detected = faiss.SIMDConfig.is_simd_level_available(
+            faiss.SIMDLevel_ARM_NEON_BF16
+        )
+
+        self.assertEqual(
+            detected,
+            capable,
+            "ARM_NEON_BF16 detection disagrees with /proc/cpuinfo: "
+            f"detected={detected}, cpu_capable={capable}",
+        )
 
 if __name__ == "__main__":
     unittest.main()
