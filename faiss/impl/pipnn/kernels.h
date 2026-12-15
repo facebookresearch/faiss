@@ -13,7 +13,7 @@
 #include <cstdint>
 
 /*
- * Each kernel makes one BLAS call (sgemm_ or ssyrk_), and results are bitwise
+ * Each kernel makes at most one BLAS call, and results are bitwise
  * reproducible across thread counts only if that call runs single-threaded.
  * So call the kernels inside an OpenMP parallel region, or from serial code
  * only when omp_get_max_threads() == 1, and keep BLAS from threading on its

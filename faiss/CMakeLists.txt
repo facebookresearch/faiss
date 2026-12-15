@@ -17,6 +17,7 @@ set(FAISS_SIMD_AVX2_SRC
   impl/fast_scan/impl-avx2.cpp
   impl/hnsw/avx2.cpp
   impl/nndescent/gram-avx2.cpp
+  impl/pipnn/avx2.cpp
   impl/result_handler/avx2.cpp
   impl/pq_code_distance/avx2.cpp
   impl/scalar_quantizer/sq-avx2.cpp
@@ -35,6 +36,7 @@ set(FAISS_SIMD_AVX512_SRC
   impl/fast_scan/impl-avx512.cpp
   impl/hnsw/avx512.cpp
   impl/nndescent/gram-avx512.cpp
+  impl/pipnn/avx512.cpp
   impl/result_handler/avx512.cpp
   impl/pq_code_distance/avx512.cpp
   impl/polysemous_training/avx512.cpp
@@ -357,6 +359,8 @@ set(FAISS_HEADERS
   impl/pipnn/Partition.h
   impl/nndescent/gram.h
   impl/pipnn/kernels.h
+  impl/pipnn/simd_kernels.h
+  impl/pipnn/topk_impl.h
   impl/Panorama.h
   impl/PanoramaStats.h
   impl/PdxLayout.h
