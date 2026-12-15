@@ -88,6 +88,23 @@ class TestPiPNNBuild(unittest.TestCase):
         self.assertEqual(p.effective_alpha(faiss.METRIC_L2), 1.25)
         self.assertRaises(RuntimeError, p.effective_alpha, faiss.METRIC_L1)
 
+    def test_auto_leaf_k_and_reservoir_size(self):
+        for R, expected in ((64, (2, 64)), (77, (3, 77))):
+            p = faiss.PiPNN(R)
+            self.assertEqual(
+                (p.effective_leaf_k(), p.effective_reservoir_size()), expected
+            )
+        # auto values let R > 64 build and fill rows more than leaf_k = 2
+        _, xb, _ = get_dataset_2(DIM, 0, 5000, 0)
+        filled = []
+        for leaf_k in (0, 2):
+            index = faiss.IndexPiPNNFlat(DIM, 128)
+            index.pipnn.leaf_k = leaf_k
+            index.pipnn.c_max = 256
+            index.add(xb)
+            filled.append((graph_of(index)[0] >= 0).mean())
+        self.assertGreater(filled[0], filled[1])
+
     def test_sq8_train_add_search(self):
         _, xb, xq = get_dataset_2(DIM, 0, 10000, 200)
         index = faiss.IndexPiPNNSQ(DIM, faiss.ScalarQuantizer.QT_8bit, 32)
@@ -254,12 +271,13 @@ class TestPiPNNErrors(unittest.TestCase):
 
         bad = [
             ("R", 0),
-            ("R", 65),  # > reservoir_size
-            ("leaf_k", 0),
+            ("R", 256),  # auto reservoir_size 256 > 255
+            ("leaf_k", -1),
             ("leaf_k", 1025),  # > c_max
             ("hash_bits", 0),
-            ("reservoir_size", 0),
+            ("reservoir_size", -1),
             ("reservoir_size", 256),
+            ("reservoir_size", 63),  # < R
             ("c_min", 0),
             ("c_min", 2000),  # > c_max
             ("c_max", 4097),
@@ -317,6 +335,9 @@ class TestPiPNNSerialization(unittest.TestCase):
         index2 = faiss.deserialize_index(faiss.serialize_index(index))
         self.assertIsInstance(index2, faiss.IndexPiPNNFlat)
         self.assert_same_index(index, index2)
+        self.assertEqual(
+            (index2.pipnn.leaf_k, index2.pipnn.reservoir_size), (2, 64)
+        )
 
         sq = faiss.IndexScalarQuantizer(DIM, faiss.ScalarQuantizer.QT_8bit)
         sq.train(self.xb)

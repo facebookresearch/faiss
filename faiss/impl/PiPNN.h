@@ -69,13 +69,13 @@ void build_with_chunk(
 /// PiPNN graph (Rubel et al., KDD '26, arXiv:2602.21247).
 struct PiPNN {
     // build parameters
-    int R = 64;              ///< max out-degree
-    int leaf_k = 2;          ///< neighbours each point offers per leaf
-    int hash_bits = 12;      ///< HashPrune keeps one candidate per hash bucket
-    int reservoir_size = 64; ///< candidates kept per point
-    int c_max = 1024;        ///< largest leaf
-    int c_min = 128;         ///< smaller partition children are merged
-    int leader_cap = 1000;   ///< most leaders per split
+    int R = 64;             ///< max out-degree
+    int leaf_k = 0;         ///< neighbours each point offers per leaf; 0 = auto
+    int hash_bits = 12;     ///< HashPrune keeps one candidate per hash bucket
+    int reservoir_size = 0; ///< candidates kept per point; 0 = auto
+    int c_max = 1024;       ///< largest leaf
+    int c_min = 128;        ///< smaller partition children are merged
+    int leader_cap = 1000;  ///< most leaders per split
     float leader_fraction = 0.005f; ///< leaders per split, fraction of its size
     float alpha = 0;                ///< 0 = 1.2
     std::vector<int> fanout = {10, 3}; ///< leaders joined per depth, then 1
@@ -99,6 +99,10 @@ struct PiPNN {
     explicit PiPNN(int R_in) : R(R_in) {}
 
     float effective_alpha(MetricType metric) const;
+    /// leaf_k, or max(2, ceil(R / 32))
+    int effective_leaf_k() const;
+    /// reservoir_size, or max(64, R)
+    int effective_reservoir_size() const;
 
     void check_params() const;
 
