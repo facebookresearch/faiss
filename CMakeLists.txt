@@ -85,7 +85,8 @@ set(CMAKE_CXX_STANDARD 20)
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 
 # Valid values are "generic", "avx2", "avx512", "avx512_spr", "sve" and "dd"
-# (dynamic dispatch). Only dd builds contain the ARM_SVE_BF16 level.
+# (dynamic dispatch). Only dd builds contain the ARM_SVE_BF16 and
+# ARM_NEON_BF16 levels.
 option(FAISS_OPT_LEVEL "" "generic")
 option(FAISS_ENABLE_GPU "Enable support for GPU indexes." ON)
 option(FAISS_GPU_STATIC "Link GPU libraries statically." OFF)

@@ -60,6 +60,13 @@ constexpr int AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR_SVE_BF16 =
         AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR |
         (1 << int(SIMDLevel::ARM_SVE_BF16));
 
+// BASE_WITH_BF16: BASE_WITH_SPR_SVE_BF16 + ARM_NEON_BF16, for the scalar
+// quantizer distance computers and scanners, which have BF16 versions at all
+// three levels.
+constexpr int AVAILABLE_SIMD_LEVELS_BASE_WITH_BF16 =
+        AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR_SVE_BF16 |
+        (1 << int(SIMDLevel::ARM_NEON_BF16));
+
 // BASE_WITH_SVE: BASE + ARM_SVE, for functions with dedicated SVE
 // implementations.
 constexpr int AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE =
@@ -78,6 +85,8 @@ constexpr SIMDLevel get_simd_fallback(SIMDLevel level) {
         case SIMDLevel::ARM_SVE_BF16:
             return SIMDLevel::ARM_SVE;
         case SIMDLevel::ARM_SVE:
+            return SIMDLevel::ARM_NEON;
+        case SIMDLevel::ARM_NEON_BF16:
             return SIMDLevel::ARM_NEON;
         case SIMDLevel::AVX2:
         case SIMDLevel::ARM_NEON:
@@ -167,7 +176,16 @@ inline auto with_selected_simd_levels(LambdaType&& action) {
             [[fallthrough]];
 #endif
 
-            // For ARM, try from highest to lowest level
+            // For ARM, try from highest to lowest level. ARM_NEON_BF16 is
+            // not on the SVE chain: it falls back to ARM_NEON only, so it
+            // dispatches through get_simd_fallback instead of falling through.
+#ifdef COMPILE_SIMD_ARM_NEON_BF16
+        case SIMDLevel::ARM_NEON_BF16:
+            return dispatch_with_fallback<
+                    available_levels,
+                    SIMDLevel::ARM_NEON_BF16>(std::forward<LambdaType>(action));
+#endif
+
 #ifdef COMPILE_SIMD_ARM_SVE_BF16
         case SIMDLevel::ARM_SVE_BF16:
             if constexpr (
@@ -209,6 +227,7 @@ inline auto with_selected_simd_levels(LambdaType&& action) {
     // dispatch_with_fallback, which recursively walks get_simd_fallback:
     //   x86:   AVX512_SPR -> AVX512_VPOPCNT -> AVX512 -> AVX2 -> NONE
     //   ARM:   ARM_SVE_BF16 -> ARM_SVE -> ARM_NEON -> NONE
+    //          ARM_NEON_BF16 -> ARM_NEON -> NONE (DD builds only)
     //   RISCV: RISCV_RVV -> NONE
     // The first level in the chain that appears in available_levels is
     // selected; if none match, NONE is used unconditionally.

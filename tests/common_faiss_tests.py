@@ -139,6 +139,7 @@ _SIMD_LEVEL_NAMES = {
     faiss.SIMDLevel_RISCV_RVV: "RISCV_RVV",
     faiss.SIMDLevel_AVX512_VPOPCNT: "AVX512_VPOPCNT",
     faiss.SIMDLevel_ARM_SVE_BF16: "ARM_SVE_BF16",
+    faiss.SIMDLevel_ARM_NEON_BF16: "ARM_NEON_BF16",
 }
 
 

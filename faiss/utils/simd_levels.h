@@ -38,6 +38,9 @@ enum class SIMDLevel {
     AVX512_VPOPCNT,
     // ARM_SVE plus the SVE BF16 instructions (BFDOT).
     ARM_SVE_BF16,
+    // ARM_NEON plus the Advanced SIMD BF16 instructions (BFDOT), for
+    // machines with BF16 but without SVE (for example AmpereOne).
+    ARM_NEON_BF16,
 
     COUNT
 };
@@ -97,6 +100,13 @@ enum class SIMDLevel {
 #define FAISS_SIMD_TU_ARM_SVE_BF16 0
 #endif
 
+#if defined(COMPILE_SIMD_ARM_NEON_BF16) && \
+        defined(__ARM_FEATURE_BF16_VECTOR_ARITHMETIC)
+#define FAISS_SIMD_TU_ARM_NEON_BF16 1
+#else
+#define FAISS_SIMD_TU_ARM_NEON_BF16 0
+#endif
+
 #if defined(COMPILE_SIMD_RISCV_RVV) && defined(__riscv_vector)
 #define FAISS_SIMD_TU_RISCV_RVV 1
 #else
@@ -153,7 +163,7 @@ inline constexpr SIMDLevel SINGLE_SIMD_LEVEL = SIMDLevel::NONE;
  * For 256-bit SIMD types (simd16uint16, simd32uint8, etc.), maps:
  *   AVX512/AVX512_VPOPCNT/AVX512_SPR → AVX2
  *   AVX2 → AVX2
- *   ARM_NEON/ARM_SVE/ARM_SVE_BF16 → ARM_NEON
+ *   ARM_NEON/ARM_NEON_BF16/ARM_SVE/ARM_SVE_BF16 → ARM_NEON
  *   NONE → NONE
  ***************************************************************/
 template <SIMDLevel SL>
@@ -162,7 +172,8 @@ struct simd256_level_selector {
             (SL == SIMDLevel::AVX512 || SL == SIMDLevel::AVX512_VPOPCNT ||
              SL == SIMDLevel::AVX512_SPR)
             ? SIMDLevel::AVX2
-            : (SL == SIMDLevel::ARM_SVE || SL == SIMDLevel::ARM_SVE_BF16)
+            : (SL == SIMDLevel::ARM_SVE || SL == SIMDLevel::ARM_SVE_BF16 ||
+               SL == SIMDLevel::ARM_NEON_BF16)
             ? SIMDLevel::ARM_NEON
             : SL == SIMDLevel::RISCV_RVV ? SIMDLevel::NONE
                                          : SL;
@@ -211,7 +222,9 @@ constexpr int simd_width() {
             SL == SIMDLevel::AVX512 || SL == SIMDLevel::AVX512_VPOPCNT ||
             SL == SIMDLevel::AVX512_SPR) {
         return 16;
-    } else if constexpr (SL == SIMDLevel::AVX2 || SL == SIMDLevel::ARM_NEON) {
+    } else if constexpr (
+            SL == SIMDLevel::AVX2 || SL == SIMDLevel::ARM_NEON ||
+            SL == SIMDLevel::ARM_NEON_BF16) {
         return 8;
     } else {
         return 1;

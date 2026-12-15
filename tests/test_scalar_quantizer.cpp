@@ -1177,17 +1177,13 @@ TEST(ScalarQuantizer, RVVZeroDimDistancePathParity) {
     }
 }
 
-// The ARM_SVE_BF16 QT_bf16 distance computers round the query to bf16 and
-// predicate their last block, so they take any d. Rounding a unit query to
+// The ARM_SVE_BF16 and ARM_NEON_BF16 QT_bf16 distance computers round the
+// query to bf16 and predicate or zero-pad their last block, so they take any
+// d. Rounding a unit query to
 // bf16 moves it by at most r = 2^-8. With ||c|| <= 1 + r for the codes, that
 // changes <q, c> by at most r (1 + r), and ||q - c||^2 by at most
 // 2 r (||q|| + ||c||) + r^2 = r (4 + 3 r).
-TEST(ScalarQuantizer, SVEBF16DistancePathParity) {
-    if (!faiss::SIMDConfig::is_simd_level_available(
-                faiss::SIMDLevel::ARM_SVE_BF16)) {
-        GTEST_SKIP() << "ARM_SVE_BF16 not available on this machine";
-    }
-
+static void check_bf16_distance_path_parity(faiss::SIMDLevel level) {
     const float r = 1.0f / 256;
     for (auto metric : {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
         const float bound =
@@ -1196,7 +1192,7 @@ TEST(ScalarQuantizer, SVEBF16DistancePathParity) {
             SCOPED_TRACE(
                     testing::Message() << "metric=" << metric << " d=" << d);
             check_sq_distance_path_parity(
-                    faiss::SIMDLevel::ARM_SVE_BF16,
+                    level,
                     faiss::ScalarQuantizer::QT_bf16,
                     metric,
                     d,
@@ -1205,16 +1201,11 @@ TEST(ScalarQuantizer, SVEBF16DistancePathParity) {
     }
 }
 
-// The ARM_SVE_BF16 QT_bf16 distance computers keep a bf16 copy of the query,
+// The BF16 QT_bf16 distance computers keep a bf16 copy of the query,
 // while the generic ones read the float query on each call, so changing the
 // float query after set_query shows which one was selected. The other
 // quantizer types fall back to ARM_NEON.
-TEST(ScalarQuantizer, SVEBF16DispatchSelection) {
-    if (!faiss::SIMDConfig::is_simd_level_available(
-                faiss::SIMDLevel::ARM_SVE_BF16)) {
-        GTEST_SKIP() << "ARM_SVE_BF16 not available on this machine";
-    }
-
+static void check_bf16_dispatch_selection(faiss::SIMDLevel level) {
     for (size_t d : {1, 7, 13, 33, 64, 257}) {
         const std::vector<float> xb = make_normalized_vectors(2, d);
         faiss::ScalarQuantizer sq(d, faiss::ScalarQuantizer::QT_bf16);
@@ -1222,7 +1213,7 @@ TEST(ScalarQuantizer, SVEBF16DispatchSelection) {
         std::vector<uint8_t> code(sq.code_size);
         sq.compute_codes(xb.data(), code.data(), 1);
 
-        ScopedSIMDLevel scoped(faiss::SIMDLevel::ARM_SVE_BF16);
+        ScopedSIMDLevel scoped(level);
         for (auto metric : {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
             SCOPED_TRACE(
                     testing::Message() << "metric=" << metric << " d=" << d);
@@ -1271,22 +1262,16 @@ TEST(ScalarQuantizer, SVEBF16DispatchSelection) {
             return std::string(typeid(*dc_raw).name()) + " " +
                     typeid(*scanner_raw).name();
         };
-        EXPECT_EQ(
-                selected(faiss::SIMDLevel::ARM_SVE_BF16),
-                selected(faiss::SIMDLevel::ARM_NEON));
+        EXPECT_EQ(selected(level), selected(faiss::SIMDLevel::ARM_NEON));
     }
 }
 
-// The ARM_SVE_BF16 L2 distance computer expands
-// ||q - c||^2 = ||q||^2 + ||c||^2 - 2 <q, c>. It sums ||q||^2 like ||c||^2,
-// so a query that encodes to the code is at distance exactly 0, and it clamps
+// The BF16 L2 distance computers expand
+// ||q - c||^2 = ||q||^2 + ||c||^2 - 2 <q, c>. They sum ||q||^2 like ||c||^2,
+// so a query that encodes to the code is at distance exactly 0, and clamp
 // near-duplicates whose expansion rounds below 0.
-TEST(ScalarQuantizer, SVEBF16L2ExactMatch) {
-    if (!faiss::SIMDConfig::is_simd_level_available(
-                faiss::SIMDLevel::ARM_SVE_BF16)) {
-        GTEST_SKIP() << "ARM_SVE_BF16 not available on this machine";
-    }
-    ScopedSIMDLevel scoped(faiss::SIMDLevel::ARM_SVE_BF16);
+static void check_bf16_l2_exact_match(faiss::SIMDLevel level) {
+    ScopedSIMDLevel scoped(level);
 
     const size_t n = 8;
     for (size_t d : {1, 7, 13, 33, 64, 257, 768}) {
@@ -1333,16 +1318,12 @@ TEST(ScalarQuantizer, SVEBF16L2ExactMatch) {
     }
 }
 
-// End-to-end search at ARM_SVE_BF16. Without an ID selector, the scanner scores
+// End-to-end search at a BF16 level. Without an ID selector, the scanner scores
 // most codes four at a time, and with one, one at a time, so both searches must
 // return the same results. Each query is a database vector, so it finds itself
 // first, at L2 distance 0.
-TEST(ScalarQuantizer, SVEBF16Search) {
-    if (!faiss::SIMDConfig::is_simd_level_available(
-                faiss::SIMDLevel::ARM_SVE_BF16)) {
-        GTEST_SKIP() << "ARM_SVE_BF16 not available on this machine";
-    }
-    ScopedSIMDLevel scoped(faiss::SIMDLevel::ARM_SVE_BF16);
+static void check_bf16_search(faiss::SIMDLevel level) {
+    ScopedSIMDLevel scoped(level);
 
     const size_t d = 61;
     const size_t nb = 257;
@@ -1373,4 +1354,68 @@ TEST(ScalarQuantizer, SVEBF16Search) {
             }
         }
     }
+}
+
+TEST(ScalarQuantizer, SVEBF16DistancePathParity) {
+    if (!faiss::SIMDConfig::is_simd_level_available(
+                faiss::SIMDLevel::ARM_SVE_BF16)) {
+        GTEST_SKIP() << "ARM_SVE_BF16 not available on this machine";
+    }
+    check_bf16_distance_path_parity(faiss::SIMDLevel::ARM_SVE_BF16);
+}
+
+TEST(ScalarQuantizer, SVEBF16DispatchSelection) {
+    if (!faiss::SIMDConfig::is_simd_level_available(
+                faiss::SIMDLevel::ARM_SVE_BF16)) {
+        GTEST_SKIP() << "ARM_SVE_BF16 not available on this machine";
+    }
+    check_bf16_dispatch_selection(faiss::SIMDLevel::ARM_SVE_BF16);
+}
+
+TEST(ScalarQuantizer, SVEBF16L2ExactMatch) {
+    if (!faiss::SIMDConfig::is_simd_level_available(
+                faiss::SIMDLevel::ARM_SVE_BF16)) {
+        GTEST_SKIP() << "ARM_SVE_BF16 not available on this machine";
+    }
+    check_bf16_l2_exact_match(faiss::SIMDLevel::ARM_SVE_BF16);
+}
+
+TEST(ScalarQuantizer, SVEBF16Search) {
+    if (!faiss::SIMDConfig::is_simd_level_available(
+                faiss::SIMDLevel::ARM_SVE_BF16)) {
+        GTEST_SKIP() << "ARM_SVE_BF16 not available on this machine";
+    }
+    check_bf16_search(faiss::SIMDLevel::ARM_SVE_BF16);
+}
+
+TEST(ScalarQuantizer, NEONBF16DistancePathParity) {
+    if (!faiss::SIMDConfig::is_simd_level_available(
+                faiss::SIMDLevel::ARM_NEON_BF16)) {
+        GTEST_SKIP() << "ARM_NEON_BF16 not available on this machine";
+    }
+    check_bf16_distance_path_parity(faiss::SIMDLevel::ARM_NEON_BF16);
+}
+
+TEST(ScalarQuantizer, NEONBF16DispatchSelection) {
+    if (!faiss::SIMDConfig::is_simd_level_available(
+                faiss::SIMDLevel::ARM_NEON_BF16)) {
+        GTEST_SKIP() << "ARM_NEON_BF16 not available on this machine";
+    }
+    check_bf16_dispatch_selection(faiss::SIMDLevel::ARM_NEON_BF16);
+}
+
+TEST(ScalarQuantizer, NEONBF16L2ExactMatch) {
+    if (!faiss::SIMDConfig::is_simd_level_available(
+                faiss::SIMDLevel::ARM_NEON_BF16)) {
+        GTEST_SKIP() << "ARM_NEON_BF16 not available on this machine";
+    }
+    check_bf16_l2_exact_match(faiss::SIMDLevel::ARM_NEON_BF16);
+}
+
+TEST(ScalarQuantizer, NEONBF16Search) {
+    if (!faiss::SIMDConfig::is_simd_level_available(
+                faiss::SIMDLevel::ARM_NEON_BF16)) {
+        GTEST_SKIP() << "ARM_NEON_BF16 not available on this machine";
+    }
+    check_bf16_search(faiss::SIMDLevel::ARM_NEON_BF16);
 }
