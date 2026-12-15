@@ -9,17 +9,18 @@ import faiss
 import numpy as np
 from faiss.contrib.e_means import NumpyEmeans
 
-
-# NumpyEmeans revives clusters by default, unlike Emeans
-NO_REVIVAL = {"unused_threshold": 0}
-
-
 # NumpyEmeans draws other random numbers: its training MSE may be 2% lower
 MSE_MARGIN = 1.02
 
 
 def randn(n, d):
     return faiss.randn((n, d), 123)
+
+
+def blobs(n, d, nblobs):
+    """n rows in nblobs tight clusters"""
+    centers = 10 * faiss.randn((nblobs, d), 1)
+    return centers[np.arange(n) % nblobs] + 0.3 * randn(n, d)
 
 
 def rand_perm(n, seed):
@@ -85,11 +86,13 @@ class TestEmeansQuality(unittest.TestCase):
     def assert_close_to_python(self, x, k, **kwargs):
         em = faiss.Emeans(x.shape[1], k, **kwargs)
         centroids, labels = em.train(x)
-        py = NumpyEmeans(x.shape[1], k, **{**NO_REVIVAL, **kwargs})
+        py = NumpyEmeans(x.shape[1], k, **kwargs)
         py_centroids, _ = py.train(x)
         mse, py_mse = (faiss.knn(x, c, 1)[0].mean()
                        for c in (centroids, py_centroids))
         self.assertLess(mse, MSE_MARGIN * py_mse)
+        if labels is None:
+            return em
         # each centroid is the mean of the rows the last pass assigned to it
         used = labels >= 0
         counts = np.bincount(labels[used], minlength=k)
@@ -106,10 +109,26 @@ class TestEmeansQuality(unittest.TestCase):
     def test_fractional_epochs(self):
         self.assert_close_to_python(randn(20000, 32), 64, nepochs=0.4)
 
+    def test_no_revival(self):
+        em = self.assert_close_to_python(
+            randn(20000, 32), 64, unused_threshold=0)
+        self.assertEqual(em.n_splits, 0)
+
     def test_mass_revival(self):
         em = self.assert_close_to_python(
             randn(20000, 32), 64, unused_threshold=0.1)
         self.assertGreater(em.n_splits, 0)
+
+    def test_cost_revival_without_labels(self):
+        # without the handover, a split in the last pass drops both ends' rows
+        self.assert_close_to_python(
+            randn(20000, 32), 64, nepochs=0.4, capture_assignments=False)
+
+    def test_closing_handover(self):
+        # small batches in one pass: centroids move while it assigns rows
+        em = self.assert_close_to_python(
+            randn(10000, 8), 64, nepochs=1, batch_size=50)
+        self.assertGreater(em.iteration_stats.at(0).nsplit, 0)
 
 
 class TestEmeans(unittest.TestCase):
@@ -134,29 +153,47 @@ class TestEmeans(unittest.TestCase):
             (1000, 4, 8, {"nepochs": 2.5, "batch_size": 300, "alpha0": 0.5}),
             (20000, 32, 64, {}),
             (20000, 32, 64, {"nepochs": 0.4}),
+            (20000, 32, 64, {"nepochs": 0.4, "capture_assignments": False}),
+            # one pass of small batches: splits during the closing pass
+            (10000, 8, 64, {"nepochs": 1, "batch_size": 50}),
             # batches larger than the 65536-row assignment chunk
             (200_000, 32, 1024, {"nepochs": 1.25, "batch_size": 65537}),
+            (20000, 32, 64, {"unused_threshold": 0}),
             (20000, 32, 64, {"unused_threshold": 0.1}),
             (10000, 8, 64,
              {"nepochs": 1, "batch_size": 50, "unused_threshold": 0.1}),
         ]
         for n, d, k, kwargs in cases:
             with self.subTest(n=n, **kwargs):
-                x = randn(n, d)
-                em = faiss.Emeans(d, k, **kwargs)
-                centroids, labels = em.train(x, x[:k])
-                py = OrderedNumpyEmeans(d, k, **{**NO_REVIVAL, **kwargs})
-                py_centroids, py_labels = py.train(x, x[:k])
-                np.testing.assert_array_equal(labels, py_labels)
-                np.testing.assert_allclose(
-                    centroids, py_centroids, rtol=1e-5, atol=1e-6)
-                self.assertEqual(em.n_splits, py.n_splits)
-                for i, stat in enumerate(py.iteration_stats):
-                    self.assertAlmostEqual(
-                        em.iteration_stats.at(i).obj / stat["obj"], 1, 6)
-                    self.assertAlmostEqual(
-                        em.iteration_stats.at(i).imbalance_factor,
-                        stat["imbalance_factor"], 6)
+                self.assert_same_run(randn(n, d), k, **kwargs)
+        # 48 tight clusters, 64 centroids: the gain check rejects most pairs
+        self.assert_same_run(blobs(20000, 8, 48), 64)
+        # axis sums whose squares overflow float32
+        self.assert_same_run(
+            1e10 * randn(10000, 8), 64, nepochs=1, batch_size=50)
+        # the middle row ties between the two centroids of the closing split
+        x = np.array([[-1], [0], [1]], dtype="float32")
+        for init in [4, 0], [0, 4]:
+            self.assert_same_run(
+                x, 2, np.array(init, dtype="float32")[:, None],
+                nepochs=5, batch_size=3, alpha0=1)
+
+    def assert_same_run(self, x, k, init=None, **kwargs):
+        init = x[:k] if init is None else init
+        em = faiss.Emeans(x.shape[1], k, **kwargs)
+        centroids, labels = em.train(x, init)
+        py = OrderedNumpyEmeans(x.shape[1], k, **kwargs)
+        py_centroids, py_labels = py.train(x, init)
+        np.testing.assert_array_equal(labels, py_labels)
+        np.testing.assert_allclose(
+            centroids, py_centroids, rtol=1e-5, atol=1e-6 * np.abs(x).max())
+        self.assertEqual(em.n_splits, py.n_splits)
+        for i, stat in enumerate(py.iteration_stats):
+            self.assertAlmostEqual(
+                em.iteration_stats.at(i).obj / stat["obj"], 1, 6)
+            self.assertAlmostEqual(
+                em.iteration_stats.at(i).imbalance_factor,
+                stat["imbalance_factor"], 6)
 
     def test_caller_driven_matches_train(self):
         # one batch larger than the 65536-row assignment chunk
@@ -175,6 +212,19 @@ class TestEmeans(unittest.TestCase):
             faiss.vector_to_array(em.centroids), expected.ravel()
         )
         np.testing.assert_array_equal(labels, expected_labels[order])
+
+    def test_reuse(self):
+        # one pass of small batches: splits during the closing pass
+        x = randn(10000, 8)
+        y = 2 * x[::-1]
+        kwargs = {"nepochs": 1, "batch_size": 50}
+        em = faiss.Emeans(8, 64, **kwargs)
+        em.train(x, x[:64])
+        em.capture_assignments = False
+        centroids, _ = em.train(y, y[:64])
+        expected, _ = faiss.Emeans(
+            8, 64, capture_assignments=False, **kwargs).train(y, y[:64])
+        np.testing.assert_array_equal(centroids, expected)
 
     def test_out_of_order_calls_raise(self):
         x = randn(100, 4)
