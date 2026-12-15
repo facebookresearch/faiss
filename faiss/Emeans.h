@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <faiss/Clustering.h>
+#include <faiss/utils/random.h>
 
 namespace faiss {
 
@@ -28,6 +29,9 @@ struct EmeansParameters {
     size_t batch_size = 0;
     /// initial EMA step; 0 = chosen by the step law from the batch size
     double alpha0 = 0;
+    /// 0: no revival; > 0: clusters whose mass is below this fraction of the
+    /// mean move to split heavy clusters
+    double unused_threshold = 0;
     /// seeds all random draws
     int64_t seed = 1234;
     bool verbose = false;
@@ -64,6 +68,7 @@ struct Emeans : EmeansParameters {
     /// one entry per pass; time_search stays 0
     std::vector<ClusteringIterationStats> iteration_stats;
     EmeansRecipe recipe;
+    size_t n_splits = 0; ///< number of revived centroids
 
     // Training state, between begin() and finalize().
     size_t n = 0;                    ///< training rows
@@ -78,7 +83,15 @@ struct Emeans : EmeansParameters {
     size_t step = 0;                 ///< updates so far
     size_t epoch = 0;                ///< current pass
     size_t epoch_rows_done = 0;      ///< rows updated in the current pass
+    size_t splits_before = 0;        ///< n_splits at the start of the pass
     double t0 = 0;                   ///< begin() time, in ms
+
+    // Revival state. removal_stats rows are [U | 0]: U is the EMA of the
+    // Oja long-axis sums p y; batch_removal holds the batch sums.
+    std::vector<float> removal_stats; ///< k * (d + 1)
+    std::vector<float> batch_removal; ///< k * (d + 1)
+    std::vector<float> axes;          ///< unit long axes (k * d)
+    RandomGenerator split_rng;        ///< draws of the mass-based revival
 
     Emeans(int d, int k, const EmeansParameters& params = {});
 
