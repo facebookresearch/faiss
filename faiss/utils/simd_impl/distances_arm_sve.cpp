@@ -12,6 +12,7 @@
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/ResultHandler.h>
 #include <faiss/utils/distances_fused/distances_fused.h>
+#include <faiss/utils/extra_distances.h>
 #include <faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h>
 
 #ifndef FINTEGER
@@ -36,8 +37,357 @@ int sgemm_(
         FINTEGER* ldc);
 }
 
+namespace faiss {
+
+namespace {
+
+// Element-wise accumulation traits for 4x-unrolled single-vector and
+// 2x-unrolled batch_4 SVE reductions.
+struct SveAccSum {
+    static svfloat32_t combine(svbool_t pg, svfloat32_t a, svfloat32_t b) {
+        return svadd_f32_x(pg, a, b);
+    }
+    static float reduce(svbool_t pg, svfloat32_t v) {
+        return svaddv_f32(pg, v);
+    }
+};
+
+struct SveAccIP : SveAccSum {
+    template <bool>
+    static svfloat32_t op(svbool_t, svfloat32_t, svfloat32_t y) {
+        return y;
+    }
+    template <bool Tail>
+    static svfloat32_t acc(
+            svbool_t pg,
+            svfloat32_t s,
+            svfloat32_t x,
+            svfloat32_t v) {
+        return Tail ? svmla_f32_m(pg, s, x, v) : svmla_f32_x(pg, s, x, v);
+    }
+};
+
+struct SveAccL2 : SveAccSum {
+    template <bool Tail>
+    static svfloat32_t op(svbool_t pg, svfloat32_t x, svfloat32_t y) {
+        return Tail ? svsub_f32_z(pg, x, y) : svsub_f32_x(pg, x, y);
+    }
+    template <bool Tail>
+    static svfloat32_t acc(
+            svbool_t pg,
+            svfloat32_t s,
+            svfloat32_t,
+            svfloat32_t v) {
+        return Tail ? svmla_f32_m(pg, s, v, v) : svmla_f32_x(pg, s, v, v);
+    }
+};
+
+struct SveAccL1 : SveAccSum {
+    template <bool Tail>
+    static svfloat32_t op(svbool_t pg, svfloat32_t x, svfloat32_t y) {
+        return Tail ? svabd_f32_z(pg, x, y) : svabd_f32_x(pg, x, y);
+    }
+    template <bool Tail>
+    static svfloat32_t acc(
+            svbool_t pg,
+            svfloat32_t s,
+            svfloat32_t,
+            svfloat32_t v) {
+        return Tail ? svadd_f32_m(pg, s, v) : svadd_f32_x(pg, s, v);
+    }
+};
+
+struct SveAccLinf {
+    template <bool Tail>
+    static svfloat32_t op(svbool_t pg, svfloat32_t x, svfloat32_t y) {
+        return Tail ? svabd_f32_z(pg, x, y) : svabd_f32_x(pg, x, y);
+    }
+    template <bool Tail>
+    static svfloat32_t acc(
+            svbool_t pg,
+            svfloat32_t s,
+            svfloat32_t,
+            svfloat32_t v) {
+        return Tail ? svmax_f32_m(pg, s, v) : svmax_f32_x(pg, s, v);
+    }
+    static svfloat32_t combine(svbool_t pg, svfloat32_t a, svfloat32_t b) {
+        return svmax_f32_x(pg, a, b);
+    }
+    static float reduce(svbool_t pg, svfloat32_t v) {
+        return svmaxv_f32(pg, v);
+    }
+};
+
+template <typename Op, bool Unary = false>
+float fvec_reduce_sve(const float* x, const float* y, size_t d) {
+    const size_t lanes = static_cast<size_t>(svcntw());
+    const svbool_t pg = svptrue_b32();
+
+    svfloat32_t acc0 = svdup_n_f32(0.0f);
+    svfloat32_t acc1 = svdup_n_f32(0.0f);
+    svfloat32_t acc2 = svdup_n_f32(0.0f);
+    svfloat32_t acc3 = svdup_n_f32(0.0f);
+
+    auto load_y = [&](svbool_t p, svfloat32_t vx, size_t off) {
+        if constexpr (Unary) {
+            return vx;
+        } else {
+            return svld1_f32(p, y + off);
+        }
+    };
+
+    size_t i = 0;
+    for (; i + 4 * lanes <= d; i += 4 * lanes) {
+        const svfloat32_t x0 = svld1_f32(pg, x + i);
+        const svfloat32_t x1 = svld1_f32(pg, x + i + lanes);
+        const svfloat32_t x2 = svld1_f32(pg, x + i + 2 * lanes);
+        const svfloat32_t x3 = svld1_f32(pg, x + i + 3 * lanes);
+        const svfloat32_t v0 =
+                Op::template op<false>(pg, x0, load_y(pg, x0, i));
+        const svfloat32_t v1 =
+                Op::template op<false>(pg, x1, load_y(pg, x1, i + lanes));
+        const svfloat32_t v2 =
+                Op::template op<false>(pg, x2, load_y(pg, x2, i + 2 * lanes));
+        const svfloat32_t v3 =
+                Op::template op<false>(pg, x3, load_y(pg, x3, i + 3 * lanes));
+        acc0 = Op::template acc<false>(pg, acc0, x0, v0);
+        acc1 = Op::template acc<false>(pg, acc1, x1, v1);
+        acc2 = Op::template acc<false>(pg, acc2, x2, v2);
+        acc3 = Op::template acc<false>(pg, acc3, x3, v3);
+    }
+    for (; i + lanes <= d; i += lanes) {
+        const svfloat32_t x0 = svld1_f32(pg, x + i);
+        const svfloat32_t v0 =
+                Op::template op<false>(pg, x0, load_y(pg, x0, i));
+        acc0 = Op::template acc<false>(pg, acc0, x0, v0);
+    }
+    if (i < d) {
+        const svbool_t pg_tail = svwhilelt_b32_u64(i, d);
+        const svfloat32_t x0 = svld1_f32(pg_tail, x + i);
+        const svfloat32_t v0 =
+                Op::template op<true>(pg_tail, x0, load_y(pg_tail, x0, i));
+        acc0 = Op::template acc<true>(pg_tail, acc0, x0, v0);
+    }
+
+    acc0 = Op::combine(pg, acc0, acc1);
+    acc2 = Op::combine(pg, acc2, acc3);
+    return Op::reduce(pg, Op::combine(pg, acc0, acc2));
+}
+
+template <typename Op>
+void fvec_batch_4_sve(
+        const float* x,
+        const float* y0,
+        const float* y1,
+        const float* y2,
+        const float* y3,
+        const size_t d,
+        float& dis0,
+        float& dis1,
+        float& dis2,
+        float& dis3) {
+    const size_t lanes = static_cast<size_t>(svcntw());
+    const svbool_t pg = svptrue_b32();
+
+    svfloat32_t acc0_0 = svdup_n_f32(0.0f);
+    svfloat32_t acc0_1 = svdup_n_f32(0.0f);
+    svfloat32_t acc1_0 = svdup_n_f32(0.0f);
+    svfloat32_t acc1_1 = svdup_n_f32(0.0f);
+    svfloat32_t acc2_0 = svdup_n_f32(0.0f);
+    svfloat32_t acc2_1 = svdup_n_f32(0.0f);
+    svfloat32_t acc3_0 = svdup_n_f32(0.0f);
+    svfloat32_t acc3_1 = svdup_n_f32(0.0f);
+
+    size_t i = 0;
+    for (; i + 2 * lanes <= d; i += 2 * lanes) {
+        const svfloat32_t vx0 = svld1_f32(pg, x + i);
+        const svfloat32_t vx1 = svld1_f32(pg, x + i + lanes);
+        const svfloat32_t v00 =
+                Op::template op<false>(pg, vx0, svld1_f32(pg, y0 + i));
+        const svfloat32_t v01 =
+                Op::template op<false>(pg, vx1, svld1_f32(pg, y0 + i + lanes));
+        const svfloat32_t v10 =
+                Op::template op<false>(pg, vx0, svld1_f32(pg, y1 + i));
+        const svfloat32_t v11 =
+                Op::template op<false>(pg, vx1, svld1_f32(pg, y1 + i + lanes));
+        const svfloat32_t v20 =
+                Op::template op<false>(pg, vx0, svld1_f32(pg, y2 + i));
+        const svfloat32_t v21 =
+                Op::template op<false>(pg, vx1, svld1_f32(pg, y2 + i + lanes));
+        const svfloat32_t v30 =
+                Op::template op<false>(pg, vx0, svld1_f32(pg, y3 + i));
+        const svfloat32_t v31 =
+                Op::template op<false>(pg, vx1, svld1_f32(pg, y3 + i + lanes));
+        acc0_0 = Op::template acc<false>(pg, acc0_0, vx0, v00);
+        acc0_1 = Op::template acc<false>(pg, acc0_1, vx1, v01);
+        acc1_0 = Op::template acc<false>(pg, acc1_0, vx0, v10);
+        acc1_1 = Op::template acc<false>(pg, acc1_1, vx1, v11);
+        acc2_0 = Op::template acc<false>(pg, acc2_0, vx0, v20);
+        acc2_1 = Op::template acc<false>(pg, acc2_1, vx1, v21);
+        acc3_0 = Op::template acc<false>(pg, acc3_0, vx0, v30);
+        acc3_1 = Op::template acc<false>(pg, acc3_1, vx1, v31);
+    }
+    for (; i + lanes <= d; i += lanes) {
+        const svfloat32_t vx0 = svld1_f32(pg, x + i);
+        const svfloat32_t v00 =
+                Op::template op<false>(pg, vx0, svld1_f32(pg, y0 + i));
+        const svfloat32_t v10 =
+                Op::template op<false>(pg, vx0, svld1_f32(pg, y1 + i));
+        const svfloat32_t v20 =
+                Op::template op<false>(pg, vx0, svld1_f32(pg, y2 + i));
+        const svfloat32_t v30 =
+                Op::template op<false>(pg, vx0, svld1_f32(pg, y3 + i));
+        acc0_0 = Op::template acc<false>(pg, acc0_0, vx0, v00);
+        acc1_0 = Op::template acc<false>(pg, acc1_0, vx0, v10);
+        acc2_0 = Op::template acc<false>(pg, acc2_0, vx0, v20);
+        acc3_0 = Op::template acc<false>(pg, acc3_0, vx0, v30);
+    }
+    if (i < d) {
+        const svbool_t pg_tail = svwhilelt_b32_u64(i, d);
+        const svfloat32_t vx = svld1_f32(pg_tail, x + i);
+        const svfloat32_t v0 =
+                Op::template op<true>(pg_tail, vx, svld1_f32(pg_tail, y0 + i));
+        const svfloat32_t v1 =
+                Op::template op<true>(pg_tail, vx, svld1_f32(pg_tail, y1 + i));
+        const svfloat32_t v2 =
+                Op::template op<true>(pg_tail, vx, svld1_f32(pg_tail, y2 + i));
+        const svfloat32_t v3 =
+                Op::template op<true>(pg_tail, vx, svld1_f32(pg_tail, y3 + i));
+        acc0_0 = Op::template acc<true>(pg_tail, acc0_0, vx, v0);
+        acc1_0 = Op::template acc<true>(pg_tail, acc1_0, vx, v1);
+        acc2_0 = Op::template acc<true>(pg_tail, acc2_0, vx, v2);
+        acc3_0 = Op::template acc<true>(pg_tail, acc3_0, vx, v3);
+    }
+
+    dis0 = Op::reduce(pg, Op::combine(pg, acc0_0, acc0_1));
+    dis1 = Op::reduce(pg, Op::combine(pg, acc1_0, acc1_1));
+    dis2 = Op::reduce(pg, Op::combine(pg, acc2_0, acc2_1));
+    dis3 = Op::reduce(pg, Op::combine(pg, acc3_0, acc3_1));
+}
+
+template <typename Op>
+void fvec_ny_batch4_sve(
+        float* dis,
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t ny) {
+    size_t i = 0;
+    for (; i + 4 <= ny; i += 4) {
+        fvec_batch_4_sve<Op>(
+                x,
+                y,
+                y + d,
+                y + 2 * d,
+                y + 3 * d,
+                d,
+                dis[i],
+                dis[i + 1],
+                dis[i + 2],
+                dis[i + 3]);
+        y += 4 * d;
+    }
+    for (; i < ny; ++i) {
+        dis[i] = fvec_reduce_sve<Op>(x, y, d);
+        y += d;
+    }
+}
+
+} // namespace
+
+template <>
+float fvec_norm_L2sqr<SIMDLevel::ARM_SVE>(const float* x, size_t d) {
+    return fvec_reduce_sve<SveAccIP, true>(x, x, d);
+}
+
+template <>
+float fvec_L2sqr<SIMDLevel::ARM_SVE>(const float* x, const float* y, size_t d) {
+    return fvec_reduce_sve<SveAccL2>(x, y, d);
+}
+
+template <>
+float fvec_inner_product<SIMDLevel::ARM_SVE>(
+        const float* x,
+        const float* y,
+        size_t d) {
+    return fvec_reduce_sve<SveAccIP>(x, y, d);
+}
+
+template <>
+float fvec_L1<SIMDLevel::ARM_SVE>(const float* x, const float* y, size_t d) {
+    return fvec_reduce_sve<SveAccL1>(x, y, d);
+}
+
+template <>
+float fvec_Linf<SIMDLevel::ARM_SVE>(const float* x, const float* y, size_t d) {
+    return fvec_reduce_sve<SveAccLinf>(x, y, d);
+}
+
+template <>
+void fvec_inner_product_batch_4<SIMDLevel::ARM_SVE>(
+        const float* x,
+        const float* y0,
+        const float* y1,
+        const float* y2,
+        const float* y3,
+        const size_t d,
+        float& dis0,
+        float& dis1,
+        float& dis2,
+        float& dis3) {
+    fvec_batch_4_sve<SveAccIP>(x, y0, y1, y2, y3, d, dis0, dis1, dis2, dis3);
+}
+
+template <>
+void fvec_L2sqr_batch_4<SIMDLevel::ARM_SVE>(
+        const float* x,
+        const float* y0,
+        const float* y1,
+        const float* y2,
+        const float* y3,
+        const size_t d,
+        float& dis0,
+        float& dis1,
+        float& dis2,
+        float& dis3) {
+    fvec_batch_4_sve<SveAccL2>(x, y0, y1, y2, y3, d, dis0, dis1, dis2, dis3);
+}
+
+#define DEFINE_VECTOR_DISTANCE_SVE(metric, fn)                    \
+    template <>                                                   \
+    float VectorDistance<metric, SIMDLevel::ARM_SVE>::operator()( \
+            const float* x, const float* y) const {               \
+        return fn<SIMDLevel::ARM_SVE>(x, y, this->d);             \
+    }
+
+DEFINE_VECTOR_DISTANCE_SVE(METRIC_L2, fvec_L2sqr)
+DEFINE_VECTOR_DISTANCE_SVE(METRIC_INNER_PRODUCT, fvec_inner_product)
+DEFINE_VECTOR_DISTANCE_SVE(METRIC_L1, fvec_L1)
+DEFINE_VECTOR_DISTANCE_SVE(METRIC_Linf, fvec_Linf)
+
+#undef DEFINE_VECTOR_DISTANCE_SVE
+
+#define DEFINE_VECTOR_DISTANCE_SVE_FALLBACK(metric)               \
+    template <>                                                   \
+    float VectorDistance<metric, SIMDLevel::ARM_SVE>::operator()( \
+            const float* x, const float* y) const {               \
+        return VectorDistance<metric, SIMDLevel::NONE>(           \
+                this->d, this->metric_arg)(x, y);                 \
+    }
+
+DEFINE_VECTOR_DISTANCE_SVE_FALLBACK(METRIC_Lp)
+DEFINE_VECTOR_DISTANCE_SVE_FALLBACK(METRIC_Canberra)
+DEFINE_VECTOR_DISTANCE_SVE_FALLBACK(METRIC_BrayCurtis)
+DEFINE_VECTOR_DISTANCE_SVE_FALLBACK(METRIC_JensenShannon)
+DEFINE_VECTOR_DISTANCE_SVE_FALLBACK(METRIC_Jaccard)
+DEFINE_VECTOR_DISTANCE_SVE_FALLBACK(METRIC_NaNEuclidean)
+DEFINE_VECTOR_DISTANCE_SVE_FALLBACK(METRIC_GOWER)
+
+#undef DEFINE_VECTOR_DISTANCE_SVE_FALLBACK
+
+} // namespace faiss
+
 #define THE_SIMD_LEVEL SIMDLevel::ARM_SVE
-#include <faiss/utils/simd_impl/distances_autovec-inl.h>
 // NOLINTNEXTLINE(facebook-hte-InlineHeader)
 #include <faiss/utils/simd_impl/IVFFlatScanner-inl.h>
 
@@ -512,11 +862,7 @@ void fvec_inner_products_ny<SIMDLevel::ARM_SVE>(
             else if (d == lanes * 4)
                 fvec_op_ny_sve_lanes4<ElementOpIP>(dis, x, y, ny);
             else {
-                // Fallback: use autovectorized inner product
-                for (size_t i = 0; i < ny; i++) {
-                    dis[i] = fvec_inner_product<SIMDLevel::ARM_SVE>(x, y, d);
-                    y += d;
-                }
+                fvec_ny_batch4_sve<SveAccIP>(dis, x, y, d, ny);
             }
             break;
     }
@@ -558,11 +904,7 @@ void fvec_L2sqr_ny<SIMDLevel::ARM_SVE>(
             else if (d == lanes * 4)
                 fvec_op_ny_sve_lanes4<ElementOpL2>(dis, x, y, ny);
             else {
-                // Fallback: use autovectorized L2sqr
-                for (size_t i = 0; i < ny; i++) {
-                    dis[i] = fvec_L2sqr<SIMDLevel::ARM_SVE>(x, y, d);
-                    y += d;
-                }
+                fvec_ny_batch4_sve<SveAccL2>(dis, x, y, d, ny);
             }
             break;
     }
@@ -629,40 +971,13 @@ size_t fvec_L2sqr_ny_nearest<SIMDLevel::ARM_SVE>(
                     distances_tmp_buffer, x, y, ny);
     }
 
-    const size_t lanes = static_cast<size_t>(svcntw());
+    fvec_L2sqr_ny<SIMDLevel::ARM_SVE>(distances_tmp_buffer, x, y, d, ny);
 
     size_t nearest_idx = 0;
     float min_dis = HUGE_VALF;
-
     for (size_t i = 0; i < ny; ++i) {
-        const float* yi = y + i * d;
-        size_t j = 0;
-
-        svfloat32_t accv = svdup_n_f32(0.0f);
-
-        for (; j + lanes <= d; j += lanes) {
-            const svbool_t pg = svptrue_b32();
-            const svfloat32_t xv = svld1_f32(pg, x + j);
-            const svfloat32_t yv = svld1_f32(pg, yi + j);
-            const svfloat32_t diff = svsub_f32_x(pg, xv, yv);
-            accv = svmla_f32_x(pg, accv, diff, diff);
-        }
-
-        if (j < d) {
-            const svbool_t pg = svwhilelt_b32_u64(j, d);
-            const svfloat32_t xv = svld1_f32(pg, x + j);
-            const svfloat32_t yv = svld1_f32(pg, yi + j);
-            const svfloat32_t diff = svsub_f32_x(pg, xv, yv);
-            // Merging predication: lanes outside the tail keep the partial
-            // sums accumulated above, which the reduction below still adds in.
-            // `_x` would leave them unspecified.
-            accv = svmla_f32_m(pg, accv, diff, diff);
-        }
-
-        const float dist = svaddv_f32(svptrue_b32(), accv);
-        distances_tmp_buffer[i] = dist;
-        if (dist < min_dis) {
-            min_dis = dist;
+        if (distances_tmp_buffer[i] < min_dis) {
+            min_dis = distances_tmp_buffer[i];
             nearest_idx = i;
         }
     }
