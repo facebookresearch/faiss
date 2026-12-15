@@ -97,13 +97,33 @@ void topk_finish(float* D, int32_t* I, size_t k) {
     std::replace(I, I + k, kEmpty, int32_t(-1));
 }
 
+/// rows[0] if the n rows are consecutive, else their copy (n x d) in buf.
+const float* contiguous(
+        const float* const* rows,
+        size_t n,
+        size_t d,
+        AlignedTable<float, 64>& buf) {
+    size_t i = 1;
+    while (i < n && rows[i] == rows[0] + i * d) {
+        i++;
+    }
+    if (i >= n) {
+        return rows[0];
+    }
+    ensure_size(buf, n * d);
+    for (size_t r = 0; r < n; r++) {
+        std::copy_n(rows[r], d, buf.get() + r * d);
+    }
+    return buf.get();
+}
+
 } // namespace
 
 template <>
 void stripe_assign<SIMDLevel::NONE>(
-        const float* P,
+        const float* const* P,
         size_t S,
-        const float* leaders,
+        const float* const* leaders,
         size_t L,
         size_t d,
         const float* a,
@@ -114,6 +134,7 @@ void stripe_assign<SIMDLevel::NONE>(
     FINTEGER li = to_finteger(L, "L");
     FINTEGER si = to_finteger(S, "S");
     FINTEGER di = to_finteger(d, "d");
+    thread_local AlignedTable<float, 64> pbuf, lbuf;
 
     // Column-major BLAS sees row-major scratch (S x L) as L x S, so "T", "N"
     // gives scratch[i * L + j] = p_i.l_j.
@@ -124,9 +145,9 @@ void stripe_assign<SIMDLevel::NONE>(
            &si,
            &di,
            &one,
-           leaders,
+           contiguous(leaders, L, d, lbuf),
            &di,
-           P,
+           contiguous(P, S, d, pbuf),
            &di,
            &zero,
            scratch,
@@ -149,9 +170,9 @@ void stripe_assign<SIMDLevel::NONE>(
 }
 
 void stripe_assign(
-        const float* points,
+        const float* const* points,
         size_t S,
-        const float* leaders,
+        const float* const* leaders,
         const float* leader_norms,
         size_t L,
         size_t d,
@@ -243,7 +264,7 @@ void gram_lower(const float* X, size_t s, size_t d, float* gram) {
 
 template <>
 void leaf_knn<SIMDLevel::NONE>(
-        const float* X,
+        const float* const* X,
         const float* norms,
         size_t s,
         size_t d,
@@ -256,7 +277,8 @@ void leaf_knn<SIMDLevel::NONE>(
         topk_init(nn_dist + i * k, nn_idx + i * k, k);
     }
     if (s >= 2) {
-        gram_lower(X, s, d, gram);
+        thread_local AlignedTable<float, 64> xbuf;
+        gram_lower(contiguous(X, s, d, xbuf), s, d, gram);
     }
     for (size_t i = 1; i < s; i++) {
         const float* gi = gram + i * s;
@@ -274,7 +296,7 @@ void leaf_knn<SIMDLevel::NONE>(
 }
 
 void leaf_knn(
-        const float* X,
+        const float* const* X,
         const float* norms,
         size_t s,
         size_t d,
@@ -364,6 +386,28 @@ const float* flat_rows(const Index& storage) {
         return nullptr;
     }
     return static_cast<const IndexFlat&>(storage).get_xb();
+}
+
+void row_pointers(
+        const Index& storage,
+        const int32_t* ids,
+        size_t k,
+        AlignedTable<float, 64>& buf,
+        std::vector<const float*>& rows) {
+    const size_t d = static_cast<size_t>(storage.d);
+    rows.resize(k);
+    // At NONE the rows go to BLAS, which may round differently on a table
+    // that is not 64-byte aligned.
+    const bool in_place = with_selected_simd_levels<kSimdLevels>(
+            []<SIMDLevel SL>() { return SL != SIMDLevel::NONE; });
+    const float* base = in_place ? flat_rows(storage) : nullptr;
+    if (!base) {
+        ensure_size(buf, k * d);
+        gather_rows(storage, ids, k, buf.get());
+    }
+    for (size_t i = 0; i < k; i++) {
+        rows[i] = base ? base + ids[i] * d : buf.get() + i * d;
+    }
 }
 
 } // namespace pipnn

@@ -32,14 +32,14 @@ unsigned lane_bits(size_t n) {
     return n >= 8 ? 0xFFu : (1u << n) - 1;
 }
 
-/// panel[k * NR + j] = B[j * K + k] for the rows j < nj, else 0.
-void pack_panel(const float* B, size_t nj, size_t K, float* panel) {
+/// panel[k * NR + j] = B[j][k] for the rows j < nj, else 0.
+void pack_panel(const float* const* B, size_t nj, size_t K, float* panel) {
     for (size_t h = 0; h < NR; h += 8) {
         for (size_t k0 = 0; k0 < K; k0 += 8) {
             const __m256i km = lane_mask(K - k0);
             __m256 r[8];
             for (size_t j = 0; j < 8; j++) {
-                r[j] = h + j < nj ? _mm256_maskload_ps(B + (h + j) * K + k0, km)
+                r[j] = h + j < nj ? _mm256_maskload_ps(B[h + j] + k0, km)
                                   : _mm256_setzero_ps();
             }
             transpose_8x8(
@@ -71,15 +71,11 @@ void pack_panel(const float* B, size_t nj, size_t K, float* panel) {
 /// passed to ep(i0 + r, columns 0-7, columns 8-15).
 template <int R, class Epilogue>
 void tile(
-        const float* A,
+        const float* const* A,
         size_t i0,
         size_t K,
         const float* panel,
         Epilogue& ep) {
-    const float* a[R];
-    for (int r = 0; r < R; r++) {
-        a[r] = A + (i0 + r) * K;
-    }
     __m256 acc0[R], acc1[R];
     for (int r = 0; r < R; r++) {
         acc0[r] = _mm256_setzero_ps();
@@ -93,7 +89,7 @@ void tile(
         const __m256 b0 = _mm256_loadu_ps(panel + k * NR);
         const __m256 b1 = _mm256_loadu_ps(panel + k * NR + 8);
         for (int r = 0; r < R; r++) {
-            const __m256 av = _mm256_broadcast_ss(a[r] + k);
+            const __m256 av = _mm256_broadcast_ss(A[i0 + r] + k);
             acc0[r] = _mm256_fmadd_ps(av, b0, acc0[r]);
             acc1[r] = _mm256_fmadd_ps(av, b1, acc1[r]);
         }
@@ -106,7 +102,7 @@ void tile(
 /// All tiles of rows [i, M) against one panel.
 template <class Epilogue>
 void tile_rows(
-        const float* A,
+        const float* const* A,
         size_t i,
         size_t M,
         size_t K,
@@ -158,7 +154,7 @@ void offer_pairs(TopK& t, size_t i, size_t jb, __m256 v, size_t n) {
 
 template <>
 void leaf_knn<SIMDLevel::AVX2>(
-        const float* X,
+        const float* const* X,
         const float* norms,
         size_t s,
         size_t d,
@@ -180,7 +176,7 @@ void leaf_knn<SIMDLevel::AVX2>(
     };
     for (size_t j0 = 0; j0 < s; j0 += NR) {
         const size_t nj = std::min(NR, s - j0);
-        pack_panel(X + j0 * d, nj, d, panel);
+        pack_panel(X + j0, nj, d, panel);
         const __m256 nrm0 = is_l2
                 ? _mm256_maskload_ps(norms + j0, lane_mask(nj))
                 : _mm256_setzero_ps();
@@ -205,9 +201,9 @@ void leaf_knn<SIMDLevel::AVX2>(
 
 template <>
 void stripe_assign<SIMDLevel::AVX2>(
-        const float* P,
+        const float* const* P,
         size_t S,
-        const float* leaders,
+        const float* const* leaders,
         size_t L,
         size_t d,
         const float* a,
@@ -234,7 +230,7 @@ void stripe_assign<SIMDLevel::AVX2>(
     };
     for (size_t j0 = 0; j0 < L; j0 += NR) {
         const size_t nj = std::min(NR, L - j0);
-        pack_panel(leaders + j0 * d, nj, d, panel);
+        pack_panel(leaders + j0, nj, d, panel);
         const size_t n1 = nj > 8 ? nj - 8 : 0;
         const __m256 a0 = _mm256_maskload_ps(a + j0, lane_mask(nj));
         const __m256 b0 = _mm256_maskload_ps(b + j0, lane_mask(nj));
@@ -252,14 +248,14 @@ void stripe_assign<SIMDLevel::AVX2>(
 
 template <>
 void sketch_rows<SIMDLevel::AVX2>(
-        const float* X,
+        const float* const* X,
         size_t n,
         size_t d,
         const float* ht,
         float* out) {
     // One row at a time: two rows need 16 accumulators of the 16 registers.
     for (size_t r = 0; r < n; r++) {
-        const float* x = X + r * d;
+        const float* x = X[r];
         __m256 lo[4], hi[4];
         for (int u = 0; u < 4; u++) {
             lo[u] = _mm256_setzero_ps();

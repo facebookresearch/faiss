@@ -26,7 +26,7 @@ constexpr int kSimdLevels = (1 << int(SIMDLevel::NONE)) |
 /// else -xi.xj; NaN ranks +inf.
 template <SIMDLevel SL>
 void leaf_knn(
-        const float* X,
+        const float* const* X,
         const float* norms,
         size_t s,
         size_t d,
@@ -39,9 +39,9 @@ void leaf_knn(
 /// stripe_assign at one level with rank a[j] + b[j] * p.l_j of leader j.
 template <SIMDLevel SL>
 void stripe_assign(
-        const float* P,
+        const float* const* P,
         size_t S,
-        const float* leaders,
+        const float* const* leaders,
         size_t L,
         size_t d,
         const float* a,
@@ -53,7 +53,7 @@ void stripe_assign(
 /// Hyperplanes::sketch_rows at one level.
 template <SIMDLevel SL>
 void sketch_rows(
-        const float* X,
+        const float* const* X,
         size_t n,
         size_t d,
         const float* ht,
@@ -62,7 +62,7 @@ void sketch_rows(
 #ifdef COMPILE_SIMD_AVX2
 template <>
 void leaf_knn<SIMDLevel::AVX2>(
-        const float* X,
+        const float* const* X,
         const float* norms,
         size_t s,
         size_t d,
@@ -74,9 +74,9 @@ void leaf_knn<SIMDLevel::AVX2>(
 
 template <>
 void stripe_assign<SIMDLevel::AVX2>(
-        const float* P,
+        const float* const* P,
         size_t S,
-        const float* leaders,
+        const float* const* leaders,
         size_t L,
         size_t d,
         const float* a,
@@ -87,7 +87,7 @@ void stripe_assign<SIMDLevel::AVX2>(
 
 template <>
 void sketch_rows<SIMDLevel::AVX2>(
-        const float* X,
+        const float* const* X,
         size_t n,
         size_t d,
         const float* ht,
@@ -97,7 +97,7 @@ void sketch_rows<SIMDLevel::AVX2>(
 #ifdef COMPILE_SIMD_AVX512
 template <>
 void leaf_knn<SIMDLevel::AVX512>(
-        const float* X,
+        const float* const* X,
         const float* norms,
         size_t s,
         size_t d,
@@ -109,9 +109,9 @@ void leaf_knn<SIMDLevel::AVX512>(
 
 template <>
 void stripe_assign<SIMDLevel::AVX512>(
-        const float* P,
+        const float* const* P,
         size_t S,
-        const float* leaders,
+        const float* const* leaders,
         size_t L,
         size_t d,
         const float* a,
@@ -122,7 +122,7 @@ void stripe_assign<SIMDLevel::AVX512>(
 
 template <>
 void sketch_rows<SIMDLevel::AVX512>(
-        const float* X,
+        const float* const* X,
         size_t n,
         size_t d,
         const float* ht,

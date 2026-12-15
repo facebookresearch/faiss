@@ -133,7 +133,7 @@ Hyperplanes::Hyperplanes(int d_in, int m_in, int64_t seed) : d(d_in), m(m_in) {
 
 template <>
 void sketch_rows<SIMDLevel::NONE>(
-        const float* X,
+        const float* const* X,
         size_t n,
         size_t d,
         const float* ht,
@@ -142,14 +142,15 @@ void sketch_rows<SIMDLevel::NONE>(
         float acc[16] = {};
         for (size_t j = 0; j < d; j++) {
             for (int i = 0; i < 16; i++) {
-                acc[i] += X[r * d + j] * ht[j * 16 + i];
+                acc[i] += X[r][j] * ht[j * 16 + i];
             }
         }
         std::memcpy(out + r * 16, acc, sizeof(acc));
     }
 }
 
-void Hyperplanes::sketch_rows(const float* X, size_t n, float* out) const {
+void Hyperplanes::sketch_rows(const float* const* X, size_t n, float* out)
+        const {
     with_selected_simd_levels<kSimdLevels>([&]<SIMDLevel SL>() {
         pipnn::sketch_rows<SL>(X, n, d, ht.data(), out);
     });
