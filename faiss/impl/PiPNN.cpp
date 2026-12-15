@@ -193,6 +193,7 @@ int32_t medoid_and_validate(const Index& storage, float* norm_cv) {
 #pragma omp parallel
         {
             AlignedTable<float, 64> buf;
+            std::vector<const float*> rows;
             int32_t ids[kMedoidBatch];
 #pragma omp for schedule(dynamic)
             for (int64_t b = 0; b < int64_t(nblocks); b++) {
@@ -200,7 +201,6 @@ int32_t medoid_and_validate(const Index& storage, float* norm_cv) {
                     continue;
                 }
                 try {
-                    ensure_size(buf, kMedoidBatch * d);
                     const size_t i0 = size_t(b) * kMedoidBlock;
                     const size_t i1 = std::min(n, i0 + kMedoidBlock);
                     double* acc = sums.data() + size_t(b) * d;
@@ -209,9 +209,9 @@ int32_t medoid_and_validate(const Index& storage, float* norm_cv) {
                     for (size_t j0 = i0; j0 < i1; j0 += kMedoidBatch) {
                         const size_t k = std::min(kMedoidBatch, i1 - j0);
                         std::iota(ids, ids + k, int32_t(j0));
-                        gather_rows(storage, ids, k, buf.get());
+                        row_pointers(storage, ids, k, buf, rows);
                         for (size_t r = 0; r < k; r++) {
-                            const float* x = buf.get() + r * d;
+                            const float* x = rows[r];
                             if (pass == 0) {
                                 // NaN and inf fail this comparison too
                                 const float nrm = fvec_norm_L2sqr(x, d);
@@ -315,25 +315,25 @@ void fill_reservoirs(
 
     struct LeafScratch {
         AlignedTable<float, 64> vecs, gram;
+        std::vector<const float*> rows;
         std::vector<float> norms, nn_dist, sketches;
         std::vector<int32_t> nn_idx;
     };
     std::vector<LeafScratch> scratch(omp_get_max_threads());
     const LeafVisitor on_leaf = [&](const int32_t* ids, size_t s) {
         LeafScratch& sc = scratch[omp_get_thread_num()];
-        ensure_size(sc.vecs, s * d);
-        gather_rows(storage, ids, s, sc.vecs.get());
+        row_pointers(storage, ids, s, sc.vecs, sc.rows);
         sc.norms.resize(s);
         sc.sketches.resize(s * 16);
         for (size_t i = 0; i < s; i++) {
-            sc.norms[i] = fvec_norm_L2sqr(sc.vecs.get() + i * d, d);
+            sc.norms[i] = fvec_norm_L2sqr(sc.rows[i], d);
         }
-        hp.sketch_rows(sc.vecs.get(), s, sc.sketches.data());
+        hp.sketch_rows(sc.rows.data(), s, sc.sketches.data());
         ensure_size(sc.gram, s * s);
         sc.nn_idx.resize(s * k);
         sc.nn_dist.resize(s * k);
         leaf_knn(
-                sc.vecs.get(),
+                sc.rows.data(),
                 sc.norms.data(),
                 s,
                 d,

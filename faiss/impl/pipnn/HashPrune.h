@@ -58,10 +58,10 @@ struct Hyperplanes {
     Hyperplanes() = default;
     Hyperplanes(int d, int m, int64_t seed);
 
-    /// out[r * 16 + i] = sum over j of X[r * d + j] * ht[j * 16 + i]. A row's
+    /// out[r * 16 + i] = sum over j of X[r][j] * ht[j * 16 + i]. A row's
     /// bits do not depend on n or its position, so a pair of points gets the
     /// same residual_hash in every leaf.
-    void sketch_rows(const float* X, size_t n, float* out) const;
+    void sketch_rows(const float* const* X, size_t n, float* out) const;
 };
 
 /// Bit i (i < m <= 16) is set iff sketch_c[i] - sketch_p[i] >= 0.

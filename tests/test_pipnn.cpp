@@ -265,6 +265,24 @@ TEST(PiPNNSketch, InvalidArgs) {
     EXPECT_THROW(Hyperplanes(8, 17, 1), faiss::FaissException);
 }
 
+namespace {
+
+// Pointers to the rows of a copy of X (n x d) with a gap after each row, so a
+// kernel that assumes consecutive rows fails.
+struct Rows {
+    std::vector<float> buf;
+    std::vector<const float*> ptr;
+
+    Rows(const float* X, size_t n, size_t d) : buf(n * (d + 1)), ptr(n) {
+        for (size_t i = 0; i < n; i++) {
+            std::copy_n(X + i * d, d, buf.data() + i * (d + 1));
+            ptr[i] = buf.data() + i * (d + 1);
+        }
+    }
+};
+
+} // namespace
+
 TEST(PiPNNSketch, ProjectionIndependentOfBuffer) {
     const int d = 37;
     const int m = 12;
@@ -274,11 +292,12 @@ TEST(PiPNNSketch, ProjectionIndependentOfBuffer) {
     faiss::float_randn(h.data(), h.size(), 7);
     std::vector<float> X(n * d), a(n * 16), b(17);
     faiss::float_randn(X.data(), X.size(), 99);
-    hp.sketch_rows(X.data(), n, a.data());
+    hp.sketch_rows(Rows(X.data(), n, d).ptr.data(), n, a.data());
     // Each row alone, with a misaligned output, must give the bitwise-identical
     // sketch it has in the batch.
     for (size_t r = 0; r < n; r++) {
-        hp.sketch_rows(X.data() + r * d, 1, b.data() + 1);
+        const float* row = X.data() + r * d;
+        hp.sketch_rows(&row, 1, b.data() + 1);
         EXPECT_EQ(0, std::memcmp(&a[r * 16], &b[1], 16 * sizeof(float)));
     }
     for (int i = 0; i < m; i++) {
@@ -362,9 +381,9 @@ std::vector<uint16_t> run_stripe(
     faiss::AlignedTable<float, 64> scratch = nan_table(S * L);
     std::vector<uint16_t> out(S * size_t(fanout), 0xFFFF);
     faiss::pipnn::stripe_assign(
-            points,
+            Rows(points, S, d).ptr.data(),
             S,
-            leaders,
+            Rows(leaders, L, d).ptr.data(),
             ranking == Ranking::IP ? nullptr : norms.data(),
             L,
             d,
@@ -409,7 +428,7 @@ void run_leaf(
     idx.assign(s * size_t(k), 7); // garbage: every slot must be written
     dist.assign(s * size_t(k), 7.0f);
     faiss::pipnn::leaf_knn(
-            X,
+            Rows(X, s, d).ptr.data(),
             norms.data(),
             s,
             d,
@@ -702,7 +721,9 @@ TEST(PiPNNKernels, EveryLevelMatchesNone) {
                 }
             }
             std::vector<float> sketch(s * 16);
-            Hyperplanes(int(d), 16, 7).sketch_rows(X.get(), s, sketch.data());
+            const Rows rows(X.get(), s, d);
+            Hyperplanes(int(d), 16, 7)
+                    .sketch_rows(rows.ptr.data(), s, sketch.data());
             values.insert(values.end(), sketch.begin(), sketch.end());
             // The level kernels see a ranking only as a + b * dot; L2 is
             // the one with both terms.
@@ -727,6 +748,7 @@ TEST(PiPNNKernels, EveryLevelMatchesNone) {
 TEST(PiPNNKernels, RejectBadArguments) {
     using faiss::FaissException;
     const auto X = pipnn_kernel_test::random_table(3 * 4, 1);
+    const Rows rows(X.get(), 3, 4);
     const std::vector<float> norms(3, 1.0f);
     faiss::AlignedTable<float, 64> scratch(3 * 3);
     std::vector<uint16_t> leaders_out(3 * 3);
@@ -735,9 +757,9 @@ TEST(PiPNNKernels, RejectBadArguments) {
 
     auto stripe = [&](const float* nrm, size_t L, int fanout) {
         faiss::pipnn::stripe_assign(
-                X.get(),
+                rows.ptr.data(),
                 3,
-                X.get(),
+                rows.ptr.data(),
                 nrm,
                 L,
                 4,
@@ -753,7 +775,7 @@ TEST(PiPNNKernels, RejectBadArguments) {
 
     auto leaf = [&](const float* nrm, faiss::MetricType m, int k) {
         faiss::pipnn::leaf_knn(
-                X.get(),
+                rows.ptr.data(),
                 nrm,
                 3,
                 4,
@@ -1308,7 +1330,7 @@ TEST(PiPNNRobustPrune, MatchesDirectPrune) {
 // must give the graph of gathered, renormalized rows. Row 0 stays
 // zero (inverse norm 0).
 TEST(PiPNNFinalPrune, InPlaceRowsMatchGathered) {
-    // Not an exact flat type, so the final prune gathers its rows.
+    // Not an exact flat type, so its rows are gathered.
     struct GatheredFlat : faiss::IndexFlat {
         using faiss::IndexFlat::IndexFlat;
     };

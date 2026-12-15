@@ -53,16 +53,15 @@ void transpose16(__m512 r[16]) {
     }
 }
 
-/// panel[k * NR + j] = B[j * K + k] for the rows j < nj, else 0.
-void pack_panel(const float* B, size_t nj, size_t K, float* panel) {
+/// panel[k * NR + j] = B[j][k] for the rows j < nj, else 0.
+void pack_panel(const float* const* B, size_t nj, size_t K, float* panel) {
     for (size_t h = 0; h < NR; h += 16) {
         for (size_t k0 = 0; k0 < K; k0 += 16) {
             const __mmask16 km = lane_mask(K - k0);
             __m512 r[16];
             for (size_t j = 0; j < 16; j++) {
-                r[j] = h + j < nj
-                        ? _mm512_maskz_loadu_ps(km, B + (h + j) * K + k0)
-                        : _mm512_setzero_ps();
+                r[j] = h + j < nj ? _mm512_maskz_loadu_ps(km, B[h + j] + k0)
+                                  : _mm512_setzero_ps();
             }
             transpose16(r);
             const size_t nk = std::min<size_t>(K - k0, 16);
@@ -77,15 +76,11 @@ void pack_panel(const float* B, size_t nj, size_t K, float* panel) {
 /// passed to ep(i0 + r, columns 0-15, columns 16-31).
 template <int R, class Epilogue>
 void tile(
-        const float* A,
+        const float* const* A,
         size_t i0,
         size_t K,
         const float* panel,
         Epilogue& ep) {
-    const float* a[R];
-    for (int r = 0; r < R; r++) {
-        a[r] = A + (i0 + r) * K;
-    }
     __m512 acc0[R], acc1[R];
     for (int r = 0; r < R; r++) {
         acc0[r] = _mm512_setzero_ps();
@@ -99,7 +94,7 @@ void tile(
         const __m512 b0 = _mm512_loadu_ps(panel + k * NR);
         const __m512 b1 = _mm512_loadu_ps(panel + k * NR + 16);
         for (int r = 0; r < R; r++) {
-            const __m512 av = _mm512_set1_ps(a[r][k]);
+            const __m512 av = _mm512_set1_ps(A[i0 + r][k]);
             acc0[r] = _mm512_fmadd_ps(av, b0, acc0[r]);
             acc1[r] = _mm512_fmadd_ps(av, b1, acc1[r]);
         }
@@ -112,7 +107,7 @@ void tile(
 /// All tiles of rows [i, M) against one panel.
 template <class Epilogue>
 void tile_rows(
-        const float* A,
+        const float* const* A,
         size_t i,
         size_t M,
         size_t K,
@@ -161,7 +156,7 @@ void offer_pairs(TopK& t, size_t i, size_t jb, __m512 v, __mmask16 valid) {
 
 template <>
 void leaf_knn<SIMDLevel::AVX512>(
-        const float* X,
+        const float* const* X,
         const float* norms,
         size_t s,
         size_t d,
@@ -183,7 +178,7 @@ void leaf_knn<SIMDLevel::AVX512>(
     };
     for (size_t j0 = 0; j0 < s; j0 += NR) {
         const size_t nj = std::min(NR, s - j0);
-        pack_panel(X + j0 * d, nj, d, panel);
+        pack_panel(X + j0, nj, d, panel);
         const __m512 nrm0 = is_l2
                 ? _mm512_maskz_loadu_ps(lane_mask(nj), norms + j0)
                 : _mm512_setzero_ps();
@@ -213,9 +208,9 @@ void leaf_knn<SIMDLevel::AVX512>(
 
 template <>
 void stripe_assign<SIMDLevel::AVX512>(
-        const float* P,
+        const float* const* P,
         size_t S,
-        const float* leaders,
+        const float* const* leaders,
         size_t L,
         size_t d,
         const float* a,
@@ -243,7 +238,7 @@ void stripe_assign<SIMDLevel::AVX512>(
     };
     for (size_t j0 = 0; j0 < L; j0 += NR) {
         const size_t nj = std::min(NR, L - j0);
-        pack_panel(leaders + j0 * d, nj, d, panel);
+        pack_panel(leaders + j0, nj, d, panel);
         const __mmask16 m0 = lane_mask(nj);
         const __mmask16 m1 = lane_mask(nj > 16 ? nj - 16 : 0);
         const __m512 a0 = _mm512_maskz_loadu_ps(m0, a + j0);
@@ -264,7 +259,7 @@ namespace {
 
 /// Sketches of R rows sharing the hyperplane loads.
 template <int R>
-void sketch_tile(const float* x, size_t d, const float* ht, float* out) {
+void sketch_tile(const float* const* x, size_t d, const float* ht, float* out) {
     __m512 acc[R][4];
     for (int r = 0; r < R; r++) {
         for (int u = 0; u < 4; u++) {
@@ -277,15 +272,14 @@ void sketch_tile(const float* x, size_t d, const float* ht, float* out) {
             const __m512 h = _mm512_loadu_ps(ht + (j + u) * 16);
             for (int r = 0; r < R; r++) {
                 acc[r][u] = _mm512_fmadd_ps(
-                        _mm512_set1_ps(x[r * d + j + u]), h, acc[r][u]);
+                        _mm512_set1_ps(x[r][j + u]), h, acc[r][u]);
             }
         }
     }
     for (; j < d; j++) {
         const __m512 h = _mm512_loadu_ps(ht + j * 16);
         for (int r = 0; r < R; r++) {
-            acc[r][0] =
-                    _mm512_fmadd_ps(_mm512_set1_ps(x[r * d + j]), h, acc[r][0]);
+            acc[r][0] = _mm512_fmadd_ps(_mm512_set1_ps(x[r][j]), h, acc[r][0]);
         }
     }
     for (int r = 0; r < R; r++) {
@@ -301,17 +295,17 @@ void sketch_tile(const float* x, size_t d, const float* ht, float* out) {
 
 template <>
 void sketch_rows<SIMDLevel::AVX512>(
-        const float* X,
+        const float* const* X,
         size_t n,
         size_t d,
         const float* ht,
         float* out) {
     size_t r = 0;
     for (; r + 2 <= n; r += 2) {
-        sketch_tile<2>(X + r * d, d, ht, out + r * 16);
+        sketch_tile<2>(X + r, d, ht, out + r * 16);
     }
     if (r < n) {
-        sketch_tile<1>(X + r * d, d, ht, out + r * 16);
+        sketch_tile<1>(X + r, d, ht, out + r * 16);
     }
 }
 
