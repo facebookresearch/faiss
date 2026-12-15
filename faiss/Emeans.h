@@ -34,9 +34,13 @@ struct EmeansParameters {
     /// longest axes (cost-based revival); 0: no revival; > 0: clusters whose
     /// mass is below this fraction of the mean move to split heavy clusters
     double unused_threshold = -1;
+    /// train() samples at most max_points_per_centroid * k rows; 0 = all rows
+    int max_points_per_centroid = 0;
     /// seeds all random draws
     int64_t seed = 1234;
     bool verbose = false;
+    /// assign by inner product with the unit centroids, return unit centroids
+    bool spherical = false;
     /// train() returns each row's label from the last pass
     bool capture_assignments = true;
 };
@@ -73,20 +77,22 @@ struct Emeans : EmeansParameters {
     size_t n_splits = 0; ///< number of revived centroids
 
     // Training state, between begin() and finalize().
-    size_t n = 0;                    ///< training rows
-    std::vector<float> positions;    ///< EMA centroids (k * d)
-    std::vector<float> usage;        ///< EMA masses (k)
-    std::vector<float> batch_stats;  ///< batch sums | counts (k * (d + 1))
-    double batch_objective = 0;      ///< error of the batch so far
-    size_t pending_rows = 0;         ///< rows in the batch so far
-    std::vector<double> pass_counts; ///< counts of the current pass (k)
-    std::vector<double> pass_sums;   ///< sums of the last pass (k * d)
-    double objective = 0;            ///< error of the current pass
-    size_t step = 0;                 ///< updates so far
-    size_t epoch = 0;                ///< current pass
-    size_t epoch_rows_done = 0;      ///< rows updated in the current pass
-    size_t splits_before = 0;        ///< n_splits at the start of the pass
-    double t0 = 0;                   ///< begin() time, in ms
+    size_t n = 0;                      ///< training rows
+    std::vector<float> positions;      ///< EMA centroids (k * d)
+    std::vector<float> usage;          ///< EMA masses (k)
+    std::vector<float> unit_positions; ///< spherical: unit centroids (k * d)
+    std::vector<float> batch_stats;    ///< batch sums | counts (k * (d + 1))
+    std::vector<double> wide_stats;    ///< batch_stats in FP64, batches > 2^24
+    double batch_objective = 0;        ///< error of the batch so far
+    size_t pending_rows = 0;           ///< rows in the batch so far
+    std::vector<double> pass_counts;   ///< counts of the current pass (k)
+    std::vector<double> pass_sums;     ///< sums of the last pass (k * d)
+    double objective = 0;              ///< error of the current pass
+    size_t step = 0;                   ///< updates so far
+    size_t epoch = 0;                  ///< current pass
+    size_t epoch_rows_done = 0;        ///< rows updated in the current pass
+    size_t splits_before = 0;          ///< n_splits at the start of the pass
+    double t0 = 0;                     ///< begin() time, in ms
 
     // Revival state. removal_stats rows are [U | R]: the EMAs of the Oja
     // long-axis sums p y and of the removal cost (sum of d2 - d1 over the
@@ -138,7 +144,8 @@ struct Emeans : EmeansParameters {
 
     /** Nearest final centroid of each vector.
      *
-     * @param distances  output squared L2 distances, size n
+     * @param distances  output squared L2 distances (inner products if
+     *                   spherical), size n
      * @param labels     output centroid ids, size n
      */
     void assign(idx_t n, const float* x, float* distances, int64_t* labels)
