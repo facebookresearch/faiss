@@ -12,6 +12,7 @@
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/gpu/utils/DeviceDefs.cuh>
 #include <faiss/gpu/utils/MergeNetworkUtils.cuh>
+#include <faiss/gpu/utils/MergeNetworkWarp.cuh>
 #include <faiss/gpu/utils/PtxUtils.cuh>
 #include <faiss/gpu/utils/WarpShuffles.cuh>
 
@@ -66,7 +67,7 @@ inline __device__ void blockMergeSmall(K* listK, V* listV) {
     __syncthreads();
 
 #pragma unroll
-    for (int stride = L / 2; stride > 0; stride /= 2) {
+    for (int stride = L / 2; stride > kWarpSize; stride /= 2) {
         int pos = 2 * tid - (tid & (stride - 1));
 
         if (AllThreads || (threadIdx.x < N * L)) {
@@ -75,15 +76,77 @@ inline __device__ void blockMergeSmall(K* listK, V* listV) {
             V va = listV[pos];
             V vb = listV[pos + stride];
 
-            bool swap =
-                    Dir ? Comp::gt(ka, va, kb, vb) : Comp::lt(ka, va, kb, vb);
-            listK[pos] = swap ? kb : ka;
-            listK[pos + stride] = swap ? ka : kb;
-            listV[pos] = swap ? vb : va;
-            listV[pos + stride] = swap ? va : vb;
+            bool s = Dir ? Comp::gt(ka, va, kb, vb) : Comp::lt(ka, va, kb, vb);
+            listK[pos] = s ? kb : ka;
+            listK[pos + stride] = s ? ka : kb;
+            listV[pos] = s ? vb : va;
+            listV[pos + stride] = s ? va : vb;
         }
 
         __syncthreads();
+    }
+
+    if constexpr (L >= 2 * kWarpSize) {
+        if (AllThreads || (threadIdx.x < N * L)) {
+            int laneId = getLaneId();
+            int localWarp = tid / kWarpSize;
+            int base = localWarp * (2 * kWarpSize);
+            K ka = listK[base + laneId];
+            K kb = listK[base + kWarpSize + laneId];
+            V va = listV[base + laneId];
+            V vb = listV[base + kWarpSize + laneId];
+
+            bool s = Dir ? Comp::gt(ka, va, kb, vb) : Comp::lt(ka, va, kb, vb);
+            swap(s, ka, kb);
+            swap(s, va, vb);
+
+            warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(ka, va);
+            warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(kb, vb);
+
+            listK[base + laneId] = ka;
+            listK[base + kWarpSize + laneId] = kb;
+            listV[base + laneId] = va;
+            listV[base + kWarpSize + laneId] = vb;
+        }
+        __syncthreads();
+    } else if constexpr (L == kWarpSize) {
+        if (AllThreads || (threadIdx.x < N * L)) {
+            int laneId = getLaneId();
+            K ka = listK[laneId];
+            V va = listV[laneId];
+            warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(ka, va);
+            listK[laneId] = ka;
+            listV[laneId] = va;
+            if constexpr (FullMerge) {
+                K kb = listK[kWarpSize + laneId];
+                V vb = listV[kWarpSize + laneId];
+                warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(kb, vb);
+                listK[kWarpSize + laneId] = kb;
+                listV[kWarpSize + laneId] = vb;
+            }
+        }
+        __syncthreads();
+    } else {
+#pragma unroll
+        for (int stride = L / 2; stride > 0; stride /= 2) {
+            int pos = 2 * tid - (tid & (stride - 1));
+
+            if (AllThreads || (threadIdx.x < N * L)) {
+                K ka = listK[pos];
+                K kb = listK[pos + stride];
+                V va = listV[pos];
+                V vb = listV[pos + stride];
+
+                bool s = Dir ? Comp::gt(ka, va, kb, vb)
+                             : Comp::lt(ka, va, kb, vb);
+                listK[pos] = s ? kb : ka;
+                listK[pos + stride] = s ? ka : kb;
+                listV[pos] = s ? vb : va;
+                listV[pos + stride] = s ? va : vb;
+            }
+
+            __syncthreads();
+        }
     }
 }
 
@@ -133,7 +196,7 @@ inline __device__ void blockMergeLarge(K* listK, V* listV) {
             FullMerge ? kLoopPerThread : kLoopPerThread / 2;
 
 #pragma unroll
-    for (int stride = L / 2; stride > 0; stride /= 2) {
+    for (int stride = L / 2; stride > kWarpSize; stride /= 2) {
 #pragma unroll
         for (int loop = 0; loop < kSecondLoopPerThread; ++loop) {
             int tid = loop * NumThreads + threadIdx.x;
@@ -144,14 +207,63 @@ inline __device__ void blockMergeLarge(K* listK, V* listV) {
             V va = listV[pos];
             V vb = listV[pos + stride];
 
-            bool swap =
-                    Dir ? Comp::gt(ka, va, kb, vb) : Comp::lt(ka, va, kb, vb);
-            listK[pos] = swap ? kb : ka;
-            listK[pos + stride] = swap ? ka : kb;
-            listV[pos] = swap ? vb : va;
-            listV[pos + stride] = swap ? va : vb;
+            bool s = Dir ? Comp::gt(ka, va, kb, vb) : Comp::lt(ka, va, kb, vb);
+            listK[pos] = s ? kb : ka;
+            listK[pos + stride] = s ? ka : kb;
+            listV[pos] = s ? vb : va;
+            listV[pos + stride] = s ? va : vb;
         }
 
+        __syncthreads();
+    }
+
+    // Strides kWarpSize down to 1 are warp-local on contiguous 2 * kWarpSize
+    // segments: load coalesced (0 bank conflicts), compare-swap stride
+    // kWarpSize in registers, finish strides kWarpSize/2..1 via warp shuffles,
+    // and store coalesced with a single trailing __syncthreads().
+    if constexpr (L >= 2 * kWarpSize) {
+        int laneId = getLaneId();
+        int warpId = threadIdx.x / kWarpSize;
+        constexpr int kNumWarps = NumThreads / kWarpSize;
+#pragma unroll
+        for (int loop = 0; loop < kSecondLoopPerThread; ++loop) {
+            int base = (loop * kNumWarps + warpId) * (2 * kWarpSize);
+            K ka = listK[base + laneId];
+            K kb = listK[base + kWarpSize + laneId];
+            V va = listV[base + laneId];
+            V vb = listV[base + kWarpSize + laneId];
+
+            bool s = Dir ? Comp::gt(ka, va, kb, vb) : Comp::lt(ka, va, kb, vb);
+            swap(s, ka, kb);
+            swap(s, va, vb);
+
+            warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(ka, va);
+            warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(kb, vb);
+
+            listK[base + laneId] = ka;
+            listK[base + kWarpSize + laneId] = kb;
+            listV[base + laneId] = va;
+            listV[base + kWarpSize + laneId] = vb;
+        }
+
+        __syncthreads();
+    } else {
+        // Fallback for L == kWarpSize (NumThreads == kWarpSize)
+        int laneId = getLaneId();
+        if (kSecondLoopPerThread > 0) {
+            K ka = listK[laneId];
+            V va = listV[laneId];
+            warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(ka, va);
+            listK[laneId] = ka;
+            listV[laneId] = va;
+            if constexpr (FullMerge) {
+                K kb = listK[kWarpSize + laneId];
+                V vb = listV[kWarpSize + laneId];
+                warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(kb, vb);
+                listK[kWarpSize + laneId] = kb;
+                listV[kWarpSize + laneId] = vb;
+            }
+        }
         __syncthreads();
     }
 }
