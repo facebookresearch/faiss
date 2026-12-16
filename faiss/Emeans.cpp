@@ -28,6 +28,7 @@ namespace {
 // Constants of the Python version (faiss/contrib/e_means).
 constexpr double kAlphaMinFactor = 0.1;
 constexpr size_t kCheckUnusedEvery = 5;
+constexpr size_t kFloat32CountLimit = size_t(1) << 24;
 constexpr float kInitUsage = 1.0f / 65536;
 constexpr double kRemovalThreshold = 0.3;
 constexpr double kSplitGain = 2.0 / std::numbers::pi;
@@ -112,8 +113,14 @@ EmeansRecipe make_recipe(
  * Assignment
  *********************************************************/
 
+/// the centroids rows are assigned to (unit directions if spherical)
+const float* current_centroids(const Emeans& em) {
+    return em.spherical ? em.unit_positions.data() : em.positions.data();
+}
+
 /** Nearest centroid of each row, and with second != nullptr the
- * second-nearest, by squared L2 distance. */
+ * second-nearest. Distances are squared L2, or -2 * inner product if
+ * spherical. */
 void assign_rows(
         const Emeans& em,
         size_t n,
@@ -126,10 +133,21 @@ void assign_rows(
     const size_t nn = second ? 2 : 1;
     std::vector<float> dis(n * nn);
     std::vector<int64_t> ids(n * nn);
-    knn_L2sqr(x, centroids, em.d, n, em.k, nn, dis.data(), ids.data());
+    if (em.spherical) {
+        knn_inner_product(
+                x, centroids, em.d, n, em.k, nn, dis.data(), ids.data());
+        for (float& v : dis) {
+            v *= -2;
+        }
+    } else {
+        knn_L2sqr(x, centroids, em.d, n, em.k, nn, dis.data(), ids.data());
+    }
     for (size_t i = 0; i < n; i++) {
         const float d0 = dis[i * nn], d1 = dis[i * nn + nn - 1];
-        const int64_t l0 = ids[i * nn], l1 = ids[i * nn + nn - 1];
+        int64_t l0 = ids[i * nn], l1 = ids[i * nn + nn - 1];
+        if (d0 == d1 && l1 < l0) { // a tie keeps the lower label, as in NumPy
+            std::swap(l0, l1);
+        }
         distances[i] = d0;
         labels[i] = l0;
         if (second) {
@@ -152,6 +170,20 @@ double norm_L2(size_t d, const float* x) {
         s += double(x[t]) * x[t];
     }
     return std::sqrt(s);
+}
+
+/// scale each of the n rows of x to unit L2 norm (zero rows stay zero), with
+/// the norm in double: float squares of large or small values overflow
+void normalize_rows(size_t d, size_t n, float* x) {
+    for (size_t i = 0; i < n; i++) {
+        float* row = x + i * d;
+        const double norm = norm_L2(d, row);
+        if (norm > 0) {
+            for (size_t t = 0; t < d; t++) {
+                row[t] = row[t] / norm;
+            }
+        }
+    }
 }
 
 struct Splits {
@@ -322,7 +354,7 @@ std::vector<bool> hand_over_rows(
                 em,
                 m,
                 rows.data(),
-                em.positions.data(),
+                current_centroids(em),
                 dis.data(),
                 lab.data());
         for (size_t r = 0; r < m; r++) {
@@ -358,7 +390,7 @@ void close_split_centroids(
     for (const auto& [src, born, dst] : em.split_events) {
         rebuild[src] = rebuild[dst] = true;
     }
-    const float* c = em.positions.data();
+    const float* c = current_centroids(em);
     for (int64_t rank = 0; rank < int64_t(order.size()); rank++) {
         const int64_t i = order[rank], own = labels[i];
         if (stale[i]) {
@@ -433,7 +465,7 @@ void accumulate_chunk(
         int64_t* labels,
         int32_t* second_labels) {
     const size_t d = em.d, k = em.k;
-    const float* c = em.positions.data();
+    const float* c = current_centroids(em);
     const bool cost = em.unused_threshold < 0;
     std::vector<float> dis(m), second(cost ? m : 0);
     std::vector<int64_t> own_labels(labels ? 0 : m);
@@ -454,7 +486,8 @@ void accumulate_chunk(
         obj += dis[i];
     }
     if (!em.removal_stats.empty()) {
-        // mass-based revival reads only U: d2 = d1 keeps the removal costs 0
+        // mass-based revival reads only U: d2 = d1 keeps the removal costs 0;
+        // U is the spread around the EMA positions, which splits move
         accumulate_removal_stats(
                 d,
                 m,
@@ -463,12 +496,25 @@ void accumulate_chunk(
                 lab,
                 dis.data(),
                 cost ? second.data() : dis.data(),
-                c,
+                em.positions.data(),
                 em.axes.data(),
                 em.batch_removal.data());
     }
+    if (em.spherical) {
+        em.batch_objective += 2.0 * m;
+    }
     em.batch_objective += obj;
-    accumulate_cluster_sums(d, m, k, x, lab, em.batch_stats.data());
+    if (em.wide_stats.empty()) {
+        accumulate_cluster_sums(d, m, k, x, lab, em.batch_stats.data());
+        return;
+    }
+    for (size_t i = 0; i < m; i++) {
+        double* row = em.wide_stats.data() + lab[i] * (d + 1);
+        for (size_t t = 0; t < d; t++) {
+            row[t] += x[i * d + t];
+        }
+        row[d] += 1;
+    }
 }
 
 /// accumulate() with optional second-nearest labels for the handover
@@ -487,6 +533,8 @@ void accumulate_rows(
     if (em.pending_rows == 0) {
         std::fill(em.batch_stats.begin(), em.batch_stats.end(), 0.0f);
         em.batch_objective = 0;
+        em.wide_stats.assign(
+                target > kFloat32CountLimit ? em.k * (em.d + 1) : 0, 0);
     }
     const size_t chunk = kAssignmentChunkSize, d = em.d;
     for (size_t begin = 0; begin < m; begin += chunk) {
@@ -587,6 +635,10 @@ void Emeans::begin(idx_t n_in, const float* init_centroids) {
     positions.assign(init_centroids, init_centroids + k * d);
     centroids.clear();
     assignments.clear();
+    if (spherical) {
+        normalize_rows(d, k, positions.data());
+        unit_positions = positions;
+    }
     usage.assign(k, kInitUsage);
     batch_stats.assign(k * (d + 1), 0);
     pending_rows = 0;
@@ -631,6 +683,9 @@ void Emeans::update() {
             "update needs a batch of %zd rows, got %zd",
             expected,
             pending_rows);
+    if (!wide_stats.empty()) {
+        std::copy(wide_stats.begin(), wide_stats.end(), batch_stats.begin());
+    }
     apply_statistics(
             *this, scheduled_alpha(recipe.alpha0, step, recipe.total_steps));
     if ((step + 1) % kCheckUnusedEvery == 0 && !removal_stats.empty()) {
@@ -638,6 +693,10 @@ void Emeans::update() {
                 *this,
                 unused_threshold < 0 ? choose_removal_splits(*this)
                                      : choose_mass_splits(*this));
+    }
+    if (spherical) {
+        unit_positions = positions;
+        normalize_rows(d, k, unit_positions.data());
     }
     step++;
     epoch_rows_done += expected;
@@ -695,15 +754,20 @@ void Emeans::finalize() {
             }
         }
     }
+    if (spherical) {
+        normalize_rows(d, k, centroids.data());
+    }
     for (auto* v :
          {&positions,
           &usage,
+          &unit_positions,
           &batch_stats,
           &removal_stats,
           &batch_removal,
           &axes}) {
         *v = std::vector<float>();
     }
+    wide_stats = std::vector<double>();
     pass_sums = std::vector<double>();
     pass_counts.clear();
 }
@@ -803,7 +867,38 @@ void Emeans::train(idx_t n_in, const float* x, const float* init_centroids) {
             n_in < 0 || n_in > std::numeric_limits<int>::max(),
             "train() takes 0 to 2^31 - 1 rows: subsample them, or use "
             "begin() and accumulate()");
-    train_rows(*this, n_in, x, init_centroids, assignments);
+    const size_t limit = size_t(max_points_per_centroid) * k;
+    if (max_points_per_centroid <= 0 || size_t(n_in) <= limit) {
+        train_rows(*this, n_in, x, init_centroids, assignments);
+        return;
+    }
+    if (verbose) {
+        printf("WARNING clustering %zd points to %zd centroids: sampling %zd "
+               "points (max_points_per_centroid=%d)\n",
+               size_t(n_in),
+               k,
+               limit,
+               max_points_per_centroid);
+    }
+    // the first limit entries of rand_perm(n, seed), without the rest
+    std::vector<int> subset(n_in);
+    std::iota(subset.begin(), subset.end(), 0);
+    RandomGenerator rng(seed);
+    for (size_t i = 0; i < limit; i++) {
+        std::swap(subset[i], subset[i + rng.rand_int(int(n_in - i))]);
+    }
+    subset.resize(limit);
+    std::sort(subset.begin(), subset.end());
+    std::vector<float> xs(limit * d);
+    for (size_t i = 0; i < limit; i++) {
+        std::copy_n(x + subset[i] * d, d, xs.data() + i * d);
+    }
+    std::vector<int64_t> labels;
+    train_rows(*this, limit, xs.data(), init_centroids, labels);
+    assignments.assign(labels.empty() ? 0 : n_in, -1);
+    for (size_t i = 0; i < labels.size(); i++) {
+        assignments[subset[i]] = labels[i];
+    }
 }
 
 void Emeans::assign(
@@ -816,15 +911,18 @@ void Emeans::assign(
     const size_t chunk = kAssignmentChunkSize;
     for (size_t begin = 0; begin < size_t(n_in); begin += chunk) {
         const size_t m = std::min(chunk, size_t(n_in) - begin);
-        knn_L2sqr(
+        assign_rows(
+                *this,
+                m,
                 x + begin * d,
                 centroids.data(),
-                d,
-                m,
-                k,
-                1,
                 distances + begin,
                 labels + begin);
+    }
+    if (spherical) { // -2 * inner product back to the inner product, exactly
+        for (idx_t i = 0; i < n_in; i++) {
+            distances[i] *= -0.5f;
+        }
     }
 }
 
