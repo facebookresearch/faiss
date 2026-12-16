@@ -212,6 +212,22 @@ e-means runs on the CPU whenever your data is a NumPy array or a PyTorch tensor 
 
 Note that on CPU the `quantizer` parameter must remain `None`. Also, faiss and PyTorch use all available cores by default. To use fewer, call `faiss.omp_set_num_threads(n)` and `torch.set_num_threads(n)`.
 
+### In C++
+
+`faiss::Emeans` (`faiss/Emeans.h`) is the C++ version of `NumpyEmeans`, with the same settings. It draws its random numbers with the Faiss generators, so its centroids differ from those of `NumpyEmeans`, with the same quality.
+
+```cpp
+faiss::Emeans em(64, 500);  // d, k
+em.nepochs = 3;
+em.train(n, x);             // results in em.centroids and em.assignments
+```
+
+The settings are the fields of `faiss::EmeansParameters`. They differ from `NumpyEmeans` in two ways:
+- settings that are `None` in Python are 0, except the default cost-based revival, which is `unused_threshold = -1`;
+- there is no `closing_handover` (always on) or `assignment_chunk_size` option.
+
+From Python, it is `faiss.Emeans`, not the PyTorch `Emeans` of this package: `centroids, labels = faiss.Emeans(64, 500, nepochs=3).train(x)`.
+
 ## On GPU: four cases
 
 What to do on GPU depends on what fits in its memory: the data, the centroids, or neither. If you want more speed, you can also use more GPUs.
