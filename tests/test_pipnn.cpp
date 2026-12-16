@@ -1266,7 +1266,6 @@ TEST(PiPNNMedoid, RejectsInvalidVectors) {
 // exact, so the result equals a direct RobustPrune.
 TEST(PiPNNRobustPrune, MatchesDirectPrune) {
     const size_t d = 4, m = 42;
-    const int R = 5;
     const float alpha = 1.2f;
     faiss::RandomGenerator rng(5);
     std::vector<float> X(m * d);
@@ -1281,7 +1280,6 @@ TEST(PiPNNRobustPrune, MatchesDirectPrune) {
     std::iota(ids.rbegin(), ids.rend(), 100);
     std::vector<float> dx(m - 1);
     std::vector<int> order(m - 1);
-    std::vector<int32_t> out(R);
     for (faiss::MetricType metric :
          {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
         const bool ip = metric == faiss::METRIC_INNER_PRODUCT;
@@ -1296,32 +1294,47 @@ TEST(PiPNNRobustPrune, MatchesDirectPrune) {
                     std::make_pair(dist(0, b), ids[b]);
         });
         std::vector<size_t> kept;
-        std::vector<int32_t> want;
+        std::vector<int32_t> kept_ids, pruned_ids;
         for (size_t c : sorted) {
             bool pruned = false;
             for (size_t y : kept) {
                 pruned |= ip ? dist(y, c) < alpha * dist(0, c)
                              : alpha * dist(y, c) < dist(0, c);
             }
-            if (!pruned) {
+            if (pruned) {
+                pruned_ids.push_back(ids[c]);
+            } else {
                 kept.push_back(c);
-                want.push_back(ids[c]);
+                kept_ids.push_back(ids[c]);
             }
         }
-        want.resize(R, -1);
-        pipnn::robust_prune(
-                rows.data(),
-                nullptr,
-                m,
-                d,
-                ids.data() + 1,
-                metric,
-                alpha,
-                R,
-                dx.data(),
-                order.data(),
-                out.data());
-        EXPECT_EQ(out, want);
+        // R = 30 keeps fewer than R, so saturate fills the row.
+        ASSERT_LT(kept.size(), size_t(30));
+        for (int R : {5, 30}) {
+            for (bool saturate : {false, true}) {
+                std::vector<int32_t> want = kept_ids;
+                if (saturate) {
+                    want.insert(
+                            want.end(), pruned_ids.begin(), pruned_ids.end());
+                }
+                want.resize(R, -1);
+                std::vector<int32_t> out(R);
+                pipnn::robust_prune(
+                        rows.data(),
+                        nullptr,
+                        m,
+                        d,
+                        ids.data() + 1,
+                        metric,
+                        alpha,
+                        R,
+                        dx.data(),
+                        order.data(),
+                        out.data(),
+                        saturate);
+                EXPECT_EQ(out, want) << "R=" << R << " saturate=" << saturate;
+            }
+        }
     }
 }
 

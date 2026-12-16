@@ -392,7 +392,8 @@ void final_prune(
         const Duplicates& dup,
         float alpha,
         int R,
-        bool cosine) {
+        bool cosine,
+        bool saturate) {
     const size_t d = size_t(storage.d);
     const MetricType metric = storage.metric_type;
     int32_t* graph = st.graph.get();
@@ -465,7 +466,8 @@ void final_prune(
                             R,
                             dx.data(),
                             order.data(),
-                            graph + size_t(ids[0]) * size_t(R));
+                            graph + size_t(ids[0]) * size_t(R),
+                            saturate);
                     if (omp_get_thread_num() == 0 && n_done++ % 64 == 0 &&
                         InterruptCallback::is_interrupted()) {
                         FAISS_THROW_MSG("computation interrupted");
@@ -493,7 +495,8 @@ void robust_prune(
         int R,
         float* dx,
         int* order,
-        int32_t* out) {
+        int32_t* out,
+        bool saturate) {
     const size_t l = m - 1;
     const bool is_ip = metric == METRIC_INNER_PRODUCT;
     auto ip_dist = [&](float dot, size_t a, size_t b) {
@@ -548,7 +551,8 @@ void robust_prune(
     auto prunes = [&](float dyc, float dxc) {
         return is_ip ? dyc < alpha * dxc : alpha * dyc < dxc;
     };
-    int na = 0;
+    // out holds candidate positions until the final conversion to ids.
+    int na = 0, n_pruned = 0;
     for (size_t t = 0; t < l && na < R; t++) {
         const int c = order[t];
         const float dxc = dx[c];
@@ -556,10 +560,10 @@ void robust_prune(
         int y = 0;
         for (; kept && y + 4 <= na; y += 4) {
             const size_t b[4] = {
-                    size_t(1 + order[y]),
-                    size_t(1 + order[y + 1]),
-                    size_t(1 + order[y + 2]),
-                    size_t(1 + order[y + 3])};
+                    size_t(1 + out[y]),
+                    size_t(1 + out[y + 1]),
+                    size_t(1 + out[y + 2]),
+                    size_t(1 + out[y + 3])};
             float dyc[4];
             dist4(1 + c, b, dyc);
             kept =
@@ -567,14 +571,21 @@ void robust_prune(
                       prunes(dyc[2], dxc) || prunes(dyc[3], dxc));
         }
         for (; kept && y < na; y++) {
-            kept = !prunes(dist(1 + c, 1 + order[y]), dxc);
+            kept = !prunes(dist(1 + c, 1 + out[y]), dxc);
         }
         if (kept) {
-            order[na++] = c; // na <= t: never overwrites an unread entry
+            out[na++] = c;
+        } else {
+            order[n_pruned++] = c; // n_pruned <= t: never overwrites unread
         }
     }
+    if (saturate) {
+        const int nf = std::min(n_pruned, R - na);
+        std::copy(order, order + nf, out + na);
+        na += nf;
+    }
     for (int u = 0; u < na; u++) {
-        out[u] = cand[order[u]];
+        out[u] = cand[out[u]];
     }
     std::fill(out + na, out + R, -1);
 }
@@ -614,7 +625,7 @@ void build_with_chunk(
     fill_reservoirs(st, storage, dup, p, verbose);
 
     const double t1 = getmillisecs();
-    final_prune(st, storage, dup, alpha, p.R, cosine);
+    final_prune(st, storage, dup, alpha, p.R, cosine, p.saturate);
     std::vector<int32_t> next_copy =
             dup.link_copies(st.graph.get(), size_t(p.R));
     InterruptCallback::check();
