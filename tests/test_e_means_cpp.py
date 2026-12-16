@@ -301,3 +301,38 @@ class TestEmeans(unittest.TestCase):
             1, 2, nepochs=1, batch_size=n, capture_assignments=False)
         centroids, _ = em.train(x, np.array([[0.0], [100.0]], dtype="float32"))
         np.testing.assert_array_equal(centroids, [[3.0], [100.0]])
+
+    def test_ivf_coarse_quantizer(self):
+        x = randn(20000, 32)  # more than 256 rows per list: subsampled
+
+        def train(key, metric=faiss.METRIC_L2, clustering_index=None, **cp):
+            index = faiss.index_factory(32, key, metric)
+            index.clustering_index = clustering_index
+            index.cp.use_emeans = True
+            index.cp.emeans_nepochs = 2
+            index.cp.seed = 7
+            for name, value in cp.items():
+                setattr(index.cp, name, value)
+            index.train(x)
+            return index.quantizer.reconstruct_n(0, 64)
+
+        kwargs = {"nepochs": 2, "max_points_per_centroid": 256, "seed": 7}
+        expected, _ = faiss.Emeans(32, 64, **kwargs).train(x)
+        # flat quantizer, and HNSW quantizer trained on the centroids
+        for key in "IVF64,Flat", "IVF64_HNSW8,Flat":
+            np.testing.assert_array_equal(train(key), expected)
+        expected, _ = faiss.Emeans(32, 64, spherical=True, **kwargs).train(x)
+        np.testing.assert_array_equal(
+            train("IVF64,Flat", faiss.METRIC_INNER_PRODUCT, spherical=True),
+            expected)
+        # combinations it cannot honor
+        for key, metric, settings in [
+            ("IVF64,Flat", faiss.METRIC_L2, {"use_super_kmeans": True}),
+            ("IVF64,Flat", faiss.METRIC_L2, {"nredo": 2}),
+            ("IVF64,Flat", faiss.METRIC_L2,
+             {"clustering_index": faiss.IndexFlatL2(32)}),
+            ("IVF64,Flat", faiss.METRIC_INNER_PRODUCT, {"spherical": False}),
+            ("IMI2x3,Flat", faiss.METRIC_L2, {}),
+        ]:
+            with self.assertRaises(RuntimeError):
+                train(key, metric, **settings)

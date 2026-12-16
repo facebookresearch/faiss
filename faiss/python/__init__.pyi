@@ -2758,6 +2758,8 @@ class ClusteringParameters:
     afkmc2_chain_length: int  # chain length for AFK-MC² initialization
     early_stop_threshold: float  # early stop threshold [0, 1]
     use_super_kmeans: bool  # route through SuperKMeans when supported
+    use_emeans: bool  # train IVF quantizers with e-means instead of Lloyd
+    emeans_nepochs: float  # e-means passes when use_emeans is set
 
     def __init__(self) -> None: ...
 
