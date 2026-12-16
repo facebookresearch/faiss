@@ -926,6 +926,90 @@ TEST(ScalarQuantizer, SQ8InnerProductSimdDistancePathParity) {
     }
 }
 
+// QT_8bit_direct{,_signed} distances are integer sums, so every path must
+// give them exactly. Codes 0 and 1 are the extreme values. d = 16 and 48 end
+// with a 16-byte tail; at d = 1536 the sums exceed 2^24.
+void check_sq_byte_distances_exact(
+        faiss::SIMDLevel level,
+        faiss::ScalarQuantizer::QuantizerType qtype,
+        faiss::MetricType metric,
+        size_t d) {
+    ScopedSIMDLevel scoped(level);
+    const int lo = qtype == faiss::ScalarQuantizer::QT_8bit_direct ? 0 : -128;
+    const size_t n = 6;
+    std::mt19937 rng(1234);
+    std::uniform_int_distribution<int> distrib(lo, lo + 255);
+    std::vector<float> x(n * d);
+    for (size_t i = 0; i < n * d; i++) {
+        x[i] = i < d ? lo : i < 2 * d ? lo + 255 : distrib(rng);
+    }
+    faiss::ScalarQuantizer sq(d, qtype);
+    std::vector<uint8_t> codes(sq.code_size * n);
+    sq.compute_codes(x.data(), codes.data(), n);
+
+    auto exact = [&](const float* a, const float* b) {
+        int64_t sum = 0;
+        for (size_t j = 0; j < d; j++) {
+            const int64_t ai = static_cast<int64_t>(a[j]);
+            const int64_t bi = static_cast<int64_t>(b[j]);
+            sum += metric == faiss::METRIC_L2 ? (ai - bi) * (ai - bi) : ai * bi;
+        }
+        return static_cast<float>(sum);
+    };
+
+    std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> dc(
+            sq.get_distance_computer(metric));
+    dc->codes = codes.data();
+    dc->code_size = sq.code_size;
+    for (size_t q = 0; q < 3; q++) {
+        const float* xq = x.data() + q * d;
+        dc->set_query(xq);
+        for (size_t i = 0; i < n; i++) {
+            EXPECT_EQ(exact(xq, x.data() + i * d), (*dc)(i));
+            EXPECT_EQ(exact(xq, x.data() + i * d), dc->symmetric_dis(q, i));
+        }
+        float dis[4];
+        dc->query_to_codes_batch_4(
+                codes.data(),
+                codes.data() + sq.code_size,
+                codes.data() + 2 * sq.code_size,
+                codes.data() + 5 * sq.code_size,
+                dis[0],
+                dis[1],
+                dis[2],
+                dis[3]);
+        const size_t ids[4] = {0, 1, 2, 5};
+        for (int k = 0; k < 4; k++) {
+            EXPECT_EQ(exact(xq, x.data() + ids[k] * d), dis[k]);
+        }
+    }
+}
+
+TEST(ScalarQuantizer, ByteDistancesExact) {
+    const std::vector<faiss::SIMDLevel> levels =
+            available_sq_parity_simd_levels();
+    if (levels.empty()) {
+        GTEST_SKIP() << "No SIMD level available for byte distance tests";
+    }
+    for (faiss::SIMDLevel level : levels) {
+        for (auto qtype :
+             {faiss::ScalarQuantizer::QT_8bit_direct,
+              faiss::ScalarQuantizer::QT_8bit_direct_signed}) {
+            for (auto metric :
+                 {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+                for (size_t d : {16, 48, 64, 1536}) {
+                    SCOPED_TRACE(
+                            testing::Message()
+                            << faiss::to_string(level)
+                            << " qtype=" << static_cast<int>(qtype)
+                            << " metric=" << metric << " d=" << d);
+                    check_sq_byte_distances_exact(level, qtype, metric, d);
+                }
+            }
+        }
+    }
+}
+
 // Dimensions straddle VLMAX = VLEN / 4 (e32m8) for VLEN 128 to 2048.
 // QT_fp16 is in RVVFP16DistancePathParity.
 TEST(ScalarQuantizer, RVVDistancePathParity) {

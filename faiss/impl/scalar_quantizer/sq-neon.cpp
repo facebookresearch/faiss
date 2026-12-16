@@ -8,6 +8,13 @@
 #include <faiss/impl/simdlib/simdlib_neon.h>
 
 #include <cstring>
+#include <type_traits>
+
+#if defined(__linux__)
+#include <sys/auxv.h>
+#elif defined(__APPLE__)
+#include <sys/sysctl.h>
+#endif
 
 #include <faiss/impl/scalar_quantizer/codecs.h>
 #include <faiss/impl/scalar_quantizer/distance_computers.h>
@@ -791,6 +798,127 @@ FAISS_ALWAYS_INLINE int neon_byte_ip_unbias(
     return static_cast<int>(vaddvq_s32(accu));
 }
 
+// The Armv8.2 dot product instructions (FEAT_DotProd: UDOT, SDOT) are
+// optional before Armv8.4, so this file is compiled for baseline NEON, only
+// the functions below get the feature through a target attribute, and the
+// distance computers call them only when the CPU reports it.
+#define FAISS_TARGET_DOTPROD __attribute__((target("+dotprod")))
+
+#if defined(__linux__) && !defined(HWCAP_ASIMDDP)
+#define HWCAP_ASIMDDP (1 << 20)
+#endif
+
+bool cpu_has_dotprod() {
+    static const bool has_dotprod = [] {
+#if defined(__linux__)
+        return (getauxval(AT_HWCAP) & HWCAP_ASIMDDP) != 0;
+#elif defined(__APPLE__)
+        int value = 0;
+        size_t size = sizeof(value);
+        return sysctlbyname(
+                       "hw.optional.arm.FEAT_DotProd",
+                       &value,
+                       &size,
+                       nullptr,
+                       0) == 0 &&
+                value != 0;
+#else
+        return false;
+#endif
+    }();
+    return has_dotprod;
+}
+
+// One 16-byte step of each byte distance. A UDOT or SDOT lane sums four
+// byte products, so the integer results equal the vmull/vpadal kernels above.
+struct DotprodIP {
+    using Accu = uint32x4_t;
+    static Accu zero() {
+        return vdupq_n_u32(0);
+    }
+    FAISS_TARGET_DOTPROD static Accu step(
+            Accu accu,
+            uint8x16_t c1,
+            uint8x16_t c2) {
+        return vdotq_u32(accu, c1, c2);
+    }
+    static int reduce(Accu a0, Accu a1) {
+        return static_cast<int>(vaddvq_u32(vaddq_u32(a0, a1)));
+    }
+};
+
+struct DotprodL2 : DotprodIP {
+    FAISS_TARGET_DOTPROD static Accu step(
+            Accu accu,
+            uint8x16_t c1,
+            uint8x16_t c2) {
+        const uint8x16_t diff = vabdq_u8(c1, c2);
+        return vdotq_u32(accu, diff, diff);
+    }
+};
+
+// Same bias removal as neon_byte_ip_unbias.
+struct DotprodIPUnbias {
+    using Accu = int32x4_t;
+    static Accu zero() {
+        return vdupq_n_s32(0);
+    }
+    FAISS_TARGET_DOTPROD static Accu step(
+            Accu accu,
+            uint8x16_t c1,
+            uint8x16_t c2) {
+        const uint8x16_t bias = vdupq_n_u8(0x80);
+        return vdotq_s32(
+                accu,
+                vreinterpretq_s8_u8(veorq_u8(c1, bias)),
+                vreinterpretq_s8_u8(veorq_u8(c2, bias)));
+    }
+    static int reduce(Accu a0, Accu a1) {
+        return static_cast<int>(vaddvq_s32(vaddq_s32(a0, a1)));
+    }
+};
+
+// Two accumulators hide the dot product latency; d % 16 == 0.
+template <class Op>
+FAISS_TARGET_DOTPROD int dotprod_byte_distance(
+        const uint8_t* code1,
+        const uint8_t* code2,
+        int d) {
+    typename Op::Accu a0 = Op::zero();
+    typename Op::Accu a1 = Op::zero();
+    int i = 0;
+    for (; i + 32 <= d; i += 32) {
+        a0 = Op::step(a0, vld1q_u8(code1 + i), vld1q_u8(code2 + i));
+        a1 = Op::step(a1, vld1q_u8(code1 + i + 16), vld1q_u8(code2 + i + 16));
+    }
+    if (i < d) {
+        a0 = Op::step(a0, vld1q_u8(code1 + i), vld1q_u8(code2 + i));
+    }
+    return Op::reduce(a0, a1);
+}
+
+// Four codes against one query: each query block is loaded once.
+template <class Op>
+FAISS_TARGET_DOTPROD void dotprod_byte_distance_batch_4(
+        const uint8_t* query,
+        const uint8_t* const (&codes)[4],
+        int d,
+        int (&dis)[4]) {
+    typename Op::Accu accu[4] = {
+            Op::zero(), Op::zero(), Op::zero(), Op::zero()};
+    for (int i = 0; i < d; i += 16) {
+        const uint8x16_t q = vld1q_u8(query + i);
+        for (int k = 0; k < 4; k++) {
+            accu[k] = Op::step(accu[k], q, vld1q_u8(codes[k] + i));
+        }
+    }
+    for (int k = 0; k < 4; k++) {
+        dis[k] = Op::reduce(accu[k], Op::zero());
+    }
+}
+
+#undef FAISS_TARGET_DOTPROD
+
 } // namespace
 
 template <class Similarity>
@@ -798,16 +926,25 @@ struct DistanceComputerByte<Similarity, SIMDLevel::ARM_NEON>
         : SQDistanceComputer {
     using Sim = Similarity;
 
+    using DotprodOp = std::conditional_t<
+            Sim::metric_type == METRIC_INNER_PRODUCT,
+            DotprodIP,
+            DotprodL2>;
+
     int d;
     std::vector<uint8_t> tmp;
+    bool use_dotprod;
 
     DistanceComputerByte(int d_in, const std::vector<float>&)
-            : d(d_in), tmp(d_in) {
+            : d(d_in), tmp(d_in), use_dotprod(cpu_has_dotprod()) {
         FAISS_THROW_IF_NOT(d_in % 16 == 0);
     }
 
     int compute_code_distance(const uint8_t* code1, const uint8_t* code2)
             const {
+        if (use_dotprod) {
+            return dotprod_byte_distance<DotprodOp>(code1, code2, d);
+        }
         if constexpr (Sim::metric_type == METRIC_INNER_PRODUCT) {
             return neon_byte_ip(code1, code2, d);
         } else {
@@ -834,6 +971,30 @@ struct DistanceComputerByte<Similarity, SIMDLevel::ARM_NEON>
     float query_to_code(const uint8_t* code) const final {
         return compute_code_distance(tmp.data(), code);
     }
+
+    void query_to_codes_batch_4(
+            const uint8_t* code_0,
+            const uint8_t* code_1,
+            const uint8_t* code_2,
+            const uint8_t* code_3,
+            float& dis0,
+            float& dis1,
+            float& dis2,
+            float& dis3) const final {
+        const uint8_t* const codes[4] = {code_0, code_1, code_2, code_3};
+        int dis[4];
+        if (use_dotprod) {
+            dotprod_byte_distance_batch_4<DotprodOp>(tmp.data(), codes, d, dis);
+        } else {
+            for (int k = 0; k < 4; k++) {
+                dis[k] = compute_code_distance(tmp.data(), codes[k]);
+            }
+        }
+        dis0 = dis[0];
+        dis1 = dis[1];
+        dis2 = dis[2];
+        dis3 = dis[3];
+    }
 };
 
 template <class Similarity>
@@ -841,16 +1002,26 @@ struct DistanceComputerByteSigned<Similarity, SIMDLevel::ARM_NEON>
         : SQDistanceComputer {
     using Sim = Similarity;
 
+    // The bias cancels in the L2 difference.
+    using DotprodOp = std::conditional_t<
+            Sim::metric_type == METRIC_INNER_PRODUCT,
+            DotprodIPUnbias,
+            DotprodL2>;
+
     int d;
     std::vector<uint8_t> tmp;
+    bool use_dotprod;
 
     DistanceComputerByteSigned(int d_in, const std::vector<float>&)
-            : d(d_in), tmp(d_in) {
+            : d(d_in), tmp(d_in), use_dotprod(cpu_has_dotprod()) {
         FAISS_THROW_IF_NOT(d_in % 16 == 0);
     }
 
     int compute_code_distance(const uint8_t* code1, const uint8_t* code2)
             const {
+        if (use_dotprod) {
+            return dotprod_byte_distance<DotprodOp>(code1, code2, d);
+        }
         if constexpr (Sim::metric_type == METRIC_INNER_PRODUCT) {
             return neon_byte_ip_unbias(code1, code2, d);
         } else {
@@ -877,6 +1048,30 @@ struct DistanceComputerByteSigned<Similarity, SIMDLevel::ARM_NEON>
 
     float query_to_code(const uint8_t* code) const final {
         return compute_code_distance(tmp.data(), code);
+    }
+
+    void query_to_codes_batch_4(
+            const uint8_t* code_0,
+            const uint8_t* code_1,
+            const uint8_t* code_2,
+            const uint8_t* code_3,
+            float& dis0,
+            float& dis1,
+            float& dis2,
+            float& dis3) const final {
+        const uint8_t* const codes[4] = {code_0, code_1, code_2, code_3};
+        int dis[4];
+        if (use_dotprod) {
+            dotprod_byte_distance_batch_4<DotprodOp>(tmp.data(), codes, d, dis);
+        } else {
+            for (int k = 0; k < 4; k++) {
+                dis[k] = compute_code_distance(tmp.data(), codes[k]);
+            }
+        }
+        dis0 = dis[0];
+        dis1 = dis[1];
+        dis2 = dis[2];
+        dis3 = dis[3];
     }
 };
 
