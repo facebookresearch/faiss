@@ -484,6 +484,18 @@ std::unique_ptr<VectorTransform> read_VectorTransform_up(IOReader* f) {
                 "RemapDimensionsTransform map size %d < d_out %d",
                 (int)rdt->map.size(),
                 rdt->d_out);
+        // same invariant as the RemapDimensionsTransform constructor:
+        // apply_noalloc and reverse_transform index with these values
+        for (int i = 0; i < rdt->d_out; i++) {
+            FAISS_THROW_IF_NOT_FMT(
+                    rdt->map[i] == -1 ||
+                            (rdt->map[i] >= 0 && rdt->map[i] < rdt->d_in),
+                    "RemapDimensionsTransform map[%d]=%d must be -1 or "
+                    "in [0, d_in=%d)",
+                    i,
+                    rdt->map[i],
+                    rdt->d_in);
+        }
     }
     if (h == fourcc("VNrm")) {
         FAISS_THROW_IF_NOT_FMT(
