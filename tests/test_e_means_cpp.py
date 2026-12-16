@@ -99,6 +99,8 @@ class TestEmeansQuality(unittest.TestCase):
         sums = np.zeros((k, x.shape[1]))
         np.add.at(sums, labels[used], x[used])
         means = sums[counts > 0] / counts[counts > 0, None]
+        if kwargs.get("spherical"):
+            means /= np.linalg.norm(means, axis=1, keepdims=True)
         np.testing.assert_allclose(
             centroids[counts > 0], means, rtol=1e-4, atol=1e-4)
         return em
@@ -129,6 +131,15 @@ class TestEmeansQuality(unittest.TestCase):
         em = self.assert_close_to_python(
             randn(10000, 8), 64, nepochs=1, batch_size=50)
         self.assertGreater(em.iteration_stats.at(0).nsplit, 0)
+
+    def test_spherical(self):
+        x = randn(20000, 32)
+        em = self.assert_close_to_python(x, 64, spherical=True)
+        centroids = faiss.vector_to_array(em.centroids).reshape(64, 32)
+        expected = faiss.knn(x, centroids, 1, metric=faiss.METRIC_INNER_PRODUCT)
+        distances, labels = em.assign(x)
+        np.testing.assert_array_equal(distances, expected[0].ravel())
+        np.testing.assert_array_equal(labels, expected[1].ravel())
 
 
 class TestEmeans(unittest.TestCase):
@@ -177,6 +188,18 @@ class TestEmeans(unittest.TestCase):
             self.assert_same_run(
                 x, 2, np.array(init, dtype="float32")[:, None],
                 nepochs=5, batch_size=3, alpha0=1)
+        # spherical: plain run, and duplicate starts that tie on every row
+        x = randn(20000, 32)
+        faiss.normalize_L2(x)
+        self.assert_same_run(x, 64, spherical=True, nepochs=1, batch_size=50)
+        self.assert_same_run(
+            x, 8, x[[0, 0, 1, 2, 3, 4, 5, 6]], spherical=True,
+            nepochs=1, batch_size=100)
+        # squares of these values overflow float32
+        self.assert_same_run(x, 64, 2.0**70 * x[:64], spherical=True,
+                             nepochs=1, batch_size=50)
+        self.assert_same_run(2.0**70 * x, 64, spherical=True, nepochs=1,
+                             batch_size=50, unused_threshold=0)
 
     def assert_same_run(self, x, k, init=None, **kwargs):
         init = x[:k] if init is None else init
@@ -186,7 +209,8 @@ class TestEmeans(unittest.TestCase):
         py_centroids, py_labels = py.train(x, init)
         np.testing.assert_array_equal(labels, py_labels)
         np.testing.assert_allclose(
-            centroids, py_centroids, rtol=1e-5, atol=1e-6 * np.abs(x).max())
+            centroids, py_centroids, rtol=1e-5,
+            atol=1e-6 * np.abs(py_centroids).max())
         self.assertEqual(em.n_splits, py.n_splits)
         for i, stat in enumerate(py.iteration_stats):
             self.assertAlmostEqual(
@@ -258,3 +282,22 @@ class TestEmeans(unittest.TestCase):
         # rows at -/+ s: the empty centroid moves to s sqrt(2 / pi)
         np.testing.assert_allclose(
             abs(centroids[1, 0]), 1e10 * np.sqrt(2 / np.pi), rtol=1e-5)
+
+    def test_max_points_per_centroid(self):
+        x = randn(5000, 4)
+        em = faiss.Emeans(4, 10, max_points_per_centroid=100)
+        _, labels = em.train(x)
+        keep = np.sort(rand_perm(5000, 1234)[:1000])
+        expected = np.full(5000, -1)
+        _, expected[keep] = faiss.Emeans(4, 10).train(x[keep])
+        np.testing.assert_array_equal(labels, expected)
+
+    def test_large_batch_sums(self):
+        # past 2^24 rows, FP32 sums of 3.0 drift (to a mean of 3.67 here)
+        n = 2**24 + 3
+        x = np.full((n, 1), 3.0, dtype="float32")
+        x[-1] = 100  # a second cluster
+        em = faiss.Emeans(
+            1, 2, nepochs=1, batch_size=n, capture_assignments=False)
+        centroids, _ = em.train(x, np.array([[0.0], [100.0]], dtype="float32"))
+        np.testing.assert_array_equal(centroids, [[3.0], [100.0]])
