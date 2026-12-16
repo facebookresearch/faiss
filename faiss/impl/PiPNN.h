@@ -37,7 +37,8 @@ int32_t medoid_and_validate(const Index& storage, float* norm_cv = nullptr);
 
 /// RobustPrune of x = rows[0] over cand[t] = rows[1 + t] in (dist, id) order,
 /// dist squared L2 or -dot (times scale[a] * scale[b] for rows a and b if scale
-/// is set). Writes <= R ids to out, -1 padded. dx, order: m - 1 entries.
+/// is set). Writes <= R ids to out, -1 padded; if saturate, fills out up to R
+/// with the nearest pruned candidates. dx, order: m - 1 entries.
 void robust_prune(
         const float* const* rows,
         const float* scale,
@@ -49,7 +50,8 @@ void robust_prune(
         int R,
         float* dx,
         int* order,
-        int32_t* out);
+        int32_t* out,
+        bool saturate);
 
 namespace detail {
 
@@ -84,6 +86,8 @@ struct PiPNN {
     bool ip_partition_by_angle = false;
     /// point instances per partition wave, which bounds memory
     size_t partition_wave_budget = size_t(1) << 30;
+    /// fill each row up to R with the nearest pruned candidates; not serialized
+    bool saturate = false;
 
     int search_L = 64; ///< default beam width of search
 
