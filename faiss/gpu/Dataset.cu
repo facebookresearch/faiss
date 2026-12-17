@@ -174,7 +174,12 @@ struct TypedDatasetStorage : DatasetStorage {
     explicit TypedDatasetStorage(Storage value) : value_(std::move(value)) {}
 
     const void* getData() const override {
-        return value_.view().data_handle();
+        if constexpr (requires { value_.data_const_view(); }) {
+            // A cuVS dataset keeps its rows behind a data view.
+            return value_.data_const_view().data_handle();
+        } else {
+            return value_.data_handle();
+        }
     }
 
     Storage value_;
