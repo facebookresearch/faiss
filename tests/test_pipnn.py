@@ -105,6 +105,16 @@ class TestPiPNNBuild(unittest.TestCase):
             filled.append((graph_of(index)[0] >= 0).mean())
         self.assertGreater(filled[0], filled[1])
 
+    def test_saturate_appends_pruned_candidates(self):
+        _, xb, _ = get_dataset_2(DIM, 0, 3000, 0)
+        g0, _ = graph_of(self.build(xb, faiss.METRIC_L2))
+        g1, _ = graph_of(self.build(xb, faiss.METRIC_L2, saturate=True))
+        g0, g1 = g0.reshape(len(xb), -1), g1.reshape(len(xb), -1)
+        # the same reservoirs and prune: saturate only fills the -1 tail
+        kept = g0 >= 0
+        np.testing.assert_equal(g1[kept], g0[kept])
+        self.assertGreater((g1 >= 0).mean(), kept.mean())
+
     def test_sq8_train_add_search(self):
         _, xb, xq = get_dataset_2(DIM, 0, 10000, 200)
         index = faiss.IndexPiPNNSQ(DIM, faiss.ScalarQuantizer.QT_8bit, 32)

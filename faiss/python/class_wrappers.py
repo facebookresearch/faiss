@@ -409,8 +409,8 @@ def handle_Emeans(the_class):
         return labels
 
     def replacement_assign(self, x):
-        """Returns the squared distance to the nearest final centroid of each
-        row of x and its id."""
+        """Returns the distance to the nearest final centroid of each row of
+        x (inner product if spherical) and its id."""
         n, d = x.shape
         assert d == self.d
         x = np.ascontiguousarray(x, dtype="float32")

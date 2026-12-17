@@ -5,6 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+#include <faiss/Emeans.h>
 #include <faiss/IndexIVF.h>
 #include <faiss/SuperKMeans.h>
 
@@ -26,6 +27,7 @@
 #include <faiss/IndexHNSW.h>
 #include <faiss/IndexPiPNN.h>
 #include <faiss/impl/AuxIndexStructures.h>
+#include <faiss/impl/ClusteringHelpers.h>
 #include <faiss/impl/CodePacker.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/IDSelector.h>
@@ -130,12 +132,41 @@ void train_q1_impl(
             "Codec dimension %d not the same as quantizer dimension %d",
             codec ? codec->d : 0,
             int(d));
+
+    auto train_emeans = [&]() {
+        FAISS_THROW_IF_MSG(
+                codec || numeric_type != Float32,
+                "cp.use_emeans needs uncompressed float32 training data");
+        FAISS_THROW_IF_MSG(
+                cp.use_super_kmeans || clustering_index,
+                "cp.use_emeans is incompatible with use_super_kmeans and a "
+                "user-provided clustering_index");
+        FAISS_THROW_IF_MSG(
+                cp.nredo != 1 || cp.int_centroids || cp.frozen_centroids ||
+                        cp.init_method != ClusteringInitMethod::RANDOM,
+                "cp.use_emeans does not support nredo, int_centroids, "
+                "frozen_centroids or a non-random init_method");
+        EmeansParameters emeans_cp;
+        emeans_cp.nepochs = cp.emeans_nepochs;
+        emeans_cp.max_points_per_centroid = cp.max_points_per_centroid;
+        emeans_cp.seed = detail::get_actual_rng_seed(cp.seed);
+        emeans_cp.verbose = cp.verbose;
+        emeans_cp.spherical = cp.spherical;
+        Emeans clus(static_cast<int>(d), static_cast<int>(nlist), emeans_cp);
+        clus.train(n, reinterpret_cast<const float*>(x));
+        return clus.centroids;
+    };
+
     if (quantizer->is_trained &&
         (static_cast<size_t>(quantizer->ntotal) == nlist)) {
         if (verbose) {
             printf("IVF quantizer does not need training.\n");
         }
     } else if (q1.quantizer_trains_alone == 1) {
+        FAISS_THROW_IF_MSG(
+                cp.use_emeans,
+                "cp.use_emeans is not supported with quantizers that train "
+                "alone (e.g. multi-index quantizers)");
         FAISS_THROW_IF_MSG(
                 codec,
                 "encoded training is not supported when the IVF quantizer "
@@ -161,15 +192,17 @@ void train_q1_impl(
                 cp.use_super_kmeans && codec,
                 "SuperKMeans does not support encoded training data");
         FAISS_THROW_IF_MSG(
-                cp.use_super_kmeans &&
+                (cp.use_super_kmeans || cp.use_emeans) &&
                         !(metric_type == METRIC_L2 ||
                           (metric_type == METRIC_INNER_PRODUCT &&
                            cp.spherical)),
-                "SuperKMeans requires L2 or spherical inner-product "
-                "clustering");
+                "SuperKMeans and e-means require L2 or spherical "
+                "inner-product clustering");
 
         quantizer->reset();
-        if (cp.use_super_kmeans) {
+        if (cp.use_emeans) {
+            quantizer->add(nlist, train_emeans().data());
+        } else if (cp.use_super_kmeans) {
             SuperKMeansParameters super_cp;
             static_cast<ClusteringParameters&>(super_cp) = cp;
             SuperKMeans clus(
@@ -201,7 +234,9 @@ void train_q1_impl(
                 (metric_type == METRIC_INNER_PRODUCT && cp.spherical));
 
         Clustering clus(static_cast<int>(d), static_cast<int>(nlist), cp);
-        if (!clustering_index) {
+        if (cp.use_emeans) {
+            clus.centroids = train_emeans();
+        } else if (!clustering_index) {
             IndexFlatL2 assigner(d);
             train_clustering(clus, assigner);
         } else {
