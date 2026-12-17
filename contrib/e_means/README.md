@@ -228,6 +228,8 @@ The settings are the fields of `faiss::EmeansParameters`. They differ from `Nump
 
 From Python, it is `faiss.Emeans`, not the PyTorch `Emeans` of this package: `centroids, labels = faiss.Emeans(64, 500, nepochs=3).train(x)`.
 
+CPU IVF indexes train their coarse quantizer with it when `index.cp.use_emeans = True`, for `index.cp.emeans_nepochs` passes (default 3). As for Lloyd, IVF training samples at most `max_points_per_centroid = 256` rows per list by default.
+
 ## On GPU: four cases
 
 What to do on GPU depends on what fits in its memory: the data, the centroids, or neither. If you want more speed, you can also use more GPUs.
