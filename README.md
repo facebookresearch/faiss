@@ -55,7 +55,7 @@ The main authors of Faiss are (chronological order):
 - [Alexandr Guzhva](https://github.com/alexanderguzhva) many optimizations: SIMD, memory allocation and layout, fast decoding kernels for vector codecs, etc.
 - [Gergely Szilvasy](https://github.com/algoriddle) build system, benchmarking framework.
 - [Michael Norris](https://github.com/mnorris11) SIMD improvements, TurboQuant implementation, deterministic HNSW
-- [Alibek Zhakubayev](https://github.com/alibeklfc) RaBitQ and PipNN implementation, k-means improvements
+- [Alibek Zhakubayev](https://github.com/alibeklfc) RaBitQ and PiPNN implementation, k-means improvements, PyPI packaging
 
 
 ## Reference

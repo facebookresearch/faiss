@@ -199,6 +199,9 @@ function(generate_ivf_interleaved_code)
     "faiss::gpu::Codec<5, 1>"
     "faiss::gpu::Codec<6, 1>"
     "faiss::gpu::CodecFloat"
+    "faiss::gpu::Codec<0, 1, true>"
+    "faiss::gpu::Codec<1, 1, true>"
+    "faiss::gpu::Codec<6, 1, true>"
   )
 
   set(SUB_METRIC_TYPE
@@ -218,10 +221,6 @@ function(generate_ivf_interleaved_code)
     "64|2048|8"
   )
 
-  if (FAISS_ENABLE_ROCM)
-     list(TRANSFORM FAISS_GPU_SRC REPLACE cu$ hip)
-  endif()
-
   # Traverse through the Cartesian product of X and Y
   foreach(sub_codec ${SUB_CODEC_TYPE})
   foreach(metric_type ${SUB_METRIC_TYPE})
@@ -230,6 +229,11 @@ function(generate_ivf_interleaved_code)
     list(GET threads_and_warps 0 sub_threads)
     list(GET threads_and_warps 1 sub_num_warp_q)
     list(GET threads_and_warps 2 sub_num_thread_q)
+
+    # The interleaved scan uses the shared memory codecs only for k <= 512
+    if(sub_codec MATCHES "true>$" AND sub_num_warp_q GREATER 512)
+      continue()
+    endif()
 
     # Define the output file name
     set(filename "template_${sub_codec}_${metric_type}_${sub_threads}_${sub_num_warp_q}_${sub_num_thread_q}")
@@ -288,6 +292,10 @@ if(FAISS_ENABLE_CUVS)
           utils/CuvsUtils.cu)
 endif()
 
+if (FAISS_ENABLE_ROCM)
+  list(TRANSFORM FAISS_GPU_SRC REPLACE cu$ hip)
+endif()
+
 add_library(faiss_gpu_objs OBJECT ${FAISS_GPU_SRC})
 set_target_properties(faiss_gpu_objs PROPERTIES
   POSITION_INDEPENDENT_CODE ON
@@ -333,10 +341,6 @@ if(FAISS_ENABLE_CUVS)
   target_compile_definitions(faiss_gpu_objs PUBLIC USE_NVIDIA_CUVS=1)
 endif()
 
-if (FAISS_ENABLE_ROCM)
-  list(TRANSFORM FAISS_GPU_SRC REPLACE cu$ hip)
-endif()
-
 # Export FAISS_GPU_HEADERS variable to parent scope.
 set(FAISS_GPU_HEADERS ${FAISS_GPU_HEADERS} PARENT_SCOPE)
 
@@ -356,7 +360,18 @@ foreach(header ${FAISS_GPU_HEADERS})
 endforeach()
 
 if (FAISS_ENABLE_ROCM)
-  target_link_libraries(faiss_gpu_objs PRIVATE hip::host roc::hipblas)
+  target_link_libraries(faiss_gpu_objs PRIVATE hip::host roc::hipblas
+    $<$<BOOL:${FAISS_ENABLE_CUVS}>:cuvs::cuvs>
+    $<$<BOOL:${FAISS_ENABLE_CUVS}>:rmm::rmm>
+    $<$<BOOL:${FAISS_ENABLE_CUVS}>:OpenMP::OpenMP_CXX>)
+  if(FAISS_ENABLE_CUVS)
+    # cuvs exports bare hipblas/hipsolver/... link names, and CMake drops the
+    # ROCm lib dir from link_directories as an implicit directory.
+    target_link_options(faiss_gpu_objs INTERFACE -L$<TARGET_LINKER_FILE_DIR:roc::hipblas>)
+    # GpuResources.h and StandardGpuResources.h expose libhipcxx and rmm types
+    # that only parse as HIP. The other sources are already .hip files.
+    set_source_files_properties(${FAISS_GPU_SRC} PROPERTIES LANGUAGE HIP)
+  endif()
   target_compile_options(faiss_gpu_objs PRIVATE)
 else()
   # Prepares a host linker script and enables host linker to support

@@ -75,7 +75,8 @@ struct BuildState {
     std::unique_ptr<int32_t[]> graph;
 
     BuildState(size_t n_slots, size_t n, const PiPNN& p, size_t chunk)
-            : capacity(size_t(p.reservoir_size)), chunk_size(chunk) {
+            : capacity(size_t(p.effective_reservoir_size())),
+              chunk_size(chunk) {
         const size_t per_point = capacity * sizeof(Slot) + 2;
         for (size_t begin = 0; begin < n_slots; begin += chunk_size) {
             ReservoirChunk ch;
@@ -193,6 +194,7 @@ int32_t medoid_and_validate(const Index& storage, float* norm_cv) {
 #pragma omp parallel
         {
             AlignedTable<float, 64> buf;
+            std::vector<const float*> rows;
             int32_t ids[kMedoidBatch];
 #pragma omp for schedule(dynamic)
             for (int64_t b = 0; b < int64_t(nblocks); b++) {
@@ -200,7 +202,6 @@ int32_t medoid_and_validate(const Index& storage, float* norm_cv) {
                     continue;
                 }
                 try {
-                    ensure_size(buf, kMedoidBatch * d);
                     const size_t i0 = size_t(b) * kMedoidBlock;
                     const size_t i1 = std::min(n, i0 + kMedoidBlock);
                     double* acc = sums.data() + size_t(b) * d;
@@ -209,9 +210,9 @@ int32_t medoid_and_validate(const Index& storage, float* norm_cv) {
                     for (size_t j0 = i0; j0 < i1; j0 += kMedoidBatch) {
                         const size_t k = std::min(kMedoidBatch, i1 - j0);
                         std::iota(ids, ids + k, int32_t(j0));
-                        gather_rows(storage, ids, k, buf.get());
+                        row_pointers(storage, ids, k, buf, rows);
                         for (size_t r = 0; r < k; r++) {
-                            const float* x = buf.get() + r * d;
+                            const float* x = rows[r];
                             if (pass == 0) {
                                 // NaN and inf fail this comparison too
                                 const float nrm = fvec_norm_L2sqr(x, d);
@@ -308,33 +309,32 @@ void fill_reservoirs(
     // n <= c_max is a single leaf; there each point offers its
     // reservoir_size nearest instead of its leaf_k nearest.
     const size_t k =
-            n <= size_t(p.c_max) ? size_t(p.reservoir_size) : size_t(p.leaf_k);
+            n <= size_t(p.c_max) ? st.capacity : size_t(p.effective_leaf_k());
 
     const Hyperplanes hp(storage.d, p.hash_bits, p.seed);
     std::vector<std::mutex> locks(kNumLocks);
 
     struct LeafScratch {
         AlignedTable<float, 64> vecs, gram;
+        std::vector<const float*> rows;
         std::vector<float> norms, nn_dist, sketches;
         std::vector<int32_t> nn_idx;
     };
     std::vector<LeafScratch> scratch(omp_get_max_threads());
     const LeafVisitor on_leaf = [&](const int32_t* ids, size_t s) {
         LeafScratch& sc = scratch[omp_get_thread_num()];
-        ensure_size(sc.vecs, s * d);
-        gather_rows(storage, ids, s, sc.vecs.get());
+        row_pointers(storage, ids, s, sc.vecs, sc.rows);
         sc.norms.resize(s);
         sc.sketches.resize(s * 16);
         for (size_t i = 0; i < s; i++) {
-            const float* x = sc.vecs.get() + i * d;
-            sc.norms[i] = fvec_norm_L2sqr(x, d);
-            hp.sketch(x, sc.sketches.data() + i * 16);
+            sc.norms[i] = fvec_norm_L2sqr(sc.rows[i], d);
         }
+        hp.sketch_rows(sc.rows.data(), s, sc.sketches.data());
         ensure_size(sc.gram, s * s);
         sc.nn_idx.resize(s * k);
         sc.nn_dist.resize(s * k);
         leaf_knn(
-                sc.vecs.get(),
+                sc.rows.data(),
                 sc.norms.data(),
                 s,
                 d,
@@ -392,18 +392,28 @@ void final_prune(
         const Duplicates& dup,
         float alpha,
         int R,
-        bool cosine) {
+        bool cosine,
+        bool saturate) {
     const size_t d = size_t(storage.d);
     const MetricType metric = storage.metric_type;
     int32_t* graph = st.graph.get();
+    const float* base = flat_rows(storage);
+    std::vector<float> inv;
+    if (base && cosine) {
+        inv.resize(size_t(storage.ntotal));
+        fvec_norms_L2(inv.data(), base, d, inv.size());
+        for (float& v : inv) {
+            v = v > 0 ? 1 / v : 0;
+        }
+    }
     for (ReservoirChunk& ch : st.chunks) {
         std::exception_ptr ex;
         std::atomic<bool> interrupt{false};
 #pragma omp parallel
         {
             AlignedTable<float, 64> X;
-            AlignedTable<float, 64> D;
-            std::vector<float> norms;
+            std::vector<const float*> rows;
+            std::vector<float> dx, scale;
             std::vector<int32_t> ids;
             std::vector<int> order;
             size_t n_done = 0;
@@ -417,33 +427,47 @@ void final_prune(
                     const ReservoirRef r = st.reservoir(size_t(i));
                     const size_t l = *r.count;
                     const size_t m = l + 1;
-                    ensure_size(X, m * d);
-                    ensure_size(D, m * m);
-                    norms.resize(m);
+                    rows.resize(m);
+                    dx.resize(l);
                     ids.resize(m);
                     order.resize(l);
                     ids[0] = dup.id(size_t(i));
                     for (size_t t = 0; t < l; t++) {
                         ids[1 + t] = r.slots[t].id;
                     }
-                    gather_rows(storage, ids.data(), m, X.get());
-                    if (cosine) {
-                        fvec_renorm_L2(d, m, X.get());
+                    if (base) {
+                        for (size_t t = 0; t < m; t++) {
+                            rows[t] = base + ids[t] * d;
+                        }
+                        if (!inv.empty()) {
+                            scale.resize(m);
+                            for (size_t t = 0; t < m; t++) {
+                                scale[t] = inv[ids[t]];
+                            }
+                        }
+                    } else {
+                        ensure_size(X, m * d);
+                        gather_rows(storage, ids.data(), m, X.get());
+                        if (cosine) {
+                            fvec_renorm_L2(d, m, X.get());
+                        }
+                        for (size_t t = 0; t < m; t++) {
+                            rows[t] = X.get() + t * d;
+                        }
                     }
-                    for (size_t t = 0; t < m; t++) {
-                        norms[t] = fvec_norm_L2sqr(X.get() + t * d, d);
-                    }
-                    pairwise_distances(
-                            X.get(), norms.data(), m, d, metric, D.get());
                     robust_prune(
-                            D.get(),
+                            rows.data(),
+                            inv.empty() ? nullptr : scale.data(),
                             m,
+                            d,
                             ids.data() + 1,
                             metric,
                             alpha,
                             R,
+                            dx.data(),
                             order.data(),
-                            graph + size_t(ids[0]) * size_t(R));
+                            graph + size_t(ids[0]) * size_t(R),
+                            saturate);
                     if (omp_get_thread_num() == 0 && n_done++ % 64 == 0 &&
                         InterruptCallback::is_interrupted()) {
                         FAISS_THROW_MSG("computation interrupted");
@@ -461,34 +485,107 @@ void final_prune(
 } // namespace
 
 void robust_prune(
-        const float* D,
+        const float* const* rows,
+        const float* scale,
         size_t m,
+        size_t d,
         const int32_t* cand,
         MetricType metric,
         float alpha,
         int R,
+        float* dx,
         int* order,
-        int32_t* out) {
+        int32_t* out,
+        bool saturate) {
     const size_t l = m - 1;
+    const bool is_ip = metric == METRIC_INNER_PRODUCT;
+    auto ip_dist = [&](float dot, size_t a, size_t b) {
+        return scale ? -(dot * scale[a] * scale[b]) : -dot;
+    };
+    auto dist4 = [&](size_t a, const size_t* b, float* dis) {
+        if (!is_ip) {
+            fvec_L2sqr_batch_4(
+                    rows[a],
+                    rows[b[0]],
+                    rows[b[1]],
+                    rows[b[2]],
+                    rows[b[3]],
+                    d,
+                    dis[0],
+                    dis[1],
+                    dis[2],
+                    dis[3]);
+            return;
+        }
+        fvec_inner_product_batch_4(
+                rows[a],
+                rows[b[0]],
+                rows[b[1]],
+                rows[b[2]],
+                rows[b[3]],
+                d,
+                dis[0],
+                dis[1],
+                dis[2],
+                dis[3]);
+        for (int t = 0; t < 4; t++) {
+            dis[t] = ip_dist(dis[t], a, b[t]);
+        }
+    };
+    auto dist = [&](size_t a, size_t b) {
+        return is_ip ? ip_dist(fvec_inner_product(rows[a], rows[b], d), a, b)
+                     : fvec_L2sqr(rows[a], rows[b], d);
+    };
+    size_t j = 0;
+    for (; j + 4 <= l; j += 4) {
+        const size_t b[4] = {1 + j, 2 + j, 3 + j, 4 + j};
+        dist4(0, b, dx + j);
+    }
+    for (; j < l; j++) {
+        dx[j] = dist(0, 1 + j);
+    }
     std::iota(order, order + l, 0);
     std::sort(order, order + l, [&](int a, int b) {
-        return CMin<float, int32_t>::cmp2(D[1 + a], D[1 + b], cand[a], cand[b]);
+        return CMin<float, int32_t>::cmp2(dx[a], dx[b], cand[a], cand[b]);
     });
-    const bool is_ip = metric == METRIC_INNER_PRODUCT;
-    int na = 0;
+    auto prunes = [&](float dyc, float dxc) {
+        return is_ip ? dyc < alpha * dxc : alpha * dyc < dxc;
+    };
+    // out holds candidate positions until the final conversion to ids.
+    int na = 0, n_pruned = 0;
     for (size_t t = 0; t < l && na < R; t++) {
         const int c = order[t];
-        const float dxc = D[1 + c];
-        const bool kept = std::none_of(order, order + na, [&](int y) {
-            const float dyc = D[size_t(1 + y) * m + 1 + c];
-            return is_ip ? dyc < alpha * dxc : alpha * dyc < dxc;
-        });
+        const float dxc = dx[c];
+        bool kept = true;
+        int y = 0;
+        for (; kept && y + 4 <= na; y += 4) {
+            const size_t b[4] = {
+                    size_t(1 + out[y]),
+                    size_t(1 + out[y + 1]),
+                    size_t(1 + out[y + 2]),
+                    size_t(1 + out[y + 3])};
+            float dyc[4];
+            dist4(1 + c, b, dyc);
+            kept =
+                    !(prunes(dyc[0], dxc) || prunes(dyc[1], dxc) ||
+                      prunes(dyc[2], dxc) || prunes(dyc[3], dxc));
+        }
+        for (; kept && y < na; y++) {
+            kept = !prunes(dist(1 + c, 1 + out[y]), dxc);
+        }
         if (kept) {
-            order[na++] = c; // na <= t: never overwrites an unread entry
+            out[na++] = c;
+        } else {
+            order[n_pruned++] = c; // n_pruned <= t: never overwrites unread
         }
     }
+    if (saturate) {
+        const int nf = std::min(n_pruned, R - na);
+        std::copy(order, order + nf, out + na);
+        na += nf;
+    }
     for (int u = 0; u < na; u++) {
-        out[u] = cand[order[u]];
+        out[u] = cand[out[u]];
     }
     std::fill(out + na, out + R, -1);
 }
@@ -528,7 +625,7 @@ void build_with_chunk(
     fill_reservoirs(st, storage, dup, p, verbose);
 
     const double t1 = getmillisecs();
-    final_prune(st, storage, dup, alpha, p.R, cosine);
+    final_prune(st, storage, dup, alpha, p.R, cosine, p.saturate);
     std::vector<int32_t> next_copy =
             dup.link_copies(st.graph.get(), size_t(p.R));
     InterruptCallback::check();
@@ -723,26 +820,35 @@ float PiPNN::effective_alpha(MetricType metric) const {
     return alpha != 0 ? alpha : 1.2f;
 }
 
+int PiPNN::effective_leaf_k() const {
+    return leaf_k != 0 ? leaf_k : std::max(2, (R + 31) / 32);
+}
+
+int PiPNN::effective_reservoir_size() const {
+    return reservoir_size != 0 ? reservoir_size : std::max(64, R);
+}
+
 void PiPNN::check_params() const {
     FAISS_THROW_IF_NOT_FMT(R >= 1, "PiPNN: R must be >= 1, got %d", R);
-    FAISS_THROW_IF_NOT_FMT(
-            leaf_k >= 1 && leaf_k <= c_max,
-            "PiPNN: need 1 <= leaf_k <= c_max, got leaf_k=%d c_max=%d",
-            leaf_k,
-            c_max);
     FAISS_THROW_IF_NOT_FMT(
             hash_bits >= 1 && hash_bits <= 16,
             "PiPNN: hash_bits must be in [1, 16], got %d",
             hash_bits);
     FAISS_THROW_IF_NOT_FMT(
-            reservoir_size >= 1 && reservoir_size <= 255,
-            "PiPNN: reservoir_size must be in [1, 255], got %d",
-            reservoir_size);
+            effective_reservoir_size() <= 255,
+            "PiPNN: reservoir_size must be <= 255, got %d",
+            effective_reservoir_size());
     FAISS_THROW_IF_NOT_FMT(
-            R <= reservoir_size,
+            R <= effective_reservoir_size(),
             "PiPNN: need R <= reservoir_size, got R=%d reservoir_size=%d",
             R,
             reservoir_size);
+    // after the checks above, which bound R
+    FAISS_THROW_IF_NOT_FMT(
+            leaf_k >= 0 && effective_leaf_k() <= c_max,
+            "PiPNN: need 0 (auto) <= leaf_k <= c_max, got leaf_k=%d c_max=%d",
+            effective_leaf_k(),
+            c_max);
     for (int f : fanout) {
         FAISS_THROW_IF_NOT_FMT(
                 f >= 1, "PiPNN: every fanout must be >= 1, got %d", f);

@@ -1359,6 +1359,7 @@ class RaBitQuantizer(Quantizer):
     # Core attributes
     centroid: Any  # float* - pointer to centroid (not serialized)
     metric_type: MetricType  # metric type for the quantizer
+    nb_bits: int  # number of bits per dimension (1-9)
 
     def __init__(self, d: int = 0, metric: MetricType = METRIC_L2) -> None: ...
     @overload
@@ -2757,6 +2758,8 @@ class ClusteringParameters:
     afkmc2_chain_length: int  # chain length for AFK-MC² initialization
     early_stop_threshold: float  # early stop threshold [0, 1]
     use_super_kmeans: bool  # route through SuperKMeans when supported
+    use_emeans: bool  # train IVF quantizers with e-means instead of Lloyd
+    emeans_nepochs: float  # e-means passes when use_emeans is set
 
     def __init__(self) -> None: ...
 
@@ -3196,6 +3199,7 @@ SIMDLevel_ARM_NEON: int
 SIMDLevel_ARM_SVE: int
 SIMDLevel_RISCV_RVV: int
 SIMDLevel_AVX512_VPOPCNT: int
+SIMDLevel_ARM_SVE_BF16: int
 SIMDLevel_COUNT: int
 
 def compiled_simd_levels() -> int: ...
@@ -3545,6 +3549,8 @@ class PiPNN:
 
     def __init__(self, R: int = 64) -> None: ...
     def effective_alpha(self, metric: MetricType) -> float: ...
+    def effective_leaf_k(self) -> int: ...
+    def effective_reservoir_size(self) -> int: ...
     def check_params(self) -> None: ...
     def reset(self) -> None: ...
 
@@ -3553,6 +3559,7 @@ class IndexPiPNN(Index):
     storage: Index
     own_fields: bool
     defer_build: bool
+    link_samples_per_node: int
 
     @overload
     def __init__(self) -> None: ...

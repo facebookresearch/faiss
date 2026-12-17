@@ -27,6 +27,8 @@
 #include <faiss/impl/fast_scan/fast_scan.h>
 #include <faiss/impl/io.h>
 #include <faiss/impl/io_macros.h>
+#include <faiss/impl/mapped_io.h>
+#include <faiss/impl/zerocopy_io.h>
 #include <faiss/index_io.h>
 #include <faiss/invlists/DiskIOBackend.h>
 
@@ -466,7 +468,7 @@ void RaBitQSSDInvertedLists::reset() {
     FAISS_THROW_IF_MSG(read_only, "RaBitQSSDInvertedLists: opened read-only");
     std::fill(sizes.begin(), sizes.end(), 0);
     for (auto& table : mem_data) {
-        table.resize(0);
+        table = MaybeOwnedVector<uint8_t>();
     }
     for (auto& list_extents : extents) {
         list_extents.clear();
@@ -562,11 +564,12 @@ void RaBitQSSDInvertedLists::append(
     // factors. pq4_pack_codes_range only ORs the new codes in, so the bytes
     // after the used ones are kept at 0.
     const size_t n_batches = (n1 + kBatchSize - 1) / kBatchSize;
-    AlignedTableTightAlloc<uint8_t>& table = mem_data[list_no];
+    auto& table = mem_data[list_no];
     if (table.size() < n_batches * batch_bytes) {
-        const size_t old_size = table.size();
-        table.resize(std::max(n_batches * batch_bytes, 2 * old_size));
-        memset(table.get() + old_size, 0, table.size() - old_size);
+        table.resize(std::max(n_batches * batch_bytes, 2 * table.size()));
+        FAISS_THROW_IF_NOT_MSG(
+                is_aligned_pointer<4>(table.data()),
+                "memory batches must be 4-byte aligned");
     }
     const size_t nsq = mem_dim / 4;
     pq4_pack_codes_range(
@@ -576,13 +579,13 @@ void RaBitQSSDInvertedLists::append(
             n1,
             kBatchSize,
             nsq,
-            table.get(),
+            table.data(),
             mem_dim / 8,
             batch_bytes);
     const size_t code_bytes = kBatchSize * mem_dim / 8;
     for (size_t j = 0; j < n; j++) {
         const size_t pos = n0 + j;
-        uint8_t* batch = table.get() + pos / kBatchSize * batch_bytes;
+        uint8_t* batch = table.data() + pos / kBatchSize * batch_bytes;
         for (size_t k = 0; k < kMemFactors; k++) {
             memcpy(batch + code_bytes +
                            (k * kBatchSize + pos % kBatchSize) * sizeof(float),
@@ -622,15 +625,23 @@ void RaBitQSSDInvertedLists::open_file() {
  * I/O hook
  *********************************************************/
 
-RaBitQSSDInvertedListsIOHook::RaBitQSSDInvertedListsIOHook()
-        : InvertedListsIOHook("ildr", typeid(RaBitQSSDInvertedLists).name()) {}
+RaBitQSSDInvertedListsIOHook::RaBitQSSDInvertedListsIOHook(bool legacy)
+        : InvertedListsIOHook(
+                  legacy ? "ildr" : "ild2",
+                  legacy ? "" : typeid(RaBitQSSDInvertedLists).name()) {}
 
 void RaBitQSSDInvertedListsIOHook::write(
         const InvertedLists* ils_in,
         IOWriter* f) const {
+    auto* counted = dynamic_cast<BufferedIOWriter*>(f);
+    if (key == "ild2" && !counted) {
+        BufferedIOWriter writer(f);
+        write(ils_in, &writer);
+        return;
+    }
     const auto* ils = dynamic_cast<const RaBitQSSDInvertedLists*>(ils_in);
     FAISS_THROW_IF_NOT(ils);
-    uint32_t h = fourcc("ildr");
+    uint32_t h = fourcc(key);
     WRITE1(h);
     WRITE1(ils->nlist);
     WRITE1(ils->d);
@@ -655,10 +666,19 @@ void RaBitQSSDInvertedListsIOHook::write(
         WRITEVECTOR(n_extents);
         WRITEVECTOR(flat_extents);
     }
+    if (key == "ild2") {
+        // Align float factors on a 4-byte boundary.
+        const uint8_t padding = 3 - counted->ofs2 % 4;
+        WRITE1(padding);
+        const uint8_t zeros[3] = {};
+        if (padding > 0) {
+            WRITEANDCHECK(zeros, padding);
+        }
+    }
     for (size_t l = 0; l < ils->nlist; l++) {
         if (ils->sizes[l] > 0) {
             WRITEANDCHECK(
-                    ils->mem_data[l].get(),
+                    ils->mem_data[l].data(),
                     ils->list_batches(l) * ils->batch_bytes);
         }
     }
@@ -731,6 +751,17 @@ InvertedLists* RaBitQSSDInvertedListsIOHook::read(IOReader* f, int io_flags)
         FAISS_THROW_IF_NOT(k == flat_extents.size());
     }
 
+    if (key == "ild2") {
+        uint8_t padding;
+        READ1(padding);
+        FAISS_THROW_IF_NOT_MSG(padding <= 3, "invalid memory batch padding");
+        uint8_t zeros[3];
+        if (padding > 0) {
+            READANDCHECK(zeros, padding);
+        }
+    }
+    auto* mapped = dynamic_cast<MappedFileIOReader*>(f);
+    auto* zero_copy = dynamic_cast<ZeroCopyIOReader*>(f);
     ils->mem_data.resize(nlist);
     for (size_t l = 0; l < nlist; l++) {
         const size_t nbytes = mul_no_overflow(
@@ -738,9 +769,25 @@ InvertedLists* RaBitQSSDInvertedListsIOHook::read(IOReader* f, int io_flags)
                 ils->batch_bytes,
                 "RaBitQSSDInvertedLists batches");
         FAISS_THROW_IF_NOT(nbytes < byte_limit);
-        ils->mem_data[l].resize(nbytes);
-        if (nbytes > 0) {
-            READANDCHECK(ils->mem_data[l].get(), nbytes);
+        if (key == "ild2" && (mapped || zero_copy)) {
+            void* address = nullptr;
+            const size_t nread = mapped
+                    ? mapped->mmap(&address, 1, nbytes)
+                    : zero_copy->get_data_view(&address, 1, nbytes);
+            FAISS_THROW_IF_NOT_MSG(nread == nbytes, "short memory batch read");
+            FAISS_THROW_IF_NOT_MSG(
+                    is_aligned_pointer<4>(address),
+                    "mapped memory batches must be 4-byte aligned");
+            ils->mem_data[l] = MaybeOwnedVector<uint8_t>::create_view(
+                    address, nbytes, mapped ? mapped->mmap_owner : nullptr);
+        } else {
+            ils->mem_data[l].resize(nbytes);
+            FAISS_THROW_IF_NOT_MSG(
+                    is_aligned_pointer<4>(ils->mem_data[l].data()),
+                    "memory batches must be 4-byte aligned");
+            if (nbytes > 0) {
+                READANDCHECK(ils->mem_data[l].data(), nbytes);
+            }
         }
     }
 

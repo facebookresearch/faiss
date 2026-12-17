@@ -177,6 +177,7 @@ logger = logging.getLogger(__name__)
 
 class_wrappers.handle_Clustering(Clustering)
 class_wrappers.handle_SuperKMeans(SuperKMeans)
+class_wrappers.handle_Emeans(Emeans)
 class_wrappers.handle_Clustering1D(Clustering1D)
 class_wrappers.handle_MatrixStats(MatrixStats)
 class_wrappers.handle_IOWriter(IOWriter)

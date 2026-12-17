@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include <faiss/impl/maybe_owned_vector.h>
 #include <faiss/invlists/InvertedLists.h>
 #include <faiss/invlists/InvertedListsIOHook.h>
 #include <faiss/utils/AlignedTable.h>
@@ -52,6 +53,7 @@ struct DiskIOBackend;
  *
  * read_index makes the lists read-only, whatever the io_flags, and does not
  * open the file: IndexIVFRaBitQSSD::attach_file opens it.
+ * Mapped and zero-copy readers borrow the memory batches.
  * IO_FLAG_ONDISK_SAME_DIR sets filename; IO_FLAG_SKIP_IVF_DATA and
  * IO_FLAG_MMAP are not supported.
  */
@@ -87,7 +89,7 @@ struct RaBitQSSDInvertedLists : InvertedLists {
 
     /// in-memory batches of each list. The capacity of a table may exceed
     /// the bytes in use, batch_bytes per started batch.
-    std::vector<AlignedTableTightAlloc<uint8_t>> mem_data;
+    std::vector<MaybeOwnedVector<uint8_t>> mem_data;
 
     /// pages of each list, in list order
     std::vector<std::vector<Extent>> extents;
@@ -218,7 +220,7 @@ struct RaBitQSSDInvertedLists : InvertedLists {
 };
 
 struct RaBitQSSDInvertedListsIOHook : InvertedListsIOHook {
-    RaBitQSSDInvertedListsIOHook();
+    explicit RaBitQSSDInvertedListsIOHook(bool legacy = false);
     void write(const InvertedLists* ils, IOWriter* f) const override;
     InvertedLists* read(IOReader* f, int io_flags) const override;
 };

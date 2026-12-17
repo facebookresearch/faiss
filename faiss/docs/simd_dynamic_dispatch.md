@@ -201,8 +201,8 @@ of available implementations, it can be passed with
 `with_selected_simd_levels<mask>` with a bitmask of available levels. Missing
 levels in the mask cause the dispatch to **fall through** to the next lower
 level in the same architecture family (x86: AVX512_SPR → AVX512_VPOPCNT →
-AVX512 → AVX2 → NONE; ARM: ARM_SVE → ARM_NEON → NONE; RISC-V: RISCV_RVV → NONE —
-architecture chains are independent):
+AVX512 → AVX2 → NONE; ARM: ARM_SVE_BF16 → ARM_SVE → ARM_NEON → NONE; RISC-V:
+RISCV_RVV → NONE — architecture chains are independent):
 
 ```cpp
 // Only NONE, AVX2, and ARM_SVE implementations exist.
@@ -226,6 +226,7 @@ your own with `(1 << int(SIMDLevel::X)) | ...`):
 | `AVAILABLE_SIMD_LEVELS_BASE` | NONE, AVX2, AVX512, ARM_NEON, RISCV_RVV | Default (`with_simd_level`). ARM_NEON is part of BASE: NEON is mandatory on aarch64, SVE is optional |
 | `AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT` | BASE + AVX512_VPOPCNT | Kernels needing only VPOPCNTDQ (`with_simd_level_with_vpopcnt`) |
 | `AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR` | BASE + AVX512_SPR | Kernels needing the whole SPR feature set |
+| `AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR_SVE_BF16` | BASE + AVX512_SPR + ARM_SVE_BF16 | Scalar quantizer distance computers and scanners, which have BF16 versions at both levels |
 | `AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE` | BASE + ARM_SVE | Functions with dedicated SVE implementations (`with_simd_level_with_sve`) |
 | `AVAILABLE_SIMD_LEVELS_ALL` | All levels | Identity / diagnostic functions |
 
@@ -458,16 +459,21 @@ Rules:
      header, for example `DistanceComputer::distances_batch_4`.
    - A standard container in per-level code has an element or hash type that
      differs per level, for example `ReservoirHandler::Reservoir`.
+   - Per-level code must not call inline runtime dispatchers
+     (`with_simd_level*`, `with_selected_simd_levels`, or the `*_dispatch`
+     wrappers in `utils/distances_dispatch.h`): call the out-of-line public
+     wrapper (e.g. `fvec_L2sqr`) or the `<SL>` specialization directly.
 6. **Architecture code** that is not a SIMD level (prefetch, CPU detection) uses
    `__x86_64__`/`_M_X64` or `__aarch64__`. Keep a branch only if its code is
    different from the other branches. `__aarch64__` around code without
    intrinsics is architecture code under this rule.
 7. **A higher level needs its whole fallback chain** in the same build:
-   AVX512_SPR → AVX512_VPOPCNT → AVX512 → AVX2, and ARM_SVE → ARM_NEON. The build
-   files do this. Users only select `FAISS_OPT_LEVEL` or the Buck dynamic
-   dispatch setting.
+   AVX512_SPR → AVX512_VPOPCNT → AVX512 → AVX2, and ARM_SVE_BF16 → ARM_SVE →
+   ARM_NEON. The build files do this. Users only select `FAISS_OPT_LEVEL` or the
+   Buck dynamic dispatch setting.
 
-`tests/test_simd_registry.py` checks rules 1, 2 and 4, and that CMake and Buck
+`tests/test_simd_registry.py` checks rules 1, 2 and 4, that per-level files do
+not reach inline runtime dispatch headers (rule 5), and that CMake and Buck
 list the same per-level files.
 
 ## Key Principles

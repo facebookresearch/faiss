@@ -10,6 +10,7 @@
 
 import numpy as np
 
+from faiss.class_wrappers import _check_writable
 from faiss.loader import *
 
 
@@ -165,6 +166,7 @@ def knn_gpu(
     if D is None:
         D = np.empty((nq, k), dtype=np.float32)
     else:
+        _check_writable(D, "D")
         assert D.shape == (nq, k)
         # interface takes void*, we need to check this
         assert D.dtype == np.float32
@@ -174,6 +176,7 @@ def knn_gpu(
     if I is None:
         I = np.empty((nq, k), dtype=np.int64)
     else:
+        _check_writable(I, "I")
         assert I.shape == (nq, k)
 
     I_ptr = swig_ptr(I)
@@ -290,6 +293,7 @@ def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
     if D is None:
         D = np.empty((nq, nb), dtype=np.float32)
     else:
+        _check_writable(D, "D")
         assert D.shape == (nq, nb)
         # interface takes void*, we need to check this
         assert D.dtype == np.float32
