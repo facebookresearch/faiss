@@ -185,9 +185,9 @@ void fvec_L2sqr_ny_transposed(
         size_t d_offset,
         size_t ny);
 
-/* true if fvec_L2sqr_ny_transposed<SIMDLevel> has a vector kernel for d */
+/* true if fvec_L2sqr_ny_transposed is preferred to fvec_L2sqr_ny */
 template <SIMDLevel>
-bool fvec_L2sqr_ny_transposed_has_kernel(size_t d);
+bool fvec_L2sqr_ny_transposed_preferred(size_t d);
 
 /* compute ny square L2 distance between x and a set of contiguous y vectors
    and return the index of the nearest vector.
