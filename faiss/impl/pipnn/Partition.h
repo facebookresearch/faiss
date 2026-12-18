@@ -8,6 +8,7 @@
 #pragma once
 
 #include <faiss/MetricType.h>
+#include <faiss/impl/pipnn/kernels.h>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -18,8 +19,6 @@ namespace faiss {
 struct Index;
 
 namespace pipnn {
-
-enum class Ranking : uint8_t;
 
 /// Randomized Ball Carving settings (paper Alg. 5).
 struct PartitionParams {
@@ -56,17 +55,46 @@ struct PartitionStats {
 /// the calling thread. `ids` is valid only during the call.
 using LeafVisitor = std::function<void(const int32_t* ids, size_t s)>;
 
+/// A leaf: the sorted, unique ids of its points.
+struct LeafTask {
+    const int32_t* ids;
+    size_t size;
+};
+
+/// A split node. The runner writes the fanout nearest leaders of point ids[i]
+/// to out[i * fanout ...], as indices into `leaders`, as stripe_assign does.
+struct AssignTask {
+    const int32_t* ids;
+    size_t size;
+    const int32_t* leaders;
+    size_t n_leaders;
+    int fanout;
+    Ranking ranking;
+    uint16_t* out;
+};
+
+/// Lets the caller run the work of each level elsewhere: PiPNN::build uses it
+/// to call a BuildBackend. Called once per level with all of its leaves and
+/// splits. The runner lists those that it did not run in cpu_leaves and
+/// cpu_splits, and partition_and_visit runs them on the CPU.
+using LevelRunner = std::function<void(
+        const std::vector<LeafTask>& leaves,
+        const std::vector<AssignTask>& splits,
+        std::vector<size_t>& cpu_leaves,
+        std::vector<size_t>& cpu_splits)>;
+
 /// Randomized Ball Carving with multi-level fanout over the sorted `ids` (all
-/// of storage if empty). Calls `on_leaf` exactly once per leaf and fills
-/// `*stats` (if not null). On an exception or an interrupt it rethrows with
-/// some leaves unvisited and `*stats` unchanged.
+/// of storage if empty). Gives each leaf once to `level_runner` (if set) or to
+/// `on_leaf`, and fills `*stats` (if not null). On an exception or an
+/// interrupt it rethrows with some leaves unvisited and `*stats` unchanged.
 void partition_and_visit(
         const Index& storage,
         const PartitionParams& p,
         uint64_t root_seed,
         const LeafVisitor& on_leaf,
         PartitionStats* stats,
-        const std::vector<int32_t>& ids = {});
+        const std::vector<int32_t>& ids = {},
+        const LevelRunner& level_runner = {});
 
 /// Deterministic hash of (a, b) for derived seeds. For a fixed a, distinct b
 /// give distinct results.
