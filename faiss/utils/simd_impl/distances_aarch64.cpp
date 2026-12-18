@@ -115,7 +115,22 @@ void fvec_op_ny_neon_d4n(
     }
 }
 
-template <class ElementOp, float (*fvec_op)(const float*, const float*, size_t)>
+template <float (*fvec_op)(const float*, const float*, size_t)>
+void fvec_op_ny_rows(
+        float* dis,
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t ny) {
+    for (size_t i = 0; i < ny; i++) {
+        dis[i] = fvec_op(x, y, d);
+        y += d;
+    }
+}
+
+template <
+        class ElementOp,
+        void (*fvec_op_ny)(float*, const float*, const float*, size_t, size_t)>
 void fvec_op_ny_neon(
         float* dis,
         const float* x,
@@ -142,10 +157,7 @@ void fvec_op_ny_neon(
             fvec_op_ny_neon_d4n<ElementOp, 4>(dis, x, y, ny);
             return;
         default:
-            for (size_t i = 0; i < ny; i++) {
-                dis[i] = fvec_op(x, y, d);
-                y += d;
-            }
+            fvec_op_ny(dis, x, y, d, ny);
     }
 }
 
@@ -184,18 +196,18 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::ARM_NEON>(
         float* dis,
         const float* x,
         const float* y,
-        const float* y_sqlen,
+        const float*,
         size_t d,
         size_t d_offset,
         size_t ny) {
-    // Use autovectorized implementation
-    fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
-            dis, x, y, y_sqlen, d, d_offset, ny);
+    fvec_L2sqr_ny_transposed_simd<simd8float32_tpl<SL>>(
+            dis, x, y, d, d_offset, ny);
 }
 
 template <>
-bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::ARM_NEON>(size_t) {
-    return false;
+bool fvec_L2sqr_ny_transposed_preferred<SIMDLevel::ARM_NEON>(size_t d) {
+    // The row kernels of fvec_op_ny_neon are faster at d = 8, 12 and 16.
+    return d <= 64 && d != 8 && d != 12 && d != 16;
 }
 
 template <>
@@ -205,7 +217,9 @@ void fvec_inner_products_ny<SIMDLevel::ARM_NEON>(
         const float* y,
         size_t d,
         size_t ny) {
-    fvec_op_ny_neon<NeonElementOpIP, fvec_inner_product<SIMDLevel::ARM_NEON>>(
+    fvec_op_ny_neon<
+            NeonElementOpIP,
+            fvec_op_ny_rows<fvec_inner_product<SIMDLevel::ARM_NEON>>>(
             dis, x, y, d, ny);
 }
 
@@ -216,7 +230,7 @@ void fvec_L2sqr_ny<SIMDLevel::ARM_NEON>(
         const float* y,
         size_t d,
         size_t ny) {
-    fvec_op_ny_neon<NeonElementOpL2, fvec_L2sqr<SIMDLevel::ARM_NEON>>(
+    fvec_op_ny_neon<NeonElementOpL2, fvec_L2sqr_ny_generic<SL>>(
             dis, x, y, d, ny);
 }
 
@@ -227,8 +241,7 @@ size_t fvec_L2sqr_ny_nearest<SIMDLevel::ARM_NEON>(
         const float* y,
         size_t d,
         size_t ny) {
-    return fvec_L2sqr_ny_nearest<SIMDLevel::NONE>(
-            distances_tmp_buffer, x, y, d, ny);
+    return fvec_L2sqr_ny_nearest_generic<SL>(distances_tmp_buffer, x, y, d, ny);
 }
 
 template <>
@@ -236,12 +249,12 @@ size_t fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::ARM_NEON>(
         float* distances_tmp_buffer,
         const float* x,
         const float* y,
-        const float* y_sqlen,
+        const float*,
         size_t d,
         size_t d_offset,
         size_t ny) {
-    return fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::NONE>(
-            distances_tmp_buffer, x, y, y_sqlen, d, d_offset, ny);
+    return fvec_L2sqr_ny_nearest_y_transposed_simd<simd8float32_tpl<SL>>(
+            distances_tmp_buffer, x, y, d, d_offset, ny);
 }
 
 template <>
