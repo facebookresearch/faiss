@@ -477,6 +477,24 @@ class TestPQFlavors(unittest.TestCase):
 
 
 class TestFlat1D(unittest.TestCase):
+    def test_remove_ids(self):
+        x = np.arange(6, dtype="float32").reshape(-1, 1)
+        query = np.array([[2.25]], dtype="float32")
+        for continuous in (True, False):
+            with self.subTest(continuous=continuous):
+                index = faiss.IndexFlat1D(continuous)
+                index.add(x)
+                if not continuous:
+                    index.update_permutation()
+                index.remove_ids(np.array([2], dtype="int64"))
+                if not continuous:
+                    with self.assertRaises(RuntimeError):
+                        index.search(query, 2)
+                    index.update_permutation()
+                distances, ids = index.search(query, 2)
+                np.testing.assert_array_equal(ids, [[2, 1]])
+                np.testing.assert_allclose(distances, [[0.75, 1.25]])
+
     def test_flat_1d(self):
         rs = np.random.RandomState(123545)
         k = 10
