@@ -63,6 +63,16 @@ __global__ void ivfInterleavedScan2(
         // This will keep our negation factor
         float adj = dir ? -1 : 1;
 
+        const uint32_t uk = static_cast<uint32_t>(k);
+        const uint32_t stepProbe = (NumWarpQ == 1)
+                ? static_cast<uint32_t>(ThreadsPerBlock)
+                : static_cast<uint32_t>(ThreadsPerBlock) / uk;
+        const uint32_t stepK = (NumWarpQ == 1)
+                ? 0u
+                : static_cast<uint32_t>(ThreadsPerBlock) - stepProbe * uk;
+        uint32_t curProbe = (NumWarpQ == 1) ? threadIdx.x : threadIdx.x / uk;
+        uint32_t curK = (NumWarpQ == 1) ? 0u : threadIdx.x - curProbe * uk;
+
         idx_t i = threadIdx.x;
         for (; i < limit; i += blockDim.x) {
             // We represent the index as (probe id)(k)
@@ -70,8 +80,6 @@ __global__ void ivfInterleavedScan2(
             // dedicate each to the high and low words of a uint32_t
             static_assert(GPU_MAX_SELECTION_K <= 65536, "");
 
-            uint32_t curProbe = i / k;
-            uint32_t curK = i % k;
             // Since nprobe and k are limited, we can pack both of these
             // together into a uint32_t
             uint32_t index = (curProbe << 16) | (curK & (uint32_t)0xffff);
@@ -85,12 +93,19 @@ __global__ void ivfInterleavedScan2(
             }
 
             heap.checkThreadQ();
+
+            curProbe += stepProbe;
+            if constexpr (NumWarpQ > 1) {
+                curK += stepK;
+                if (curK >= uk) {
+                    curK -= uk;
+                    curProbe += 1u;
+                }
+            }
         }
 
         // Handle warp divergence separately
         if (i < num) {
-            uint32_t curProbe = i / k;
-            uint32_t curK = i % k;
             uint32_t index = (curProbe << 16) | (curK & (uint32_t)0xffff);
 
             idx_t listId = listIds[queryId][curProbe];
