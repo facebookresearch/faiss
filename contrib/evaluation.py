@@ -15,10 +15,14 @@ from multiprocessing.pool import ThreadPool
 
 
 def knn_intersection_measure(I1, I2):
-    """computes the intersection measure of two result tables"""
+    """computes the intersection measure of two result tables.
+    The -1 entries that pad missing results are not results, so they do not
+    count as shared."""
     nq, rank = I1.shape
     assert I2.shape == (nq, rank)
-    ninter = sum(np.intersect1d(I1[i], I2[i]).size for i in range(nq))
+    ninter = sum(
+        np.intersect1d(I1[i][I1[i] >= 0], I2[i]).size for i in range(nq)
+    )
     return ninter / I1.size
 
 

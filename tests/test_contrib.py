@@ -265,6 +265,16 @@ class TestInspect(unittest.TestCase):
         np.testing.assert_array_less(neighbors, ds.nb)
 
 
+class TestKnnEval(unittest.TestCase):
+
+    def test_knn_intersection_measure(self):
+        I1 = np.array([[0, 1, 2, 3], [4, 5, -1, -1]])
+        I2 = np.array([[3, 2, 7, 8], [5, 9, -1, -1]])
+        # 2 shared results in row 0 and 1 in row 1, over 8 entries: the -1
+        # padding of the missing results is not a shared result
+        self.assertEqual(evaluation.knn_intersection_measure(I1, I2), 3 / 8)
+
+
 class TestRangeEval(unittest.TestCase):
 
     def test_precision_recall(self):
