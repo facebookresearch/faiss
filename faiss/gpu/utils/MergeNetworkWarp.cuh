@@ -8,10 +8,12 @@
 #pragma once
 
 #include <faiss/gpu/utils/StaticUtils.h>
+#include <faiss/gpu/utils/Comparators.cuh>
 #include <faiss/gpu/utils/DeviceDefs.cuh>
 #include <faiss/gpu/utils/MergeNetworkUtils.cuh>
 #include <faiss/gpu/utils/PtxUtils.cuh>
 #include <faiss/gpu/utils/WarpShuffles.cuh>
+#include <type_traits>
 
 namespace faiss {
 namespace gpu {
@@ -71,11 +73,11 @@ namespace gpu {
 // different values; for us, we don't really care about ordering or
 // stability here.
 //
-// I have tried both re-arranging the order in the higher lane to get
-// away with one comparison or adding the value to the check; both
-// result in greater register consumption or lower speed than just
-// performing both < and > comparisons with the variables, so I just
-// stick with this.
+// For Comparator<K>, reordering the two key operands in the higher lane
+// (lhsK = small ? k : otherK; rhsK = small ? otherK : k) preserves exact
+// symmetry on ties and NaNs because Comp::gt(otherK, k) == Comp::lt(k, otherK),
+// while compiling to a single comparison per stage instead of materializing
+// both < and > predicates (cutting SASS instructions and register pressure).
 
 // This function merges kWarpSize / 2L lists in parallel using warp
 // shuffles.
@@ -107,15 +109,17 @@ inline __device__ void warpBitonicMergeLE16(K& k, V& v) {
         // Whether we are the lesser thread in the exchange
         bool small = !(laneId & L);
 
-        if (Dir) {
-            // See the comment above how performing both of these
-            // comparisons in the warp seems to win out over the
-            // alternatives in practice
+        if constexpr (std::is_same_v<Comp, Comparator<K>>) {
+            K lhsK = small ? k : otherK;
+            K rhsK = small ? otherK : k;
+            bool s = Dir ? Comp::gt(lhsK, rhsK) : Comp::lt(lhsK, rhsK);
+            assign(s, k, otherK);
+            assign(s, v, otherV);
+        } else if (Dir) {
             bool s = small ? Comp::gt(k, v, otherK, otherV)
                            : Comp::lt(k, v, otherK, otherV);
             assign(s, k, otherK);
             assign(s, v, otherV);
-
         } else {
             bool s = small ? Comp::lt(k, v, otherK, otherV)
                            : Comp::gt(k, v, otherK, otherV);
@@ -132,12 +136,17 @@ inline __device__ void warpBitonicMergeLE16(K& k, V& v) {
         // Whether we are the lesser thread in the exchange
         bool small = !(laneId & stride);
 
-        if (Dir) {
+        if constexpr (std::is_same_v<Comp, Comparator<K>>) {
+            K lhsK = small ? k : otherK;
+            K rhsK = small ? otherK : k;
+            bool s = Dir ? Comp::gt(lhsK, rhsK) : Comp::lt(lhsK, rhsK);
+            assign(s, k, otherK);
+            assign(s, v, otherV);
+        } else if (Dir) {
             bool s = small ? Comp::gt(k, v, otherK, otherV)
                            : Comp::lt(k, v, otherK, otherV);
             assign(s, k, otherK);
             assign(s, v, otherV);
-
         } else {
             bool s = small ? Comp::lt(k, v, otherK, otherV)
                            : Comp::gt(k, v, otherK, otherV);
