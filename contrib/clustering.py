@@ -190,7 +190,10 @@ def balanced_assignment_with_penalties(
         binsizes = np.bincount(assign, minlength=nc)
         # print(imbalance_factor(nc, assign), mse, int(binsizes.min()),
         #       int(binsizes.max()))
-        penalties *= (binsizes / nopt) ** alpha
+        # count an empty cluster as holding one vector: a zero factor would
+        # set its penalty to 0 for good, so it could no longer be penalized
+        # once it grows oversized
+        penalties *= (np.maximum(binsizes, 1) / nopt) ** alpha
 
     stats = dict(
         alpha=alpha,
