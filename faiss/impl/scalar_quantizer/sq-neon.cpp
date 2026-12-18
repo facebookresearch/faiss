@@ -1,6 +1,12 @@
 /*
- * Copyright (c) Meta Platforms, Inc. and affiliates.
+ * Portions Copyright (c) Meta Platforms, Inc. and affiliates.
  *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/*
+ * Portions Copyright 2026 Arm Limited and/or its affiliates
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
@@ -641,6 +647,103 @@ struct DCTemplate<Quantizer, Similarity, SIMDLevel::ARM_NEON>
         dis1 = sim1.result_8();
         dis2 = sim2.result_8();
         dis3 = sim3.result_8();
+    }
+};
+
+// QT_8bit + inner product. Each decoded value is rmin[i] + a[i] * code[i].
+// Compute qa = q * a and bias = dot(q, rmin) once per query.
+// Each candidate then needs only bias + dot(qa, code).
+template <>
+struct DCTemplate<
+        QuantizerTemplate<
+                Codec8bit<SIMDLevel::ARM_NEON>,
+                QuantizerTemplateScaling::NON_UNIFORM,
+                SIMDLevel::ARM_NEON>,
+        SimilarityIP<SIMDLevel::ARM_NEON>,
+        SIMDLevel::ARM_NEON> : SQDistanceComputer {
+    using Sim = SimilarityIP<SIMDLevel::ARM_NEON>;
+    using Quantizer = QuantizerTemplate<
+            Codec8bit<SIMDLevel::ARM_NEON>,
+            QuantizerTemplateScaling::NON_UNIFORM,
+            SIMDLevel::ARM_NEON>;
+
+    Quantizer quant;
+    std::vector<float> a, rmin, qa;
+    float bias = 0;
+
+    DCTemplate(size_t d, const std::vector<float>& trained)
+            : quant(d, trained), a(d), rmin(d), qa(d) {
+        sq8::make_coefficients(trained.data(), d, a.data(), rmin.data());
+    }
+
+    void set_query(const float* x) final {
+        q = x;
+        bias = 0;
+        for (size_t i = 0; i < quant.d; i++) {
+            qa[i] = x[i] * a[i];
+            bias += x[i] * rmin[i];
+        }
+    }
+
+    // Share the query loads across N codes. Each code has two accumulators
+    // for the low and high halves of eight bytes, with the same reduction
+    // order for N = 1 and N = 4.
+    template <size_t N>
+    FAISS_ALWAYS_INLINE void ip(
+            const uint8_t* const (&code_ptrs)[N],
+            float (&dis)[N]) const {
+        float32x4_t acc[N][2] = {};
+        for (size_t i = 0; i < quant.d; i += 8) {
+            const float32x4_t q0 = vld1q_f32(qa.data() + i);
+            const float32x4_t q1 = vld1q_f32(qa.data() + i + 4);
+            for (size_t n = 0; n < N; n++) {
+                const uint16x8_t c = vmovl_u8(vld1_u8(code_ptrs[n] + i));
+                const float32x4_t lo =
+                        vcvtq_f32_u32(vmovl_u16(vget_low_u16(c)));
+                const float32x4_t hi = vcvtq_f32_u32(vmovl_high_u16(c));
+                acc[n][0] = vfmaq_f32(acc[n][0], q0, lo);
+                acc[n][1] = vfmaq_f32(acc[n][1], q1, hi);
+            }
+        }
+        for (size_t n = 0; n < N; n++) {
+            dis[n] = bias + vaddvq_f32(vaddq_f32(acc[n][0], acc[n][1]));
+        }
+    }
+
+    float query_to_code(const uint8_t* code) const final {
+        float dis[1];
+        ip<1>({code}, dis);
+        return dis[0];
+    }
+
+    void query_to_codes_batch_4(
+            const uint8_t* code_0,
+            const uint8_t* code_1,
+            const uint8_t* code_2,
+            const uint8_t* code_3,
+            float& dis0,
+            float& dis1,
+            float& dis2,
+            float& dis3) const final {
+        float dis[4];
+        ip<4>({code_0, code_1, code_2, code_3}, dis);
+        dis0 = dis[0];
+        dis1 = dis[1];
+        dis2 = dis[2];
+        dis3 = dis[3];
+    }
+
+    float symmetric_dis(idx_t i, idx_t j) override {
+        const uint8_t* c1 = codes + i * code_size;
+        const uint8_t* c2 = codes + j * code_size;
+        Sim sim(nullptr);
+        sim.begin_8();
+        for (size_t k = 0; k < quant.d; k += 8) {
+            sim.add_8_components_2(
+                    quant.reconstruct_8_components(c1, k),
+                    quant.reconstruct_8_components(c2, k));
+        }
+        return sim.result_8();
     }
 };
 
