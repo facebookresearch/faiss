@@ -629,35 +629,48 @@ namespace faiss::rabitq::multibit {
 
 namespace {
 
+// recon_i = 2 * sign_i + ex_i + cb is a masked blend and a masked add, off
+// the accumulator chain. Four accumulators keep the loop bound by throughput
+// rather than by FMA latency.
 inline float ip_1exbit_avx512(
         const uint8_t* __restrict sign_bits,
         const uint8_t* __restrict ex_code,
         const float* __restrict rotated_q,
         size_t d,
         float cb) {
-    __m512 acc = _mm512_setzero_ps();
+    constexpr size_t kAccs = 4;
+    __m512 acc[kAccs];
+    for (size_t k = 0; k < kAccs; k++) {
+        acc[k] = _mm512_setzero_ps();
+    }
     const __m512 v_cb = _mm512_set1_ps(cb);
-    const __m512 v_two = _mm512_set1_ps(2.0f);
+    const __m512 v_cb_sign = _mm512_set1_ps(cb + 2.0f);
     const __m512 v_one = _mm512_set1_ps(1.0f);
+    auto step = [&](size_t k, size_t i) {
+        uint16_t sb16;
+        memcpy(&sb16, sign_bits + i / 8, sizeof(sb16));
+        uint16_t eb16;
+        memcpy(&eb16, ex_code + i / 8, sizeof(eb16));
+        __m512 recon =
+                _mm512_mask_blend_ps(_cvtu32_mask16(sb16), v_cb, v_cb_sign);
+        recon = _mm512_mask_add_ps(recon, _cvtu32_mask16(eb16), recon, v_one);
+        acc[k] = _mm512_fmadd_ps(_mm512_loadu_ps(rotated_q + i), recon, acc[k]);
+    };
 
     size_t i = 0;
+    for (; i + 16 * kAccs <= d; i += 16 * kAccs) {
+        for (size_t k = 0; k < kAccs; k++) {
+            step(k, i + 16 * k);
+        }
+    }
     for (; i + 16 <= d; i += 16) {
-        uint16_t sb16;
-        memcpy(&sb16, sign_bits + i / 8, sizeof(uint16_t));
-        uint16_t eb16;
-        memcpy(&eb16, ex_code + i / 8, sizeof(uint16_t));
-
-        __m512 sb_f = _mm512_maskz_mov_ps(_cvtu32_mask16(sb16), v_one);
-        __m512 eb_f = _mm512_maskz_mov_ps(_cvtu32_mask16(eb16), v_one);
-
-        __m512 recon = _mm512_add_ps(_mm512_fmadd_ps(sb_f, v_two, eb_f), v_cb);
-        __m512 rq = _mm512_loadu_ps(rotated_q + i);
-        acc = _mm512_fmadd_ps(rq, recon, acc);
+        step(0, i);
     }
 
-    float result = _mm512_reduce_add_ps(acc);
-    result += ip_scalar(sign_bits, ex_code, rotated_q, i, d, 1, cb);
-    return result;
+    const __m512 sum = _mm512_add_ps(
+            _mm512_add_ps(acc[0], acc[1]), _mm512_add_ps(acc[2], acc[3]));
+    return _mm512_reduce_add_ps(sum) +
+            ip_scalar(sign_bits, ex_code, rotated_q, i, d, 1, cb);
 }
 
 /// Extra-bit decoding for ex_bits in [2, 7]: _pdep_u64(codes, code_mask)
