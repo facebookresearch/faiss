@@ -24,6 +24,8 @@ struct VisitedTable;
 
 namespace pipnn {
 
+struct BuildBackend;
+
 // Internal build pieces, exposed for tests; hidden from SWIG.
 #ifndef SWIG
 
@@ -60,7 +62,8 @@ void build_with_chunk(
         PiPNN& p,
         const Index& storage,
         size_t reservoir_chunk,
-        bool verbose);
+        bool verbose,
+        BuildBackend* backend = nullptr);
 
 } // namespace detail
 
@@ -112,8 +115,12 @@ struct PiPNN {
 
 #ifndef SWIG
     /// Builds over the vectors and metric of storage. Strong guarantee: the
-    /// results are unchanged if it throws.
-    void build(const Index& storage, bool verbose = false);
+    /// results are unchanged if it throws. A backend, if given, runs the
+    /// leaf k-NN and the leader assignments (see pipnn/BuildBackend.h).
+    void build(
+            const Index& storage,
+            bool verbose = false,
+            pipnn::BuildBackend* backend = nullptr);
 
     /// Beam max(L, k); qdis smaller-is-better; vt: ntotal slots, clean in/out.
     /// Writes the k nearest in sel by (dis, id), padded; sel does not prune.
