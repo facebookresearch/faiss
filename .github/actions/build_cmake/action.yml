@@ -131,10 +131,10 @@ runs:
             # after a filtered CAGRA search. The build string selects that
             # package, and its RAPIDS dependencies come from rapidsai-nightly.
             # Remove once NVIDIA/cuvs#3213 merges.
-            CUVS_COMMIT=f46d1c2c0e3a4ae1912b497f0ee80b20d5fa8d7c
+            CUVS_COMMIT=38bf2ea7928ab574ba3d5dcdc2ffa01554bd408b
             CUVS_CHANNEL="$RUNNER_TEMP/libcuvs-$CUVS_COMMIT"
             CUVS_RUN=$(gh run list -R NVIDIA/cuvs --commit "$CUVS_COMMIT" \
-              --workflow pr --status success --json databaseId -q '.[0].databaseId')
+              --workflow pr --json databaseId -q '.[0].databaseId')
             gh run download "$CUVS_RUN" -R NVIDIA/cuvs \
               -n cuvs_conda_cpp_libcuvs_x86_64_cu13 -D "$CUVS_CHANNEL"
             conda install -y -q -p "$CONDA" \
