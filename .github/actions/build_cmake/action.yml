@@ -53,6 +53,8 @@ runs:
     - name: Configure build environment
       if: inputs.metal != 'ON'
       shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
         : "${CONDA:?setup-miniconda did not export CONDA}"
 
@@ -123,13 +125,25 @@ runs:
             # an older libnvJitLink.so.13 is left in the env and libcuvs fails to
             # load at import. PyTorch via pip supports cu132, avoiding the
             # conda-forge pytorch-gpu CUDA-12 limit.
+
+            # TODO: Temporary. Install libcuvs as built by the CI of
+            # NVIDIA/cuvs#3213 at its head commit, which fixes a crash at exit
+            # after a filtered CAGRA search. The build string selects that
+            # package, and its RAPIDS dependencies come from rapidsai-nightly.
+            # Remove once NVIDIA/cuvs#3213 merges.
+            CUVS_COMMIT=f46d1c2c0e3a4ae1912b497f0ee80b20d5fa8d7c
+            CUVS_CHANNEL="$RUNNER_TEMP/libcuvs-$CUVS_COMMIT"
+            CUVS_RUN=$(gh run list -R NVIDIA/cuvs --commit "$CUVS_COMMIT" \
+              --workflow pr --status success --json databaseId -q '.[0].databaseId')
+            gh run download "$CUVS_RUN" -R NVIDIA/cuvs \
+              -n cuvs_conda_cpp_libcuvs_x86_64_cu13 -D "$CUVS_CHANNEL"
             conda install -y -q -p "$CONDA" \
               cuda-nvcc=13.2 cuda-nvtx=13.2 cuda-cupti=13.2 cuda-cudart-dev=13.2 \
               'libnvjitlink>=13.5,<14' \
               libcublas-dev libcusolver-dev libcusparse-dev \
               gxx_linux-64=14.2 \
-              libcuvs=27.02 'cuda-version>=13.2,<14' sysroot_linux-64=2.34 \
-              -c rapidsai -c rapidsai-nightly -c conda-forge -c nvidia
+              "libcuvs=27.02=*_${CUVS_COMMIT:0:8}" 'cuda-version>=13.2,<14' sysroot_linux-64=2.34 \
+              -c "file://$CUVS_CHANNEL" -c rapidsai -c rapidsai-nightly -c conda-forge -c nvidia
             conda clean --index-cache 2>/dev/null || true
           else
             conda install -y -q -p "$CONDA" cuda-libraries-dev=13.2 cuda-nvcc=13.2 cuda-nvtx=13.2 cuda-cupti=13.2 cuda-cudart-dev=13.2 gxx_linux-64=14.2 -c "nvidia/label/cuda-13.2"
