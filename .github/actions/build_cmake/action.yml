@@ -53,6 +53,8 @@ runs:
     - name: Configure build environment
       if: inputs.metal != 'ON'
       shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
         : "${CONDA:?setup-miniconda did not export CONDA}"
 
@@ -116,20 +118,32 @@ runs:
             # first cuVS op in index_cpu_to_gpu hangs, timing out
             # test_gpu_index_serialize). CUDA 13.2 matches both the non-cuVS GPU
             # job and the pip-wheel cuVS build (whose GPU smoke test passes), and
-            # the T4 driver. Only libnvJitLink must be 13.3: the conda libcuvs
-            # 26.10 build links it (needs the __nvJitLinkCreate_13_3 symbol), and
+            # the T4 driver. Only libnvJitLink must be 13.5: the conda libcuvs
+            # 27.02 build requires libnvjitlink >=13.5, and
             # it is a standalone package that cuda-nvcc / cuda-cudart-dev /
-            # cuda-version do NOT pull to 13.3, so pin it explicitly — otherwise
+            # cuda-version do NOT pull to 13.5, so pin it explicitly — otherwise
             # an older libnvJitLink.so.13 is left in the env and libcuvs fails to
             # load at import. PyTorch via pip supports cu132, avoiding the
             # conda-forge pytorch-gpu CUDA-12 limit.
+
+            # TODO: Temporary. Install libcuvs as built by the CI of
+            # NVIDIA/cuvs#3213 at its head commit, which fixes a crash at exit
+            # after a filtered CAGRA search. The build string selects that
+            # package, and its RAPIDS dependencies come from rapidsai-nightly.
+            # Remove once NVIDIA/cuvs#3213 merges.
+            CUVS_COMMIT=38bf2ea7928ab574ba3d5dcdc2ffa01554bd408b
+            CUVS_CHANNEL="$RUNNER_TEMP/libcuvs-$CUVS_COMMIT"
+            CUVS_RUN=$(gh run list -R NVIDIA/cuvs --commit "$CUVS_COMMIT" \
+              --workflow pr --json databaseId -q '.[0].databaseId')
+            gh run download "$CUVS_RUN" -R NVIDIA/cuvs \
+              -n cuvs_conda_cpp_libcuvs_x86_64_cu13 -D "$CUVS_CHANNEL"
             conda install -y -q -p "$CONDA" \
               cuda-nvcc=13.2 cuda-nvtx=13.2 cuda-cupti=13.2 cuda-cudart-dev=13.2 \
-              'libnvjitlink>=13.3,<14' \
+              'libnvjitlink>=13.5,<14' \
               libcublas-dev libcusolver-dev libcusparse-dev \
               gxx_linux-64=14.2 \
-              libcuvs=26.10 'cuda-version>=13.2,<14' sysroot_linux-64=2.34 \
-              -c rapidsai -c conda-forge -c nvidia
+              "libcuvs=27.02=*_${CUVS_COMMIT:0:8}" 'cuda-version>=13.2,<14' sysroot_linux-64=2.34 \
+              -c "file://$CUVS_CHANNEL" -c rapidsai -c rapidsai-nightly -c conda-forge -c nvidia
             conda clean --index-cache 2>/dev/null || true
           else
             conda install -y -q -p "$CONDA" cuda-libraries-dev=13.2 cuda-nvcc=13.2 cuda-nvtx=13.2 cuda-cupti=13.2 cuda-cudart-dev=13.2 gxx_linux-64=14.2 -c "nvidia/label/cuda-13.2"
@@ -156,12 +170,12 @@ runs:
           # cuVS builds previously got pytorch-gpu from conda, now unified to pip.
           # torch's cu132 wheels bundle a CUDA 13.2 nvidia-nvjitlink; when torch is
           # imported it dlopens that libnvJitLink.so.13 RTLD_GLOBAL and shadows the
-          # conda 13.3 lib that cuVS 26.10 needs, so faiss then fails to load with
-          # "undefined symbol __nvJitLinkCreate_13_3". No torch cu133 build exists,
-          # so upgrade the pip nvjitlink to 13.3 (symbol-complete, CUDA-13 forward
+          # conda 13.5 lib that cuVS 27.02 needs, so faiss then fails to load with
+          # an undefined __nvJitLink symbol. No torch cu135 build exists,
+          # so upgrade the pip nvjitlink to 13.5 (symbol-complete, CUDA-13 forward
           # compatible). cuVS-only: the non-cuVS GPU path does not use libcuvs.
           if [ "${{ inputs.cuvs }}" = "ON" ]; then
-            pip install --break-system-packages --upgrade "nvidia-nvjitlink>=13.3,<14"
+            pip install --break-system-packages --upgrade "nvidia-nvjitlink>=13.5,<14"
           fi
         else
           "$CONDA/bin/python" -m pip install "torch==2.15.0+cpu" --break-system-packages --index-url https://download.pytorch.org/whl/cpu
