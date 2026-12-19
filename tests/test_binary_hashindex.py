@@ -168,6 +168,36 @@ class TestKnn(unittest.TestCase):
         self.assertGreater(nfound[(3, 7)], nfound[(1, 7)])
         self.assertGreater(nfound[(5, 7)], nfound[(3, 7)])
 
+    def test_multihash_shortlist(self):
+        # A sparse query, a query whose second bucket makes the shortlist
+        # dense, and a miss. Several ids occur in both tables.
+        xb = np.full((4097, 4), 42, dtype="uint8")
+        xb[[0, 63, 64, -1], :2] = 0
+        xb[128:256, 1] = 0
+        xb[[7, 300], :2] = 255
+        xq = np.array([[255] * 4, [0] * 4, [1] * 4], dtype="uint8")
+        index = faiss.IndexBinaryMultiHash(32, 2, 8)
+        index.add(xb)
+
+        # Use the exact distances over the union of both matching buckets.
+        match = (xb[:, :2] == xq[:, None, :2]).any(axis=2)
+        stats = faiss.cvar.indexBinaryHash_stats
+        before = stats.ndis
+        D, I = index.search(xq, 5)
+        lims, Dr, Ir = index.range_search(xq, 33)
+        self.assertEqual(stats.ndis - before, 2 * match.sum())
+        for j, q in enumerate(xq):
+            ids = np.flatnonzero(match[j])
+            dis = np.unpackbits(xb[ids] ^ q, axis=1).sum(axis=1)
+            r = slice(lims[j], lims[j + 1])
+            order = np.argsort(Ir[r])
+            np.testing.assert_array_equal(Ir[r][order], ids)
+            np.testing.assert_array_equal(Dr[r][order], dis)
+            k = min(len(ids), 5)
+            np.testing.assert_array_equal(D[j, :k], np.sort(dis)[:k])
+            self.assertEqual(len(set(I[j, :k]) & set(ids)), k)
+            np.testing.assert_array_equal(I[j, k:], -1)
+
     def test_multihash_serialize_single_bucket(self):
         # when all the vectors fall in the same bucket, the bucket size is
         # ntotal, which must survive serialization also when ntotal is a
