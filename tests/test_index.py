@@ -330,6 +330,30 @@ class TestDbParallelSearch(unittest.TestCase):
 
 @for_all_simd_levels
 class TestIndexFlatL2(unittest.TestCase):
+    def test_permute_entries_with_cached_norms(self):
+        xb = np.array([[1, 0], [4, 0], [10, 0]], dtype="float32")
+        xq = np.array([[2, 0]], dtype="float32")
+        perm = np.array([1, 0, 2], dtype="int64")
+
+        for cached in (False, True):
+            with self.subTest(cached=cached):
+                base = faiss.IndexFlatL2(2)
+                refine = faiss.IndexFlatL2(2)
+                index = faiss.IndexRefine(base, refine)
+                index.add(xb)
+                if cached:
+                    refine.sync_l2norms()
+
+                # Exercise permutation through the base-class interface too.
+                for storage in (base, refine):
+                    faiss.IndexFlatCodes.permute_entries_c(
+                        storage, faiss.swig_ptr(perm)
+                    )
+
+                D, I = index.search(xq, 3)
+                np.testing.assert_array_equal(D, [[1, 4, 64]])
+                np.testing.assert_array_equal(I, [[1, 0, 2]])
+
     def test_indexflat_l2_sync_norms_1(self):
         d = 32
         nb = 10000
