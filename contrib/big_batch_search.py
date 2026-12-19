@@ -116,8 +116,15 @@ class BigBatchSearcher:
         i0, i1 = self.bucket_lims[l], self.bucket_lims[l + 1]
         q_subset = self.query_ids[i0:i1]
         xq_l = self.xq[q_subset]
+        dis_bias = None
         if self.by_residual:
-            xq_l = xq_l - index.quantizer.reconstruct(l)
+            centroid = index.quantizer.reconstruct(l)
+            if index.metric_type == faiss.METRIC_INNER_PRODUCT:
+                # For inner product, q · (c + r) = q · r + q · c: keep q intact
+                # and add the centroid inner product bias to the bucket scores.
+                dis_bias = np.dot(xq_l, centroid).astype(np.float32, copy=False)
+            else:
+                xq_l = xq_l - centroid
         t1 = time.time()
         # prepare database side
         list_ids, xb_l = get_invlist(index.invlists, l)
@@ -134,13 +141,20 @@ class BigBatchSearcher:
         t2 = time.time()
         self.t_accu[0] += t1 - t0
         self.t_accu[1] += t2 - t1
-        return q_subset, xq_l, list_ids, xb_l
+        return q_subset, xq_l, list_ids, xb_l, dis_bias
 
-    def add_results_to_heap(self, q_subset, D, list_ids, I):
+    def add_results_to_heap(self, q_subset, D, list_ids, I, dis_bias=None):
         """add the bucket results to the heap structure"""
         if D is None:
             return
         t0 = time.time()
+        if dis_bias is not None:
+            if I is None:
+                D = (D + dis_bias[:, None]).astype(np.float32, copy=False)
+            else:
+                D = np.where(I >= 0, D + dis_bias[:, None], D).astype(
+                    np.float32, copy=False
+                )
         if I is None:
             I = list_ids
         else:
@@ -342,11 +356,11 @@ def big_batch_search(
 
         for l in range(start_list, end_list):
             bbs.report(l)
-            q_subset, xq_l, list_ids, xb_l = bbs.prepare_bucket(l)
+            q_subset, xq_l, list_ids, xb_l, dis_bias = bbs.prepare_bucket(l)
             t0i = time.time()
             D, I = comp.block_search(xq_l, xb_l, list_ids, k)
             bbs.t_accu[2] += time.time() - t0i
-            bbs.add_results_to_heap(q_subset, D, list_ids, I)
+            bbs.add_results_to_heap(q_subset, D, list_ids, I, dis_bias)
 
     elif threaded == 1:
 
@@ -369,11 +383,11 @@ def big_batch_search(
             prefetched_bucket_a = pool.apply_async(
                 add_results_and_prefetch, (to_add, l + 1)
             )
-            q_subset, xq_l, list_ids, xb_l = prefetched_bucket
+            q_subset, xq_l, list_ids, xb_l, dis_bias = prefetched_bucket
             bbs.start_t_accu()
             D, I = comp.block_search(xq_l, xb_l, list_ids, k)
             bbs.stop_t_accu(2)
-            to_add = q_subset, D, list_ids, I
+            to_add = q_subset, D, list_ids, I, dis_bias
             bbs.start_t_accu()
             prefetched_bucket = prefetched_bucket_a.get()
             bbs.stop_t_accu(4)
@@ -422,8 +436,12 @@ def big_batch_search(
         def prepare_task(task_id, output_queue, input_queue=None):
             try:
                 logging.info(f"Prepare start: {task_id}")
-                q_subset, xq_l, list_ids, xb_l = bbs.prepare_bucket(task_id)
-                output_queue.put((task_id, q_subset, xq_l, list_ids, xb_l))
+                q_subset, xq_l, list_ids, xb_l, dis_bias = bbs.prepare_bucket(
+                    task_id
+                )
+                output_queue.put(
+                    (task_id, q_subset, xq_l, list_ids, xb_l, dis_bias)
+                )
                 logging.info(f"Prepare end: {task_id}")
             except:
                 traceback.print_exc()
@@ -443,7 +461,9 @@ def big_batch_search(
                         # signal for other compute tasks
                         input_queue.put(None)
                         break
-                    centroid, q_subset, xq_l, list_ids, xb_l = input_value
+                    centroid, q_subset, xq_l, list_ids, xb_l, dis_bias = (
+                        input_value
+                    )
                     logging.info(
                         f"Compute work: task {task_id}, centroid {centroid}"
                     )
@@ -469,6 +489,7 @@ def big_batch_search(
                             D,
                             list_ids,
                             I,
+                            dis_bias,
                         )
                     )
                     t_wait_out = time.time() - t0
@@ -514,6 +535,7 @@ def big_batch_search(
                 D,
                 list_ids,
                 I,
+                dis_bias,
             ) = value
             # to test checkpointing
             if centroid == crash_at:
@@ -522,7 +544,7 @@ def big_batch_search(
             bbs.t_accu[4] += t_wait_in
             bbs.t_accu[5] += t_wait_out
             logging.info(f"Adding to heap start: centroid {centroid}")
-            bbs.add_results_to_heap(q_subset, D, list_ids, I)
+            bbs.add_results_to_heap(q_subset, D, list_ids, I, dis_bias)
             logging.info(f"Adding to heap end: centroid {centroid}")
             completed.add(centroid)
             bbs.report(centroid)
