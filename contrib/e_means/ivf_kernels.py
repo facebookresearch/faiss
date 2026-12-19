@@ -3,11 +3,44 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-"""CUDA per-owner statistics for the IVF-sharded centroids."""
+"""CUDA list storage and per-owner statistics for the IVF-sharded centroids."""
 
 import torch
 import triton
 import triton.language as tl
+
+
+@triton.jit
+def _gather_lowp(rows, order, out, norms, n, d, row_stride, out_stride,
+                 BLOCK_R: tl.constexpr, BLOCK_D: tl.constexpr):
+    i = tl.program_id(0) * BLOCK_R + tl.arange(0, BLOCK_R)
+    valid = i < n
+    src = tl.load(order + i, mask=valid, other=0).to(tl.int64)
+    dst = i.to(tl.int64)
+    norm = tl.zeros((BLOCK_R,), tl.float32)
+    for begin in range(0, d, BLOCK_D):
+        col = begin + tl.arange(0, BLOCK_D)
+        live = valid[:, None] & (col < d)[None, :]
+        value = tl.load(rows + src[:, None] * row_stride + col[None, :], mask=live, other=0.0)
+        value = value.to(out.dtype.element_ty)
+        tl.store(out + dst[:, None] * out_stride + col[None, :], value, mask=live)
+        # FP16/BF16 squares are exact in FP32; only the summation order differs from Torch.
+        value = value.to(tl.float32)
+        norm += tl.sum(value * value, axis=1)
+    tl.store(norms + i, norm, mask=valid)
+
+
+def gather_lowp(rows, order, out, norms):
+    """Write ``rows[order]`` rounded to ``out.dtype`` and the FP32 squared norms of ``out``."""
+    if rows.dtype != torch.float32 or rows.stride(1) != 1 or out.stride(1) != 1:
+        return False
+    n, d = out.shape
+    if n:
+        with torch.cuda.device(rows.device):
+            _gather_lowp[(triton.cdiv(n, 32),)](
+                rows, order, out, norms, n, d, rows.stride(0), out.stride(0),
+                BLOCK_R=32, BLOCK_D=min(triton.next_power_of_2(d), 128))
+    return True
 
 
 @triton.jit
