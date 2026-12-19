@@ -200,10 +200,16 @@ def range_PR_multiple_thresholds(
         if gt_ids.size == 0:
             return
 
-        # find number of TPs at each stage in the result list
+        # find number of unique TPs at each stage in the result list
         ii = np.searchsorted(gt_ids, res_ids)
         ii[ii == len(gt_ids)] = -1
-        n_ok = np.cumsum(gt_ids[ii] == res_ids)
+        is_ok = gt_ids[ii] == res_ids
+        if is_ok.any():
+            ok_idx = np.flatnonzero(is_ok)
+            _, first_pos = np.unique(res_ids[ok_idx], return_index=True)
+            is_ok[:] = False
+            is_ok[ok_idx[first_pos]] = True
+        n_ok = np.cumsum(is_ok)
 
         # focus on threshold points
         n_ok = np.hstack(([0], n_ok))
