@@ -372,27 +372,88 @@ def handle_Emeans(the_class):
                 value = getattr(faiss, "EmeansBatchLaw_" + value.upper())
             setattr(self, name, value)
 
-    def replacement_train(self, x, init_centroids=None):
+    def _prep_init(self, init_centroids):
+        if init_centroids is None:
+            return None
+        init_centroids = np.require(
+            init_centroids, dtype="float32", requirements=["C", "A"]
+        )
+        if init_centroids.shape != (self.k, self.d):
+            raise ValueError(
+                f"expected init_centroids shape {(self.k, self.d)}, "
+                f"got {init_centroids.shape}"
+            )
+        return init_centroids
+
+    def _train_result(self):
+        labels = (
+            faiss.vector_to_array(self.assignments)
+            if self.capture_assignments
+            else None
+        )
+        return (
+            faiss.vector_to_array(self.centroids).reshape(self.k, self.d),
+            labels,
+        )
+
+    def replacement_train(
+        self, x, init_centroids=None, *, numeric_type=faiss.Float32
+    ):
         """Train e-means on the vectors x, shape (n, self.d), from
         init_centroids, shape (k, d), or from k random rows of x.
+
+        Pass numeric_type=faiss.Float16 to train on packed float16 vectors
+        without materializing a float32 copy.
 
         Returns the centroids, shape (k, d), and the label of each vector in
         the last pass (-1 for rows it skipped), shape (n,), or None without
         capture_assignments.
         """
-        n, d = x.shape
-        assert d == self.d
-        x = np.ascontiguousarray(x, dtype="float32")
-        if init_centroids is not None:
-            init_centroids = np.ascontiguousarray(
-                init_centroids, dtype="float32")
-            assert init_centroids.shape == (self.k, d)
-            self.train_c(n, swig_ptr(x), swig_ptr(init_centroids))
+        x = np.require(
+            x, dtype=_numeric_to_str(numeric_type), requirements=["C", "A"]
+        )
+        if x.ndim != 2 or x.shape[1] != self.d:
+            raise ValueError(
+                f"expected x of shape (n, {self.d}), got {x.shape}"
+            )
+        n = x.shape[0]
+        init_centroids = _prep_init(self, init_centroids)
+        if numeric_type == faiss.Float32:
+            if init_centroids is not None:
+                self.train_c(n, swig_ptr(x), swig_ptr(init_centroids))
+            else:
+                self.train_c(n, swig_ptr(x))
         else:
-            self.train_c(n, swig_ptr(x))
-        labels = (faiss.vector_to_array(self.assignments)
-                  if self.capture_assignments else None)
-        return faiss.vector_to_array(self.centroids).reshape(self.k, d), labels
+            if init_centroids is not None:
+                self.train_ex(
+                    n, swig_ptr(x), numeric_type, swig_ptr(init_centroids)
+                )
+            else:
+                self.train_ex(n, swig_ptr(x), numeric_type)
+        return _train_result(self)
+
+    def replacement_train_encoded(self, x, codec, init_centroids=None):
+        """Train e-means on encoded vectors x, shape (n, codec.sa_code_size()),
+        decoded in bounded chunks with codec.
+
+        Returns (centroids, labels) with the same contract as train().
+        """
+        x = np.ascontiguousarray(x, dtype="uint8")
+        expected_code_size = codec.sa_code_size()
+        if x.ndim != 2 or x.shape[1] != expected_code_size:
+            raise ValueError(
+                f"expected encoded x of shape (n, {expected_code_size}), "
+                f"got {x.shape}"
+            )
+        n = x.shape[0]
+        init_centroids = _prep_init(self, init_centroids)
+        if init_centroids is not None:
+            self.train_encoded_c(
+                n, swig_ptr(x), codec, swig_ptr(init_centroids)
+            )
+        else:
+            self.train_encoded_c(n, swig_ptr(x), codec)
+        return _train_result(self)
 
     def replacement_begin(self, n, init_centroids):
         init_centroids = np.ascontiguousarray(init_centroids, dtype="float32")
@@ -421,6 +482,7 @@ def handle_Emeans(the_class):
 
     replace_method(the_class, "__init__", replacement_init)
     replace_method(the_class, "train", replacement_train)
+    replace_method(the_class, "train_encoded", replacement_train_encoded)
     replace_method(the_class, "begin", replacement_begin)
     replace_method(the_class, "accumulate", replacement_accumulate)
     replace_method(the_class, "assign", replacement_assign)

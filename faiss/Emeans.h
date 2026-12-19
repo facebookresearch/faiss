@@ -43,6 +43,9 @@ struct EmeansParameters {
     bool spherical = false;
     /// train() returns each row's label from the last pass
     bool capture_assignments = true;
+    /// max rows decoded per codec->sa_decode() call in train_encoded();
+    /// must be > 0 when using a codec
+    size_t decode_block_size = 32768;
 };
 
 /// Training plan, set by begin().
@@ -118,6 +121,45 @@ struct Emeans : EmeansParameters {
      */
     void train(idx_t n, const float* x, const float* init_centroids = nullptr);
 
+    /** Train on n vectors stored as numeric_type (Float32 or Float16).
+     *
+     * Float16 rows are widened in bounded chunks without materializing an
+     * n * d float32 copy. On finite float16 inputs, results are bit-identical
+     * to train() on the widened float32 vectors; non-finite float16 values
+     * anywhere in x are rejected upfront (matching Clustering::train_ex).
+     *
+     * @param x               training vectors, size n * d elements of
+     *                        numeric_type
+     * @param numeric_type    Float32 or Float16 (other types throw)
+     * @param init_centroids  initial centroids (k * d floats), or nullptr to
+     *                        draw k random rows of x (needs n >= k)
+     */
+    void train_ex(
+            idx_t n,
+            const void* x,
+            NumericType numeric_type,
+            const float* init_centroids = nullptr);
+
+    /** Train on n vectors encoded with codec.
+     *
+     * Rows are gathered and decoded in bounded chunks via codec->sa_decode().
+     * For deterministic, row-wise, batch-size-independent codecs on finite
+     * decoded vectors, results are bit-identical to train() on the decoded
+     * float32 vectors.
+     *
+     * @param x               encoded training vectors, size n *
+     *                        codec->sa_code_size() bytes
+     * @param codec           trained codec with codec->d == d (must not be
+     *                        null)
+     * @param init_centroids  initial centroids (k * d floats), or nullptr to
+     *                        draw k random rows of x (needs n >= k)
+     */
+    void train_encoded(
+            idx_t n,
+            const uint8_t* x,
+            const Index* codec,
+            const float* init_centroids = nullptr);
+
     /// Start a caller-driven run on n training rows from init_centroids
     /// (k * d, not null).
     /// Unlike train(), it ends without the closing handover.
@@ -151,5 +193,25 @@ struct Emeans : EmeansParameters {
     void assign(idx_t n, const float* x, float* distances, int64_t* labels)
             const;
 };
+
+#ifndef SWIG
+namespace detail {
+
+/** Train e-means centroids without exporting the full-input assignments vector.
+ *
+ * Used by IndexIVF, which only consumes em.centroids: closing handover still
+ * runs on the sampled subset when em.capture_assignments is true, producing
+ * bit-identical centroids to train_ex() / train_encoded() while avoiding the
+ * O(n) em.assignments allocation. Leaves em.assignments empty.
+ */
+void train_emeans_centroids(
+        Emeans& em,
+        idx_t n,
+        const uint8_t* x,
+        NumericType numeric_type,
+        const Index* codec);
+
+} // namespace detail
+#endif
 
 } // namespace faiss
