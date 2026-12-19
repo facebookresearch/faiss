@@ -47,6 +47,24 @@ struct IndexBinaryFlat : IndexBinary {
             idx_t* labels,
             const SearchParameters* params = nullptr) const override;
 
+    /** Exact top-k Jaccard (binary Tanimoto) search on the stored codes.
+     * Rank by popcount(x & y) / popcount(x | y), breaking ties by smaller
+     * label. Two all-zero codes have similarity 0. The Hamming search
+     * settings use_heap and approx_topk_mode do not apply.
+     *
+     * @param x            packed query codes, size n * code_size
+     * @param similarities output, size n * k, decreasing, padded with -FLT_MAX
+     * @param labels       output, size n * k, padded with -1
+     * @param params       optional ID selector via params->sel
+     */
+    void search_jaccard(
+            idx_t n,
+            const uint8_t* x,
+            idx_t k,
+            float* similarities,
+            idx_t* labels,
+            const SearchParameters* params = nullptr) const;
+
     void range_search(
             idx_t n,
             const uint8_t* x,

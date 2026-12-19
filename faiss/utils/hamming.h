@@ -294,6 +294,18 @@ void unpack_bitstrings(
  *  distinguishing them from the non-templated DD entry points above. */
 
 template <SIMDLevel SL>
+void jaccard_knn_fixSL(
+        const uint8_t* x,
+        const uint8_t* y,
+        idx_t nx,
+        idx_t ny,
+        idx_t k,
+        size_t code_size,
+        float* similarities,
+        idx_t* labels,
+        const IDSelector* sel);
+
+template <SIMDLevel SL>
 void hammings_knn_hc_fixSL(
         int_maxheap_array_t* ha,
         const uint8_t* a,

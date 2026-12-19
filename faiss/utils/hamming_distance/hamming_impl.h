@@ -34,6 +34,7 @@
 
 #include <faiss/utils/hamming.h>
 
+#include <omp.h>
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -46,6 +47,7 @@
 #include <faiss/impl/IDSelector.h>
 #include <faiss/utils/Heap.h>
 #include <faiss/utils/approx_topk_hamming/approx_topk_hamming.h>
+#include <faiss/utils/popcount.h>
 #include <faiss/utils/utils.h>
 
 namespace faiss {
@@ -427,11 +429,103 @@ void hammings_ragged_dispatch(
     }
 }
 
+struct JaccardHit {
+    int intersection;
+    int union_size;
+    idx_t id;
+
+    // Keep the worst hit at the heap root. Compare fractions before
+    // rounding to float. Both counts are bounded by the int dimension.
+    bool operator<(const JaccardHit& other) const {
+        int64_t lhs = int64_t(intersection) * other.union_size;
+        int64_t rhs = int64_t(other.intersection) * union_size;
+        return lhs > rhs || (lhs == rhs && id < other.id);
+    }
+};
+
+JaccardHit jaccard_hit(
+        const uint8_t* x,
+        const uint8_t* y,
+        size_t code_size,
+        idx_t id) {
+    int intersection = 0;
+    int union_size = 0;
+    size_t i = 0;
+    for (; i + sizeof(uint64_t) <= code_size; i += sizeof(uint64_t)) {
+        uint64_t a, b;
+        memcpy(&a, x + i, sizeof(a));
+        memcpy(&b, y + i, sizeof(b));
+        intersection += popcount64(a & b);
+        union_size += popcount64(a | b);
+    }
+    for (; i < code_size; ++i) {
+        intersection += popcount32(x[i] & y[i]);
+        union_size += popcount32(x[i] | y[i]);
+    }
+    return {intersection, std::max(union_size, 1), id};
+}
+
 } // anonymous namespace
 
 /******************************************************************
  * Entry point template specializations at THE_SIMD_LEVEL
  ******************************************************************/
+
+template <>
+void jaccard_knn_fixSL<THE_SIMD_LEVEL>(
+        const uint8_t* x,
+        const uint8_t* y,
+        idx_t nx,
+        idx_t ny,
+        idx_t k,
+        size_t code_size,
+        float* similarities,
+        idx_t* labels,
+        const IDSelector* sel) {
+    if (nx == 0) {
+        return;
+    }
+    const int nt = int(std::min<idx_t>(nx, omp_get_max_threads()));
+    const size_t capacity = std::min(k, ny);
+    // Allocate scratch outside OpenMP and reuse it across queries.
+    std::vector<std::vector<JaccardHit>> heaps(nt);
+    for (auto& heap : heaps) {
+        heap.reserve(capacity);
+    }
+#pragma omp parallel for if (nt > 1) num_threads(nt)
+    for (idx_t i = 0; i < nx; ++i) {
+        auto& heap = heaps[omp_get_thread_num()];
+        heap.clear();
+        for (idx_t j = 0; j < ny; ++j) {
+            if (sel && !sel->is_member(j)) {
+                continue;
+            }
+            auto hit = jaccard_hit(
+                    x + i * code_size, y + j * code_size, code_size, j);
+            if (heap.size() < capacity) {
+                heap.push_back(hit);
+            } else if (hit < heap.front()) {
+                std::pop_heap(heap.begin(), heap.end());
+                heap.back() = hit;
+            } else {
+                continue;
+            }
+            std::push_heap(heap.begin(), heap.end());
+        }
+        std::sort_heap(heap.begin(), heap.end());
+        idx_t r = 0;
+        for (const auto& hit : heap) {
+            similarities[i * k + r] =
+                    float(double(hit.intersection) / hit.union_size);
+            labels[i * k + r] = hit.id;
+            ++r;
+        }
+        for (; r < k; ++r) {
+            similarities[i * k + r] = std::numeric_limits<float>::lowest();
+            labels[i * k + r] = -1;
+        }
+    }
+}
 
 #define C64(x) ((uint64_t*)x)
 
