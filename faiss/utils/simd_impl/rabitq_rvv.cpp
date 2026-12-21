@@ -149,7 +149,8 @@ static float ip_1exbit_rvv(
     vfloat32m8_t acc = __riscv_vfmv_v_f_f32m8(0.0f, vlmax);
     size_t i = 0;
     while (i < d) {
-        size_t vl = __riscv_vsetvl_e32m8(d - i);
+        // Non-final strips must end on a byte boundary for the packed masks.
+        size_t vl = d - i < vlmax ? d - i : vlmax;
         vbool4_t sb = __riscv_vlm_v_b4(sign_bits + i / 8, vl);
         vbool4_t eb = __riscv_vlm_v_b4(ex_code + i / 8, vl);
         vfloat32m8_t recon = __riscv_vfmv_v_f_f32m8(cb, vl);
