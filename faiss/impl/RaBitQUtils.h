@@ -457,6 +457,10 @@ inline void unpack_sign_bits_from_packed(
     block += (offset / bbs) * block_stride;
     offset = offset % bbs;
 
+    // Each pair of sub-quantizers stores one 32-byte group per 32 vectors.
+    block += offset / 32 * 32;
+    offset = offset % 32;
+
     const bool nibble_high = offset > 15;
     const size_t vid = offset & 15;
     const size_t in_group_addr =
