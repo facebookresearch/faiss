@@ -18,6 +18,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <numeric>
 #include <set>
 #include <string>
 #include <tuple>
@@ -25,10 +26,13 @@
 #include <vector>
 
 #include <faiss/IndexFlat.h>
+#include <faiss/IndexIVFFlat.h>
+#include <faiss/IndexPiPNN.h>
 #include <faiss/IndexScalarQuantizer.h>
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/FaissException.h>
+#include <faiss/impl/GraphSinkRepair.h>
 #include <faiss/impl/PiPNN.h>
 #include <faiss/impl/pipnn/HashPrune.h>
 #include <faiss/impl/pipnn/Partition.h>
@@ -36,6 +40,7 @@
 #include <faiss/utils/AlignedTable.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/random.h>
+#include <faiss/utils/simd_levels.h>
 
 using faiss::pipnn::distance_key;
 using faiss::pipnn::Hyperplanes;
@@ -260,27 +265,45 @@ TEST(PiPNNSketch, InvalidArgs) {
     EXPECT_THROW(Hyperplanes(8, 17, 1), faiss::FaissException);
 }
 
+namespace {
+
+// Pointers to the rows of a copy of X (n x d) with a gap after each row, so a
+// kernel that assumes consecutive rows fails.
+struct Rows {
+    std::vector<float> buf;
+    std::vector<const float*> ptr;
+
+    Rows(const float* X, size_t n, size_t d) : buf(n * (d + 1)), ptr(n) {
+        for (size_t i = 0; i < n; i++) {
+            std::copy_n(X + i * d, d, buf.data() + i * (d + 1));
+            ptr[i] = buf.data() + i * (d + 1);
+        }
+    }
+};
+
+} // namespace
+
 TEST(PiPNNSketch, ProjectionIndependentOfBuffer) {
     const int d = 37;
     const int m = 12;
+    const size_t n = 5;
     Hyperplanes hp(d, m, 7);
     std::vector<float> h(size_t(m) * d);
     faiss::float_randn(h.data(), h.size(), 7);
-    std::vector<float> x(d);
-    faiss::float_randn(x.data(), d, 99);
-    // The same vector at an odd offset of another buffer, with a misaligned
-    // output, must give a bitwise-identical sketch.
-    std::vector<float> shifted(3 + d);
-    std::copy(x.begin(), x.end(), shifted.begin() + 3);
-    float a[16];
-    std::vector<float> b(17);
-    hp.sketch(x.data(), a);
-    hp.sketch(shifted.data() + 3, b.data() + 1);
-    EXPECT_EQ(0, std::memcmp(a, b.data() + 1, sizeof(a)));
+    std::vector<float> X(n * d), a(n * 16), b(17);
+    faiss::float_randn(X.data(), X.size(), 99);
+    hp.sketch_rows(Rows(X.data(), n, d).ptr.data(), n, a.data());
+    // Each row alone, with a misaligned output, must give the bitwise-identical
+    // sketch it has in the batch.
+    for (size_t r = 0; r < n; r++) {
+        const float* row = X.data() + r * d;
+        hp.sketch_rows(&row, 1, b.data() + 1);
+        EXPECT_EQ(0, std::memcmp(&a[r * 16], &b[1], 16 * sizeof(float)));
+    }
     for (int i = 0; i < m; i++) {
         double s = 0;
         for (int j = 0; j < d; j++) {
-            s += double(x[j]) * double(h[size_t(i) * d + j]);
+            s += double(X[j]) * double(h[size_t(i) * d + j]);
         }
         EXPECT_NEAR(a[i], s, 1e-4 * (1 + std::abs(s))) << i;
     }
@@ -358,9 +381,9 @@ std::vector<uint16_t> run_stripe(
     faiss::AlignedTable<float, 64> scratch = nan_table(S * L);
     std::vector<uint16_t> out(S * size_t(fanout), 0xFFFF);
     faiss::pipnn::stripe_assign(
-            points,
+            Rows(points, S, d).ptr.data(),
             S,
-            leaders,
+            Rows(leaders, L, d).ptr.data(),
             ranking == Ranking::IP ? nullptr : norms.data(),
             L,
             d,
@@ -405,7 +428,7 @@ void run_leaf(
     idx.assign(s * size_t(k), 7); // garbage: every slot must be written
     dist.assign(s * size_t(k), 7.0f);
     faiss::pipnn::leaf_knn(
-            X,
+            Rows(X, s, d).ptr.data(),
             norms.data(),
             s,
             d,
@@ -414,6 +437,19 @@ void run_leaf(
             gram.get(),
             idx.data(),
             dist.data());
+}
+
+// Infinite entries must match exactly: EXPECT_NEAR fails on inf - inf.
+void expect_near(
+        const std::vector<float>& got,
+        const std::vector<float>& want) {
+    for (size_t t = 0; t < want.size(); t++) {
+        if (std::isinf(want[t])) {
+            EXPECT_EQ(got[t], want[t]);
+        } else {
+            EXPECT_NEAR(got[t], want[t], 1e-4f * (1 + std::abs(want[t])));
+        }
+    }
 }
 
 } // namespace pipnn_kernel_test
@@ -605,9 +641,9 @@ TEST(PiPNNKernels, LeafL2CopiedRowIsNearestAndNonNegative) {
     EXPECT_LE(dist[7 * k], 1e-4f);
 }
 
-// pairwise_distances matches the float64 reference, and leaf_knn equals the
-// (distance, index)-smallest non-self entries of its rows, bitwise, then -1 /
-// +inf padding. The final prune relies on this agreement.
+// pairwise_distances matches the float64 reference, and leaf_knn returns the
+// (distance, index)-smallest non-self entries of its rows, then -1 / +inf
+// padding. Distances match up to rounding: only SIMDLevel::NONE uses BLAS.
 TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
     namespace pkt = pipnn_kernel_test;
     const size_t d = 24;
@@ -650,15 +686,69 @@ TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
                 std::vector<float> dist;
                 pkt::run_leaf(X.get(), n, d, metric, k, idx, dist);
                 EXPECT_EQ(idx, want_idx);
-                EXPECT_EQ(dist, want_dist);
+                pkt::expect_near(dist, want_dist);
             }
         }
     }
 }
 
+// s = 57 reaches every row tile and a partial last panel; s = 2 a panel of
+// under 8 columns and padding. k = 2 makes the top-k thresholds bind; k = 50
+// puts nearly every distance in the output. d = 37 leaves a tail in each loop.
+TEST(PiPNNKernels, EveryLevelMatchesNone) {
+    namespace pkt = pipnn_kernel_test;
+    using faiss::SIMDConfig;
+    using faiss::SIMDLevel;
+    if (!SIMDConfig::is_simd_level_available(SIMDLevel::NONE)) {
+        GTEST_SKIP() << "static build: only one SIMD level";
+    }
+    const SIMDLevel prev = SIMDConfig::get_level();
+    auto run_all = [&](SIMDLevel level) {
+        SIMDConfig::set_level(level);
+        std::vector<int32_t> ids;
+        std::vector<float> values;
+        const size_t d = 37;
+        for (size_t s : {2, 57}) {
+            const auto X = pkt::random_table(s * d, int64_t(s * 100 + d));
+            for (faiss::MetricType metric :
+                 {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+                for (int k : {2, 50}) {
+                    std::vector<int32_t> idx;
+                    std::vector<float> dist;
+                    pkt::run_leaf(X.get(), s, d, metric, k, idx, dist);
+                    ids.insert(ids.end(), idx.begin(), idx.end());
+                    values.insert(values.end(), dist.begin(), dist.end());
+                }
+            }
+            std::vector<float> sketch(s * 16);
+            const Rows rows(X.get(), s, d);
+            Hyperplanes(int(d), 16, 7)
+                    .sketch_rows(rows.ptr.data(), s, sketch.data());
+            values.insert(values.end(), sketch.begin(), sketch.end());
+            // The level kernels see a ranking only as a + b * dot; L2 is
+            // the one with both terms.
+            const auto out = pkt::run_stripe(
+                    X.get(), s, X.get(), s, d, pkt::Ranking::L2, 2);
+            ids.insert(ids.end(), out.begin(), out.end());
+        }
+        return std::make_tuple(ids, values);
+    };
+    const auto [ids0, values0] = run_all(SIMDLevel::NONE);
+    for (SIMDLevel level : {SIMDLevel::AVX2, SIMDLevel::AVX512}) {
+        if (!SIMDConfig::is_simd_level_available(level)) {
+            continue;
+        }
+        const auto [ids, values] = run_all(level);
+        EXPECT_EQ(ids, ids0);
+        pkt::expect_near(values, values0);
+    }
+    SIMDConfig::set_level(prev);
+}
+
 TEST(PiPNNKernels, RejectBadArguments) {
     using faiss::FaissException;
     const auto X = pipnn_kernel_test::random_table(3 * 4, 1);
+    const Rows rows(X.get(), 3, 4);
     const std::vector<float> norms(3, 1.0f);
     faiss::AlignedTable<float, 64> scratch(3 * 3);
     std::vector<uint16_t> leaders_out(3 * 3);
@@ -667,9 +757,9 @@ TEST(PiPNNKernels, RejectBadArguments) {
 
     auto stripe = [&](const float* nrm, size_t L, int fanout) {
         faiss::pipnn::stripe_assign(
-                X.get(),
+                rows.ptr.data(),
                 3,
-                X.get(),
+                rows.ptr.data(),
                 nrm,
                 L,
                 4,
@@ -685,7 +775,7 @@ TEST(PiPNNKernels, RejectBadArguments) {
 
     auto leaf = [&](const float* nrm, faiss::MetricType m, int k) {
         faiss::pipnn::leaf_knn(
-                X.get(),
+                rows.ptr.data(),
                 nrm,
                 3,
                 4,
@@ -1171,59 +1261,109 @@ TEST(PiPNNMedoid, RejectsInvalidVectors) {
     }
 }
 
-TEST(PiPNNRobustPrune, HandExamples) {
-    std::vector<int32_t> out;
-    auto prune = [&](const float* D,
-                     const std::vector<int32_t>& cand,
-                     faiss::MetricType metric,
-                     float alpha,
-                     int R) {
-        std::vector<int> order(cand.size());
-        out.resize(R);
-        pipnn::robust_prune(
-                D,
-                cand.size() + 1,
-                cand.data(),
-                metric,
-                alpha,
-                R,
-                order.data(),
-                out.data());
+// 41 candidates with descending ids, so the 4-wide and scalar distance paths,
+// id tie-breaks and the R cap all run. Integer coordinates make every distance
+// exact, so the result equals a direct RobustPrune.
+TEST(PiPNNRobustPrune, MatchesDirectPrune) {
+    const size_t d = 4, m = 42;
+    const float alpha = 1.2f;
+    faiss::RandomGenerator rng(5);
+    std::vector<float> X(m * d);
+    for (float& v : X) {
+        v = float(rng.rand_int(7) - 3);
+    }
+    std::vector<const float*> rows(m);
+    for (size_t t = 0; t < m; t++) {
+        rows[t] = X.data() + t * d;
+    }
+    std::vector<int32_t> ids(m);
+    std::iota(ids.rbegin(), ids.rend(), 100);
+    std::vector<float> dx(m - 1);
+    std::vector<int> order(m - 1);
+    for (faiss::MetricType metric :
+         {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+        const bool ip = metric == faiss::METRIC_INNER_PRODUCT;
+        auto dist = [&](size_t a, size_t b) {
+            return ip ? -faiss::fvec_inner_product(rows[a], rows[b], d)
+                      : faiss::fvec_L2sqr(rows[a], rows[b], d);
+        };
+        std::vector<size_t> sorted(m - 1);
+        std::iota(sorted.begin(), sorted.end(), 1);
+        std::sort(sorted.begin(), sorted.end(), [&](size_t a, size_t b) {
+            return std::make_pair(dist(0, a), ids[a]) <
+                    std::make_pair(dist(0, b), ids[b]);
+        });
+        std::vector<size_t> kept;
+        std::vector<int32_t> kept_ids, pruned_ids;
+        for (size_t c : sorted) {
+            bool pruned = false;
+            for (size_t y : kept) {
+                pruned |= ip ? dist(y, c) < alpha * dist(0, c)
+                             : alpha * dist(y, c) < dist(0, c);
+            }
+            if (pruned) {
+                pruned_ids.push_back(ids[c]);
+            } else {
+                kept.push_back(c);
+                kept_ids.push_back(ids[c]);
+            }
+        }
+        // R = 30 keeps fewer than R, so saturate fills the row.
+        ASSERT_LT(kept.size(), size_t(30));
+        for (int R : {5, 30}) {
+            for (bool saturate : {false, true}) {
+                std::vector<int32_t> want = kept_ids;
+                if (saturate) {
+                    want.insert(
+                            want.end(), pruned_ids.begin(), pruned_ids.end());
+                }
+                want.resize(R, -1);
+                std::vector<int32_t> out(R);
+                pipnn::robust_prune(
+                        rows.data(),
+                        nullptr,
+                        m,
+                        d,
+                        ids.data() + 1,
+                        metric,
+                        alpha,
+                        R,
+                        dx.data(),
+                        order.data(),
+                        out.data(),
+                        saturate);
+                EXPECT_EQ(out, want) << "R=" << R << " saturate=" << saturate;
+            }
+        }
+    }
+}
+
+// IP with norms 16 and 32 prunes by cosine. Entries +-1 or +-2 on 256
+// coordinates make every norm and cosine exact, so reading rows in place
+// must give the graph of gathered, renormalized rows. Row 0 stays
+// zero (inverse norm 0).
+TEST(PiPNNFinalPrune, InPlaceRowsMatchGathered) {
+    // Not an exact flat type, so its rows are gathered.
+    struct GatheredFlat : faiss::IndexFlat {
+        using faiss::IndexFlat::IndexFlat;
     };
-
-    // L2: x = 0 on a line, candidates 5, 6, 7 at 1, 2 and -1.5.
-    // clang-format off
-    const float L2[16] = {
-            0,     1,     4,      2.25f,
-            1,     0,     1,      6.25f,
-            4,     1,     0,      12.25f,
-            2.25f, 6.25f, 12.25f, 0};
-    // clang-format on
-    // alpha 1.2: 5 prunes 6 (1.2 * 1 < 4); 7 survives (1.2 * 6.25 > 2.25).
-    prune(L2, {5, 6, 7}, faiss::METRIC_L2, 1.2f, 3);
-    EXPECT_EQ(out, std::vector<int32_t>({5, 7, -1}));
-    prune(L2, {5, 6, 7}, faiss::METRIC_L2, 5.0f, 3); // 5 >= 4
-    EXPECT_EQ(out, std::vector<int32_t>({5, 7, 6}));
-
-    // IP, d = -dot: c is pruned by y if d(y, c) < alpha * d(x, c).
-    // clang-format off
-    const float IP[16] = {
-            -5, -4, -3,    -2,
-            -4, -5, -4,    -1,
-            -3, -4, -5,    -2.5f,
-            -2, -1, -2.5f, -5};
-    // clang-format on
-    // alpha 1: 5 prunes 6 (-4 < -3); 7 survives (-1 >= -2).
-    prune(IP, {5, 6, 7}, faiss::METRIC_INNER_PRODUCT, 1.0f, 3);
-    EXPECT_EQ(out, std::vector<int32_t>({5, 7, -1}));
-    prune(IP, {5, 6, 7}, faiss::METRIC_INNER_PRODUCT, 1.5f, 3);
-    EXPECT_EQ(out, std::vector<int32_t>({5, 6, 7})); // -4 >= -4.5
-
-    // Candidates 9 and 8 at +1 and -1: the tie goes to the lower id, and R
-    // caps the row.
-    const float tie[9] = {0, 1, 1, 1, 0, 4, 1, 4, 0};
-    prune(tie, {9, 8}, faiss::METRIC_L2, 1.2f, 1);
-    EXPECT_EQ(out, std::vector<int32_t>({8}));
+    const size_t n = 500, d = faiss::pipnn::kInPlaceMinDim;
+    std::vector<float> x(n * d);
+    faiss::SplitMix64RandomGenerator rng(5);
+    for (size_t i = 1; i < n; i++) {
+        const float s = rng.next() % 2 ? 1.0f : 2.0f;
+        for (size_t j = 0; j < 256; j++) {
+            x[i * d + j] = rng.next() % 2 ? s : -s;
+        }
+    }
+    faiss::IndexFlat in_place(d, faiss::METRIC_INNER_PRODUCT);
+    GatheredFlat gathered(d, faiss::METRIC_INNER_PRODUCT);
+    in_place.add(n, x.data());
+    gathered.add(n, x.data());
+    faiss::PiPNN a = small_params(), b = small_params();
+    a.build(in_place);
+    b.build(gathered);
+    EXPECT_EQ(graph_of(a), graph_of(b));
 }
 
 // Counts reconstruct() calls, one per row read; call number throw_at throws.
@@ -1333,3 +1473,65 @@ TEST_F(PiPNNBuilt, InterruptStopsTheBuild) {
 }
 
 } // namespace pipnn_build_test
+
+/*************************************************************
+ * Sink repair
+ *************************************************************/
+
+namespace {
+
+// Python cannot override add().
+struct BrokenGraphQuantizer : faiss::IndexPiPNNFlat {
+    BrokenGraphQuantizer() : faiss::IndexPiPNNFlat(1, 32) {}
+
+    void add(faiss::idx_t n, const float* x) override {
+        faiss::IndexPiPNNFlat::add(n, x);
+        std::fill_n(pipnn.graph.data(), pipnn.graph.size(), -1);
+    }
+};
+
+// With as many training vectors as lists, k-means copies them to the centroids
+// without searching the quantizer.
+const std::vector<float> kCentroids = {0, 100, 200, 300, 400, 500, 600, 700};
+
+std::vector<faiss::idx_t> train_and_assign(BrokenGraphQuantizer& quantizer) {
+    faiss::IndexIVFFlat index(&quantizer, 1, kCentroids.size());
+    index.train(kCentroids.size(), kCentroids.data());
+    std::vector<faiss::idx_t> labels(kCentroids.size());
+    quantizer.assign(kCentroids.size(), kCentroids.data(), labels.data());
+    return labels;
+}
+
+} // namespace
+
+TEST(PiPNNSinkRepair, IVFTrainingRepairsQuantizer) {
+    const std::vector<faiss::idx_t> exact = {0, 1, 2, 3, 4, 5, 6, 7};
+    BrokenGraphQuantizer quantizer;
+    EXPECT_EQ(train_and_assign(quantizer), exact);
+    BrokenGraphQuantizer disabled;
+    disabled.link_samples_per_node = 0;
+    EXPECT_NE(train_and_assign(disabled), exact);
+}
+
+// PiPNN rows can be full, and the copies of a code map to one target.
+TEST(PiPNNSinkRepair, LinkSinkReplacesFarthestHalf) {
+    const auto distance = [](int32_t neighbor) { return float(neighbor); };
+    int32_t row[] = {1, 2, 3, 4, -1};
+    EXPECT_EQ(
+            faiss::detail::link_sink(
+                    row,
+                    5,
+                    {{1, 6}, {5, 5}, {5, 4}, {6, 3}, {7, 2}, {8, 1}},
+                    4,
+                    false,
+                    distance),
+            (std::pair<size_t, size_t>(1, 2)));
+    EXPECT_EQ(
+            (std::set<int32_t>(row, row + 5)),
+            (std::set<int32_t>{1, 2, 5, 6, 7}));
+    int32_t ip_row[] = {1, 2, 3, 4};
+    faiss::detail::link_sink(ip_row, 4, {{6, 2}, {7, 1}}, 4, true, distance);
+    EXPECT_EQ(
+            (std::set<int32_t>(ip_row, ip_row + 4)),
+            (std::set<int32_t>{3, 4, 6, 7}));
+}

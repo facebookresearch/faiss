@@ -10,6 +10,7 @@
 
 import numpy as np
 
+from faiss.class_wrappers import _check_writable
 from faiss.loader import *
 
 import faiss
@@ -145,6 +146,7 @@ def eval_intersection(I1, I2):
 
 
 def normalize_L2(x):
+    _check_writable(x, "x")
     fvec_renorm_L2(x.shape[1], x.shape[0], swig_ptr(x))
 
 
@@ -212,6 +214,7 @@ def matrix_bucket_sort_inplace(tab, nbucket=None, nt=0):
     lims : array_like
         cumulative sum of bucket sizes (size vmax + 1)
     """
+    _check_writable(tab, "tab")
     assert tab.dtype == "int32" or tab.dtype == "int64"
     nrow, ncol = tab.shape
     if nbucket is None:
@@ -221,6 +224,48 @@ def matrix_bucket_sort_inplace(tab, nbucket=None, nt=0):
         nrow, ncol, faiss.swig_ptr(tab), nbucket, faiss.swig_ptr(lims), nt
     )
     return lims
+
+
+optimal_kmeans_combine_c = optimal_kmeans_combine
+
+
+def optimal_kmeans_combine(A, B, sym=False, params=None, stats=None):
+    """Combination of two cost tables of the optimal k-means
+    (contrib/optimal_kmeans/02_cpp.md):
+    C[S] = min over the subsets L of S of A[L] + B[S ^ L].
+
+    Parameters
+    ----------
+    A, B : array_like
+        float32 tables of size 2^n
+    sym : bool
+        A and B are the same table
+    params : OptimalKMeansCombineParams, optional
+    stats : OptimalKMeansStats, optional
+        counters, accumulated
+
+    Returns
+    -------
+    C : array_like
+        float32 table of size 2^n
+    split : array_like
+        uint64 table of size 2^n, the L of the minimum (the smallest one on
+        ties)
+    """
+    A = np.ascontiguousarray(A, dtype="float32")
+    B = np.ascontiguousarray(B, dtype="float32")
+    N = A.size
+    n = N.bit_length() - 1
+    assert N == 1 << n and B.size == N, "tables of size 2^n"
+    if params is None:
+        params = OptimalKMeansCombineParams()
+    C = np.empty(N, dtype="float32")
+    split = np.empty(N, dtype="uint64")
+    optimal_kmeans_combine_c(
+        n, swig_ptr(A), swig_ptr(B), sym, swig_ptr(C), swig_ptr(split),
+        params, stats
+    )
+    return C, split
 
 
 ###########################################

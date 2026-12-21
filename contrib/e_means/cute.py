@@ -546,6 +546,15 @@ def _binding_for(batch, prepared, distance_dtype=None, second=0):
     prepared.bindings[key] = binding
     while len(prepared.bindings) > _MAX_BINDINGS:
         prepared.bindings.popitem(last=False)
+    # Norm views share the layout's scratch and compiled operation. Rebind only
+    # the norm argument; captured graphs retain their recorded pointers.
+    kernel = binding.kernel
+    if hasattr(kernel, "norms"):
+        if kernel.norms is not prepared.norms:
+            binding.kernel = kernel._replace(norms=prepared.norms)
+    elif kernel.epilogue.mCentroidNorms is not prepared.padded_norms:
+        binding.kernel = kernel._replace(
+            epilogue=kernel.epilogue._replace(mCentroidNorms=prepared.padded_norms))
     return binding
 
 
