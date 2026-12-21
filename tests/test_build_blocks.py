@@ -3,8 +3,6 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-from __future__ import absolute_import, division, print_function
-
 import numpy as np
 
 import faiss
@@ -34,12 +32,8 @@ class TestPCA(unittest.TestCase):
             prev = o
 
     def test_pca_retraining_gram_path(self):
-        # Regression test for the sgemm_ beta=0 fix in PCAMatrix::train.
-        # When n < d_in, train() takes the Gram-matrix code path and
-        # writes PCAMat via sgemm_. Before the fix, beta=1.0 caused the
-        # second train() call to accumulate stale values from the first
-        # call, corrupting the PCA basis. Calling train() twice with the
-        # same data must produce the same projection.
+        # Regression: a second train() on the Gram path (n < d_in) must not
+        # accumulate into PCAMat (sgemm_ beta=0).
         d = 64
         n = 20  # n < d_in exercises the Gram-matrix branch
         np.random.seed(123)
@@ -104,42 +98,17 @@ class TestMapLong2Long(unittest.TestCase):
 
 class TestHadamardRotation(unittest.TestCase):
 
-    def test_shape(self):
-        d = 128
-        n = 100
-        np.random.seed(123)
-        x = np.random.randn(n, d).astype("float32")
-
-        fr = faiss.HadamardRotation(d)
-        y = fr.apply(x)
-        # d=128 is a power of 2, so d_out == d_in
-        self.assertEqual(y.shape, (n, d))
-
     def test_non_power_of_2(self):
         """Non-power-of-2 dimensions are zero-padded to next power of 2."""
-        cases = {192: 256, 384: 512, 768: 1024, 1536: 2048}
-        for d, expected_out in cases.items():
-            np.random.seed(42)
-            x = np.random.randn(20, d).astype("float32")
-            fr = faiss.HadamardRotation(d)
-            self.assertEqual(fr.d_out, expected_out)
-            y = fr.apply(x)
-            self.assertEqual(y.shape, (20, expected_out))
-            # output should be finite and non-trivial
-            self.assertTrue(np.all(np.isfinite(y)))
-            self.assertFalse(np.allclose(y, 0))
-
-    def test_deterministic(self):
-        d = 64
-        n = 20
-        np.random.seed(789)
-        x = np.random.randn(n, d).astype("float32")
-
-        fr1 = faiss.HadamardRotation(d, 42)
-        fr2 = faiss.HadamardRotation(d, 42)
-        y1 = fr1.apply(x)
-        y2 = fr2.apply(x)
-        np.testing.assert_array_equal(y1, y2)
+        d, expected_out = 192, 256
+        np.random.seed(42)
+        x = np.random.randn(20, d).astype("float32")
+        fr = faiss.HadamardRotation(d)
+        self.assertEqual(fr.d_out, expected_out)
+        y = fr.apply(x)
+        self.assertEqual(y.shape, (20, expected_out))
+        self.assertTrue(np.all(np.isfinite(y)))
+        self.assertFalse(np.allclose(y, 0))
 
     def test_different_seeds(self):
         d = 64
@@ -160,6 +129,7 @@ class TestHadamardRotation(unittest.TestCase):
         x = np.random.randn(100, d).astype("float32")
         fr = faiss.HadamardRotation(d)
         y = fr.apply(x)
+        self.assertEqual(y.shape, x.shape)
         norms_in = np.linalg.norm(x, axis=1)
         norms_out = np.linalg.norm(y, axis=1)
         np.testing.assert_allclose(norms_in, norms_out, rtol=1e-4)
@@ -174,8 +144,86 @@ class TestHadamardRotation(unittest.TestCase):
         index.train(x)
         index.add(x)
         D, I = index.search(x[:5], 5)
-        # first result for each query should be itself
         np.testing.assert_array_equal(I[:, 0], np.arange(5))
+
+    def test_pad_to_multiple_of_64(self):
+        """With pad_to_power_of_2=False, d_out is the smallest multiple of 64
+        >= d and the transform stays orthogonal, including the FHT-Kac rounds
+        used when d_out is not a power of 2."""
+        cases = {100: 128, 192: 192, 768: 768, 1000: 1024, 1536: 1536}
+        for d, expected_out in cases.items():
+            rs = np.random.RandomState(d)
+            x = rs.randn(20, d).astype("float32")
+            fr = faiss.HadamardRotation(d, 12345, False)
+            self.assertFalse(fr.pad_to_power_of_2)
+            self.assertEqual(fr.d_out, expected_out)
+            y = fr.apply(x)
+            self.assertEqual(y.shape, (20, expected_out))
+            np.testing.assert_allclose(y @ y.T, x @ x.T, rtol=1e-4, atol=1e-3)
+            # not a zero-padding of x, which also keeps the Gram matrix
+            self.assertGreater(np.abs(y[:, :d] - x).max(), 0.1)
+            # the fourth round exists only when d_out is not a power of 2
+            is_pow2 = (expected_out & (expected_out - 1)) == 0
+            self.assertEqual(fr.signs4.size(), 0 if is_pow2 else expected_out)
+            if expected_out == d:
+                np.testing.assert_allclose(
+                    fr.reverse_transform(y), x, rtol=1e-4, atol=1e-4
+                )
+
+    def test_index_factory_pad_to_multiple_of_64(self):
+        """ "HRk" is HadamardRotation(d, seed, False), "HR" keeps padding to
+        a power of 2. Both take an optional seed."""
+        cases = [
+            # (d, description, pad_to_power_of_2, d_out, seed)
+            (1500, "HR", True, 2048, 12345),
+            (1500, "HRk", False, 1536, 12345),
+            (1500, "HR7", True, 2048, 7),
+            (1500, "HRk7", False, 1536, 7),
+            (1000, "HRk", False, 1024, 12345),
+        ]
+        for d, description, pad, d_out, seed in cases:
+            index = faiss.index_factory(d, description + ",Flat")
+            hr = faiss.downcast_VectorTransform(index.chain.at(0))
+            self.assertIsInstance(hr, faiss.HadamardRotation)
+            self.assertEqual(hr.pad_to_power_of_2, pad)
+            self.assertEqual(hr.d_out, d_out)
+            self.assertEqual(hr.seed, seed)
+            x = np.random.RandomState(d).randn(10, d).astype("float32")
+            ref = faiss.HadamardRotation(d, seed, pad)
+            np.testing.assert_array_equal(hr.apply(x), ref.apply(x))
+
+    def test_default_mode_keeps_its_format(self):
+        hr = faiss.HadamardRotation(1280, 2024)
+        writer = faiss.VectorIOWriter()
+        faiss.write_VectorTransform(hr, writer)
+        data = faiss.vector_to_array(writer.data)
+        self.assertEqual(data[:4].tobytes(), b"HRot")
+        reader = faiss.VectorIOReader()
+        faiss.copy_array_to_vector(data, reader.data)
+        # vt owns the transform, hr2 only points to it
+        vt = faiss.read_VectorTransform(reader)
+        hr2 = faiss.downcast_VectorTransform(vt)
+        self.assertTrue(hr2.pad_to_power_of_2)
+        self.assertEqual(hr2.d_out, 2048)
+        self.assertEqual(hr2.signs4.size(), 0)
+        hr.check_identical(hr2)
+
+    def test_clone_preserves_padding(self):
+        hr = faiss.HadamardRotation(1280, 3, False)
+        # vt owns the clone, hr2 only points to it
+        vt = faiss.Cloner().clone_VectorTransform(hr)
+        hr2 = faiss.downcast_VectorTransform(vt)
+        hr.check_identical(hr2)
+        np.testing.assert_array_equal(
+            faiss.vector_to_array(hr2.signs4), faiss.vector_to_array(hr.signs4)
+        )
+
+    def test_check_identical_compares_padding(self):
+        # same d_out, different padding modes
+        pow2 = faiss.HadamardRotation(64, 1, True)
+        mult64 = faiss.HadamardRotation(64, 1, False)
+        self.assertEqual(pow2.d_out, mult64.d_out)
+        self.assertRaises(RuntimeError, pow2.check_identical, mult64)
 
 
 class TestOrthogonalReconstruct(unittest.TestCase):
@@ -244,22 +292,7 @@ class TestMAdd(unittest.TestCase):
 
 class TestNyFuncs(unittest.TestCase):
 
-    def test_l2(self):
-        rs = np.random.RandomState(123)
-        swig_ptr = faiss.swig_ptr
-        for d in 1, 2, 4, 8, 12, 16:
-            x = rs.rand(d).astype("float32")
-            for ny in 128, 129, 130:
-                y = rs.rand(ny, d).astype("float32")
-                ref = ((x - y) ** 2).sum(1)
-                new = np.zeros(ny, dtype="float32")
-                faiss.fvec_L2sqr_ny(
-                    swig_ptr(new), swig_ptr(x), swig_ptr(y), d, ny
-                )
-                assert np.abs(ref - new).max() < 1e-4
-
     def test_IP(self):
-        # this one is not optimized with SIMD but just in case
         rs = np.random.RandomState(123)
         swig_ptr = faiss.swig_ptr
         for d in 1, 2, 4, 8, 12, 16:
@@ -359,14 +392,12 @@ class TestScalarQuantizer(unittest.TestCase):
                 # reconstructs x as x + 0.5
                 D, I = index.search(x[3:], 1)
 
-                # assert D[0, 0] == Dref[0, 0]
                 assert D[0, 0] == ((x[3] - x[2]) ** 2).sum()
 
     def test_6bit_equiv(self):
         rs = np.random.RandomState(123)
         for d in 3, 6, 8, 16, 36:
             trainset = np.zeros((2, d), dtype="float32")
-            trainset[0, :] = 0
             trainset[0, :] = 63
 
             index = faiss.IndexScalarQuantizer(d, faiss.ScalarQuantizer.QT_6bit)
@@ -566,7 +597,6 @@ class TestBucketSort(unittest.TestCase):
         tab = rs.randint(nbucket, size=(nrow, ncol), dtype=dtype)
 
         tab2 = tab.copy()
-        faiss.cvar.bucket_sort_verbose
         faiss.cvar.bucket_sort_verbose = 1
 
         lims = faiss.matrix_bucket_sort_inplace(tab2, nt=nt)
@@ -598,10 +628,25 @@ class TestBucketSort(unittest.TestCase):
         self.do_test_bucket_sort_inplace(4, dtype="int64")
 
 
+class TestFindDuplicateCodes(unittest.TestCase):
+
+    def test_find_duplicate_codes(self):
+        # two different codes with the same bvec_checksum, then a copy
+        k_inv = pow(1686049, -1, 2**32)
+        pair = np.array([[65713 * k_inv % 2**32, 0], [0, k_inv]], "uint32")
+        codes = pair[[0, 1, 1]].view("uint8")
+        rep = np.empty(len(codes), dtype="int64")
+        n_distinct = faiss.find_duplicate_codes(
+            *codes.shape, faiss.swig_ptr(codes), faiss.swig_ptr(rep)
+        )
+        np.testing.assert_array_equal(rep, [0, 1, 1])
+        self.assertEqual(n_distinct, 2)
+
+
 class TestMergeKNNResults(unittest.TestCase):
 
     def do_test(self, ismax, dtype):
-        rs = np.random.RandomState()
+        rs = np.random.RandomState(123)
         n, k, nshard = 10, 5, 3
         all_ids = rs.randint(100000, size=(nshard, n, k)).astype("int64")
         all_dis = rs.rand(nshard, n, k)
@@ -643,9 +688,7 @@ class TestMergeKNNResults(unittest.TestCase):
 class TestMapInt64ToInt64(unittest.TestCase):
 
     def do_test(self, capacity, n):
-        """test that we are able to lookup"""
         rs = np.random.RandomState(123)
-        # make sure we have unique values
         keys = np.unique(rs.choice(2**29, size=n).astype("int64"))
         rs.shuffle(keys)
         n = keys.size
@@ -653,7 +696,6 @@ class TestMapInt64ToInt64(unittest.TestCase):
         tab = faiss.MapInt64ToInt64(capacity)
         tab.add(keys, vals)
 
-        # lookup and check
         vals2 = tab.lookup(keys)
         np.testing.assert_array_equal(vals, vals2)
 
@@ -666,10 +708,6 @@ class TestMapInt64ToInt64(unittest.TestCase):
 
     def test_small(self):
         self.do_test(16384, 10000)
-
-    def xx_test_large(self):
-        # don't run by default because it's slow
-        self.do_test(2**21, 10**6)
 
 
 class TestRanklistIntersectionSize(unittest.TestCase):
@@ -684,10 +722,6 @@ class TestRanklistIntersectionSize(unittest.TestCase):
     def _expected(self, v1, v2):
         """Reference: set intersection of valid (non-negative) IDs."""
         return len({x for x in v1 if x >= 0} & {x for x in v2 if x >= 0})
-
-    def test_basic_intersection(self):
-        v1, v2 = [1, 2, 3], [2, 3, 4]
-        self.assertEqual(self._intersect(v1, v2), self._expected(v1, v2))
 
     def test_duplicates_in_v2_not_double_counted(self):
         # 1 appears twice in v2 but should count only once

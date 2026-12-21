@@ -13,8 +13,10 @@
 #include <faiss/gpu/utils/DeviceUtils.h>
 #include <faiss/impl/IDSelector.h>
 #include <gtest/gtest.h>
+#include <algorithm>
 #include <cmath>
 #include <limits> // IWYU pragma: keep
+#include <memory>
 #include <sstream>
 #include <vector>
 
@@ -402,6 +404,118 @@ TEST(TestCuvsGpuIndexIVFScalarQuantizer, SQ8_IP) {
     runCuvsSQ8Test(faiss::METRIC_INNER_PRODUCT);
 }
 #endif
+
+namespace {
+
+void runIVFSQQueryTest(
+        faiss::ScalarQuantizer::QuantizerType qtype,
+        int dim,
+        int k,
+        faiss::MetricType metric,
+        bool byResidual,
+        bool interleavedLayout,
+        bool deterministicTieBreak = false) {
+    using namespace faiss;
+    using namespace faiss::gpu;
+
+    setTestSeed(100 + dim * 7 + k * 3 + static_cast<int>(qtype));
+
+    const int numAdd = 2560;
+    const int numQuery = 8;
+    const int nlist = 4;
+    const int numTrain = nlist * 64;
+    const int nprobe = nlist;
+
+    std::vector<float> trainVecs = randVecs(numTrain, dim);
+    std::vector<float> addVecs = randVecs(numAdd, dim);
+    std::vector<float> queryVecs = randVecs(numQuery, dim);
+
+    StandardGpuResources res;
+    res.noTempMemory();
+
+    GpuIndexIVFScalarQuantizerConfig config;
+    config.device = 0;
+    config.use_cuvs = false;
+    config.interleavedLayout = interleavedLayout;
+    config.deterministic_tie_break = deterministicTieBreak;
+
+    GpuIndexIVFScalarQuantizer gpuIndex(
+            &res, dim, nlist, qtype, metric, byResidual, config);
+    gpuIndex.train(numTrain, trainVecs.data());
+    gpuIndex.add(numAdd, addVecs.data());
+    gpuIndex.nprobe = nprobe;
+
+    std::unique_ptr<Index> cpuQuantizer(
+            metric == METRIC_L2 ? static_cast<Index*>(new IndexFlatL2(dim))
+                                : static_cast<Index*>(new IndexFlatIP(dim)));
+    IndexIVFScalarQuantizer cpuIndex(
+            cpuQuantizer.get(), dim, nlist, qtype, metric, byResidual);
+    gpuIndex.copyTo(&cpuIndex);
+    cpuIndex.nprobe = nprobe;
+
+    std::stringstream msg;
+    msg << "qtype=" << static_cast<int>(qtype) << " dim=" << dim << " k=" << k
+        << " metric=" << static_cast<int>(metric)
+        << " byResidual=" << byResidual << " interleaved=" << interleavedLayout;
+
+    const float pctDiff1 = dim > 4096 ? 0.15f : 0.1f;
+    const float pctDiffN = dim > 4096 ? 0.025f : 0.02f;
+
+    compareIndices(
+            queryVecs,
+            cpuIndex,
+            gpuIndex,
+            numQuery,
+            dim,
+            k,
+            msg.str(),
+            kF32MaxRelErr,
+            pctDiff1,
+            pctDiffN);
+}
+
+} // namespace
+
+TEST(TestGpuIndexIVFScalarQuantizer, InterleavedHighK) {
+    using QT = faiss::ScalarQuantizer::QuantizerType;
+
+    for (auto qtype : {QT::QT_8bit, QT::QT_6bit, QT::QT_4bit}) {
+        runIVFSQQueryTest(qtype, 64, 513, faiss::METRIC_L2, true, true, true);
+        runIVFSQQueryTest(
+                qtype, 64, 1024, faiss::METRIC_INNER_PRODUCT, false, true);
+        runIVFSQQueryTest(qtype, 512, 1024, faiss::METRIC_L2, true, true);
+        runIVFSQQueryTest(qtype, 64, 2048, faiss::METRIC_L2, false, true);
+        runIVFSQQueryTest(
+                qtype, 512, 2048, faiss::METRIC_INNER_PRODUCT, true, true);
+    }
+}
+
+TEST(TestGpuIndexIVFScalarQuantizer, InterleavedSmemMaxDim) {
+    using QT = faiss::ScalarQuantizer::QuantizerType;
+
+    // Staged: dim = kSQSmemMaxDim (2048) next to the k = 512 selection buffers
+    for (auto qtype : {QT::QT_8bit, QT::QT_6bit, QT::QT_4bit}) {
+        runIVFSQQueryTest(qtype, 2048, 512, faiss::METRIC_L2, true, true);
+    }
+
+    // Not staged: dim = 4096, which would exceed the CUDA 48 KiB default
+    runIVFSQQueryTest(QT::QT_8bit, 4096, 512, faiss::METRIC_L2, true, true);
+}
+
+TEST(TestGpuIndexIVFScalarQuantizer, LargeDimAndNonInterleavedSupported) {
+    using namespace faiss;
+    using namespace faiss::gpu;
+
+    const int device = 0;
+    const int oldMaxDim = static_cast<int>(
+            getMaxSharedMemPerBlock(device) / (2 * sizeof(float)));
+    const int dimLarge = oldMaxDim + 257;
+
+    for (auto qtype : {ScalarQuantizer::QT_8bit, ScalarQuantizer::QT_4bit}) {
+        runIVFSQQueryTest(qtype, 129, 1024, METRIC_L2, true, false);
+        runIVFSQQueryTest(qtype, dimLarge, 128, METRIC_L2, true, false);
+    }
+}
 
 int main(int argc, char** argv) {
     testing::InitGoogleTest(&argc, argv);
