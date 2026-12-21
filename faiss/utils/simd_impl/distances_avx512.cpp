@@ -14,6 +14,7 @@
 
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/ResultHandler.h>
+#include <faiss/impl/simdlib/simdlib_avx512.h>
 #include <faiss/utils/distances_fused/distances_fused.h>
 #include <faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h>
 
@@ -166,7 +167,7 @@ void fvec_L2sqr_ny_y_transposed_D(
 }
 
 template <typename LambdaType>
-inline auto with_transposed_kernel_dim(size_t d, LambdaType&& action) {
+auto with_transposed_kernel_dim(size_t d, size_t ny, LambdaType&& action) {
     switch (d) {
         case 1:
             return action.template operator()<1>();
@@ -183,7 +184,10 @@ inline auto with_transposed_kernel_dim(size_t d, LambdaType&& action) {
         case 12:
             return action.template operator()<12>();
         case 16:
-            return action.template operator()<16>();
+            if (ny < transposed_l2_block_size) {
+                return action.template operator()<16>();
+            }
+            return action.template operator()<0>();
         default:
             return action.template operator()<0>();
     }
@@ -201,19 +205,19 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::AVX512>(
         size_t d_offset,
         size_t ny) {
     // optimized for a few special cases
-    with_transposed_kernel_dim(d, [&]<size_t DIM>() {
+    with_transposed_kernel_dim(d, ny, [&]<size_t DIM>() {
         if constexpr (DIM != 0) {
             fvec_L2sqr_ny_y_transposed_D<DIM>(dis, x, y, y_sqlen, d_offset, ny);
         } else {
-            fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
-                    dis, x, y, y_sqlen, d, d_offset, ny);
+            fvec_L2sqr_ny_transposed_simd<simd16float32_tpl<SL>>(
+                    dis, x, y, d, d_offset, ny);
         }
     });
 }
 
 template <>
-bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::AVX512>(size_t d) {
-    return with_transposed_kernel_dim(d, []<size_t DIM>() { return DIM != 0; });
+bool fvec_L2sqr_ny_transposed_preferred<SIMDLevel::AVX512>(size_t d) {
+    return d < 64;
 }
 
 struct AVX512ElementOpIP : public ElementOpIP {
@@ -1162,8 +1166,9 @@ size_t fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::AVX512>(
         DISPATCH(4)
         DISPATCH(8)
         default:
-            return fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::NONE>(
-                    distances_tmp_buffer, x, y, y_sqlen, d, d_offset, ny);
+            return fvec_L2sqr_ny_nearest_y_transposed_simd<
+                    simd16float32_tpl<SL>>(
+                    distances_tmp_buffer, x, y, d, d_offset, ny);
     }
 #undef DISPATCH
 }

@@ -701,7 +701,7 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::ARM_SVE>(
 }
 
 template <>
-bool fvec_L2sqr_ny_transposed_has_kernel<SIMDLevel::ARM_SVE>(size_t) {
+bool fvec_L2sqr_ny_transposed_preferred<SIMDLevel::ARM_SVE>(size_t) {
     return true;
 }
 
