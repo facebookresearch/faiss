@@ -177,6 +177,40 @@ class TestIndexIVFSQFastScanReconstruct(unittest.TestCase):
                 self.assertLess(err, tol)
 
 
+class TestIndexIVFSQFastScanSaCodes(unittest.TestCase):
+
+    def test_sa_codes_match_ivfsq(self):
+        # Standalone codes are the list number followed by the full sq
+        # code, as in IndexIVFScalarQuantizer, for every qtype.
+        d, nlist = 30, 8
+        ds = SyntheticDataset(d=d, nt=500, nb=50, nq=0, seed=42)
+        xb = ds.get_database()
+        SQ = faiss.ScalarQuantizer
+        for qtype in (SQ.QT_4bit, SQ.QT_6bit, SQ.QT_8bit,
+                      SQ.QT_8bit_uniform, SQ.QT_fp16):
+            with self.subTest(qtype=qtype):
+                quantizer = faiss.IndexFlatL2(d)
+                ref = faiss.IndexIVFScalarQuantizer(
+                    quantizer, d, nlist, qtype, faiss.METRIC_L2, False)
+                ref.train(ds.get_train())
+                idx = faiss.IndexIVFSQFastScan(
+                    quantizer, d, nlist, qtype, faiss.METRIC_L2, 32, False)
+                idx.sq = ref.sq
+                idx.is_trained = True
+
+                self.assertEqual(idx.sa_code_size(), ref.sa_code_size())
+                codes = idx.sa_encode(xb)
+                np.testing.assert_array_equal(codes, ref.sa_encode(xb))
+                np.testing.assert_array_equal(
+                    idx.sa_decode(codes), ref.sa_decode(codes))
+
+                # same after a write / read round trip
+                idx2 = faiss.deserialize_index(faiss.serialize_index(idx))
+                self.assertEqual(idx2.sa_code_size(), ref.sa_code_size())
+                np.testing.assert_array_equal(
+                    idx2.sa_decode(codes), ref.sa_decode(codes))
+
+
 class TestIndexIVFSQFastScanSearchAndReconstruct(unittest.TestCase):
 
     def test_search_and_reconstruct(self):

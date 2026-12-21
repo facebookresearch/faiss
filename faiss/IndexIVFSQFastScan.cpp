@@ -331,9 +331,18 @@ void IndexIVFSQFastScan::compute_LUT(
     }
 }
 
-void IndexIVFSQFastScan::sa_decode(idx_t n, const uint8_t* bytes, float* x)
+size_t IndexIVFSQFastScan::sa_code_size() const {
+    return coarse_code_size() + sq.code_size;
+}
+
+void IndexIVFSQFastScan::sa_encode(idx_t n, const float* x, uint8_t* bytes)
         const {
+    FAISS_THROW_IF_NOT(is_trained);
+    std::unique_ptr<idx_t[]> list_nos(new idx_t[n]);
+    quantizer->assign(n, x, list_nos.get());
+
     size_t coarse_size = coarse_code_size();
+    size_t sa_size = coarse_size + sq.code_size;
 
 #pragma omp parallel if (n > 1)
     {
@@ -341,7 +350,30 @@ void IndexIVFSQFastScan::sa_decode(idx_t n, const uint8_t* bytes, float* x)
 
 #pragma omp for
         for (idx_t i = 0; i < n; i++) {
-            const uint8_t* code = bytes + i * (code_size + coarse_size);
+            uint8_t* code = bytes + i * sa_size;
+            const float* xi = x + i * d;
+            encode_listno(list_nos[i], code);
+            if (by_residual && list_nos[i] >= 0) {
+                quantizer->compute_residual(xi, residual.data(), list_nos[i]);
+                xi = residual.data();
+            }
+            sq.compute_codes(xi, code + coarse_size, 1);
+        }
+    }
+}
+
+void IndexIVFSQFastScan::sa_decode(idx_t n, const uint8_t* bytes, float* x)
+        const {
+    size_t coarse_size = coarse_code_size();
+    size_t sa_size = coarse_size + sq.code_size;
+
+#pragma omp parallel if (n > 1)
+    {
+        std::vector<float> residual(d);
+
+#pragma omp for
+        for (idx_t i = 0; i < n; i++) {
+            const uint8_t* code = bytes + i * sa_size;
             int64_t list_no = decode_listno(code);
             float* xi = x + i * d;
             sq.decode(code + coarse_size, xi, 1);
