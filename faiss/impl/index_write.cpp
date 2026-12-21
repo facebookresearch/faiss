@@ -362,6 +362,8 @@ void write_ProductQuantizer(const ProductQuantizer* pq, const char* fname) {
 }
 
 static void write_HNSW(const HNSW* hnsw, IOWriter* f) {
+    FAISS_THROW_IF_MSG(
+            hnsw->compact_l0, "save the HNSW index before compacting level 0");
     WRITEVECTOR(hnsw->assign_probas);
     WRITEVECTOR(hnsw->cum_nneighbor_per_level);
     WRITEVECTOR(hnsw->levels);
