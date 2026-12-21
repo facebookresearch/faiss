@@ -20,8 +20,8 @@
 #include <faiss/IndexFlat.h>
 #include <faiss/IndexIVFFlat.h>
 #include <faiss/IndexIVFFlatPanorama.h>
-#include <faiss/clone_index.h>
 #include <faiss/IndexScalarQuantizer.h>
+#include <faiss/clone_index.h>
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/ClusteringHelpers.h>
 #include <faiss/impl/FaissAssert.h>
