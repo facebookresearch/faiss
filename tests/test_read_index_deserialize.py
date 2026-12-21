@@ -105,9 +105,9 @@ def push_minimal_binary_flat(buf, d):
     push_vector(buf, UINT8, [])  # empty xb
 
 
-def push_additive_quantizer(buf, d, M, nbits, codebook_d=0):
+def push_additive_quantizer(buf, d, M, nbits, codebook_d=0, search_type=0):
     """Append a minimal AdditiveQuantizer (d, M, nbits, is_trained,
-    codebooks, search_type=ST_decompress, norm_min, norm_max).
+    codebooks, search_type (default ST_decompress), norm_min, norm_max).
     Writes zero-filled codebooks of size codebook_d * total_codebook_size so
     that the deserialization codebooks-size validation passes.
     For standalone quantizers codebook_d == d. For ProductAdditiveQuantizer
@@ -120,7 +120,7 @@ def push_additive_quantizer(buf, d, M, nbits, codebook_d=0):
     push_vector(buf, SIZE_T, nbits)
     push_val(buf, BOOL, True)  # is_trained
     push_vector(buf, FLOAT, [0.0] * (codebook_d * total_codebook_size))
-    push_val(buf, INT, 0)  # search_type = ST_decompress
+    push_val(buf, INT, search_type)
     push_val(buf, FLOAT, 0.0)  # norm_min
     push_val(buf, FLOAT, 1.0)  # norm_max
 
@@ -878,6 +878,55 @@ class TestReadIndexDeserialize(FaissTestCase):
         push_val(buf, INT, 0)  # encode_signs
         push_val(buf, INT, 0)  # polysemous_ht
         self.expect_read_throws(buf, "codes.size()")
+
+    def test_index_pq_invalid_search_type(self):
+        buf = bytearray()
+        push_fourcc(buf, "IxPq")
+        push_index_header(buf, 4, 0)
+        push_pq(buf, 4, 2, 8, [0.0] * (4 * 256))
+        push_vector(buf, UINT8, [])  # codes
+        push_val(buf, INT, 6)  # search_type: one past ST_polysemous_generalize
+        push_val(buf, BOOL, False)  # encode_signs
+        push_val(buf, INT, 0)  # polysemous_ht
+        self.expect_read_throws(buf, "invalid IndexPQ search_type")
+
+    def test_additive_quantizer_invalid_search_type(self):
+        buf = bytearray()
+        push_fourcc(buf, "IxRq")
+        push_index_header(buf, 4, 0)
+        push_additive_quantizer(buf, 4, 1, [8], search_type=10)  # ST_count
+        self.expect_read_throws(buf, "invalid AdditiveQuantizer search_type")
+
+    def test_ivf_spectral_hash_invalid_threshold_type(self):
+        # threshold_type follows nbit (int) and period (float).
+        idx = faiss.IndexIVFSpectralHash(faiss.IndexFlatL2(4), 4, 1, 13, 3.5)
+        buf = serialize_index(idx)
+        pos = buf.find(struct.pack("<ifi", 13, 3.5, 0))
+        self.assertGreaterEqual(pos, 0, "threshold_type not found")
+        struct.pack_into("<i", buf, pos + 8, 4)  # one past Thresh_median
+        self.expect_read_throws(buf, "invalid IndexIVFSpectralHash")
+
+    def test_hnsw_cagra_invalid_numeric_type(self):
+        # numeric_type_ follows num_base_level_search_entrypoints (int).
+        idx = faiss.IndexHNSWCagra(4, 16)
+        idx.num_base_level_search_entrypoints = 37
+        buf = serialize_index(idx)
+        pos = buf.find(struct.pack("<ii", 37, faiss.Float32))
+        self.assertGreaterEqual(pos, 0, "numeric_type_ not found")
+        struct.pack_into("<i", buf, pos + 4, 4)  # one past Int8
+        self.expect_read_throws(buf, "invalid IndexHNSWCagra numeric_type")
+
+    def test_eden_invalid_scale_type(self):
+        # scale_type follows d, code_size, metric_type and bits.
+        idx = faiss.IndexEDEN(4, faiss.METRIC_L2, 3)
+        buf = serialize_index(idx)
+        header = struct.pack(
+            "<QQiQ", 4, idx.code_size, faiss.METRIC_L2, idx.sq.bits
+        )
+        pos = buf.find(header)
+        self.assertGreaterEqual(pos, 0, "scale_type not found")
+        struct.pack_into("<i", buf, pos + len(header), 5376)
+        self.expect_read_throws(buf, "invalid EDEN scale_type")
 
     def test_index_residual_quantizer_codes_size_mismatch(self):
         buf = bytearray()
