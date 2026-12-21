@@ -9,8 +9,6 @@
 
 #include <faiss/utils/distances.h>
 
-#ifdef COMPILE_SIMD_RISCV_RVV
-
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/utils/extra_distances.h>
 #include <riscv_vector.h>
@@ -64,6 +62,16 @@ static inline size_t rvv_argmin(const float* values, size_t n) {
         i += vl;
     }
     return n;
+}
+
+// Index of the first smallest distance, or 0 if no distance is smaller than
+// infinity.
+static inline size_t rvv_nearest(const float* distances, size_t n) {
+    const size_t nearest = rvv_argmin(distances, n);
+    if (nearest < n && distances[nearest] < __builtin_inff()) {
+        return nearest;
+    }
+    return 0;
 }
 
 // Write the ksub table entries of one subquantizer that has dsub = 2.
@@ -399,8 +407,7 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::RISCV_RVV>(
     // dis[i] = x_sqlen + y_sqlen[i] - 2 * sum_j x[j] * y[j * d_offset + i]
     //
     // The code accumulates the dot product first, and it applies the factor
-    // of 2 afterwards. Matches SIMDLevel::NONE implementation which scales the
-    // accumulated dot product in the same way.
+    // of 2 afterwards.
     for (; i + chunk <= ny; i += chunk) {
         vfloat32m8_t dp = __riscv_vfmv_v_f_f32m8(0.0f, chunk);
         for (size_t j = 0; j < d; j++) {
@@ -435,6 +442,11 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::RISCV_RVV>(
 
         __riscv_vse32_v_f32m8(dis + i, acc, vl);
     }
+}
+
+template <>
+bool fvec_L2sqr_ny_transposed_preferred<SIMDLevel::RISCV_RVV>(size_t) {
+    return true;
 }
 
 template <>
@@ -527,8 +539,11 @@ size_t fvec_L2sqr_ny_nearest<SIMDLevel::RISCV_RVV>(
         const float* y,
         size_t d,
         size_t ny) {
-    return fvec_L2sqr_ny_nearest<SIMDLevel::NONE>(
-            distances_tmp_buffer, x, y, d, ny);
+    for (size_t i = 0; i < ny; i++) {
+        distances_tmp_buffer[i] =
+                fvec_L2sqr<SIMDLevel::RISCV_RVV>(x, y + i * d, d);
+    }
+    return rvv_nearest(distances_tmp_buffer, ny);
 }
 
 template <>
@@ -540,8 +555,9 @@ size_t fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::RISCV_RVV>(
         size_t d,
         size_t d_offset,
         size_t ny) {
-    return fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::NONE>(
+    fvec_L2sqr_ny_transposed<SIMDLevel::RISCV_RVV>(
             distances_tmp_buffer, x, y, y_sqlen, d, d_offset, ny);
+    return rvv_nearest(distances_tmp_buffer, ny);
 }
 
 template <>
@@ -651,5 +667,3 @@ DEFINE_VECTOR_DISTANCE_RVV_FALLBACK(METRIC_GOWER)
 #define THE_SIMD_LEVEL SIMDLevel::RISCV_RVV
 // NOLINTNEXTLINE(facebook-hte-InlineHeader)
 #include <faiss/utils/simd_impl/IVFFlatScanner-inl.h>
-
-#endif // COMPILE_SIMD_RISCV_RVV

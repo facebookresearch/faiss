@@ -12,7 +12,6 @@
 #include <algorithm>
 #include <atomic>
 #include <cinttypes>
-#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -30,6 +29,7 @@
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/FaissException.h>
+#include <faiss/impl/GraphSinkRepair.h>
 #include <faiss/impl/ResultHandler.h>
 #include <faiss/impl/VisitedTable.h>
 #include <faiss/impl/hnsw/LockVector.h>
@@ -440,6 +440,7 @@ void hnsw_search(
 
     idx_t check_period = InterruptCallback::get_period_hint(
             hnsw.max_level * index->d * efSearch);
+    check_period *= omp_get_max_threads();
 
     for (idx_t i0 = 0; i0 < n; i0 += check_period) {
         idx_t i1 = std::min(i0 + check_period, n);
@@ -591,6 +592,10 @@ void IndexHNSW::reset() {
 }
 
 void IndexHNSW::reconstruct(idx_t key, float* recons) const {
+    FAISS_THROW_IF_NOT_MSG(
+            storage,
+            "No storage index, please use IndexHNSWFlat (or variants) "
+            "instead of IndexHNSW directly");
     storage->reconstruct(key, recons);
 }
 
@@ -889,6 +894,10 @@ void IndexHNSW::permute_entries(const idx_t* perm) {
 }
 
 DistanceComputer* IndexHNSW::get_distance_computer() const {
+    FAISS_THROW_IF_NOT_MSG(
+            storage,
+            "No storage index, please use IndexHNSWFlat (or variants) "
+            "instead of IndexHNSW directly");
     return storage->get_distance_computer();
 }
 
@@ -915,279 +924,9 @@ IndexHNSWFlat::IndexHNSWFlat(int d_in, int M, MetricType metric)
 
 namespace {
 
-// Relative difference below which two distances are equal: float rounding,
-// or near-duplicate nodes. Exact duplicates give equal distances already.
-constexpr float kSinkDistanceTolerance = 1e-5f;
-
-// True when distance (or similarity) a is better than b by more than the
-// tolerance.
-bool is_better(float a, float b, bool similarity) {
-    const float tolerance =
-            kSinkDistanceTolerance * std::max(std::fabs(a), std::fabs(b));
-    return similarity ? a > b + tolerance : a < b - tolerance;
-}
-
-constexpr size_t kSinkChunk = 16384;
-
-struct SinkScan {
-    size_t n_exact_searches = 0;
-    std::vector<idx_t> sinks; // sorted
-    // For each sink, the nearest nodes of its wrong vectors with their
-    // counts, most frequent first. Ties go to the smaller node ID.
-    std::vector<std::vector<std::pair<idx_t, idx_t>>> targets;
-};
-
-// Searches the sample vectors with the HNSW search. Searches the vectors that
-// arrive at candidate sinks also with the exact search.
-SinkScan find_sinks(
-        size_t ntotal,
-        const HNSWLinkSampleSearch& sample,
-        const HNSWLevel0LinkParameters& params) {
-    const idx_t n = sample.n;
-    std::vector<idx_t> labels(n);
-    sample.search(params.search_params, labels.data());
-    std::vector<idx_t> counts(ntotal, 0);
-    for (idx_t i = 0; i < n; i++) {
-        if (labels[i] >= 0) {
-            counts[labels[i]]++;
-        }
-    }
-
-    const double min_count =
-            std::max(2.0, params.min_mean_factor * double(n) / ntotal);
-    // candidates: vectors that arrive at candidate sinks
-    std::vector<idx_t> candidates, found;
-    candidates.reserve(n);
-    for (idx_t i = 0; i < n; i++) {
-        if (labels[i] >= 0 && counts[labels[i]] >= min_count) {
-            candidates.push_back(i);
-            found.push_back(labels[i]);
-        }
-    }
-    std::vector<idx_t> exact_labels(candidates.size());
-    std::vector<uint8_t> nearer(candidates.size(), 0);
-    sample.search_exact(
-            candidates.size(),
-            candidates.data(),
-            found.data(),
-            exact_labels.data(),
-            nearer.data());
-
-    // (sink candidate, nearest node) for each vector with a nearer node
-    std::vector<std::pair<idx_t, idx_t>> wrong;
-    wrong.reserve(candidates.size());
-    std::vector<idx_t> closer(ntotal, 0);
-    for (size_t j = 0; j < candidates.size(); j++) {
-        const idx_t i = candidates[j];
-        if (nearer[j]) {
-            closer[labels[i]]++;
-            wrong.emplace_back(labels[i], exact_labels[j]);
-        }
-    }
-    std::sort(wrong.begin(), wrong.end());
-
-    SinkScan scan;
-    scan.n_exact_searches = candidates.size();
-    for (size_t a = 0; a < wrong.size();) {
-        const idx_t sink = wrong[a].first;
-        size_t b = a;
-        while (b < wrong.size() && wrong[b].first == sink) {
-            b++;
-        }
-        if (closer[sink] >= params.min_closer_fraction * counts[sink]) {
-            std::vector<std::pair<idx_t, idx_t>> targets;
-            for (size_t c = a; c < b;) {
-                size_t e = c;
-                while (e < b && wrong[e].second == wrong[c].second) {
-                    e++;
-                }
-                targets.emplace_back(wrong[c].second, e - c);
-                c = e;
-            }
-            std::sort(
-                    targets.begin(),
-                    targets.end(),
-                    [](const auto& p, const auto& q) {
-                        return p.second != q.second ? p.second > q.second
-                                                    : p.first < q.first;
-                    });
-            scan.sinks.push_back(sink);
-            scan.targets.push_back(std::move(targets));
-        }
-        a = b;
-    }
-    return scan;
-}
-
-// Gives `sink` level-0 links to up to `max_links` targets that it does not
-// link to yet: first in free slots, then in place of its farthest links. It
-// keeps at least half of its links. Returns (links added, links replaced).
-std::pair<size_t, size_t> link_sink(
-        HNSW& hnsw,
-        DistanceComputer& dis,
-        HNSW::storage_idx_t sink,
-        const std::vector<std::pair<idx_t, idx_t>>& targets,
-        int max_links,
-        bool similarity) {
-    size_t begin, end;
-    hnsw.neighbor_range(sink, 0, &begin, &end);
-    size_t degree = 0;
-    while (begin + degree < end && hnsw.neighbors[begin + degree] >= 0) {
-        degree++;
-    }
-
-    std::vector<HNSW::storage_idx_t> fresh;
-    for (const auto& [target, count] : targets) {
-        if (static_cast<int>(fresh.size()) >= max_links) {
-            break;
-        }
-        bool linked = target == sink;
-        for (size_t k = begin; k < begin + degree && !linked; k++) {
-            linked = hnsw.neighbors[k] == target;
-        }
-        if (!linked) {
-            fresh.push_back(static_cast<HNSW::storage_idx_t>(target));
-        }
-    }
-
-    const size_t added = std::min(fresh.size(), (end - begin) - degree);
-    for (size_t k = 0; k < added; k++) {
-        hnsw.neighbors[begin + degree + k] = fresh[k];
-    }
-
-    size_t replaced = 0;
-    if (added < fresh.size()) {
-        // (distance from the sink, slot), farthest first
-        std::vector<std::pair<float, size_t>> links;
-        for (size_t k = begin; k < begin + degree; k++) {
-            links.emplace_back(dis.symmetric_dis(sink, hnsw.neighbors[k]), k);
-        }
-        std::sort(
-                links.begin(), links.end(), [&](const auto& p, const auto& q) {
-                    if (p.first != q.first) {
-                        return similarity ? p.first < q.first
-                                          : p.first > q.first;
-                    }
-                    return p.second < q.second;
-                });
-        const size_t replaceable = degree / 2;
-        for (size_t k = added; k < fresh.size() && replaced < replaceable;
-             k++, replaced++) {
-            hnsw.neighbors[links[replaced].second] = fresh[k];
-        }
-    }
-    return {added, replaced};
-}
-
-// The sample of an IndexHNSW: fp32 or packed fp16 rows, or rows encoded by a
-// codec.
-struct IndexHNSWLinkSample : HNSWLinkSampleSearch {
-    const IndexHNSW& index;
-    const uint8_t* x;
-    NumericType numeric_type;
-    const Index* codec;
-
-    IndexHNSWLinkSample(
-            const IndexHNSW& index,
-            idx_t n,
-            const uint8_t* x,
-            NumericType numeric_type,
-            const Index* codec)
-            : index(index), x(x), numeric_type(numeric_type), codec(codec) {
-        this->n = n;
-    }
-
-    size_t line_size() const {
-        return codec ? codec->sa_code_size()
-                     : get_numeric_type_size(numeric_type) * index.d;
-    }
-
-    // Decodes m contiguous rows to fp32.
-    void decode(size_t m, const uint8_t* rows, float* out) const {
-        if (codec) {
-            codec->sa_decode(m, rows, out);
-        } else if (numeric_type == NumericType::Float16) {
-            fp16_to_fp32(
-                    m * index.d, reinterpret_cast<const uint16_t*>(rows), out);
-        } else {
-            memcpy(out, rows, m * index.d * sizeof(float));
-        }
-    }
-
-    // Decodes the sample vectors by blocks of kSinkChunk.
-    void search(const SearchParametersHNSW* params, idx_t* labels)
-            const override {
-        if (!codec && numeric_type == NumericType::Float32) {
-            std::vector<float> distances(n);
-            index.search(
-                    n,
-                    reinterpret_cast<const float*>(x),
-                    1,
-                    distances.data(),
-                    labels,
-                    params);
-            return;
-        }
-        const size_t ls = line_size();
-        std::vector<float> block, distances(kSinkChunk);
-        for (idx_t i0 = 0; i0 < n; i0 += kSinkChunk) {
-            const idx_t m = std::min<idx_t>(kSinkChunk, n - i0);
-            block.resize(m * index.d);
-            decode(m, x + i0 * ls, block.data());
-            index.search(
-                    m, block.data(), 1, distances.data(), labels + i0, params);
-        }
-    }
-
-    void search_exact(
-            size_t m_total,
-            const idx_t* ids,
-            const idx_t* found,
-            idx_t* exact,
-            uint8_t* nearer) const override {
-        const size_t d = index.d;
-        const bool similarity = is_similarity_metric(index.metric_type);
-        const size_t ls = line_size();
-        std::vector<float> exact_distances(kSinkChunk);
-        std::vector<uint8_t> rows;
-        std::vector<float> chunk;
-        for (size_t begin = 0; begin < m_total; begin += kSinkChunk) {
-            const size_t m = std::min(kSinkChunk, m_total - begin);
-            rows.resize(m * ls);
-            for (size_t j = 0; j < m; j++) {
-                memcpy(rows.data() + j * ls, x + ids[begin + j] * ls, ls);
-            }
-            chunk.resize(m * d);
-            decode(m, rows.data(), chunk.data());
-            index.storage->search(
-                    m, chunk.data(), 1, exact_distances.data(), exact + begin);
-
-            // Compute both distances again with the same distance function.
-            // The batched exact search and the HNSW search round
-            // differently, which can make a node look nearer when the two
-            // distances are almost equal.
-#pragma omp parallel
-            {
-                std::unique_ptr<DistanceComputer> dis(
-                        storage_distance_computer(index.storage));
-#pragma omp for schedule(static)
-                for (int64_t j = 0; j < static_cast<int64_t>(m); j++) {
-                    const idx_t e = exact[begin + j], f = found[begin + j];
-                    if (e < 0 || e == f) {
-                        continue;
-                    }
-                    dis->set_query(chunk.data() + j * d);
-                    nearer[begin + j] =
-                            is_better((*dis)(e), (*dis)(f), similarity);
-                }
-            }
-        }
-    }
-};
-
 HNSWLevel0LinkStats add_level_0_links_impl(
         IndexHNSW& index,
-        const IndexHNSWLinkSample& sample,
+        const HNSWLinkSampleSearch& sample,
         const HNSWLevel0LinkParameters& params) {
     FAISS_THROW_IF_NOT_MSG(
             index.storage, "add_level_0_links_from_sample needs storage");
@@ -1212,39 +951,21 @@ HNSWLevel0LinkStats hnsw_add_level_0_links_from_sample(
         const HNSWLinkSampleSearch& sample,
         const HNSWLevel0LinkParameters& params) {
     FAISS_THROW_IF_NOT(params.max_rounds >= 0 && params.max_links_per_sink > 0);
-    HNSWLevel0LinkStats stats;
-    if (ntotal == 0 || sample.n == 0) {
-        return stats;
-    }
-    for (int round = 0;; round++) {
-        const SinkScan scan = find_sinks(ntotal, sample, params);
-        stats.n_exact_searches += scan.n_exact_searches;
-        if (round == 0) {
-            stats.n_sinks_found = scan.sinks.size();
-        }
-        stats.n_sinks_remaining = scan.sinks.size();
-        if (scan.sinks.empty() || round == params.max_rounds) {
-            break;
-        }
-        size_t changed = 0;
-        for (size_t i = 0; i < scan.sinks.size(); i++) {
-            const auto [added, replaced] = link_sink(
-                    hnsw,
-                    dis,
-                    static_cast<HNSW::storage_idx_t>(scan.sinks[i]),
-                    scan.targets[i],
-                    params.max_links_per_sink,
-                    similarity);
-            stats.n_links_added += added;
-            stats.n_links_replaced += replaced;
-            changed += added + replaced;
-        }
-        if (changed == 0) {
-            break;
-        }
-        stats.n_rounds++;
-    }
-    return stats;
+    return detail::repair_graph_sinks(
+            ntotal,
+            sample,
+            params,
+            [&](idx_t sink, const auto& targets, int max_links) {
+                size_t begin, end;
+                hnsw.neighbor_range(sink, 0, &begin, &end);
+                return detail::link_sink(
+                        hnsw.neighbors.data() + begin,
+                        end - begin,
+                        targets,
+                        max_links,
+                        similarity,
+                        [&](int32_t j) { return dis.symmetric_dis(sink, j); });
+            });
 }
 
 HNSWLevel0LinkStats IndexHNSW::add_level_0_links_from_sample(
@@ -1263,7 +984,7 @@ HNSWLevel0LinkStats IndexHNSW::add_level_0_links_from_sample_ex(
             numeric_type == NumericType::Float32 ||
                     numeric_type == NumericType::Float16,
             "add_level_0_links_from_sample_ex supports Float32 and Float16");
-    const IndexHNSWLinkSample sample(
+    const detail::IndexGraphLinkSample<IndexHNSW> sample(
             *this, n, static_cast<const uint8_t*>(x), numeric_type, nullptr);
     return add_level_0_links_impl(*this, sample, params);
 }
@@ -1280,7 +1001,8 @@ HNSWLevel0LinkStats IndexHNSW::add_level_0_links_from_sample_encoded(
             "codec dimension %d is not the index dimension %d",
             int(codec->d),
             int(d));
-    const IndexHNSWLinkSample sample(*this, n, x, NumericType::Float32, codec);
+    const detail::IndexGraphLinkSample<IndexHNSW> sample(
+            *this, n, x, NumericType::Float32, codec);
     return add_level_0_links_impl(*this, sample, params);
 }
 
@@ -1398,11 +1120,11 @@ IndexRaBitQ* make_hnsw_rabitq_storage(
 } // namespace
 
 IndexHNSWRaBitQ::IndexHNSWRaBitQ(
-        int d,
+        int d_in,
         int M,
         uint8_t nb_bits,
         MetricType metric)
-        : IndexHNSW(make_hnsw_rabitq_storage(d, nb_bits, metric), M) {
+        : IndexHNSW(make_hnsw_rabitq_storage(d_in, nb_bits, metric), M) {
     own_fields = true;
     is_trained = storage->is_trained;
     // 1-bit codes store plain SignBitFactors with no f_error, so there is no
@@ -1775,7 +1497,6 @@ void IndexHNSWCagra::range_search(
     }
 
     auto run = [&]<class C>() {
-        const HNSW& hnsw = this->hnsw;
         size_t n1 = 0, n2 = 0, ndis = 0, nhops = 0;
         RangeSearchPartialResult pres(result);
 

@@ -9,14 +9,11 @@
 
 #include <faiss/impl/platform_macros.h>
 #include <faiss/impl/simdlib/simdlib_dispatch.h>
+#include <faiss/utils/simd_levels.h>
 
-#if defined(COMPILE_SIMD_AVX512) && defined(__AVX512F__)
+#if FAISS_SIMD_TU(AVX512)
 
 namespace faiss {
-
-// Explicit SIMD-level aliases for this file (no global bare aliases).
-using simd32uint16 = simd32uint16_tpl<SINGLE_SIMD_LEVEL_512>;
-using simd64uint8 = simd64uint8_tpl<SINGLE_SIMD_LEVEL_512>;
 
 // NQ=1 specialization: processes 512-bit chunks aggressively.
 // a special version for NQ=1.
@@ -476,4 +473,4 @@ void pq4_kernel_qbs_512(
 
 } // namespace faiss
 
-#endif // COMPILE_SIMD_AVX512 && __AVX512F__
+#endif // FAISS_SIMD_TU(AVX512)

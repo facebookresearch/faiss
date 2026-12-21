@@ -31,6 +31,9 @@ struct IndexPiPNN : Index {
     bool own_fields = false;
     /// if true, add() only appends to storage; call build() afterwards
     bool defer_build = false;
+    /// Samples per centroid for sink repair in IndexIVF::train; 0 disables it.
+    /// Repair runs only when the centroid graph has been built.
+    int link_samples_per_node = 3;
     /// See impl/VisitedTable.h.
     std::optional<bool> use_visited_hashset;
 
@@ -49,6 +52,14 @@ struct IndexPiPNN : Index {
     bool is_built() const {
         return pipnn.ntotal > 0;
     }
+
+    /// IndexHNSW::add_level_0_links_from_sample() for the PiPNN graph, with n
+    /// rows encoded by codec or, if codec is null, stored as numeric_type.
+    void add_links_from_sample(
+            idx_t n,
+            const void* x,
+            NumericType numeric_type,
+            const Index* codec = nullptr);
 
     void search(
             idx_t n,

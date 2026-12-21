@@ -8,9 +8,11 @@
 #ifndef HAMMING_COMPUTER_GENERIC_H
 #define HAMMING_COMPUTER_GENERIC_H
 
-// Scalar (NONE) HammingComputer specializations and hamming_popcount_tail
-// utility. No ISA-specific intrinsics. Per-ISA files (hamming_computer-avx2.h,
-// etc.) include this file and inherit or override the NONE specializations.
+// Scalar HammingComputer implementations and hamming_popcount_tail utility.
+// No ISA-specific intrinsics. Scalar bodies are parameterized on SIMDLevel so
+// per-ISA headers (hamming_computer-avx2.h, etc.) that reuse the scalar
+// implementation get distinct per-level symbols rather than sharing weak
+// SIMDLevel::NONE copies across translation units.
 
 #include <faiss/utils/hamming_distance/hamming_computer.h>
 
@@ -18,7 +20,9 @@ namespace faiss {
 
 /* Duff's device + byte remainder tail for HammingComputerDefault.
  * Processes uint64 words starting at index i_start using popcount,
- * then handles any remaining bytes via lookup table. */
+ * then handles any remaining bytes via lookup table.
+ * Parameterized on SIMDLevel so per-level callers emit distinct symbols. */
+template <SIMDLevel SL = SIMDLevel::NONE>
 inline int hamming_popcount_tail(
         const uint64_t* a64,
         const uint64_t* b64,
@@ -89,20 +93,21 @@ inline int hamming_popcount_tail(
     return accu;
 }
 
+namespace detail {
+
 /***************************************************************************
- * HammingComputer NONE specializations — scalar bodies.
- * Per-ISA backend files (hamming_computer-avx512.h, hamming_computer-neon.h,
- * etc.) provide their own specializations; those without custom code
- * inherit from NONE.
+ * Scalar HammingComputer base templates parameterized on SIMDLevel.
+ * Each level that falls back to scalar inherits from its own <SL> instance so
+ * member functions never collide as shared weak symbols across ISA levels.
  ***************************************************************************/
 
-template <>
-struct HammingComputer16_tpl<SIMDLevel::NONE> {
+template <SIMDLevel SL>
+struct HammingComputer16_scalar {
     uint64_t a0, a1;
 
-    HammingComputer16_tpl() {}
+    HammingComputer16_scalar() {}
 
-    HammingComputer16_tpl(const uint8_t* a8, int code_size) {
+    HammingComputer16_scalar(const uint8_t* a8, int code_size) {
         set(a8, code_size);
     }
 
@@ -125,14 +130,14 @@ struct HammingComputer16_tpl<SIMDLevel::NONE> {
 
 // when applied to an array, 1/2 of the 64-bit accesses are unaligned.
 // This incurs a penalty of ~10% wrt. fully aligned accesses.
-template <>
-struct HammingComputer20_tpl<SIMDLevel::NONE> {
+template <SIMDLevel SL>
+struct HammingComputer20_scalar {
     uint64_t a0, a1;
     uint32_t a2;
 
-    HammingComputer20_tpl() {}
+    HammingComputer20_scalar() {}
 
-    HammingComputer20_tpl(const uint8_t* a8, int code_size) {
+    HammingComputer20_scalar(const uint8_t* a8, int code_size) {
         set(a8, code_size);
     }
 
@@ -159,13 +164,13 @@ struct HammingComputer20_tpl<SIMDLevel::NONE> {
     }
 };
 
-template <>
-struct HammingComputer32_tpl<SIMDLevel::NONE> {
+template <SIMDLevel SL>
+struct HammingComputer32_scalar {
     uint64_t a0, a1, a2, a3;
 
-    HammingComputer32_tpl() {}
+    HammingComputer32_scalar() {}
 
-    HammingComputer32_tpl(const uint8_t* a8, int code_size) {
+    HammingComputer32_scalar(const uint8_t* a8, int code_size) {
         set(a8, code_size);
     }
 
@@ -189,11 +194,11 @@ struct HammingComputer32_tpl<SIMDLevel::NONE> {
     }
 };
 
-template <>
-struct GenHammingComputer8_tpl<SIMDLevel::NONE> {
+template <SIMDLevel SL>
+struct GenHammingComputer8_scalar {
     uint64_t a0;
 
-    GenHammingComputer8_tpl(
+    GenHammingComputer8_scalar(
             const uint8_t* a,
             FAISS_MAYBE_UNUSED int code_size) {
         assert(code_size == 8);
@@ -211,18 +216,13 @@ struct GenHammingComputer8_tpl<SIMDLevel::NONE> {
     }
 };
 
-/***************************************************************************
- * Scalar HammingComputer64 and HammingComputerDefault NONE specializations.
- * AVX512 and NEON override via per-ISA specializations.
- ***************************************************************************/
-
-template <>
-struct HammingComputer64_tpl<SIMDLevel::NONE> {
+template <SIMDLevel SL>
+struct HammingComputer64_scalar {
     uint64_t a0, a1, a2, a3, a4, a5, a6, a7;
 
-    HammingComputer64_tpl() {}
+    HammingComputer64_scalar() {}
 
-    HammingComputer64_tpl(const uint8_t* a8, int code_size) {
+    HammingComputer64_scalar(const uint8_t* a8, int code_size) {
         set(a8, code_size);
     }
 
@@ -252,15 +252,15 @@ struct HammingComputer64_tpl<SIMDLevel::NONE> {
     }
 };
 
-template <>
-struct HammingComputerDefault_tpl<SIMDLevel::NONE> {
+template <SIMDLevel SL>
+struct HammingComputerDefault_scalar {
     const uint8_t* a8;
     int quotient8;
     int remainder8;
 
-    HammingComputerDefault_tpl() {}
+    HammingComputerDefault_scalar() {}
 
-    HammingComputerDefault_tpl(const uint8_t* a8_in, int code_size) {
+    HammingComputerDefault_scalar(const uint8_t* a8_in, int code_size) {
         set(a8_in, code_size);
     }
 
@@ -273,7 +273,7 @@ struct HammingComputerDefault_tpl<SIMDLevel::NONE> {
     int hamming(const uint8_t* b8) const {
         const uint64_t* a64 = reinterpret_cast<const uint64_t*>(a8);
         const uint64_t* b64 = reinterpret_cast<const uint64_t*>(b8);
-        return hamming_popcount_tail(
+        return hamming_popcount_tail<SL>(
                 a64, b64, 0, quotient8, a8, b8, remainder8);
     }
 
@@ -282,16 +282,11 @@ struct HammingComputerDefault_tpl<SIMDLevel::NONE> {
     }
 };
 
-/***************************************************************************
- * Generalized HammingComputer NONE specializations (scalar bodies).
- * AVX2/AVX512/NEON override via per-ISA specializations.
- ***************************************************************************/
-
-template <>
-struct GenHammingComputer16_tpl<SIMDLevel::NONE> {
+template <SIMDLevel SL>
+struct GenHammingComputer16_scalar {
     uint64_t a0, a1;
 
-    GenHammingComputer16_tpl(
+    GenHammingComputer16_scalar(
             const uint8_t* a8,
             FAISS_MAYBE_UNUSED int code_size) {
         assert(code_size == 16);
@@ -311,11 +306,11 @@ struct GenHammingComputer16_tpl<SIMDLevel::NONE> {
     }
 };
 
-template <>
-struct GenHammingComputer32_tpl<SIMDLevel::NONE> {
+template <SIMDLevel SL>
+struct GenHammingComputer32_scalar {
     uint64_t a0, a1, a2, a3;
 
-    GenHammingComputer32_tpl(
+    GenHammingComputer32_scalar(
             const uint8_t* a8,
             FAISS_MAYBE_UNUSED int code_size) {
         assert(code_size == 32);
@@ -339,12 +334,12 @@ struct GenHammingComputer32_tpl<SIMDLevel::NONE> {
     }
 };
 
-template <>
-struct GenHammingComputerM8_tpl<SIMDLevel::NONE> {
+template <SIMDLevel SL>
+struct GenHammingComputerM8_scalar {
     const uint64_t* a;
     int n;
 
-    GenHammingComputerM8_tpl(const uint8_t* a8, int code_size) {
+    GenHammingComputerM8_scalar(const uint8_t* a8, int code_size) {
         assert(code_size % 8 == 0);
         a = reinterpret_cast<const uint64_t*>(a8);
         n = code_size / 8;
@@ -362,6 +357,31 @@ struct GenHammingComputerM8_tpl<SIMDLevel::NONE> {
         return n * 8;
     }
 };
+
+} // namespace detail
+
+/***************************************************************************
+ * HammingComputer NONE specializations — scalar bodies.
+ ***************************************************************************/
+
+#define FAISS_INHERIT_HAMMING_NONE(Class)                                     \
+    template <>                                                               \
+    struct Class##                                                            \
+            _tpl<SIMDLevel::NONE> : detail::Class##_scalar<SIMDLevel::NONE> { \
+        using detail::Class##_scalar<SIMDLevel::NONE>::Class##_scalar;        \
+    }
+
+FAISS_INHERIT_HAMMING_NONE(HammingComputer16);
+FAISS_INHERIT_HAMMING_NONE(HammingComputer20);
+FAISS_INHERIT_HAMMING_NONE(HammingComputer32);
+FAISS_INHERIT_HAMMING_NONE(HammingComputer64);
+FAISS_INHERIT_HAMMING_NONE(HammingComputerDefault);
+FAISS_INHERIT_HAMMING_NONE(GenHammingComputer8);
+FAISS_INHERIT_HAMMING_NONE(GenHammingComputer16);
+FAISS_INHERIT_HAMMING_NONE(GenHammingComputer32);
+FAISS_INHERIT_HAMMING_NONE(GenHammingComputerM8);
+
+#undef FAISS_INHERIT_HAMMING_NONE
 
 } // namespace faiss
 

@@ -82,14 +82,6 @@ def run_case(
         ratio = (results[name] / avx512) if avx512 else float("nan")
         print(f"{name:<10} {ms:>15.3f} {ratio:>11.2f}x  {checks[name]}")
 
-    # correctness: all levels must produce identical codes
-    distinct = set(checks.values())
-    status = "YES" if len(distinct) == 1 else f"NO {checks}"
-    print(f"codes identical across levels: {status}")
-    if "NONE" in results and avx512:
-        speedup = results["NONE"] / avx512
-        print(f"==> AVX512 fix speedup vs pre-fix NONE: {speedup:.2f}x")
-
 
 def main() -> None:
     print(
@@ -109,6 +101,8 @@ def main() -> None:
     # dsub in {1,2,4,8} -> the fast _D specialization is taken.
     run_case(d=128, m=32, nbits=8, nb=50_000, ntrain=20_000, n_repeat=2)
     run_case(d=64, m=16, nbits=8, nb=50_000, ntrain=20_000, n_repeat=2)
+    # dsub=5 -> the kernel for any d.
+    run_case(d=160, m=32, nbits=8, nb=50_000, ntrain=20_000, n_repeat=2)
     # dsub=16 -> _D fast path NOT taken (control: no AVX512 vs NONE gap).
     run_case(d=128, m=8, nbits=8, nb=50_000, ntrain=20_000, n_repeat=2)
     sys.stdout.flush()

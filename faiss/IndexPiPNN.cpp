@@ -7,10 +7,12 @@
 
 #include <faiss/IndexPiPNN.h>
 
+#include <omp.h>
 #include <algorithm>
 #include <atomic>
 #include <exception>
 #include <memory>
+#include <numeric>
 #include <string>
 #include <typeinfo>
 
@@ -20,6 +22,7 @@
 #include <faiss/impl/DistanceComputer.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/FaissException.h>
+#include <faiss/impl/GraphSinkRepair.h>
 #include <faiss/impl/VisitedTable.h>
 
 namespace faiss {
@@ -68,6 +71,56 @@ void IndexPiPNN::build() {
     ntotal = storage->ntotal;
 }
 
+void IndexPiPNN::add_links_from_sample(
+        idx_t n,
+        const void* x,
+        NumericType numeric_type,
+        const Index* codec) {
+    FAISS_THROW_IF_NOT_MSG(
+            codec ? codec->d == d
+                  : numeric_type == NumericType::Float32 ||
+                            numeric_type == NumericType::Float16,
+            "PiPNN sink repair needs Float32/Float16 rows or codec->d == d");
+    FAISS_THROW_IF_NOT_MSG(storage, "PiPNN sink repair needs storage");
+    FAISS_THROW_IF_NOT(pipnn.graph.size() == size_t(pipnn.ntotal) * pipnn.R);
+    // Rounding can make the exact search return a later copy of a code. Link
+    // the first copy instead: search could return a linked copy twice.
+    std::vector<int32_t> first_copy(pipnn.ntotal);
+    std::iota(first_copy.begin(), first_copy.end(), 0);
+    for (size_t i = 0; i < pipnn.next_copy.size(); i++) {
+        const int32_t next = pipnn.next_copy[i];
+        if (idx_t(i) < next && next < pipnn.ntotal) { // unchecked on read
+            first_copy[next] = first_copy[i];
+        }
+    }
+    // clones share built graphs, and mmap views are read-only
+    pipnn.graph = std::vector<int32_t>(
+            pipnn.graph.data(), pipnn.graph.data() + pipnn.graph.size());
+    std::unique_ptr<DistanceComputer> dis(storage->get_distance_computer());
+    const detail::IndexGraphLinkSample<IndexPiPNN> sample(
+            *this, n, static_cast<const uint8_t*>(x), numeric_type, codec);
+    detail::repair_graph_sinks(
+            ntotal,
+            sample,
+            HNSWLevel0LinkParameters(),
+            [&](idx_t sink, auto targets, int max_links) {
+                for (auto& [target, count] : targets) {
+                    target = first_copy[target];
+                }
+                return detail::link_sink(
+                        pipnn.graph.data() + sink * pipnn.R,
+                        pipnn.R,
+                        targets,
+                        max_links,
+                        is_similarity_metric(metric_type),
+                        [&](int32_t neighbor) {
+                            // graph views are not range-checked on read
+                            FAISS_THROW_IF_NOT(neighbor < pipnn.ntotal);
+                            return dis->symmetric_dis(sink, neighbor);
+                        });
+            });
+}
+
 void IndexPiPNN::search(
         idx_t n,
         const float* x,
@@ -92,8 +145,10 @@ void IndexPiPNN::search(
     const IDSelector* sel = params ? params->sel : nullptr;
     const bool negate = metric_type == METRIC_INNER_PRODUCT;
 
-    const idx_t check_period = InterruptCallback::get_period_hint(
-            size_t(d) * size_t(std::max(idx_t(search_L), k)));
+    const idx_t check_period =
+            InterruptCallback::get_period_hint(
+                    size_t(d) * size_t(std::max(idx_t(search_L), k))) *
+            omp_get_max_threads();
 
     for (idx_t i0 = 0; i0 < n; i0 += check_period) {
         const idx_t i1 = std::min(i0 + check_period, n);

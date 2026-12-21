@@ -10,6 +10,7 @@
 
 import numpy as np
 
+from faiss.class_wrappers import _check_writable
 from faiss.loader import *
 
 
@@ -49,6 +50,14 @@ def index_cpu_to_gpus_list(index, co=None, gpus=None, ngpu=-1):
         gpus = range(get_num_gpus())
     elif (gpus is None) and (ngpu != -1):  # Get number of GPU's only
         gpus = range(ngpu)
+    if "GpuResourcesVector" not in globals():
+        # The Metal backend has a single device and no multi-device cloner,
+        # so co (sharding, replicas) does not apply.
+        if len(gpus) != 1:
+            raise ValueError(
+                f"this build supports exactly one GPU, got {len(gpus)}"
+            )
+        return index_cpu_to_gpu(StandardGpuResources(), gpus[0], index)
     res = [StandardGpuResources() for _ in gpus]
     index_gpu = index_cpu_to_gpu_multiple_py(res, index, co, gpus)
     return index_gpu
@@ -157,6 +166,7 @@ def knn_gpu(
     if D is None:
         D = np.empty((nq, k), dtype=np.float32)
     else:
+        _check_writable(D, "D")
         assert D.shape == (nq, k)
         # interface takes void*, we need to check this
         assert D.dtype == np.float32
@@ -166,6 +176,7 @@ def knn_gpu(
     if I is None:
         I = np.empty((nq, k), dtype=np.int64)
     else:
+        _check_writable(I, "I")
         assert I.shape == (nq, k)
 
     I_ptr = swig_ptr(I)
@@ -282,6 +293,7 @@ def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
     if D is None:
         D = np.empty((nq, nb), dtype=np.float32)
     else:
+        _check_writable(D, "D")
         assert D.shape == (nq, nb)
         # interface takes void*, we need to check this
         assert D.dtype == np.float32
