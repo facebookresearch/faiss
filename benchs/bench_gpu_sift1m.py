@@ -3,11 +3,6 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-import os
-import time
-import numpy as np
-import pdb
-
 import faiss
 from datasets import load_sift1M, evaluate
 
@@ -89,4 +84,7 @@ for lnprobe in range(10):
     index.nprobe = nprobe
     t, r = evaluate(index, xq, gt, 100)
 
-    print("nprobe=%4d %.3f ms recalls= %.4f %.4f %.4f" % (nprobe, t, r[1], r[10], r[100]))
+    print(
+        "nprobe=%4d %.3f ms recalls= %.4f %.4f %.4f"
+        % (nprobe, t, r[1], r[10], r[100])
+    )

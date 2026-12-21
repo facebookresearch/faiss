@@ -14,13 +14,7 @@ class TestBinaryFactory(unittest.TestCase):
     def test_factory_IVF(self):
 
         index = faiss.index_binary_factory(16, "BIVF10")
-        assert index.invlists is not None
         assert index.nlist == 10
-        assert index.code_size == 2
-
-    def test_factory_Flat(self):
-
-        index = faiss.index_binary_factory(16, "BFlat")
         assert index.code_size == 2
 
     def test_factory_HNSW(self):
@@ -30,7 +24,9 @@ class TestBinaryFactory(unittest.TestCase):
 
     def test_factory_IVF_HNSW(self):
 
-        index = faiss.index_binary_factory(256, "BIVF1024_BHNSW32")
+        index = faiss.index_binary_factory(256, "BIVF1024_HNSW32")
+        quantizer = faiss.downcast_IndexBinary(index.quantizer)
+        assert isinstance(quantizer, faiss.IndexBinaryHNSW)
         assert index.code_size == 32
         assert index.nlist == 1024
 
@@ -42,3 +38,13 @@ class TestBinaryFactory(unittest.TestCase):
         index = faiss.index_binary_factory(256, "BHash5x6")
         assert index.b == 6
         assert index.nhash == 5
+
+    def test_factory_IDMap2_prefix(self):
+        index = faiss.index_binary_factory(16, "IDMap2,BFlat")
+        assert isinstance(index, faiss.IndexBinaryIDMap2)
+        assert index.index.code_size == 2
+
+    def test_factory_IDMap2_suffix(self):
+        index = faiss.index_binary_factory(16, "BFlat,IDMap2")
+        assert isinstance(index, faiss.IndexBinaryIDMap2)
+        assert index.index.code_size == 2

@@ -13,6 +13,7 @@ set(FAISS_C_SRC
   AutoTune_c.cpp
   Clustering_c.cpp
   IndexFlat_c.cpp
+  IndexHNSW_c.cpp
   IndexIVFFlat_c.cpp
   IndexIVF_c.cpp
   IndexLSH_c.cpp
@@ -23,14 +24,17 @@ set(FAISS_C_SRC
   Index_c.cpp
   IndexBinary_c.cpp
   IndexBinaryIVF_c.cpp
+  IndexBinaryFlat_c.cpp
   IndexScalarQuantizer_c.cpp
   MetaIndexes_c.cpp
   clone_index_c.cpp
   error_impl.cpp
+  factory_tools_c.cpp
   index_factory_c.cpp
   index_io_c.cpp
   impl/AuxIndexStructures_c.cpp
   impl/io_c.cpp
+  invlists/DirectMap_c.cpp
   utils/distances_c.cpp
   utils/utils_c.cpp
 )
@@ -74,7 +78,7 @@ endif()
 if(NOT WIN32)
   # Architecture mode to support AVX512 extensions available since Intel(R) Sapphire Rapids.
   # Ref: https://networkbuilders.intel.com/solutionslibrary/intel-avx-512-fp16-instruction-set-for-intel-xeon-processor-based-products-technology-guide
-  target_compile_options(faiss_c_avx512_spr PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-march=sapphirerapids -mtune=sapphirerapids>)
+  target_compile_options(faiss_c_avx512_spr PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-mavx2 -mfma -mf16c -mavx512f -mavx512cd -mavx512vl -mavx512dq -mavx512bw -mavx512vpopcntdq -mavx512bitalg -mpopcnt -mavx512fp16 -mavx512bf16>)
 else()
   target_compile_options(faiss_c_avx512_spr PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/arch:AVX512>)
 endif()
@@ -105,6 +109,13 @@ if(NOT WIN32)
   endif()
 endif()
 
+# Faiss headers (e.g. impl/FaissException.h) contain OpenMP pragmas, so the
+# C API sources must be compiled with the same OpenMP flags as libfaiss.
+find_package(OpenMP REQUIRED)
+foreach(t faiss_c faiss_c_avx2 faiss_c_avx512 faiss_c_avx512_spr faiss_c_sve)
+  target_link_libraries(${t} PRIVATE OpenMP::OpenMP_CXX)
+endforeach()
+
 function(faiss_install_headers headers p)
   foreach(h ${headers})
     get_filename_component(f ${h} DIRECTORY)
@@ -118,6 +129,7 @@ file(GLOB FAISS_C_API_HEADERS
      RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
      "*.h"
      "impl/*.h"
+     "invlists/*.h"
      "utils/*.h")
 
 faiss_install_headers("${FAISS_C_API_HEADERS}" c_api)
@@ -159,10 +171,10 @@ endif()
 add_executable(example_c EXCLUDE_FROM_ALL example_c.c)
 target_link_libraries(example_c PRIVATE faiss_c)
 
+add_executable(example_search_params_ivf_c EXCLUDE_FROM_ALL
+  example_search_params_ivf_c.c)
+target_link_libraries(example_search_params_ivf_c PRIVATE faiss_c)
+
 if(FAISS_ENABLE_GPU)
-  if(FAISS_ENABLE_ROCM)
-    add_subdirectory(gpu-rocm)
-  else ()
-    add_subdirectory(gpu)
-  endif()
+  add_subdirectory(gpu)
 endif()

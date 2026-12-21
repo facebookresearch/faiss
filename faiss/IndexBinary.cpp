@@ -12,18 +12,29 @@
 
 #include <cinttypes>
 #include <cstring>
+#include <typeinfo>
 
 namespace faiss {
 
-IndexBinary::IndexBinary(idx_t d, MetricType metric)
-        : d(d), code_size(d / 8), metric_type(metric) {
-    FAISS_THROW_IF_NOT(d % 8 == 0);
+IndexBinary::IndexBinary(idx_t d_, MetricType metric)
+        : d(static_cast<int>(d_)),
+          code_size(static_cast<int>(d_ / 8)),
+          metric_type(metric) {
+    FAISS_THROW_IF_NOT(d_ % 8 == 0);
 }
 
 IndexBinary::~IndexBinary() = default;
 
 void IndexBinary::train(idx_t, const uint8_t*) {
     // Does nothing by default.
+}
+
+void IndexBinary::train_dataset(const gpu::Dataset&) {
+    FAISS_THROW_MSG("Dataset training not implemented for this type of index");
+}
+
+void IndexBinary::add_dataset(const gpu::Dataset&) {
+    FAISS_THROW_MSG("Dataset addition not implemented for this type of index");
 }
 
 void IndexBinary::range_search(

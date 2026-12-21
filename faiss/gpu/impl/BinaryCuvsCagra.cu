@@ -22,15 +22,21 @@
  */
 
 #include <faiss/gpu/StandardGpuResources.h>
+#include <faiss/gpu/utils/CuvsFilterConvert.h>
 #include <faiss/gpu/utils/CuvsUtils.h>
 #include <faiss/gpu/utils/DeviceUtils.h>
 #include <faiss/gpu/impl/BinaryCuvsCagra.cuh>
 
+#include <cuvs/core/bitset.hpp>
 #include <cuvs/neighbors/cagra.hpp>
 #include <raft/core/device_mdspan.hpp>
 #include <raft/core/device_resources.hpp>
 #include <raft/core/resource/thrust_policy.hpp>
 #include <raft/linalg/map.cuh>
+#include <utility>
+
+#include <thrust/copy.h>
+#include <thrust/device_ptr.h>
 
 namespace faiss {
 namespace gpu {
@@ -40,18 +46,28 @@ BinaryCuvsCagra::BinaryCuvsCagra(
         int dim,
         idx_t intermediate_graph_degree,
         idx_t graph_degree,
-        bool store_dataset,
+        faiss::cagra_build_algo graph_build_algo,
+        size_t nn_descent_niter,
         IndicesOptions indicesOptions)
-        : resources_(resources), dim_(dim), store_dataset_(store_dataset) {
+        : resources_(resources),
+          dim_(dim),
+          graph_build_algo_(graph_build_algo),
+          nn_descent_niter_(nn_descent_niter) {
     FAISS_THROW_IF_NOT_MSG(
             indicesOptions == faiss::gpu::INDICES_64_BIT,
             "only INDICES_64_BIT is supported for cuVS CAGRA index");
 
     index_params_.intermediate_graph_degree = intermediate_graph_degree;
     index_params_.graph_degree = graph_degree;
-    index_params_.attach_dataset_on_build = store_dataset;
 
     index_params_.metric = cuvs::distance::DistanceType::BitwiseHamming;
+
+    // default to NN_DESCENT if IVF_PQ is set
+    if (graph_build_algo == faiss::cagra_build_algo::IVF_PQ) {
+        fprintf(stderr,
+                "WARNING: IVF_PQ is not supported for binary CAGRA. "
+                "Defaulting to NN_DESCENT\n");
+    }
 
     reset();
 }
@@ -61,7 +77,7 @@ BinaryCuvsCagra::BinaryCuvsCagra(
         int dim,
         idx_t n,
         int graph_degree,
-        const uint8_t* train_dataset,
+        const Dataset* dataset,
         const idx_t* knn_graph,
         IndicesOptions indicesOptions)
         : resources_(resources), dim_(dim) {
@@ -69,91 +85,138 @@ BinaryCuvsCagra::BinaryCuvsCagra(
             indicesOptions == faiss::gpu::INDICES_64_BIT,
             "only INDICES_64_BIT is supported for cuVS CAGRA index");
 
-    bool distances_on_gpu = getDeviceForAddress(train_dataset) >= 0;
-    bool knn_graph_on_gpu = getDeviceForAddress(knn_graph) >= 0;
+    const auto& raft_handle = resources_->getRaftHandleCurrentDevice();
+    auto graph = raft::make_host_matrix<uint32_t, int64_t>(n, graph_degree);
+    std::copy(knn_graph, knn_graph + n * graph_degree, graph.data_handle());
+    auto graphView = raft::make_const_mdspan(graph.view());
 
-    FAISS_ASSERT(distances_on_gpu == knn_graph_on_gpu);
-
-    storage_ = train_dataset;
+    cuvs_index = std::make_shared<CuvsIndex>(
+            raft_handle, cuvs::distance::DistanceType::BitwiseHamming);
+    cuvs_index->update_graph(raft_handle, graphView);
+    raft_handle.sync_stream();
     n_ = n;
-
-    const raft::device_resources& raft_handle =
-            resources_->getRaftHandleCurrentDevice();
-
-    if (distances_on_gpu && knn_graph_on_gpu) {
-        raft_handle.sync_stream();
-        // Copying to host so that cuvs::neighbors::cagra::index
-        // creates an owning copy of the knn graph on device
-        auto knn_graph_copy =
-                raft::make_host_matrix<uint32_t, int64_t>(n, graph_degree);
-        thrust::copy(
-                thrust::device_ptr<const idx_t>(knn_graph),
-                thrust::device_ptr<const idx_t>(knn_graph + (n * graph_degree)),
-                knn_graph_copy.data_handle());
-
-        auto dataset_mds =
-                raft::make_device_matrix_view<const uint8_t, int64_t>(
-                        train_dataset, n, dim / 8);
-
-        cuvs_index = std::make_shared<
-                cuvs::neighbors::cagra::index<uint8_t, uint32_t>>(
-                raft_handle,
-                cuvs::distance::DistanceType::BitwiseHamming,
-                dataset_mds,
-                raft::make_const_mdspan(knn_graph_copy.view()));
-    } else if (!distances_on_gpu && !knn_graph_on_gpu) {
-        // copy idx_t (int64_t) host knn_graph to uint32_t host knn_graph
-        auto knn_graph_copy =
-                raft::make_host_matrix<uint32_t, int64_t>(n, graph_degree);
-        std::copy(
-                knn_graph,
-                knn_graph + (n * graph_degree),
-                knn_graph_copy.data_handle());
-
-        auto dataset_mds = raft::make_host_matrix_view<const uint8_t, int64_t>(
-                train_dataset, n, dim / 8);
-
-        cuvs_index = std::make_shared<
-                cuvs::neighbors::cagra::index<uint8_t, uint32_t>>(
-                raft_handle,
-                cuvs::distance::DistanceType::BitwiseHamming,
-                dataset_mds,
-                raft::make_const_mdspan(knn_graph_copy.view()));
-    } else {
-        FAISS_THROW_MSG(
-                "distances and knn_graph must both be in device or host memory");
+    if (dataset) {
+        updateDataset(*dataset);
     }
 }
 
-void BinaryCuvsCagra::train(idx_t n, const uint8_t* x) {
-    std::cout << "dim" << dim_ << std::endl;
-    storage_ = x;
-    n_ = n;
+void BinaryCuvsCagra::train(const Dataset& dataset) {
+    const auto& raft_handle = resources_->getRaftHandleCurrentDevice();
 
-    const raft::device_resources& raft_handle =
-            resources_->getRaftHandleCurrentDevice();
-
-    // BitwiseHamming metric only supports CAGRA iterative search as the graph
-    // building algorithm
-    cuvs::neighbors::cagra::graph_build_params::iterative_search_params
-            graph_build_params;
-    index_params_.graph_build_params = graph_build_params;
-
-    if (getDeviceForAddress(x) >= 0) {
-        auto dataset = raft::make_device_matrix_view<const uint8_t, int64_t>(
-                x, n, dim_ / 8);
-        cuvs_index = std::make_shared<
-                cuvs::neighbors::cagra::index<uint8_t, uint32_t>>(
-                cuvs::neighbors::cagra::build(
-                        raft_handle, index_params_, dataset));
+    // IVF-PQ is not supported as the graph building algorithm.
+    const bool useNNDescent =
+            graph_build_algo_ == faiss::cagra_build_algo::NN_DESCENT ||
+            graph_build_algo_ == faiss::cagra_build_algo::IVF_PQ;
+    if (useNNDescent) {
+        cuvs::neighbors::cagra::graph_build_params::nn_descent_params
+                graph_build_params(index_params_.intermediate_graph_degree);
+        graph_build_params.max_iterations = nn_descent_niter_;
+        graph_build_params.metric =
+                cuvs::distance::DistanceType::BitwiseHamming;
+        index_params_.graph_build_params = graph_build_params;
     } else {
-        auto dataset = raft::make_host_matrix_view<const uint8_t, int64_t>(
-                x, n, dim_ / 8);
-        cuvs_index = std::make_shared<
-                cuvs::neighbors::cagra::index<uint8_t, uint32_t>>(
-                cuvs::neighbors::cagra::build(
-                        raft_handle, index_params_, dataset));
+        cuvs::neighbors::cagra::graph_build_params::iterative_search_params
+                graph_build_params;
+        index_params_.graph_build_params = graph_build_params;
+        if (index_params_.graph_degree ==
+            index_params_.intermediate_graph_degree) {
+            index_params_.intermediate_graph_degree =
+                    1.5 * index_params_.graph_degree;
+        }
     }
+
+    const auto n = dataset.getNumRows();
+#ifdef USE_AMD_ROCM
+    cuvs_index = buildCagraGraph<uint8_t>(raft_handle, index_params_, dataset);
+#else
+    const auto* data = static_cast<const uint8_t*>(dataset.getData());
+    auto buildGraph = [&](auto datasetView) {
+        return std::make_shared<CuvsIndex>(
+                raft_handle,
+                cuvs::neighbors::cagra::build(
+                        raft_handle, index_params_, datasetView),
+                cuvs::neighbors::
+                        device_padded_dataset_view<uint8_t, int64_t>{});
+    };
+    if (dataset.isCagraCompatible()) {
+        auto physical = raft::make_device_matrix_view<const uint8_t, int64_t>(
+                data, n, dataset.getRowStride());
+        auto view =
+                cuvs::neighbors::device_padded_dataset_view<uint8_t, int64_t>(
+                        physical, dataset.getDim());
+        cuvs_index = std::make_shared<CuvsIndex>(cuvs::neighbors::cagra::build(
+                raft_handle, index_params_, view));
+    } else if (
+            dataset.getRowStride() != dataset.getDim() &&
+            !(dataset.isDevice() && useNNDescent)) {
+        // Host row gaps may be nonzero; pack them for graph construction.
+        // Device NN-descent consumes the original rows with their required
+        // zero-filled gaps, independently of CAGRA search compatibility.
+        std::vector<uint8_t> packed(n * dataset.getDim());
+        dataset.copyToHost(packed.data());
+        auto physical = raft::make_host_matrix_view<const uint8_t, int64_t>(
+                packed.data(), n, dataset.getDim());
+        cuvs_index = buildGraph(
+                cuvs::neighbors::make_host_standard_dataset_view(physical));
+        raft_handle.sync_stream();
+    } else if (dataset.isDevice()) {
+        auto physical = raft::make_device_matrix_view<const uint8_t, int64_t>(
+                data, n, dataset.getRowStride());
+        cuvs_index = buildGraph(
+                cuvs::neighbors::device_standard_dataset_view<uint8_t, int64_t>(
+                        physical, dataset.getDim()));
+    } else {
+        auto physical = raft::make_host_matrix_view<const uint8_t, int64_t>(
+                data, n, dataset.getDim());
+        cuvs_index = buildGraph(
+                cuvs::neighbors::make_host_standard_dataset_view(physical));
+    }
+#endif
+    dataset_.emplace(dataset.view());
+    n_ = n;
+#ifdef USE_AMD_ROCM
+    if (dataset.isCagraCompatible()) {
+        updateDataset(dataset);
+    }
+#endif
+}
+
+void BinaryCuvsCagra::updateDataset(const Dataset& dataset) {
+    FAISS_THROW_IF_NOT_MSG(
+            cuvs_index, "Build the CAGRA graph before attaching data");
+    FAISS_THROW_IF_NOT_MSG(
+            dataset.getNumRows() == n_ && dataset.getDim() == dim_ / 8 &&
+                    dataset.getNumericType() == NumericType::UInt8,
+            "Dataset shape or type does not match the binary CAGRA graph");
+    FAISS_THROW_IF_NOT_MSG(
+            dataset.isCagraCompatible(),
+            "Search requires a compatible device Dataset; use Dataset::makeDevicePadded");
+    auto borrowed = dataset.view();
+    const auto& raft_handle = resources_->getRaftHandleCurrentDevice();
+    raft_handle.sync_stream();
+#ifdef USE_AMD_ROCM
+    cuvs_index->update_dataset(
+            raft_handle,
+            raft::make_device_strided_matrix_view<const uint8_t, int64_t>(
+                    static_cast<const uint8_t*>(dataset.getData()),
+                    dataset.getNumRows(),
+                    dataset.getDim(),
+                    dataset.getRowStride()));
+#else
+    auto physical = raft::make_device_matrix_view<const uint8_t, int64_t>(
+            static_cast<const uint8_t*>(dataset.getData()),
+            dataset.getNumRows(),
+            dataset.getRowStride());
+    auto view = cuvs::neighbors::device_padded_dataset_view<uint8_t, int64_t>(
+            physical, dataset.getDim());
+    *cuvs_index = cuvs::neighbors::cagra::update_dataset(
+            raft_handle, std::move(*cuvs_index), view);
+#endif
+    dataset_.emplace(std::move(borrowed));
+}
+
+bool BinaryCuvsCagra::isSearchReady() const {
+    return cuvs_index && dataset_ && dataset_->isCagraCompatible();
 }
 
 void BinaryCuvsCagra::search(
@@ -173,7 +236,8 @@ void BinaryCuvsCagra::search(
         idx_t hashmap_min_bitlen,
         float hashmap_max_fill_rate,
         idx_t num_random_samplings,
-        idx_t rand_xor_mask) {
+        idx_t rand_xor_mask,
+        const IDSelector* sel) {
     const raft::device_resources& raft_handle =
             resources_->getRaftHandleCurrentDevice();
     idx_t numQueries = queries.getSize(0);
@@ -186,19 +250,9 @@ void BinaryCuvsCagra::search(
     FAISS_ASSERT(numQueries > 0);
     FAISS_ASSERT(cols == dim_ / 8);
 
-    if (!store_dataset_) {
-        if (getDeviceForAddress(storage_) >= 0) {
-            auto dataset =
-                    raft::make_device_matrix_view<const uint8_t, int64_t>(
-                            storage_, n_, dim_ / 8);
-            cuvs_index->update_dataset(raft_handle, dataset);
-        } else {
-            auto dataset = raft::make_host_matrix_view<const uint8_t, int64_t>(
-                    storage_, n_, dim_ / 8);
-            cuvs_index->update_dataset(raft_handle, dataset);
-        }
-        store_dataset_ = true;
-    }
+    FAISS_THROW_IF_NOT_MSG(
+            isSearchReady(),
+            "CAGRA has no search Dataset; call updateDataset with compatible device storage");
 
     auto indices_view = raft::make_device_matrix_view<idx_t, int64_t>(
             outIndices.data(), numQueries, k_);
@@ -226,19 +280,38 @@ void BinaryCuvsCagra::search(
             raft_handle, numQueries, k_);
     auto distances_float_view = distances_float.view();
 
+    std::optional<cuvs::core::bitset<uint32_t, int64_t>> bitset_holder;
+    std::optional<cuvs::neighbors::filtering::bitset_filter<uint32_t, int64_t>>
+            bitset_filter;
+    cuvs::neighbors::filtering::none_sample_filter none_filter;
+
+    if (sel) {
+        bitset_holder =
+                cuvs::core::bitset<uint32_t, int64_t>(raft_handle, n_, false);
+        faiss::gpu::convert_to_bitset(resources_, *sel, bitset_holder->view());
+        bitset_filter.emplace(bitset_holder->view());
+    }
+    const cuvs::neighbors::filtering::base_filter& filter_ref = sel
+            ? static_cast<const cuvs::neighbors::filtering::base_filter&>(
+                      bitset_filter.value())
+            : static_cast<const cuvs::neighbors::filtering::base_filter&>(
+                      none_filter);
+
     cuvs::neighbors::cagra::search(
             raft_handle,
             search_pams,
             *cuvs_index,
             queries_view,
             indices_copy.view(),
-            distances_float_view);
+            distances_float_view,
+            filter_ref);
 
-    thrust::copy(
-            raft::resource::get_thrust_policy(raft_handle),
+    faiss::gpu::sanitizeCuvsIndices(
+            resources_,
             indices_copy.data_handle(),
-            indices_copy.data_handle() + indices_copy.size(),
-            indices_view.data_handle());
+            indices_view.data_handle(),
+            indices_copy.size(),
+            n_);
     auto distances_view = raft::make_device_matrix_view(
             outDistances.data(),
             static_cast<int64_t>(numQueries),
@@ -256,6 +329,8 @@ void BinaryCuvsCagra::search(
 
 void BinaryCuvsCagra::reset() {
     cuvs_index.reset();
+    dataset_.reset();
+    n_ = 0;
 }
 
 idx_t BinaryCuvsCagra::get_knngraph_degree() const {
@@ -285,8 +360,11 @@ std::vector<idx_t> BinaryCuvsCagra::get_knngraph() const {
     return host_graph;
 }
 
-const uint8_t* BinaryCuvsCagra::get_training_dataset() const {
-    return storage_;
+const Dataset& BinaryCuvsCagra::getDataset() const {
+    FAISS_THROW_IF_NOT_MSG(
+            dataset_.has_value(),
+            "CAGRA has no Dataset to export; attach one with updateDataset before copyTo");
+    return *dataset_;
 }
 } // namespace gpu
 } // namespace faiss

@@ -5,10 +5,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#include <faiss/perf_tests/utils.h>
 #include <gflags/gflags.h>
 #include <cstdio>
 #include <map>
+#include "utils.h"
 
 #include <benchmark/benchmark.h>
 #include <faiss/impl/ScalarQuantizer.h>
@@ -54,8 +54,9 @@ static void bench_reconstruction_error(
 
     size_t ndiff = 0;
     for (size_t i = 0; i < codes.size(); i++) {
-        if (codes[i] != codes2[i])
+        if (codes[i] != codes2[i]) {
             ndiff++;
+        }
     }
 
     state.counters["ndiff_for_idempotence"] = ndiff;

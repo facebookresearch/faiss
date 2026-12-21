@@ -91,7 +91,7 @@ uint64_t SplitMix64RandomGenerator::next() {
  *  more than 1-100 billion values. */
 
 /* Generate a set of random floating point values such that x[i] in [0,1]
-   multi-threading. For this reason, we rely on re-entreant functions.  */
+   multi-threading. For this reason, we rely on re-entrant functions.  */
 void float_rand(float* x, size_t n, int64_t seed) {
     // only try to parallelize on large enough arrays
     const size_t nblock = n < 1024 ? 1 : 1024;
@@ -100,14 +100,15 @@ void float_rand(float* x, size_t n, int64_t seed) {
     int a0 = rng0.rand_int(), b0 = rng0.rand_int();
 
 #pragma omp parallel for
-    for (int64_t j = 0; j < nblock; j++) {
+    for (int64_t j = 0; j < static_cast<int64_t>(nblock); j++) {
         RandomGenerator rng(a0 + j * b0);
 
         const size_t istart = j * n / nblock;
         const size_t iend = (j + 1) * n / nblock;
 
-        for (size_t i = istart; i < iend; i++)
+        for (size_t i = istart; i < iend; i++) {
             x[i] = rng.rand_float();
+        }
     }
 }
 
@@ -119,7 +120,7 @@ void float_randn(float* x, size_t n, int64_t seed) {
     int a0 = rng0.rand_int(), b0 = rng0.rand_int();
 
 #pragma omp parallel for
-    for (int64_t j = 0; j < nblock; j++) {
+    for (int64_t j = 0; j < static_cast<int64_t>(nblock); j++) {
         RandomGenerator rng(a0 + j * b0);
 
         double a = 0, b = 0, s = 0;
@@ -137,8 +138,9 @@ void float_randn(float* x, size_t n, int64_t seed) {
                     s = a * a + b * b;
                 } while (s >= 1.0);
                 x[i] = a * sqrt(-2.0 * log(s) / s);
-            } else
+            } else {
                 x[i] = b * sqrt(-2.0 * log(s) / s);
+            }
             state = 1 - state;
         }
     }
@@ -153,13 +155,14 @@ void int64_rand(int64_t* x, size_t n, int64_t seed) {
     int a0 = rng0.rand_int(), b0 = rng0.rand_int();
 
 #pragma omp parallel for
-    for (int64_t j = 0; j < nblock; j++) {
+    for (int64_t j = 0; j < static_cast<int64_t>(nblock); j++) {
         RandomGenerator rng(a0 + j * b0);
 
         const size_t istart = j * n / nblock;
         const size_t iend = (j + 1) * n / nblock;
-        for (size_t i = istart; i < iend; i++)
+        for (size_t i = istart; i < iend; i++) {
             x[i] = rng.rand_int64();
+        }
     }
 }
 
@@ -171,19 +174,21 @@ void int64_rand_max(int64_t* x, size_t n, uint64_t max, int64_t seed) {
     int a0 = rng0.rand_int(), b0 = rng0.rand_int();
 
 #pragma omp parallel for
-    for (int64_t j = 0; j < nblock; j++) {
+    for (int64_t j = 0; j < static_cast<int64_t>(nblock); j++) {
         RandomGenerator rng(a0 + j * b0);
 
         const size_t istart = j * n / nblock;
         const size_t iend = (j + 1) * n / nblock;
-        for (size_t i = istart; i < iend; i++)
+        for (size_t i = istart; i < iend; i++) {
             x[i] = rng.rand_int64() % max;
+        }
     }
 }
 
 void rand_perm(int* perm, size_t n, int64_t seed) {
-    for (size_t i = 0; i < n; i++)
+    for (size_t i = 0; i < n; i++) {
         perm[i] = i;
+    }
 
     RandomGenerator rng(seed);
 
@@ -194,8 +199,9 @@ void rand_perm(int* perm, size_t n, int64_t seed) {
 }
 
 void rand_perm_splitmix64(int* perm, size_t n, int64_t seed) {
-    for (size_t i = 0; i < n; i++)
+    for (size_t i = 0; i < n; i++) {
         perm[i] = i;
+    }
 
     SplitMix64RandomGenerator rng(seed);
 
@@ -213,15 +219,16 @@ void byte_rand(uint8_t* x, size_t n, int64_t seed) {
     int a0 = rng0.rand_int(), b0 = rng0.rand_int();
 
 #pragma omp parallel for
-    for (int64_t j = 0; j < nblock; j++) {
+    for (int64_t j = 0; j < static_cast<int64_t>(nblock); j++) {
         RandomGenerator rng(a0 + j * b0);
 
         const size_t istart = j * n / nblock;
         const size_t iend = (j + 1) * n / nblock;
 
         size_t i;
-        for (i = istart; i < iend; i++)
+        for (i = istart; i < iend; i++) {
             x[i] = rng.rand_int64();
+        }
     }
 }
 
@@ -254,7 +261,7 @@ void rand_smooth_vectors(size_t n, size_t d, float* x, int64_t seed) {
     float_rand(scales.data(), d, seed + 2);
 
 #pragma omp parallel for if (n * d > 10000)
-    for (int64_t i = 0; i < n; i++) {
+    for (int64_t i = 0; i < static_cast<int64_t>(n); i++) {
         for (size_t j = 0; j < d; j++) {
             x[i * d + j] = sinf(x[i * d + j] * (scales[j] * 4 + 0.1));
         }

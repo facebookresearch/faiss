@@ -6,6 +6,7 @@
 # @lint-ignore-every LINEWRAP
 project(faiss_perf_tests)
 set(BENCHMARK_ENABLE_TESTING OFF)
+set(BENCHMARK_INSTALL_DOCS OFF)
 
 include(FetchContent)
 FetchContent_Declare(googlebenchmark
@@ -24,11 +25,12 @@ add_library(faiss_perf_tests_utils
 )
 # `#include <faiss/perf_tests/utils.h>` or any other headers
 target_include_directories(faiss_perf_tests_utils PRIVATE
-   ${PROJECT_SOURCE_DIR}/../..)
+   ${PROJECT_SOURCE_DIR}/..)
 
 include(../cmake/link_to_faiss_lib.cmake)
 
 link_to_faiss_lib(faiss_perf_tests_utils)
+target_link_libraries(faiss_perf_tests_utils PRIVATE OpenMP::OpenMP_CXX)
 
 set(FAISS_PERF_TEST_SRC
   bench_no_multithreading_rcq_search.cpp
@@ -44,6 +46,6 @@ foreach(bench ${FAISS_PERF_TEST_SRC})
   target_link_libraries(${bench_exec} PRIVATE faiss_perf_tests_utils OpenMP::OpenMP_CXX benchmark::benchmark gflags)
   # `#include <faiss/perf_tests/utils.h>` or any other headers
   target_include_directories(${bench_exec} PRIVATE
-   ${PROJECT_SOURCE_DIR}/../..)
+   ${PROJECT_SOURCE_DIR}/..)
 
 endforeach()

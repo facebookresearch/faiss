@@ -10,6 +10,7 @@
 
 import numpy as np
 
+from faiss.class_wrappers import _check_writable
 from faiss.loader import *
 
 
@@ -19,9 +20,9 @@ from faiss.loader import *
 
 
 def index_cpu_to_gpu_multiple_py(resources, index, co=None, gpus=None):
-    """ builds the C++ vectors for the GPU indices and the
+    """builds the C++ vectors for the GPU indices and the
     resources. Handles the case where the resources are assigned to
-    the list of GPUs """
+    the list of GPUs"""
     if gpus is None:
         gpus = range(len(resources))
     vres = GpuResourcesVector()
@@ -41,7 +42,7 @@ def index_cpu_to_all_gpus(index, co=None, ngpu=-1):
 
 
 def index_cpu_to_gpus_list(index, co=None, gpus=None, ngpu=-1):
-    """ Here we can pass list of GPU ids as a parameter or ngpu to
+    """Here we can pass list of GPU ids as a parameter or ngpu to
     use first n GPU's. gpus mut be a list or None.
     co is a GpuMultipleClonerOptions
     """
@@ -49,16 +50,38 @@ def index_cpu_to_gpus_list(index, co=None, gpus=None, ngpu=-1):
         gpus = range(get_num_gpus())
     elif (gpus is None) and (ngpu != -1):  # Get number of GPU's only
         gpus = range(ngpu)
+    if "GpuResourcesVector" not in globals():
+        # The Metal backend has a single device and no multi-device cloner,
+        # so co (sharding, replicas) does not apply.
+        if len(gpus) != 1:
+            raise ValueError(
+                f"this build supports exactly one GPU, got {len(gpus)}"
+            )
+        return index_cpu_to_gpu(StandardGpuResources(), gpus[0], index)
     res = [StandardGpuResources() for _ in gpus]
     index_gpu = index_cpu_to_gpu_multiple_py(res, index, co, gpus)
     return index_gpu
 
+
 # allows numpy ndarray usage with bfKnn
 
 
-def knn_gpu(res, xq, xb, k, D=None, I=None, metric=METRIC_L2, device=-1, use_cuvs=False, vectorsMemoryLimit=0, queriesMemoryLimit=0):
+def knn_gpu(
+    res,
+    xq,
+    xb,
+    k,
+    D=None,
+    I=None,
+    metric=METRIC_L2,
+    device=-1,
+    use_cuvs=False,
+    vectorsMemoryLimit=0,
+    queriesMemoryLimit=0,
+):
     """
-    Compute the k nearest neighbors of a vector on one GPU without constructing an index
+    Compute the k nearest neighbors of a vector on one GPU without constructing
+    an index
 
     Parameters
     ----------
@@ -82,7 +105,8 @@ def knn_gpu(res, xq, xb, k, D=None, I=None, metric=METRIC_L2, device=-1, use_cuv
         Which CUDA device in the system to run the search on. -1 indicates that
         the current thread-local device state (via cudaGetDevice) should be used
         (can also be set via torch.cuda.set_device in PyTorch)
-        Otherwise, an integer 0 <= device < numDevices indicates the GPU on which
+        Otherwise, an integer 0 <= device < numDevices indicates the GPU on
+        which
         the computation should be run
     vectorsMemoryLimit: int, optional
     queriesMemoryLimit: int, optional
@@ -107,7 +131,7 @@ def knn_gpu(res, xq, xb, k, D=None, I=None, metric=METRIC_L2, device=-1, use_cuv
         xq = xq.T
         xq_row_major = False
     else:
-        xq = np.ascontiguousarray(xq, dtype='float32')
+        xq = np.ascontiguousarray(xq, dtype="float32")
         xq_row_major = True
 
     xq_ptr = swig_ptr(xq)
@@ -117,7 +141,7 @@ def knn_gpu(res, xq, xb, k, D=None, I=None, metric=METRIC_L2, device=-1, use_cuv
     elif xq.dtype == np.float16:
         xq_type = DistanceDataType_F16
     else:
-        raise TypeError('xq must be f32 or f16')
+        raise TypeError("xq must be f32 or f16")
 
     nb, d2 = xb.shape
     assert d2 == d
@@ -127,7 +151,7 @@ def knn_gpu(res, xq, xb, k, D=None, I=None, metric=METRIC_L2, device=-1, use_cuv
         xb = xb.T
         xb_row_major = False
     else:
-        xb = np.ascontiguousarray(xb, dtype='float32')
+        xb = np.ascontiguousarray(xb, dtype="float32")
         xb_row_major = True
 
     xb_ptr = swig_ptr(xb)
@@ -137,11 +161,12 @@ def knn_gpu(res, xq, xb, k, D=None, I=None, metric=METRIC_L2, device=-1, use_cuv
     elif xb.dtype == np.float16:
         xb_type = DistanceDataType_F16
     else:
-        raise TypeError('xb must be float32 or float16')
+        raise TypeError("xb must be float32 or float16")
 
     if D is None:
         D = np.empty((nq, k), dtype=np.float32)
     else:
+        _check_writable(D, "D")
         assert D.shape == (nq, k)
         # interface takes void*, we need to check this
         assert D.dtype == np.float32
@@ -151,6 +176,7 @@ def knn_gpu(res, xq, xb, k, D=None, I=None, metric=METRIC_L2, device=-1, use_cuv
     if I is None:
         I = np.empty((nq, k), dtype=np.int64)
     else:
+        _check_writable(I, "I")
         assert I.shape == (nq, k)
 
     I_ptr = swig_ptr(I)
@@ -160,7 +186,7 @@ def knn_gpu(res, xq, xb, k, D=None, I=None, metric=METRIC_L2, device=-1, use_cuv
     elif I.dtype == I.dtype == np.int32:
         I_type = IndicesDataType_I32
     else:
-        raise TypeError('I must be i64 or i32')
+        raise TypeError("I must be i64 or i32")
 
     args = GpuDistanceParams()
     args.metric = metric
@@ -189,12 +215,14 @@ def knn_gpu(res, xq, xb, k, D=None, I=None, metric=METRIC_L2, device=-1, use_cuv
 
     return D, I
 
+
 # allows numpy ndarray usage with bfKnn for all pairwise distances
 
 
 def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
     """
-    Compute all pairwise distances between xq and xb on one GPU without constructing an index
+    Compute all pairwise distances between xq and xb on one GPU without
+    constructing an index
 
     Parameters
     ----------
@@ -214,7 +242,8 @@ def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
         Which CUDA device in the system to run the search on. -1 indicates that
         the current thread-local device state (via cudaGetDevice) should be used
         (can also be set via torch.cuda.set_device in PyTorch)
-        Otherwise, an integer 0 <= device < numDevices indicates the GPU on which
+        Otherwise, an integer 0 <= device < numDevices indicates the GPU on
+        which
         the computation should be run
 
     Returns
@@ -229,8 +258,7 @@ def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
         xq = xq.T
         xq_row_major = False
     else:
-        raise TypeError(
-            'xq matrix should be row (C) or column-major (Fortran)')
+        raise TypeError("xq matrix should be row (C) or column-major (Fortran)")
 
     xq_ptr = swig_ptr(xq)
 
@@ -239,7 +267,7 @@ def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
     elif xq.dtype == np.float16:
         xq_type = DistanceDataType_F16
     else:
-        xq = np.ascontiguousarray(xb, dtype='float32')
+        xq = np.ascontiguousarray(xb, dtype="float32")
         xq_row_major = True
 
     nb, d2 = xb.shape
@@ -250,7 +278,7 @@ def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
         xb = xb.T
         xb_row_major = False
     else:
-        xb = np.ascontiguousarray(xb, dtype='float32')
+        xb = np.ascontiguousarray(xb, dtype="float32")
         xb_row_major = True
 
     xb_ptr = swig_ptr(xb)
@@ -260,11 +288,12 @@ def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
     elif xb.dtype == np.float16:
         xb_type = DistanceDataType_F16
     else:
-        raise TypeError('xb must be float32 or float16')
+        raise TypeError("xb must be float32 or float16")
 
     if D is None:
         D = np.empty((nq, nb), dtype=np.float32)
     else:
+        _check_writable(D, "D")
         assert D.shape == (nq, nb)
         # interface takes void*, we need to check this
         assert D.dtype == np.float32

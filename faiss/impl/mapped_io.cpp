@@ -7,7 +7,7 @@
 
 #include <stdio.h>
 
-#if defined(__linux__) || defined(__FreeBSD__)
+#if defined(__linux__) || defined(__FreeBSD__) || defined(__APPLE__)
 
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -20,6 +20,7 @@
 
 #endif
 
+#include <cerrno>
 #include <cstring>
 
 #include <faiss/impl/FaissAssert.h>
@@ -27,15 +28,22 @@
 
 namespace faiss {
 
-#if defined(__linux__) || defined(__FreeBSD__)
+#if defined(__linux__) || defined(__FreeBSD__) || defined(__APPLE__)
 
 struct MmappedFileMappingOwner::PImpl {
     void* ptr = nullptr;
     size_t ptr_size = 0;
 
-    PImpl(const std::string& filename) {
-        auto f = std::unique_ptr<FILE, decltype(&fclose)>(
-                fopen(filename.c_str(), "r"), &fclose);
+    explicit PImpl(const std::string& filename) {
+        struct FileDeleter {
+            void operator()(FILE* f) const {
+                if (f)
+                    fclose(f);
+            }
+        };
+
+        auto f = std::unique_ptr<FILE, FileDeleter>(
+                fopen(filename.c_str(), "r"), FileDeleter{});
         FAISS_THROW_IF_NOT_FMT(
                 f.get(),
                 "could not open %s for reading: %s",
@@ -53,18 +61,18 @@ struct MmappedFileMappingOwner::PImpl {
         void* address = mmap(
                 nullptr, filesize, PROT_READ, MAP_SHARED, fileno(f.get()), 0);
         FAISS_THROW_IF_NOT_FMT(
-                address != nullptr, "could not mmap(): %s", strerror(errno));
+                address != MAP_FAILED, "could not mmap(): %s", strerror(errno));
 
         // btw, fd can be closed here
 
-        madvise(address, filesize, MADV_RANDOM);
+        (void)madvise(address, filesize, MADV_RANDOM);
 
         // save it
         ptr = address;
         ptr_size = filesize;
     }
 
-    PImpl(FILE* f) {
+    explicit PImpl(FILE* f) {
         // get the size
         struct stat s;
         int status = fstat(fileno(f), &s);
@@ -76,11 +84,11 @@ struct MmappedFileMappingOwner::PImpl {
         void* address =
                 mmap(nullptr, filesize, PROT_READ, MAP_SHARED, fileno(f), 0);
         FAISS_THROW_IF_NOT_FMT(
-                address != nullptr, "could not mmap(): %s", strerror(errno));
+                address != MAP_FAILED, "could not mmap(): %s", strerror(errno));
 
         // btw, fd can be closed here
 
-        madvise(address, filesize, MADV_RANDOM);
+        (void)madvise(address, filesize, MADV_RANDOM);
 
         // save it
         ptr = address;
@@ -168,12 +176,12 @@ struct MmappedFileMappingOwner::PImpl {
         const int fd = _fileno(f);
         if (fd == -1) {
             // no good
-            FAISS_THROW_FMT("could not get a HANDLE");
+            FAISS_THROW_MSG("could not get a HANDLE");
         }
 
         HANDLE file_handle = (HANDLE)_get_osfhandle(fd);
         if (file_handle == INVALID_HANDLE_VALUE) {
-            FAISS_THROW_FMT("could not get an OS HANDLE");
+            FAISS_THROW_MSG("could not get an OS HANDLE");
         }
 
         // get the size of the file
@@ -288,7 +296,8 @@ size_t MappedFileIOReader::mmap(void** ptr, size_t size, size_t nitems) {
         actual_size = mmap_owner->size() - pos;
     }
 
-    size_t actual_nitems = (actual_size + size - 1) / size;
+    // Whole items only, so that reading a truncated vector fails.
+    size_t actual_nitems = actual_size / size;
     if (actual_nitems == 0) {
         return 0;
     }

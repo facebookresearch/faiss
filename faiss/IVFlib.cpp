@@ -8,8 +8,8 @@
 #include <faiss/IVFlib.h>
 #include <omp.h>
 
+#include <algorithm>
 #include <memory>
-#include <numeric>
 
 #include <faiss/IndexAdditiveQuantizer.h>
 #include <faiss/IndexIVFAdditiveQuantizer.h>
@@ -19,7 +19,9 @@
 #include <faiss/MetaIndexes.h>
 #include <faiss/clone_index.h>
 #include <faiss/impl/FaissAssert.h>
+#include <faiss/impl/simd_dispatch.h>
 #include <faiss/index_io.h>
+#include <faiss/utils/Heap.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/hamming.h>
 #include <faiss/utils/utils.h>
@@ -37,7 +39,7 @@ void check_compatible_for_merge(const Index* index0, const Index* index1) {
         FAISS_THROW_IF_NOT_MSG(pt1, "both indexes should be pretransforms");
 
         FAISS_THROW_IF_NOT(pt0->chain.size() == pt1->chain.size());
-        for (int i = 0; i < pt0->chain.size(); i++) {
+        for (size_t i = 0; i < pt0->chain.size(); i++) {
             FAISS_THROW_IF_NOT(typeid(pt0->chain[i]) == typeid(pt1->chain[i]));
         }
 
@@ -58,7 +60,7 @@ void check_compatible_for_merge(const Index* index0, const Index* index1) {
         ivf0->check_compatible_for_merge(*ivf1);
     }
 
-    // TODO: check as thoroughfully for other index types
+    // TODO: check as thoroughly for other index types
 }
 
 const IndexIVF* try_extract_index_ivf(const Index* index) {
@@ -125,7 +127,7 @@ void search_centroid(
         index = index_pre->index;
     }
     faiss::IndexIVF* index_ivf = dynamic_cast<faiss::IndexIVF*>(index);
-    assert(index_ivf);
+    FAISS_THROW_IF_NOT_MSG(index_ivf, "could not extract IVF index");
     index_ivf->quantizer->assign(n, x, centroid_ids);
 }
 
@@ -146,7 +148,7 @@ void search_and_return_centroids(
         index = index_pre->index;
     }
     faiss::IndexIVF* index_ivf = dynamic_cast<faiss::IndexIVF*>(index);
-    assert(index_ivf);
+    FAISS_THROW_IF_NOT_MSG(index_ivf, "could not extract IVF index");
 
     size_t nprobe = index_ivf->nprobe;
     std::vector<idx_t> cent_nos(n * nprobe);
@@ -155,8 +157,9 @@ void search_and_return_centroids(
             n, x, nprobe, cent_dis.data(), cent_nos.data());
 
     if (query_centroid_ids) {
-        for (size_t i = 0; i < n; i++)
+        for (size_t i = 0; i < n; i++) {
             query_centroid_ids[i] = cent_nos[i * nprobe];
+        }
     }
 
     index_ivf->search_preassigned(
@@ -165,21 +168,23 @@ void search_and_return_centroids(
     for (size_t i = 0; i < n * k; i++) {
         idx_t label = labels[i];
         if (label < 0) {
-            if (result_centroid_ids)
+            if (result_centroid_ids) {
                 result_centroid_ids[i] = -1;
+            }
         } else {
             long list_no = lo_listno(label);
             long list_index = lo_offset(label);
-            if (result_centroid_ids)
+            if (result_centroid_ids) {
                 result_centroid_ids[i] = list_no;
+            }
             labels[i] = index_ivf->invlists->get_single_id(list_no, list_index);
         }
     }
 }
 
-SlidingIndexWindow::SlidingIndexWindow(Index* index) : index(index) {
+SlidingIndexWindow::SlidingIndexWindow(Index* index_) : index(index_) {
     n_slice = 0;
-    IndexIVF* index_ivf = const_cast<IndexIVF*>(extract_index_ivf(index));
+    IndexIVF* index_ivf = const_cast<IndexIVF*>(extract_index_ivf(index_));
     ils = dynamic_cast<ArrayInvertedLists*>(index_ivf->invlists);
     FAISS_THROW_IF_NOT_MSG(
             ils, "only supports indexes with ArrayInvertedLists");
@@ -192,10 +197,11 @@ static void shift_and_add(
         std::vector<T>& dst,
         size_t remove,
         const std::vector<T>& src) {
-    if (remove > 0)
+    if (remove > 0) {
         memmove(dst.data(),
                 dst.data() + remove,
                 (dst.size() - remove) * sizeof(T));
+    }
     size_t insert_point = dst.size() - remove;
     dst.resize(insert_point + src.size());
     memcpy(dst.data() + insert_point, src.data(), src.size() * sizeof(T));
@@ -206,10 +212,11 @@ static void shift_and_add(
         MaybeOwnedVector<T>& dst,
         size_t remove,
         const MaybeOwnedVector<T>& src) {
-    if (remove > 0)
+    if (remove > 0) {
         memmove(dst.data(),
                 dst.data() + remove,
                 (dst.size() - remove) * sizeof(T));
+    }
     size_t insert_point = dst.size() - remove;
     dst.resize(insert_point + src.size());
     memcpy(dst.data() + insert_point, src.data(), src.size() * sizeof(T));
@@ -217,14 +224,16 @@ static void shift_and_add(
 
 template <class T>
 static void remove_from_begin(std::vector<T>& v, size_t remove) {
-    if (remove > 0)
+    if (remove > 0) {
         v.erase(v.begin(), v.begin() + remove);
+    }
 }
 
 template <class T>
 static void remove_from_begin(MaybeOwnedVector<T>& v, size_t remove) {
-    if (remove > 0)
+    if (remove > 0) {
         v.erase(v.begin(), v.begin() + remove);
+    }
 }
 
 void SlidingIndexWindow::step(const Index* sub_index, bool remove_oldest) {
@@ -242,7 +251,7 @@ void SlidingIndexWindow::step(const Index* sub_index, bool remove_oldest) {
     IndexIVF* index_ivf = extract_index_ivf(index);
 
     if (remove_oldest && ils2) {
-        for (int i = 0; i < nlist; i++) {
+        for (size_t i = 0; i < nlist; i++) {
             std::vector<size_t>& sizesi = sizes[i];
             size_t amount_to_remove = sizesi[0];
             index_ivf->ntotal += ils2->ids[i].size() - amount_to_remove;
@@ -258,7 +267,7 @@ void SlidingIndexWindow::step(const Index* sub_index, bool remove_oldest) {
             sizesi[n_slice - 1] = ils->ids[i].size();
         }
     } else if (ils2) {
-        for (int i = 0; i < nlist; i++) {
+        for (size_t i = 0; i < nlist; i++) {
             index_ivf->ntotal += ils2->ids[i].size();
             shift_and_add(ils->ids[i], 0, ils2->ids[i]);
             shift_and_add(ils->codes[i], 0, ils2->codes[i]);
@@ -266,7 +275,7 @@ void SlidingIndexWindow::step(const Index* sub_index, bool remove_oldest) {
         }
         n_slice++;
     } else if (remove_oldest) {
-        for (int i = 0; i < nlist; i++) {
+        for (size_t i = 0; i < nlist; i++) {
             size_t amount_to_remove = sizes[i][0];
             index_ivf->ntotal -= amount_to_remove;
             remove_from_begin(ils->ids[i], amount_to_remove);
@@ -289,7 +298,8 @@ void SlidingIndexWindow::step(const Index* sub_index, bool remove_oldest) {
 ArrayInvertedLists* get_invlist_range(const Index* index, long i0, long i1) {
     const IndexIVF* ivf = extract_index_ivf(index);
 
-    FAISS_THROW_IF_NOT(0 <= i0 && i0 <= i1 && i1 <= ivf->nlist);
+    FAISS_THROW_IF_NOT(
+            0 <= i0 && i0 <= i1 && static_cast<size_t>(i1) <= ivf->nlist);
 
     const InvertedLists* src = ivf->invlists;
 
@@ -312,12 +322,14 @@ void set_invlist_range(
         ArrayInvertedLists* src) {
     IndexIVF* ivf = extract_index_ivf(index);
 
-    FAISS_THROW_IF_NOT(0 <= i0 && i0 <= i1 && i1 <= ivf->nlist);
+    FAISS_THROW_IF_NOT(
+            0 <= i0 && i0 <= i1 && static_cast<size_t>(i1) <= ivf->nlist);
 
     ArrayInvertedLists* dst = dynamic_cast<ArrayInvertedLists*>(ivf->invlists);
     FAISS_THROW_IF_NOT_MSG(dst, "only ArrayInvertedLists supported");
     FAISS_THROW_IF_NOT(
-            src->nlist == i1 - i0 && dst->code_size == src->code_size);
+            src->nlist == static_cast<size_t>(i1 - i0) &&
+            dst->code_size == src->code_size);
 
     size_t ntotal = index->ntotal;
     for (long i = i0; i < i1; i++) {
@@ -335,7 +347,7 @@ static size_t count_ndis(
         const idx_t* Iq) {
     size_t nb_dis = 0;
     const InvertedLists* il = index_ivf->invlists;
-    for (idx_t i = 0; i < n_list_scan; i++) {
+    for (size_t i = 0; i < n_list_scan; i++) {
         if (Iq[i] >= 0) {
             nb_dis += il->list_size(Iq[i]);
         }
@@ -397,6 +409,103 @@ void search_with_parameters(
     }
 }
 
+namespace {
+
+template <class C>
+void scan_one_query_per_code(
+        const IndexIVF& index_ivf,
+        InvertedListScanner& scanner,
+        const idx_t* keys,
+        const float* coarse_dis,
+        size_t nprobe,
+        idx_t k,
+        float* distances,
+        idx_t* labels) {
+    heap_heapify<C>(k, distances, labels);
+    const InvertedLists* invlists = index_ivf.invlists;
+    for (size_t j = 0; j < nprobe; j++) {
+        const idx_t key = keys[j];
+        if (key < 0) {
+            continue;
+        }
+        scanner.set_list(key, coarse_dis[j]);
+        const size_t list_size = invlists->list_size(key);
+        InvertedLists::ScopedCodes codes(invlists, key);
+        InvertedLists::ScopedIds ids(invlists, key);
+        const uint8_t* code = codes.get();
+        for (size_t i = 0; i < list_size; i++, code += index_ivf.code_size) {
+            const float dis = scanner.distance_to_code(code);
+            if (C::cmp(distances[0], dis)) {
+                heap_replace_top<C>(k, distances, labels, dis, ids[i]);
+            }
+        }
+    }
+    heap_reorder<C>(k, distances, labels);
+}
+
+} // namespace
+
+void search_with_distance_to_code(
+        const Index* index,
+        idx_t n,
+        const float* x,
+        idx_t k,
+        float* distances,
+        idx_t* labels,
+        size_t nprobe) {
+    std::unique_ptr<const float[]> del;
+    if (auto ip = dynamic_cast<const IndexPreTransform*>(index)) {
+        const float* xt = ip->apply_chain(n, x);
+        if (xt != x) {
+            del.reset(xt);
+        }
+        x = xt;
+        index = ip->index;
+    }
+    const IndexIVF* index_ivf = dynamic_cast<const IndexIVF*>(index);
+    FAISS_THROW_IF_NOT(index_ivf);
+    nprobe = std::min(nprobe, index_ivf->nlist);
+
+    std::vector<idx_t> Iq(nprobe * n);
+    std::vector<float> Dq(nprobe * n);
+    index_ivf->quantizer->search(n, x, nprobe, Dq.data(), Iq.data());
+
+#pragma omp parallel
+    {
+        std::unique_ptr<InvertedListScanner> scanner(
+                index_ivf->get_InvertedListScanner());
+#pragma omp for
+        for (idx_t q = 0; q < n; q++) {
+            scanner->set_query(x + q * index_ivf->d);
+            const idx_t* keys = Iq.data() + q * nprobe;
+            const float* coarse_dis = Dq.data() + q * nprobe;
+            float* D = distances + q * k;
+            idx_t* I = labels + q * k;
+            if (scanner->keep_max) {
+                scan_one_query_per_code<CMin<float, idx_t>>(
+                        *index_ivf,
+                        *scanner,
+                        keys,
+                        coarse_dis,
+                        nprobe,
+                        k,
+                        D,
+                        I);
+            } else {
+                scan_one_query_per_code<CMax<float, idx_t>>(
+                        *index_ivf,
+                        *scanner,
+                        keys,
+                        coarse_dis,
+                        nprobe,
+                        k,
+                        D,
+                        I);
+            }
+        }
+    }
+}
+
 void range_search_with_parameters(
         const Index* index,
         idx_t n,
@@ -450,12 +559,12 @@ void range_search_with_parameters(
 IndexIVFResidualQuantizer* ivf_residual_from_quantizer(
         const ResidualQuantizer& rq,
         int nlevel) {
-    FAISS_THROW_IF_NOT(nlevel > 0 && nlevel + 1 < rq.M);
+    FAISS_THROW_IF_NOT(nlevel > 0 && static_cast<size_t>(nlevel + 1) < rq.M);
 
     std::vector<size_t> nbits(nlevel);
     std::copy(rq.nbits.begin(), rq.nbits.begin() + nlevel, nbits.begin());
     std::unique_ptr<ResidualCoarseQuantizer> rcq(
-            new ResidualCoarseQuantizer(rq.d, nbits));
+            new ResidualCoarseQuantizer(static_cast<int>(rq.d), nbits));
 
     // set the coarse quantizer from the 2 first quantizers
     rcq->rq.initialize_from(rq);
@@ -470,7 +579,7 @@ IndexIVFResidualQuantizer* ivf_residual_from_quantizer(
 
     // build a IVFResidualQuantizer from that
     std::vector<size_t> nbits_refined;
-    for (int i = nlevel; i < rq.M; i++) {
+    for (size_t i = nlevel; i < rq.M; i++) {
         nbits_refined.push_back(rq.nbits[i]);
     }
     std::unique_ptr<IndexIVFResidualQuantizer> index(
@@ -482,7 +591,8 @@ IndexIVFResidualQuantizer* ivf_residual_from_quantizer(
                     faiss::METRIC_L2,
                     rq.search_type));
     index->own_fields = true;
-    rcq.release();
+    // Ownership transferred to index via own_fields = true
+    (void)rcq.release();
     index->by_residual = true;
     index->rq.initialize_from(rq, nlevel);
     index->is_trained = true;
@@ -506,39 +616,43 @@ void ivf_residual_add_from_flat_codes(
     const ResidualQuantizer& rq = index->rq;
 
     // populate inverted lists
-#pragma omp parallel if (nb > 10000)
-    {
-        std::vector<uint8_t> tmp_code(index->code_size);
-        std::vector<float> tmp(rq.d);
-        int nt = omp_get_num_threads();
-        int rank = omp_get_thread_num();
+    with_simd_level([&]<SIMDLevel SL>() {
+#pragma omp parallel
+        {
+            std::vector<uint8_t> tmp_code(index->rq.code_size);
+            std::vector<float> tmp(rq.d);
+            int nt = omp_get_num_threads();
+            int rank = omp_get_thread_num();
 
 #pragma omp for
-        for (idx_t i = 0; i < nb; i++) {
-            const uint8_t* code = &raw_codes[i * code_size];
-            BitstringReader rd(code, code_size);
-            idx_t list_no = rd.read(rcq->rq.tot_bits);
+            for (idx_t i = 0; i < static_cast<idx_t>(nb); i++) {
+                const uint8_t* code = &raw_codes[i * code_size];
+                BitstringReader rd(code, code_size);
+                idx_t list_no = rd.read(static_cast<int>(rcq->rq.tot_bits));
 
-            if (list_no % nt ==
-                rank) { // each thread takes care of 1/nt of the invlists
-                // copy AQ indexes one by one
-                BitstringWriter wr(tmp_code.data(), tmp_code.size());
-                for (int j = 0; j < rq.M; j++) {
-                    int nbit = rq.nbits[j];
-                    wr.write(rd.read(nbit), nbit);
+                if (list_no % nt ==
+                    rank) { // each thread takes care of 1/nt of the invlists
+                    // copy AQ indexes one by one
+                    BitstringWriter wr(tmp_code.data(), tmp_code.size());
+                    for (size_t j = 0; j < rq.M; j++) {
+                        int nbit = static_cast<int>(rq.nbits[j]);
+                        wr.write(rd.read(nbit), nbit);
+                    }
+                    // we need to recompute the norm
+                    // decode first, does not use the norm component, so that's
+                    // ok
+                    index->rq.decode(tmp_code.data(), tmp.data(), 1);
+                    float norm = fvec_norm_L2sqr<SL>(tmp.data(), rq.d);
+                    wr.write(
+                            rq.encode_norm(norm),
+                            static_cast<int>(rq.norm_bits));
+
+                    // add code to the inverted list
+                    invlists.add_entry(list_no, i, tmp_code.data());
                 }
-                // we need to recompute the norm
-                // decode first, does not use the norm component, so that's
-                // ok
-                index->rq.decode(tmp_code.data(), tmp.data(), 1);
-                float norm = fvec_norm_L2sqr(tmp.data(), rq.d);
-                wr.write(rq.encode_norm(norm), rq.norm_bits);
-
-                // add code to the inverted list
-                invlists.add_entry(list_no, i, tmp_code.data());
             }
         }
-    }
+    });
     index->ntotal += nb;
 }
 
@@ -546,63 +660,85 @@ int64_t DefaultShardingFunction::operator()(int64_t i, int64_t shard_count) {
     return i % shard_count;
 }
 
+namespace {
+
+/// Returns the IndexIVF of an index that shard_ivf_index_centroids accepts:
+/// an IndexIVF, or an IndexPreTransform whose sub-index is an IndexIVF.
+/// Returns nullptr for any other index.
+IndexIVF* get_shardable_ivf(Index* index) {
+    auto* pt = dynamic_cast<IndexPreTransform*>(index);
+    return dynamic_cast<IndexIVF*>(pt ? pt->index : index);
+}
+
+template <typename QuantizerType>
+void check_sharding_args(
+        const QuantizerType* quantizer,
+        const std::string& filename_template) {
+    FAISS_THROW_IF_MSG(quantizer->ntotal == 0, "No centroids to shard.");
+    FAISS_THROW_IF_MSG(
+            filename_template.find("%d") == std::string::npos,
+            "Invalid filename_template. Must contain format specifier for shard count.");
+}
+
+} // namespace
+
 void handle_ivf(
-        faiss::IndexIVF* index,
+        faiss::Index* index,
         int64_t shard_count,
         const std::string& filename_template,
         ShardingFunction* sharding_function,
         bool generate_ids) {
-    std::vector<faiss::IndexIVF*> sharded_indexes(shard_count);
-    auto clone = static_cast<faiss::IndexIVF*>(faiss::clone_index(index));
-    clone->quantizer->reset();
-    for (int64_t i = 0; i < shard_count; i++) {
-        sharded_indexes[i] =
-                static_cast<faiss::IndexIVF*>(faiss::clone_index(clone));
-        if (generate_ids) {
-            // Assume the quantizer does not natively support add_with_ids.
-            sharded_indexes[i]->quantizer =
-                    new IndexIDMap2(sharded_indexes[i]->quantizer);
-        }
-    }
-
+    const faiss::Index* quantizer = get_shardable_ivf(index)->quantizer;
     // assign centroids to each sharded Index based on sharding_function, and
     // add them to the quantizer of each sharded index
     std::vector<std::vector<float>> sharded_centroids(shard_count);
     std::vector<std::vector<idx_t>> xids(shard_count);
-    for (int64_t i = 0; i < index->quantizer->ntotal; i++) {
+    for (int64_t i = 0; i < quantizer->ntotal; i++) {
         int64_t shard_id = (*sharding_function)(i, shard_count);
         // Since the quantizer does not natively support add_with_ids, we simply
         // generate them.
         xids[shard_id].push_back(i);
-        float* reconstructed = new float[index->quantizer->d];
-        index->quantizer->reconstruct(i, reconstructed);
+        float* reconstructed = new float[quantizer->d];
+        quantizer->reconstruct(i, reconstructed);
         sharded_centroids[shard_id].insert(
                 sharded_centroids[shard_id].end(),
                 &reconstructed[0],
-                &reconstructed[index->quantizer->d]);
+                &reconstructed[quantizer->d]);
         delete[] reconstructed;
     }
+
+    std::unique_ptr<faiss::Index> clone(faiss::clone_index(index));
+    get_shardable_ivf(clone.get())->quantizer->reset();
     for (int64_t i = 0; i < shard_count; i++) {
+        std::unique_ptr<faiss::Index> sharded(faiss::clone_index(clone.get()));
+        faiss::IndexIVF* sharded_index = get_shardable_ivf(sharded.get());
         if (generate_ids) {
-            sharded_indexes[i]->quantizer->add_with_ids(
-                    sharded_centroids[i].size() / index->quantizer->d,
+            // Assume the quantizer does not natively support add_with_ids.
+            // The IDMap wraps the cloned quantizer; own_fields makes it delete
+            // that quantizer when sharded_index (which owns the IDMap) is
+            // freed.
+            auto* id_quantizer = new IndexIDMap2(sharded_index->quantizer);
+            id_quantizer->own_fields = true;
+            sharded_index->quantizer = id_quantizer;
+            sharded_index->quantizer->add_with_ids(
+                    sharded_centroids[i].size() / quantizer->d,
                     sharded_centroids[i].data(),
                     xids[i].data());
         } else {
-            sharded_indexes[i]->quantizer->add(
-                    sharded_centroids[i].size() / index->quantizer->d,
+            sharded_index->quantizer->add(
+                    sharded_centroids[i].size() / quantizer->d,
                     sharded_centroids[i].data());
         }
-    }
-
-    for (int64_t i = 0; i < shard_count; i++) {
         char fname[256];
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-nonliteral"
+#endif
         snprintf(fname, 256, filename_template.c_str(), i);
-        faiss::write_index(sharded_indexes[i], fname);
-    }
-
-    for (int64_t i = 0; i < shard_count; i++) {
-        delete sharded_indexes[i];
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
+        faiss::write_index(sharded.get(), fname);
     }
 }
 
@@ -612,22 +748,6 @@ void handle_binary_ivf(
         const std::string& filename_template,
         ShardingFunction* sharding_function,
         bool generate_ids) {
-    std::vector<faiss::IndexBinaryIVF*> sharded_indexes(shard_count);
-
-    auto clone = static_cast<faiss::IndexBinaryIVF*>(
-            faiss::clone_binary_index(index));
-    clone->quantizer->reset();
-
-    for (int64_t i = 0; i < shard_count; i++) {
-        sharded_indexes[i] = static_cast<faiss::IndexBinaryIVF*>(
-                faiss::clone_binary_index(clone));
-        if (generate_ids) {
-            // Assume the quantizer does not natively support add_with_ids.
-            sharded_indexes[i]->quantizer =
-                    new IndexBinaryIDMap2(sharded_indexes[i]->quantizer);
-        }
-    }
-
     // assign centroids to each sharded Index based on sharding_function, and
     // add them to the quantizer of each sharded index
     int64_t reconstruction_size = index->quantizer->d / 8;
@@ -646,75 +766,64 @@ void handle_binary_ivf(
                 &reconstructed[reconstruction_size]);
         delete[] reconstructed;
     }
+
+    auto clone = static_cast<faiss::IndexBinaryIVF*>(
+            faiss::clone_binary_index(index));
+    clone->quantizer->reset();
     for (int64_t i = 0; i < shard_count; i++) {
+        auto sharded_index = static_cast<faiss::IndexBinaryIVF*>(
+                faiss::clone_binary_index(clone));
         if (generate_ids) {
-            sharded_indexes[i]->quantizer->add_with_ids(
+            // Assume the quantizer does not natively support add_with_ids.
+            // The IDMap wraps the cloned quantizer; own_fields makes it delete
+            // that quantizer when sharded_index (which owns the IDMap) is
+            // freed.
+            auto* id_quantizer =
+                    new IndexBinaryIDMap2(sharded_index->quantizer);
+            id_quantizer->own_fields = true;
+            sharded_index->quantizer = id_quantizer;
+            sharded_index->quantizer->add_with_ids(
                     sharded_centroids[i].size() / reconstruction_size,
                     sharded_centroids[i].data(),
                     xids[i].data());
         } else {
-            sharded_indexes[i]->quantizer->add(
+            sharded_index->quantizer->add(
                     sharded_centroids[i].size() / reconstruction_size,
                     sharded_centroids[i].data());
         }
-    }
-
-    for (int64_t i = 0; i < shard_count; i++) {
         char fname[256];
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-nonliteral"
+#endif
         snprintf(fname, 256, filename_template.c_str(), i);
-        faiss::write_index_binary(sharded_indexes[i], fname);
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
+        faiss::write_index_binary(sharded_index, fname);
+        delete sharded_index;
     }
-
-    for (int64_t i = 0; i < shard_count; i++) {
-        delete sharded_indexes[i];
-    }
-}
-
-template <typename IndexType>
-void sharding_helper(
-        IndexType* index,
-        int64_t shard_count,
-        const std::string& filename_template,
-        ShardingFunction* sharding_function,
-        bool generate_ids) {
-    FAISS_THROW_IF_MSG(index->quantizer->ntotal == 0, "No centroids to shard.");
-    FAISS_THROW_IF_MSG(
-            filename_template.find("%d") == std::string::npos,
-            "Invalid filename_template. Must contain format specifier for shard count.");
-
-    DefaultShardingFunction default_sharding_function;
-    if (sharding_function == nullptr) {
-        sharding_function = &default_sharding_function;
-    }
-
-    if (typeid(IndexType) == typeid(faiss::IndexIVF)) {
-        handle_ivf(
-                dynamic_cast<faiss::IndexIVF*>(index),
-                shard_count,
-                filename_template,
-                sharding_function,
-                generate_ids);
-    } else if (typeid(IndexType) == typeid(faiss::IndexBinaryIVF)) {
-        handle_binary_ivf(
-                dynamic_cast<faiss::IndexBinaryIVF*>(index),
-                shard_count,
-                filename_template,
-                sharding_function,
-                generate_ids);
-    }
+    delete clone;
 }
 
 void shard_ivf_index_centroids(
-        faiss::IndexIVF* index,
+        faiss::Index* index,
         int64_t shard_count,
         const std::string& filename_template,
         ShardingFunction* sharding_function,
         bool generate_ids) {
-    sharding_helper(
+    const faiss::IndexIVF* index_ivf = get_shardable_ivf(index);
+    FAISS_THROW_IF_MSG(
+            index_ivf == nullptr,
+            "index must be an IndexIVF, or an IndexPreTransform whose sub-index is an IndexIVF.");
+    check_sharding_args(index_ivf->quantizer, filename_template);
+
+    DefaultShardingFunction default_sharding_function;
+    handle_ivf(
             index,
             shard_count,
             filename_template,
-            sharding_function,
+            sharding_function ? sharding_function : &default_sharding_function,
             generate_ids);
 }
 
@@ -724,11 +833,14 @@ void shard_binary_ivf_index_centroids(
         const std::string& filename_template,
         ShardingFunction* sharding_function,
         bool generate_ids) {
-    sharding_helper(
+    check_sharding_args(index->quantizer, filename_template);
+
+    DefaultShardingFunction default_sharding_function;
+    handle_binary_ivf(
             index,
             shard_count,
             filename_template,
-            sharding_function,
+            sharding_function ? sharding_function : &default_sharding_function,
             generate_ids);
 }
 

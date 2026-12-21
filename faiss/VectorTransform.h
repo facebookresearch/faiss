@@ -26,8 +26,8 @@ struct VectorTransform {
     int d_in;  ///! input dimension
     int d_out; ///! output dimension
 
-    explicit VectorTransform(int d_in = 0, int d_out = 0)
-            : d_in(d_in), d_out(d_out), is_trained(true) {}
+    explicit VectorTransform(int d_in_val = 0, int d_out_val = 0)
+            : d_in(d_in_val), d_out(d_out_val), is_trained(true) {}
 
     /// set if the VectorTransform does not require training, or if
     /// training is done already
@@ -37,7 +37,7 @@ struct VectorTransform {
      * nothing by default.
      *
      * @param n      nb of training vectors
-     * @param x      training vecors, size n * d
+     * @param x      training vectors, size n * d
      */
     virtual void train(idx_t n, const float* x);
 
@@ -82,9 +82,9 @@ struct LinearTransform : VectorTransform {
 
     /// both d_in > d_out and d_out < d_in are supported
     explicit LinearTransform(
-            int d_in = 0,
-            int d_out = 0,
-            bool have_bias = false);
+            int din = 0,
+            int dout = 0,
+            bool have_bias_in = false);
 
     /// same as apply, but result is pre-allocated
     void apply_noalloc(idx_t n, const float* x, float* xt) const override;
@@ -114,8 +114,8 @@ struct LinearTransform : VectorTransform {
 /// Randomly rotate a set of vectors
 struct RandomRotationMatrix : LinearTransform {
     /// both d_in > d_out and d_out < d_in are supported
-    RandomRotationMatrix(int d_in, int d_out)
-            : LinearTransform(d_in, d_out, false) {}
+    RandomRotationMatrix(int d_in_val, int d_out_val)
+            : LinearTransform(d_in_val, d_out_val, false) {}
 
     /// must be called before the transform is used
     void init(int seed);
@@ -124,6 +124,55 @@ struct RandomRotationMatrix : LinearTransform {
     void train(idx_t n, const float* x) override;
 
     RandomRotationMatrix() {}
+};
+
+/** Three rounds of random sign-flip + Fast Walsh-Hadamard Transform.
+ * Produces a pseudo-random rotation in O(d log d) time.
+ * d_out is the smallest power of 2 >= d_in (zero-padded as needed).
+ *
+ * With pad_to_power_of_2 = false, d_out is the smallest multiple of 64 >= d_in
+ * instead, which avoids e.g. padding d = 1536 to 2048. When that d_out is not
+ * a power of 2, the transform runs four rounds. Each round flips the signs of
+ * all d_out components, applies a normalized FWHT to the first (rounds 1 and
+ * 3) or the last (rounds 2 and 4) t of them, t being the largest power of 2
+ * <= d_out, and then mixes the two halves of the vector with the butterfly
+ * (x_j, x_{j + d_out/2}) -> (x_j + x_{j + d_out/2}, x_j - x_{j + d_out/2})
+ * / sqrt(2). This is the FHT-Kac rotation of the RaBitQ library.
+ *
+ * In index_factory: "HR" (power of 2) or "HRk" (multiple of 64), optionally
+ * followed by the seed, e.g. "HRk7".
+ */
+struct HadamardRotation : VectorTransform {
+    uint32_t seed{};
+
+    /// d_out is the smallest power of 2 >= d_in if true (the default), the
+    /// smallest multiple of 64 >= d_in if false
+    bool pad_to_power_of_2 = true;
+
+    /// Sign-flip vectors, each of size d_out, generated from seed.
+    std::vector<float> signs1, signs2, signs3;
+
+    /// Sign-flip vector of the fourth round. Only used, and only non-empty,
+    /// when d_out is not a power of 2.
+    std::vector<float> signs4;
+
+    explicit HadamardRotation(
+            int d,
+            uint32_t seed = 12345,
+            bool pad_to_power_of_2 = true);
+
+    void init(uint32_t seed_in);
+
+    void train(idx_t n, const float* x) override;
+
+    void apply_noalloc(idx_t n, const float* x, float* xt) const override;
+
+    /// Apply the inverse transform when d_in == d_out.
+    void reverse_transform(idx_t n, const float* xt, float* x) const override;
+
+    void check_identical(const VectorTransform& other) const override;
+
+    HadamardRotation() {}
 };
 
 /** Applies a principal component analysis on a set of vectors,
@@ -160,10 +209,10 @@ struct PCAMatrix : LinearTransform {
 
     // the final matrix is computed after random rotation and/or whitening
     explicit PCAMatrix(
-            int d_in = 0,
-            int d_out = 0,
-            float eigen_power = 0,
-            bool random_rotation = false);
+            int din = 0,
+            int dout = 0,
+            float eigen_power_in = 0,
+            bool random_rotation_in = false);
 
     /// train on n vectors. If n < d_in then the eigenvector matrix
     /// will be completed with 0s
@@ -210,7 +259,7 @@ struct ITQTransform : VectorTransform {
     // concatenation of PCA + ITQ transformation
     LinearTransform pca_then_itq;
 
-    explicit ITQTransform(int d_in = 0, int d_out = 0, bool do_pca = false);
+    explicit ITQTransform(int din = 0, int dout = 0, bool do_pca_in = false);
 
     void train(idx_t n, const float* x) override;
 
@@ -244,12 +293,12 @@ struct OPQMatrix : LinearTransform {
     ProductQuantizer* pq = nullptr;
 
     /// if d2 != -1, output vectors of this dimension
-    explicit OPQMatrix(int d = 0, int M = 1, int d2 = -1);
+    explicit OPQMatrix(int d = 0, int M_in = 1, int d2 = -1);
 
     void train(idx_t n, const float* x) override;
 };
 
-/** remap dimensions for intput vectors, possibly inserting 0s
+/** remap dimensions for input vectors, possibly inserting 0s
  * strictly speaking this is also a linear transform but we don't want
  * to compute it with matrix multiplies */
 struct RemapDimensionsTransform : VectorTransform {
@@ -257,12 +306,12 @@ struct RemapDimensionsTransform : VectorTransform {
     /// -1 -> set output to 0
     std::vector<int> map;
 
-    RemapDimensionsTransform(int d_in, int d_out, const int* map);
+    RemapDimensionsTransform(int din, int dout, const int* map);
 
     /// remap input to output, skipping or inserting dimensions as needed
     /// if uniform: distribute dimensions uniformly
     /// otherwise just take the d_out first ones.
-    RemapDimensionsTransform(int d_in, int d_out, bool uniform = true);
+    RemapDimensionsTransform(int din, int dout, bool uniform = true);
 
     void apply_noalloc(idx_t n, const float* x, float* xt) const override;
 
@@ -278,7 +327,7 @@ struct RemapDimensionsTransform : VectorTransform {
 struct NormalizationTransform : VectorTransform {
     float norm;
 
-    explicit NormalizationTransform(int d, float norm = 2.0);
+    explicit NormalizationTransform(int d, float norm_in = 2.0);
     NormalizationTransform();
 
     void apply_noalloc(idx_t n, const float* x, float* xt) const override;

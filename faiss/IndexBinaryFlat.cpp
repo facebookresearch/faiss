@@ -18,7 +18,7 @@
 
 namespace faiss {
 
-IndexBinaryFlat::IndexBinaryFlat(idx_t d) : IndexBinary(d) {}
+IndexBinaryFlat::IndexBinaryFlat(idx_t d_) : IndexBinary(d_) {}
 
 void IndexBinaryFlat::add(idx_t n, const uint8_t* x) {
     xb.insert(xb.end(), x, x + n * code_size);
@@ -100,6 +100,7 @@ size_t IndexBinaryFlat::remove_ids(const IDSelector& sel) {
 }
 
 void IndexBinaryFlat::reconstruct(idx_t key, uint8_t* recons) const {
+    FAISS_THROW_IF_NOT(key >= 0 && key < ntotal);
     memcpy(recons, &(xb[code_size * key]), sizeof(*recons) * code_size);
 }
 

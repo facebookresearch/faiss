@@ -41,17 +41,7 @@ struct DistanceComputer {
             float& dis0,
             float& dis1,
             float& dis2,
-            float& dis3) {
-        // compute first, assign next
-        const float d0 = this->operator()(idx0);
-        const float d1 = this->operator()(idx1);
-        const float d2 = this->operator()(idx2);
-        const float d3 = this->operator()(idx3);
-        dis0 = d0;
-        dis1 = d1;
-        dis2 = d2;
-        dis3 = d3;
-    }
+            float& dis3);
 
     /// compute distance between two stored vectors
     virtual float symmetric_dis(idx_t i, idx_t j) = 0;
@@ -60,14 +50,14 @@ struct DistanceComputer {
 };
 
 /* Wrap the distance computer into one that negates the
-   distances. This makes supporting INNER_PRODUCE search easier */
+   distances. This makes supporting INNER_PRODUCT search easier */
 
 struct NegativeDistanceComputer : DistanceComputer {
     /// owned by this
     DistanceComputer* basedis;
 
-    explicit NegativeDistanceComputer(DistanceComputer* basedis)
-            : basedis(basedis) {}
+    explicit NegativeDistanceComputer(DistanceComputer* basedis_)
+            : basedis(basedis_) {}
 
     void set_query(const float* x) override {
         basedis->set_query(x);
@@ -100,7 +90,7 @@ struct NegativeDistanceComputer : DistanceComputer {
         return -basedis->symmetric_dis(i, j);
     }
 
-    virtual ~NegativeDistanceComputer() {
+    virtual ~NegativeDistanceComputer() override {
         delete basedis;
     }
 };
@@ -113,19 +103,108 @@ struct FlatCodesDistanceComputer : DistanceComputer {
     const uint8_t* codes;
     size_t code_size;
 
-    FlatCodesDistanceComputer(const uint8_t* codes, size_t code_size)
-            : codes(codes), code_size(code_size) {}
+    const float* q = nullptr; // not used in all distance computers
 
-    FlatCodesDistanceComputer() : codes(nullptr), code_size(0) {}
+    FlatCodesDistanceComputer(
+            const uint8_t* codes_,
+            size_t code_size_,
+            const float* q_ = nullptr)
+            : codes(codes_), code_size(code_size_), q(q_) {}
+
+    explicit FlatCodesDistanceComputer(const float* q_)
+            : codes(nullptr), code_size(0), q(q_) {}
+
+    FlatCodesDistanceComputer() : codes(nullptr), code_size(0), q(nullptr) {}
 
     float operator()(idx_t i) override {
         return distance_to_code(codes + i * code_size);
     }
 
+    void distances_batch_4(
+            const idx_t idx0,
+            const idx_t idx1,
+            const idx_t idx2,
+            const idx_t idx3,
+            float& dis0,
+            float& dis1,
+            float& dis2,
+            float& dis3) override {
+        distance_to_code_batch_4(
+                codes + idx0 * code_size,
+                codes + idx1 * code_size,
+                codes + idx2 * code_size,
+                codes + idx3 * code_size,
+                dis0,
+                dis1,
+                dis2,
+                dis3);
+    }
+
+    /// Computes a partial dot product over a slice of the query vector.
+    /// The slice is defined by the following parameters:
+    ///   — `offset`: the starting index of the first component to include
+    ///   — `num_components`: the number of consecutive components to include
+    ///
+    /// Components refer to raw dimensions of the flat (uncompressed) query
+    /// vector.
+    ///
+    /// By default, this method throws an error, as it is only implemented
+    /// in specific subclasses such as `FlatL2Dis`. Other flat distance
+    /// computers may override this when partial dot product support is needed.
+    ///
+    /// Over time, this method might be changed to a pure virtual function (`=
+    /// 0`) to enforce implementation in subclasses that require this
+    /// functionality.
+    ///
+    /// This method is not part of the generic `DistanceComputer` interface
+    /// because for compressed representations (e.g., product quantization),
+    /// calling `partial_dot_product` repeatedly is often less efficient than
+    /// computing the full distance at once.
+    ///
+    /// Supporting efficient partial scans generally requires a different memory
+    /// layout, such as interleaved blocks that keep SIMD lanes full. This is a
+    /// non-trivial change and not supported in the current flat layout.
+    ///
+    /// For more details on partial (or chunked) dot product computations and
+    /// the performance trade-offs involved, refer to the Panorama paper:
+    /// https://arxiv.org/pdf/2510.00566
+    virtual float partial_dot_product(
+            const idx_t /* i */,
+            const uint32_t /* offset */,
+            const uint32_t /* num_components */);
+
     /// compute distance of current query to an encoded vector
     virtual float distance_to_code(const uint8_t* code) = 0;
+    virtual void distance_to_code_batch_4(
+            const uint8_t* c1,
+            const uint8_t* c2,
+            const uint8_t* c3,
+            const uint8_t* c4,
+            float& d1,
+            float& d2,
+            float& d3,
+            float& d4) {
+        d1 = distance_to_code(c1);
+        d2 = distance_to_code(c2);
+        d3 = distance_to_code(c3);
+        d4 = distance_to_code(c4);
+    }
 
-    virtual ~FlatCodesDistanceComputer() {}
+    /// Compute partial dot products of current query to 4 stored vectors.
+    /// See `partial_dot_product` for more details.
+    virtual void partial_dot_product_batch_4(
+            const idx_t idx0,
+            const idx_t idx1,
+            const idx_t idx2,
+            const idx_t idx3,
+            float& dp0,
+            float& dp1,
+            float& dp2,
+            float& dp3,
+            const uint32_t offset,
+            const uint32_t num_components);
+
+    virtual ~FlatCodesDistanceComputer() override {}
 };
 
 } // namespace faiss

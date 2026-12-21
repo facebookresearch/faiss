@@ -6,7 +6,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 /*
- * Copyright (c) 2024, NVIDIA CORPORATION.
+ * Copyright (c) 2024-2025, NVIDIA CORPORATION.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,14 +26,17 @@
 
 #include <faiss/gpu/GpuIndexFlat.h>
 #include <faiss/gpu/StandardGpuResources.h>
+#include <faiss/gpu/utils/CuvsFilterConvert.h>
 #include <faiss/gpu/utils/CuvsUtils.h>
 #include <faiss/gpu/impl/CuvsIVFFlat.cuh>
 #include <faiss/gpu/impl/FlatIndex.cuh>
 #include <faiss/gpu/impl/IVFFlat.cuh>
 #include <faiss/gpu/utils/Transpose.cuh>
 
+#include <cuvs/core/bitset.hpp>
 #include <cuvs/neighbors/common.hpp>
 #include <cuvs/neighbors/ivf_flat.hpp>
+#include <optional>
 #include <raft/linalg/map.cuh>
 #include <raft/linalg/norm.cuh>
 
@@ -79,7 +82,12 @@ void CuvsIVFFlat::reserveMemory(idx_t numVecs) {
 }
 
 void CuvsIVFFlat::reset() {
-    cuvs_index.reset();
+    if (cuvs_index != nullptr) {
+        const raft::device_resources& raft_handle =
+                resources_->getRaftHandleCurrentDevice();
+        cuvs::neighbors::ivf_flat::helpers::reset_index(
+                raft_handle, cuvs_index.get());
+    }
 }
 
 void CuvsIVFFlat::setCuvsIndex(
@@ -95,7 +103,8 @@ void CuvsIVFFlat::search(
         int nprobe,
         int k,
         Tensor<float, 2, true>& outDistances,
-        Tensor<idx_t, 2, true>& outIndices) {
+        Tensor<idx_t, 2, true>& outIndices,
+        const IDSelector* sel) {
     /// NB: The coarse quantizer is ignored here. The user is assumed to have
     /// called updateQuantizer() to modify the cuVS index if the quantizer was
     /// modified externally
@@ -122,13 +131,31 @@ void CuvsIVFFlat::search(
     auto out_dists_view = raft::make_device_matrix_view<float, idx_t>(
             outDistances.data(), (idx_t)numQueries, (idx_t)k_);
 
+    std::optional<cuvs::core::bitset<uint32_t, int64_t>> bitset_cuvs;
+    std::optional<cuvs::neighbors::filtering::bitset_filter<uint32_t, int64_t>>
+            bitset_filter_cuvs;
+    cuvs::neighbors::filtering::none_sample_filter none_filter;
+
+    if (sel) {
+        bitset_cuvs = cuvs::core::bitset<uint32_t, int64_t>(
+                raft_handle, cuvs_index->size(), false);
+        faiss::gpu::convert_to_bitset(resources_, *sel, bitset_cuvs->view());
+        bitset_filter_cuvs.emplace(bitset_cuvs->view());
+    }
+    const cuvs::neighbors::filtering::base_filter& filter_ref = sel
+            ? static_cast<const cuvs::neighbors::filtering::base_filter&>(
+                      bitset_filter_cuvs.value())
+            : static_cast<const cuvs::neighbors::filtering::base_filter&>(
+                      none_filter);
+
     cuvs::neighbors::ivf_flat::search(
             raft_handle,
             pams,
             *cuvs_index,
             queries_view,
             out_inds_view,
-            out_dists_view);
+            out_dists_view,
+            filter_ref);
 
     /// Identify NaN rows and mask their nearest neighbors
     auto nan_flag = raft::make_device_vector<bool>(raft_handle, numQueries);
@@ -408,7 +435,14 @@ void CuvsIVFFlat::copyInvertedListsFrom(const InvertedLists* ivf) {
                 (uint32_t)0);
     }
 
-    // Update the pointers and the sizes
+    raft::update_device(
+            cuvs_index->list_sizes().data_handle(),
+            list_sizes_.data(),
+            nlist,
+            raft_handle.get_stream());
+
+    // Recompute accumulated list sizes after uploading the actual sizes.
+    // cuVS uses them to size the search workspace for large k.
     cuvs::neighbors::ivf_flat::helpers::recompute_internal_state(
             raft_handle, cuvs_index.get());
 
@@ -418,36 +452,29 @@ void CuvsIVFFlat::copyInvertedListsFrom(const InvertedLists* ivf) {
                 i, ivf->get_codes(i), ivf->get_ids(i), listSize);
     }
 
-    raft::update_device(
-            cuvs_index->list_sizes().data_handle(),
-            list_sizes_.data(),
-            nlist,
-            raft_handle.get_stream());
-
     // Precompute the centers vector norms for L2Expanded distance
     if (this->metric_ == faiss::METRIC_L2) {
         cuvs_index->allocate_center_norms(raft_handle);
-        raft::linalg::rowNorm(
+        raft::linalg::rowNorm<raft::linalg::L2Norm, true, float, uint32_t>(
                 cuvs_index->center_norms().value().data_handle(),
                 cuvs_index->centers().data_handle(),
                 cuvs_index->dim(),
                 (uint32_t)nlist,
-                raft::linalg::L2Norm,
-                true,
-                raft_handle.get_stream());
+                cuda::stream_ref{raft_handle.get_stream()}.get());
     }
 }
 
 size_t CuvsIVFFlat::getGpuVectorsEncodingSize_(idx_t numVecs) const {
     idx_t bits = 32 /* float */;
 
-    // bytes to encode a block of 32 vectors (single dimension)
-    idx_t bytesPerDimBlock = bits * 32 / 8; // = 128
+    // bytes to encode a block of kIndexGroupSize vectors (single dimension)
+    idx_t bytesPerDimBlock =
+            bits * cuvs::neighbors::ivf_flat::kIndexGroupSize / 8;
 
-    // bytes to fully encode 32 vectors
+    // bytes to fully encode kIndexGroupSize vectors
     idx_t bytesPerBlock = bytesPerDimBlock * dim_;
 
-    // number of blocks of 32 vectors we have
+    // number of blocks of kIndexGroupSize vectors we have
     idx_t numBlocks =
             utils::divUp(numVecs, cuvs::neighbors::ivf_flat::kIndexGroupSize);
 
@@ -549,6 +576,10 @@ void CuvsIVFFlatCodePackerInterleaved::unpack_1(
             dim,
             chunk_size,
             static_cast<uint32_t>(offset));
+}
+
+CodePacker* CuvsIVFFlatCodePackerInterleaved::clone() const {
+    return new CuvsIVFFlatCodePackerInterleaved(*this);
 }
 
 } // namespace gpu

@@ -19,6 +19,7 @@
 #include <faiss/gpu/utils/Limits.cuh>
 #include <faiss/gpu/utils/MatrixMult.cuh>
 
+#include <faiss/gpu/impl/IndexUtils.h>
 #include <thrust/device_ptr.h>
 #include <thrust/execution_policy.h>
 #include <thrust/fill.h>
@@ -201,7 +202,7 @@ void runDistance(
 
     // We can have any number of vectors to query against, even less than k, in
     // which case we'll return -1 for the index
-    FAISS_ASSERT(k <= GPU_MAX_SELECTION_K); // select limitation
+    FAISS_ASSERT(k <= getMaxKSelection(false)); // select limitation
 
     // Temporary output memory space we'll use
     DeviceTensor<float, 2, true> distanceBuf1(
@@ -253,7 +254,7 @@ void runDistance(
 
         auto queryView =
                 queries.narrow(queriesRowMajor ? 0 : 1, i, curQuerySize);
-        auto queryNormNiew = queryNorms.narrow(0, i, curQuerySize);
+        auto queryNormView = queryNorms.narrow(0, i, curQuerySize);
 
         auto outDistanceBufRowView =
                 outDistanceBufs[curStream]->narrow(0, 0, curQuerySize);
@@ -320,7 +321,7 @@ void runDistance(
                         // along rows top-k ||c||^2 - 2qc + ||q||^2 in the form
                         // (query id, k)
                         runSumAlongRows(
-                                queryNormNiew,
+                                queryNormView,
                                 outDistanceView,
                                 true, // L2 distances should not go below zero
                                       // due to roundoff error
@@ -344,7 +345,7 @@ void runDistance(
                         // along rows top-k ||c||^2 - 2qc + ||q||^2 in the form
                         // (query id, k)
                         runSumAlongRows(
-                                queryNormNiew,
+                                queryNormView,
                                 outDistanceBufColView,
                                 true, // L2 distances should not go below zero
                                       // due to roundoff error

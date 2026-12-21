@@ -9,7 +9,7 @@ import os
 import platform
 import shutil
 
-from setuptools import find_packages, setup
+from setuptools import setup
 
 # make the faiss python package dir
 shutil.rmtree("faiss", ignore_errors=True)
@@ -22,7 +22,25 @@ shutil.copyfile("gpu_wrappers.py", "faiss/gpu_wrappers.py")
 shutil.copyfile("extra_wrappers.py", "faiss/extra_wrappers.py")
 shutil.copyfile("array_conversions.py", "faiss/array_conversions.py")
 
-ext = ".pyd" if platform.system() == "Windows" else ".so"
+# setup.py runs either beside staged build inputs or in the CMake Python
+# build directory, whose sibling gpu_metal directory contains the shaders.
+for metallib in (
+    "MetalDistance.metallib",
+    "../gpu_metal/MetalDistance.metallib",
+):
+    if os.path.exists(metallib):
+        shutil.copyfile(metallib, "faiss/MetalDistance.metallib")
+        break
+
+if os.path.exists("__init__.pyi"):
+    shutil.copyfile("__init__.pyi", "faiss/__init__.pyi")
+if os.path.exists("py.typed"):
+    shutil.copyfile("py.typed", "faiss/py.typed")
+
+if platform.system() != "AIX":
+    ext = ".pyd" if platform.system() == "Windows" else ".so"
+else:
+    ext = ".a"
 prefix = "Release/" * (platform.system() == "Windows")
 
 swigfaiss_generic_lib = f"{prefix}_swigfaiss{ext}"
@@ -43,18 +61,21 @@ found_faiss_example_external_module_lib = os.path.exists(
     faiss_example_external_module_lib
 )
 
-assert (
-    found_swigfaiss_generic
-    or found_swigfaiss_avx2
-    or found_swigfaiss_avx512
-    or found_swigfaiss_avx512_spr
-    or found_swigfaiss_sve
-    or found_faiss_example_external_module_lib
-), (
-    f"Could not find {swigfaiss_generic_lib} or "
-    f"{swigfaiss_avx2_lib} or {swigfaiss_avx512_lib} or {swigfaiss_avx512_spr_lib} or {swigfaiss_sve_lib} or {faiss_example_external_module_lib}. "
-    f"Faiss may not be compiled yet."
-)
+if platform.system() != "AIX":
+    assert (
+        found_swigfaiss_generic
+        or found_swigfaiss_avx2
+        or found_swigfaiss_avx512
+        or found_swigfaiss_avx512_spr
+        or found_swigfaiss_sve
+        or found_faiss_example_external_module_lib
+    ), (
+        f"Could not find {swigfaiss_generic_lib} or "
+        f"{swigfaiss_avx2_lib} or {swigfaiss_avx512_lib} or "
+        f"{swigfaiss_avx512_spr_lib} or {swigfaiss_sve_lib} or "
+        f"{faiss_example_external_module_lib}. "
+        f"Faiss may not be compiled yet."
+    )
 
 if found_swigfaiss_generic:
     print(f"Copying {swigfaiss_generic_lib}")
@@ -74,7 +95,9 @@ if found_swigfaiss_avx512:
 if found_swigfaiss_avx512_spr:
     print(f"Copying {swigfaiss_avx512_spr_lib}")
     shutil.copyfile("swigfaiss_avx512_spr.py", "faiss/swigfaiss_avx512_spr.py")
-    shutil.copyfile(swigfaiss_avx512_spr_lib, f"faiss/_swigfaiss_avx512_spr{ext}")
+    shutil.copyfile(
+        swigfaiss_avx512_spr_lib, f"faiss/_swigfaiss_avx512_spr{ext}"
+    )
 
 if found_callbacks:
     print(f"Copying {callbacks_lib}")
@@ -88,7 +111,8 @@ if found_swigfaiss_sve:
 if found_faiss_example_external_module_lib:
     print(f"Copying {faiss_example_external_module_lib}")
     shutil.copyfile(
-        "faiss_example_external_module.py", "faiss/faiss_example_external_module.py"
+        "faiss_example_external_module.py",
+        "faiss/faiss_example_external_module.py",
     )
     shutil.copyfile(
         faiss_example_external_module_lib,
@@ -98,25 +122,32 @@ if found_faiss_example_external_module_lib:
 long_description = """
 Faiss is a library for efficient similarity search and clustering of dense
 vectors. It contains algorithms that search in sets of vectors of any size,
- up to ones that possibly do not fit in RAM. It also contains supporting
+up to ones that possibly do not fit in RAM. It also contains supporting
 code for evaluation and parameter tuning. Faiss is written in C++ with
 complete wrappers for Python/numpy. Some of the most useful algorithms
 are implemented on the GPU. It is developed by Facebook AI Research.
 """
 setup(
     name="faiss",
-    version="1.11.0",
-    description="A library for efficient similarity search and clustering of dense vectors",
+    version="1.16.1",
+    description=(
+        "A library for efficient similarity search and clustering of dense "
+        "vectors"
+    ),
     long_description=long_description,
+    long_description_content_type="text/plain",
     url="https://github.com/facebookresearch/faiss",
     author="Matthijs Douze, Jeff Johnson, Herve Jegou, Lucas Hosseini",
     author_email="faiss@meta.com",
     license="MIT",
     keywords="search nearest neighbors",
     install_requires=["numpy", "packaging"],
-    packages=["faiss", "faiss.contrib", "faiss.contrib.torch"],
+    packages=["faiss", "faiss.contrib", "faiss.contrib.torch", "faiss.contrib.e_means",
+              "faiss.contrib.optimal_kmeans"],
     package_data={
-        "faiss": ["*.so", "*.pyd"],
+        "faiss": ["*.so", "*.pyd", "*.a", "*.metallib", "*.pyi", "py.typed"],
+        "faiss.contrib.e_means": ["README.md"],
+        "faiss.contrib.optimal_kmeans": ["*.md"],
     },
     zip_safe=False,
 )

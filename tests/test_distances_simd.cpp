@@ -7,15 +7,16 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <random>
 #include <vector>
 
+#include <faiss/impl/simd_dispatch.h>
 #include <faiss/utils/distances.h>
 
-// reference implementations
-void fvec_inner_products_ny_ref(
+static void fvec_inner_products_ny_ref(
         float* ip,
         const float* x,
         const float* y,
@@ -27,7 +28,7 @@ void fvec_inner_products_ny_ref(
     }
 }
 
-void fvec_L2sqr_ny_ref(
+static void fvec_L2sqr_ny_ref(
         float* dis,
         const float* x,
         const float* y,
@@ -39,14 +40,16 @@ void fvec_L2sqr_ny_ref(
     }
 }
 
-// test templated versions of fvec_L2sqr_ny
 TEST(TestFvecL2sqrNy, D2) {
     // we're using int values in order to get 100% accurate
     // results with floats.
     std::default_random_engine rng(123);
     std::uniform_int_distribution<int32_t> u(0, 32);
 
-    for (const auto dim : {2, 4, 8, 12}) {
+    // 1/2/4/8 hit the dedicated per-dimension kernels; the multiples of 4, 8
+    // and 16 reach the `lanes1`..`lanes4` kernels on 128/256/512-bit SVE
+    // respectively, and 3/5 fall through to the scalar tail.
+    for (const auto dim : {1, 2, 3, 4, 5, 8, 12, 16, 24, 32, 48, 64}) {
         std::vector<float> x(dim, 0);
         for (size_t i = 0; i < x.size(); i++) {
             x[i] = u(rng);
@@ -73,7 +76,6 @@ TEST(TestFvecL2sqrNy, D2) {
     }
 }
 
-// fvec_inner_products_ny
 TEST(TestFvecInnerProductsNy, D2) {
     // we're using int values in order to get 100% accurate
     // results with floats.
@@ -112,47 +114,50 @@ TEST(TestFvecL2sqr, distances_L2_squared_y_transposed) {
     std::default_random_engine rng(123);
     std::uniform_int_distribution<int32_t> uniform(0, 32);
 
-    // modulo 8 results - 16 is to repeat the loop in the function
-    int ny = 11; // this value will hit all the codepaths
-    for (const auto d : {1, 2, 3, 4, 5, 6, 7, 8, 16}) {
-        // initialize inputs
-        std::vector<float> x(d);
-        float x_sqlen = 0;
-        for (size_t i = 0; i < x.size(); i++) {
-            x[i] = uniform(rng);
-            x_sqlen += x[i] * x[i];
-        }
-        std::vector<float> y(d * ny);
-        std::vector<float> y_sqlens(ny, 0);
-        for (size_t i = 0; i < ny; i++) {
-            for (size_t j = 0; j < y.size(); j++) {
-                y[j] = uniform(rng);
-                y_sqlens[i] += y[j] * y[j];
+    // ny = 8/16/32 are exact multiples of the SVE vector length on 256/512/1024
+    // bit implementations, so they leave no partial-predicate tail; 5 and 11
+    // do. 339 = 256 + 64 + 16 + 3 runs two chunks of blocks and both tails of
+    // `fvec_L2sqr_ny_transposed_simd`, which must write dis also at d = 0.
+    for (const auto ny : {5, 8, 11, 16, 32, 339}) {
+        for (const auto d : {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16}) {
+            std::vector<float> x(d);
+            float x_sqlen = 0;
+            for (size_t i = 0; i < x.size(); i++) {
+                x[i] = uniform(rng);
+                x_sqlen += x[i] * x[i];
             }
-        }
-
-        // perform function
-        std::vector<float> true_distances(ny, 0);
-        for (size_t i = 0; i < ny; i++) {
-            float dp = 0;
-            for (size_t j = 0; j < d; j++) {
-                dp += x[j] * y[i + j * ny];
+            std::vector<float> y(d * ny);
+            std::vector<float> y_sqlens(ny, 0);
+            for (int i = 0; i < ny; i++) {
+                for (int j = 0; j < d; j++) {
+                    y[i + j * ny] = uniform(rng);
+                    y_sqlens[i] += y[i + j * ny] * y[i + j * ny];
+                }
             }
-            true_distances[i] = x_sqlen + y_sqlens[i] - 2 * dp;
+
+            std::vector<float> true_distances(ny, 0);
+            for (int i = 0; i < ny; i++) {
+                float dp = 0;
+                for (int j = 0; j < d; j++) {
+                    dp += x[j] * y[i + j * ny];
+                }
+                true_distances[i] = x_sqlen + y_sqlens[i] - 2 * dp;
+            }
+
+            std::vector<float> distances(ny, -1);
+            faiss::fvec_L2sqr_ny_transposed(
+                    distances.data(),
+                    x.data(),
+                    y.data(),
+                    y_sqlens.data(),
+                    d,
+                    ny, // no need for special offset to test all lines of code
+                    ny);
+
+            ASSERT_EQ(distances, true_distances)
+                    << "Mismatching fvec_L2sqr_ny_transposed results for d = "
+                    << d << ", ny = " << ny;
         }
-
-        std::vector<float> distances(ny);
-        faiss::fvec_L2sqr_ny_transposed(
-                distances.data(),
-                x.data(),
-                y.data(),
-                y_sqlens.data(),
-                d,
-                ny, // no need for special offset to test all lines of code
-                ny);
-
-        ASSERT_EQ(distances, true_distances)
-                << "Mismatching fvec_L2sqr_ny_transposed results for d = " << d;
     }
 }
 
@@ -161,57 +166,52 @@ TEST(TestFvecL2sqr, nearest_L2_squared_y_transposed) {
     std::default_random_engine rng(123);
     std::uniform_int_distribution<int32_t> uniform(0, 32);
 
-    // modulo 8 results - 16 is to repeat the loop in the function
-    int ny = 11; // this value will hit all the codepaths
-    for (const auto d : {1, 2, 3, 4, 5, 6, 7, 8, 16}) {
-        // initialize inputs
-        std::vector<float> x(d);
-        float x_sqlen = 0;
-        for (size_t i = 0; i < x.size(); i++) {
-            x[i] = uniform(rng);
-            x_sqlen += x[i] * x[i];
-        }
-        std::vector<float> y(d * ny);
-        std::vector<float> y_sqlens(ny, 0);
-        for (size_t i = 0; i < ny; i++) {
-            for (size_t j = 0; j < y.size(); j++) {
-                y[j] = uniform(rng);
-                y_sqlens[i] += y[j] * y[j];
+    // ny = 8/16/32 are exact multiples of the SVE vector length on 256/512/1024
+    // bit implementations, so they leave no partial-predicate tail; 5 and 11
+    // do.
+    for (const auto ny : {5, 8, 11, 16, 32}) {
+        for (const auto d : {1, 2, 3, 4, 5, 6, 7, 8, 12, 16}) {
+            std::vector<float> x(d);
+            float x_sqlen = 0;
+            for (size_t i = 0; i < x.size(); i++) {
+                x[i] = uniform(rng);
+                x_sqlen += x[i] * x[i];
             }
-        }
-
-        // get distances
-        std::vector<float> distances(ny, 0);
-        for (size_t i = 0; i < ny; i++) {
-            float dp = 0;
-            for (size_t j = 0; j < d; j++) {
-                dp += x[j] * y[i + j * ny];
+            std::vector<float> y(d * ny);
+            std::vector<float> y_sqlens(ny, 0);
+            for (int i = 0; i < ny; i++) {
+                for (int j = 0; j < d; j++) {
+                    y[i + j * ny] = uniform(rng);
+                    y_sqlens[i] += y[i + j * ny] * y[i + j * ny];
+                }
             }
-            distances[i] = x_sqlen + y_sqlens[i] - 2 * dp;
-        }
-        // find nearest
-        size_t true_nearest_idx = 0;
-        float min_dis = HUGE_VALF;
-        for (size_t i = 0; i < ny; i++) {
-            if (distances[i] < min_dis) {
-                min_dis = distances[i];
-                true_nearest_idx = i;
+
+            std::vector<float> distances(ny, 0);
+            for (int i = 0; i < ny; i++) {
+                float dp = 0;
+                for (int j = 0; j < d; j++) {
+                    dp += x[j] * y[i + j * ny];
+                }
+                distances[i] = x_sqlen + y_sqlens[i] - 2 * dp;
             }
+            const float min_dis =
+                    *std::min_element(distances.begin(), distances.end());
+
+            std::vector<float> buffer(ny);
+            size_t nearest_idx = faiss::fvec_L2sqr_ny_nearest_y_transposed(
+                    buffer.data(),
+                    x.data(),
+                    y.data(),
+                    y_sqlens.data(),
+                    d,
+                    ny, // no need for special offset to test all lines of code
+                    ny);
+
+            // On ties, the kernels can return any nearest centroid.
+            ASSERT_EQ(distances.at(nearest_idx), min_dis)
+                    << "Mismatching fvec_L2sqr_ny_nearest_y_transposed results for d = "
+                    << d << ", ny = " << ny;
         }
-
-        std::vector<float> buffer(ny);
-        size_t nearest_idx = faiss::fvec_L2sqr_ny_nearest_y_transposed(
-                buffer.data(),
-                x.data(),
-                y.data(),
-                y_sqlens.data(),
-                d,
-                ny, // no need for special offset to test all lines of code
-                ny);
-
-        ASSERT_EQ(nearest_idx, true_nearest_idx)
-                << "Mismatching fvec_L2sqr_ny_nearest_y_transposed results for d = "
-                << d;
     }
 }
 
@@ -220,7 +220,7 @@ TEST(TestFvecL1, manhattan_distance) {
     std::default_random_engine rng(123);
     std::uniform_int_distribution<int32_t> uniform(0, 32);
 
-    // modulo 8 results - 16 is to repeat the while loop in the function
+    // every n % 8 tail, plus 16 for a second full block
     for (const auto nrows : {8, 9, 10, 11, 12, 13, 14, 15, 16}) {
         std::vector<float> x(nrows);
         std::vector<float> y(nrows);
@@ -234,7 +234,7 @@ TEST(TestFvecL1, manhattan_distance) {
         auto distance = faiss::fvec_L1(x.data(), y.data(), x.size());
 
         ASSERT_EQ(distance, true_distance)
-                << "Mismatching fvec_Linf results for nrows = " << nrows;
+                << "Mismatching fvec_L1 results for nrows = " << nrows;
     }
 }
 
@@ -243,7 +243,7 @@ TEST(TestFvecLinf, chebyshev_distance) {
     std::default_random_engine rng(123);
     std::uniform_int_distribution<int32_t> uniform(0, 32);
 
-    // modulo 8 results - 16 is to repeat the while loop in the function
+    // every n % 8 tail, plus 16 for a second full block
     for (const auto nrows : {8, 9, 10, 11, 12, 13, 14, 15, 16}) {
         std::vector<float> x(nrows);
         std::vector<float> y(nrows);
@@ -266,7 +266,7 @@ TEST(TestFvecMadd, multiple_add) {
     std::default_random_engine rng(123);
     std::uniform_int_distribution<int32_t> uniform(0, 32);
 
-    // modulo 8 results - 16 is to repeat the while loop in the function
+    // every n % 8 tail, plus 16 for a second full block
     for (const auto nrows : {8, 9, 10, 11, 12, 13, 14, 15, 16}) {
         std::vector<float> a(nrows);
         std::vector<float> b(nrows);
@@ -283,6 +283,36 @@ TEST(TestFvecMadd, multiple_add) {
 
         ASSERT_EQ(distances, true_distances)
                 << "Mismatching fvec_madd results for nrows = " << nrows;
+    }
+}
+
+TEST(TestFvecMaskedSum, masked_sum) {
+    // ints instead of floats for 100% accuracy
+    std::default_random_engine rng(123);
+    std::uniform_int_distribution<int32_t> uniform(0, 32);
+
+    // 0, 1 and 2 full 16-float blocks, each with a tail; the random bits past
+    // d in the last byte must be ignored
+    for (const size_t d : {7, 31, 33}) {
+        std::vector<uint8_t> bits((d + 7) / 8);
+        for (auto& b : bits) {
+            b = rng();
+        }
+        std::vector<float> x(d);
+        float expected = 0;
+        for (size_t j = 0; j < d; j++) {
+            x[j] = uniform(rng);
+            if ((bits[j / 8] >> (j % 8)) & 1) {
+                expected += x[j];
+            }
+        }
+
+        const float actual = faiss::with_simd_level([&]<faiss::SIMDLevel SL>() {
+            return faiss::fvec_masked_sum<
+                    faiss::simd512_level_selector<SL>::value>(
+                    x.data(), bits.data(), d);
+        });
+        ASSERT_EQ(actual, expected) << "d = " << d;
     }
 }
 
@@ -317,7 +347,7 @@ TEST(TestFvecAdd, add_value) {
 
     for (const auto nrows : {1, 2, 5, 10, 15, 20, 25}) {
         std::vector<float> a(nrows);
-        const float b = uniform(rng); // value to add
+        const float b = uniform(rng);
         std::vector<float> true_distances(nrows);
         for (size_t i = 0; i < a.size(); i++) {
             a[i] = uniform(rng);

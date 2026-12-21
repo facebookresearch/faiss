@@ -29,6 +29,16 @@ struct IndexIVFFlat : IndexIVF {
             MetricType = METRIC_L2,
             bool own_invlists = true);
 
+    /** Train the coarse quantizer from vectors decoded on demand by `codec`.
+     *
+     * IndexIVFFlat has no trainable residual encoder, so this avoids a
+     * corpus-sized decoded buffer. The codec must remain alive for this call.
+     */
+    void train_encoded(idx_t n, const uint8_t* x, const Index* codec) override;
+
+    /// Float16 trains only the coarse quantizer, natively on the fp16 rows.
+    void train_ex(idx_t n, const void* x, NumericType numeric_type) override;
+
     void add_core(
             idx_t n,
             const float* x,
@@ -43,6 +53,12 @@ struct IndexIVFFlat : IndexIVF {
             uint8_t* codes,
             bool include_listnos = false) const override;
 
+    void decode_vectors(
+            idx_t n,
+            const uint8_t* codes,
+            const idx_t* list_nos,
+            float* x) const override;
+
     InvertedListScanner* get_InvertedListScanner(
             bool store_pairs,
             const IDSelector* sel,
@@ -54,6 +70,38 @@ struct IndexIVFFlat : IndexIVF {
     void sa_decode(idx_t n, const uint8_t* bytes, float* x) const override;
 
     IndexIVFFlat();
+};
+
+template <typename VectorDistance>
+struct IVFFlatScanner : InvertedListScanner {
+    VectorDistance vd;
+    using C = typename VectorDistance::C;
+
+    IVFFlatScanner(
+            const VectorDistance& vd_in,
+            bool store_pairs_in,
+            const IDSelector* sel_in)
+            : InvertedListScanner(store_pairs_in, sel_in), vd(vd_in) {
+        keep_max = vd.is_similarity;
+        code_size = vd.d * sizeof(float);
+    }
+
+    const float* xi = nullptr;
+    void set_query(const float* query) override {
+        this->xi = query;
+    }
+
+    void set_list(idx_t list_no_in, float /* coarse_dis */) override {
+        list_no = list_no_in;
+    }
+
+    float distance_to_code(const uint8_t* code) const final;
+
+    size_t scan_codes(
+            size_t list_size,
+            const uint8_t* codes,
+            const idx_t* ids,
+            ResultHandler& handler) const override;
 };
 
 struct IndexIVFFlatDedup : IndexIVFFlat {
@@ -71,6 +119,12 @@ struct IndexIVFFlatDedup : IndexIVFFlat {
 
     /// also dedups the training set
     void train(idx_t n, const float* x) override;
+
+    /// Encoded training cannot preserve the byte-exact deduplication contract.
+    void train_encoded(idx_t n, const uint8_t* x, const Index* codec) override;
+
+    /// Non-fp32 input is rejected for the same reason as train_encoded.
+    void train_ex(idx_t n, const void* x, NumericType numeric_type) override;
 
     /// implemented for all IndexIVF* classes
     void add_with_ids(idx_t n, const float* x, const idx_t* xids) override;
