@@ -56,6 +56,7 @@ struct ScalarQuantizer : Quantizer {
         QT_6bit_eden,  ///< EDEN Lloyd-Max scalar code, 6 bits per component
         QT_7bit_eden,  ///< EDEN Lloyd-Max scalar code, 7 bits per component
         QT_8bit_eden,  ///< EDEN Lloyd-Max scalar code, 8 bits per component
+        QT_fp8_e4m3,   ///< 8-bit float (E4M3) per component, global scale
         QT_count
     };
 

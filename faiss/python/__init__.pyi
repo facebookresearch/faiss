@@ -1501,6 +1501,7 @@ class ScalarQuantizer(Quantizer):
     QT_6bit_eden: int
     QT_7bit_eden: int
     QT_8bit_eden: int
+    QT_fp8_e4m3: int
 
     # RangeStat constants (as class attributes)
     RS_minmax: int

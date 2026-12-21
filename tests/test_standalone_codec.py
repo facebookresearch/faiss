@@ -193,6 +193,9 @@ class TestAccuracy(unittest.TestCase):
     def test_SQ4(self):
         self.compare_accuracy("SQ8", "SQbf16")
 
+    def test_SQfp8(self):
+        self.compare_accuracy("SQfp8_e4m3", "SQfp16")
+
     def test_SQtqmse_ordering(self):
         d = 96
         nb = 1000

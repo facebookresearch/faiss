@@ -877,6 +877,7 @@ class TestFactoryTools(unittest.TestCase):
         d = 32
         sq_types = {
             faiss.ScalarQuantizer.QT_8bit: "IVF32,SQ8",
+            faiss.ScalarQuantizer.QT_fp8_e4m3: "IVF32,SQfp8_e4m3",
             faiss.ScalarQuantizer.QT_0bit: "IVF32,SQ0",
         }
         for qtype, expected in sq_types.items():
@@ -897,6 +898,7 @@ class TestFactoryTools(unittest.TestCase):
             faiss.ScalarQuantizer.QT_6bit: "SQ6",
             faiss.ScalarQuantizer.QT_fp16: "SQfp16",
             faiss.ScalarQuantizer.QT_bf16: "SQbf16",
+            faiss.ScalarQuantizer.QT_fp8_e4m3: "SQfp8_e4m3",
             faiss.ScalarQuantizer.QT_8bit_direct: "SQ8_direct",
             faiss.ScalarQuantizer.QT_8bit_direct_signed: "SQ8_direct_signed",
             faiss.ScalarQuantizer.QT_1bit_tqmse: "SQtqmse1",
@@ -938,6 +940,7 @@ class TestFactoryTools(unittest.TestCase):
         cases = {
             "HNSW32,Flat": "HNSW32",
             "HNSW32,SQ8": "HNSW32,SQ8",
+            "HNSW32,SQfp8_e4m3": "HNSW32,SQfp8_e4m3",
             "HNSW32,PQ16x8": "HNSW32,PQ16x8",
         }
         for key, expected in cases.items():
@@ -955,6 +958,9 @@ class TestFactoryTools(unittest.TestCase):
         )
         self.assertEqual(
             factory_tools.get_code_size(d, "HNSW32,SQfp16"), d * 2 + graph
+        )
+        self.assertEqual(
+            factory_tools.get_code_size(d, "HNSW32,SQfp8_e4m3"), d + graph
         )
         self.assertEqual(
             factory_tools.get_code_size(d, "HNSW32,PQ16x8"), 16 + graph

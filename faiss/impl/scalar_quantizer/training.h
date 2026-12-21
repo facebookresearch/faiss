@@ -14,12 +14,30 @@
  */
 
 #include <faiss/impl/ScalarQuantizer.h>
+#include <faiss/utils/simd_levels.h>
 
 namespace faiss {
 
 namespace scalar_quantizer {
 
 using RangeStat = ScalarQuantizer::RangeStat;
+
+template <SIMDLevel SL>
+float fp8_centered_max(size_t n, size_t d, const float* x, const float* mean);
+
+template <>
+float fp8_centered_max<SIMDLevel::NONE>(
+        size_t n,
+        size_t d,
+        const float* x,
+        const float* mean);
+
+template <>
+float fp8_centered_max<SIMDLevel::ARM_NEON>(
+        size_t n,
+        size_t d,
+        const float* x,
+        const float* mean);
 
 void train_Uniform(
         RangeStat rs,

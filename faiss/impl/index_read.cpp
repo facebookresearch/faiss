@@ -1111,6 +1111,9 @@ void read_ScalarQuantizer(
             case ScalarQuantizer::QT_8bit_uniform:
                 expected = 2;
                 break;
+            case ScalarQuantizer::QT_fp8_e4m3:
+                expected = 1 + ivsc->d; // scale, then the mean
+                break;
             case ScalarQuantizer::QT_4bit:
             case ScalarQuantizer::QT_8bit:
             case ScalarQuantizer::QT_6bit:

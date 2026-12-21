@@ -22,6 +22,22 @@ static float sqr(float x) {
     return x * x;
 }
 
+template <>
+float fp8_centered_max<SIMDLevel::NONE>(
+        size_t n,
+        size_t d,
+        const float* x,
+        const float* mean) {
+    float max_abs = 0;
+    for (size_t i = 0; i < n; ++i) {
+        const float* row = x + i * d;
+        for (size_t j = 0; j < d; ++j) {
+            max_abs = std::max(max_abs, std::fabs(row[j] - mean[j]));
+        }
+    }
+    return max_abs;
+}
+
 constexpr size_t kTurboQuantMaxBits = 8;
 // TurboQuant builds a 1-D optimal scalar quantizer analytically. We approximate
 // the target density on a uniform grid over [-1, 1]; the grid is kept dense

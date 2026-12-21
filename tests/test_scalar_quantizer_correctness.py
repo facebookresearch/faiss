@@ -695,3 +695,213 @@ class SQFloat16AVX2Test(unittest.TestCase):
 
     def test_ivf_inner_product(self) -> None:
         self.check_ivf_search(faiss.METRIC_INNER_PRODUCT)
+
+
+# QT_fp8_e4m3 reference implementation
+
+FP8_QT = faiss.ScalarQuantizer.QT_fp8_e4m3
+
+
+def fp8_e4m3_table():
+    """The 256 E4M3 values (NaN for 0x7f and 0xff)."""
+    t = np.zeros(256)
+    for v in range(256):
+        e, m = (v >> 3) & 0xF, v & 7
+        if e == 15 and m == 7:
+            mag = np.nan
+        elif e == 0:
+            mag = m / 512.0
+        else:
+            mag = (1 + m / 8.0) * 2.0 ** (e - 7)
+        t[v] = -mag if v & 0x80 else mag
+    return t
+
+
+FP8_TABLE = fp8_e4m3_table()
+FP8_POS = np.arange(0x7F)  # finite non-negative codes
+
+
+def fp8_ref_encode(x):
+    """Nearest E4M3 code, ties to even, saturating to +-448."""
+    x = np.asarray(x, dtype=np.float32).ravel()
+    a = np.minimum(np.abs(x).astype(np.float64), 448.0)
+    diff = np.abs(a[:, None] - FP8_TABLE[FP8_POS][None, :])
+    cand = diff == diff.min(axis=1, keepdims=True)
+    even = cand & (FP8_POS[None, :] % 2 == 0)
+    pick = np.where(even.any(axis=1), even.argmax(axis=1),
+                    cand.argmax(axis=1))
+    code = FP8_POS[pick].astype(np.uint8)
+    return np.where(np.signbit(x), code | 0x80, code).astype(np.uint8)
+
+
+def fp8_ref_distances(codes, trained, xq, metric):
+    """Distances as defined for QT_fp8_e4m3, see
+    faiss/impl/scalar_quantizer/sq-fp8.h: trained = [s, mean], the query
+    (centred for L2) is quantized to E4M3 with scale max|q'| / 448, and
+    inner product adds <q, mean>."""
+    scale, mu = trained[0], trained[1:].astype(np.float32)
+    c = FP8_TABLE[codes]
+    out = []
+    for q in xq.astype(np.float32):
+        qp = q - mu if metric == faiss.METRIC_L2 else q
+        qs = np.float32(np.abs(qp).max() / np.float32(448))
+        if qs == 0:
+            qs = np.float32(1)
+        qc = FP8_TABLE[fp8_ref_encode(qp * (np.float32(1) / qs))]
+        if metric == faiss.METRIC_L2:
+            out.append(((scale * c - qs * qc) ** 2).sum(axis=1))
+        else:
+            out.append(scale * qs * (c @ qc) + q.astype(np.float64) @ mu)
+    return np.array(out)
+
+
+def fp8_set_trained(sq, scale, mu):
+    faiss.copy_array_to_vector(
+        np.concatenate([[scale], mu]).astype("float32"), sq.trained)
+
+
+@for_all_simd_levels
+class TestScalarQuantizerFP8(unittest.TestCase):
+    """QT_fp8_e4m3 ("SQfp8_e4m3"): codes and distances against a NumPy
+    reference of the definition in sq-fp8.h, at every SIMD level (the
+    Arm FP8 kernel where the CPU has it, the scalar code otherwise)."""
+
+    def test_scale_mean_and_code_size(self):
+        d = 16
+        xt = np.random.RandomState(1).randn(100, d).astype("float32") + 3
+        sq = faiss.ScalarQuantizer(d, FP8_QT)
+        sq.train(xt)
+        self.assertEqual(sq.code_size, d)
+        trained = faiss.vector_to_array(sq.trained)
+        self.assertEqual(trained.size, d + 1)
+        mu = xt.astype(np.float64).mean(0)
+        np.testing.assert_allclose(trained[1:], mu, rtol=1e-5)
+        np.testing.assert_allclose(
+            trained[0], np.abs(xt - trained[1:]).max() / 448, rtol=1e-5)
+
+    def test_encode_decode(self):
+        d = 32
+        rs = np.random.RandomState(123)
+        sq = faiss.ScalarQuantizer(d, FP8_QT)
+        fp8_set_trained(sq, 1.0, np.zeros(d))  # scale 1, no mean: codes = E4M3(x)
+        finite = FP8_TABLE[np.isfinite(FP8_TABLE)].astype("float32")
+        x = np.concatenate([
+            finite,
+            rs.randn(4000).astype("float32") * 50,
+            rs.randn(1000).astype("float32") * 0.01,
+            np.array([500, -1e6, 447.9, 1e-9], dtype="float32"),
+        ])
+        x = np.concatenate([x, np.zeros((-x.size) % d, dtype="float32")])
+        x = x.reshape(-1, d)
+        codes = sq.compute_codes(x)
+        ref = fp8_ref_encode(x).reshape(codes.shape)
+        np.testing.assert_array_equal(FP8_TABLE[codes], FP8_TABLE[ref])
+        np.testing.assert_array_equal(
+            sq.decode(codes), FP8_TABLE[ref].astype("float32"))
+
+
+    def check_flat(self, d, metric):
+        rs = np.random.RandomState(d)
+        # a non-zero mean so that the centring is exercised
+        offset = rs.uniform(-2, 2, size=d).astype("float32")
+        xb = rs.randn(1000, d).astype("float32") + offset
+        xq = rs.randn(20, d).astype("float32") + offset
+        index = faiss.IndexScalarQuantizer(d, FP8_QT, metric)
+        index.train(xb)
+        index.add(xb)
+        codes = faiss.vector_to_array(index.codes).reshape(-1, d)
+        trained = faiss.vector_to_array(index.sq.trained)
+        ref = fp8_ref_distances(codes, trained, xq, metric)
+        D, I = index.search(xq, 10)
+        got = np.take_along_axis(ref, I, axis=1)
+        tol = 1e-4 * np.abs(ref).max()
+        np.testing.assert_allclose(D, got, atol=tol)
+        if metric == faiss.METRIC_L2:
+            self.assertGreaterEqual(D.min(), 0)
+            ref_I = np.argsort(ref, axis=1)[:, :10]
+        else:
+            ref_I = np.argsort(-ref, axis=1)[:, :10]
+        same = np.mean([len(set(a) & set(b)) / 10 for a, b in zip(I, ref_I)])
+        self.assertGreater(same, 0.98)
+
+    def test_flat(self):
+        # The FP8 kernel can handle a scalar tail in dimensions >= 16.
+        for d in 8, 16, 96, 100, 768:
+            for metric in faiss.METRIC_L2, faiss.METRIC_INNER_PRODUCT:
+                self.check_flat(d, metric)
+
+    def test_shared_component_inner_product(self):
+        # Embedding-like data: two dimensions carry a large component shared
+        # by every vector. Centring keeps the inner-product ranking close to
+        # exact search; without it the coding error of those dimensions
+        # dominates (recall@10 below 0.8 on this data).
+        d = 64
+        rs = np.random.RandomState(5)
+        xb = rs.randn(5000, d).astype("float32") * 0.05
+        xq = rs.randn(100, d).astype("float32") * 0.05
+        for x in (xb, xq):
+            x[:, 3] += 0.4
+            x[:, 7] -= 0.4
+        flat = faiss.IndexFlatIP(d)
+        flat.add(xb)
+        _, gt = flat.search(xq, 10)
+        index = faiss.IndexScalarQuantizer(d, FP8_QT, faiss.METRIC_INNER_PRODUCT)
+        index.train(xb)
+        index.add(xb)
+        _, I = index.search(xq, 10)
+        recall = np.mean([len(set(a) & set(b)) / 10 for a, b in zip(I, gt)])
+        self.assertGreater(recall, 0.9)
+
+    def test_ivf_recall(self):
+        d = 64
+        rs = np.random.RandomState(7)
+        xb = rs.randn(5000, d).astype("float32")
+        xq = rs.randn(100, d).astype("float32")
+        for metric in faiss.METRIC_L2, faiss.METRIC_INNER_PRODUCT:
+            index = faiss.index_factory(d, "IVF16,SQfp8_e4m3", metric)
+            index.train(xb)
+            index.add(xb)
+            index.nprobe = 16
+            flat = faiss.IndexFlat(d, metric)
+            flat.add(xb)
+            _, Igt = flat.search(xq, 1)
+            D, I = index.search(xq, 10)
+            if metric == faiss.METRIC_L2:
+                self.assertGreaterEqual(D.min(), 0)
+            recall = np.mean([Igt[i, 0] in I[i] for i in range(len(xq))])
+            self.assertGreater(recall, 0.95)
+
+    def test_ivf_zero_radius(self):
+        # The query rounds up to the same code as the first database vector.
+        # Mixing its unquantized norm with the quantized dot product used to
+        # give a negative L2 and admit that vector at radius zero.
+        for d in (15, 16, 17):
+            with self.subTest(d=d):
+                xb = np.zeros((5, d), dtype=np.float32)
+                xb[0] = 1.0
+                xq = np.full((1, d), 0.99, dtype=np.float32)
+                xq[0, 0] = 1.0
+                xt = np.tile(np.concatenate((xb[:1], -xb[:1])), (32, 1))
+                index = faiss.index_factory(d, "IVF1,SQfp8_e4m3")
+                index.train(xt)
+                index.add(xb)
+
+                _, _, ids = index.range_search(xq, 0.0)
+                self.assertEqual(ids.size, 0)
+                _, _, ids = index.range_search(xq, 1e-5)
+                np.testing.assert_array_equal(ids, [0])
+                distances, ids = index.search(xq, len(xb))
+                self.assertEqual(ids[0, 0], 0)
+                self.assertTrue(np.all(distances >= 0))
+
+    def test_serialization(self):
+        d = 32
+        xb = np.random.RandomState(3).randn(200, d).astype("float32")
+        index = faiss.index_factory(d, "SQfp8_e4m3")
+        index.train(xb)
+        index.add(xb)
+        D, I = index.search(xb[:5], 5)
+        index2 = faiss.deserialize_index(faiss.serialize_index(index))
+        D2, I2 = index2.search(xb[:5], 5)
+        np.testing.assert_array_equal(I, I2)
+        np.testing.assert_array_equal(D, D2)

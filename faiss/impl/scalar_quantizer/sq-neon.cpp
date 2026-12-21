@@ -14,7 +14,9 @@
 #include <faiss/impl/scalar_quantizer/quantizers.h>
 #include <faiss/impl/scalar_quantizer/scanners.h>
 #include <faiss/impl/scalar_quantizer/similarities.h>
+#include <faiss/impl/scalar_quantizer/sq-fp8.h>
 #include <faiss/impl/scalar_quantizer/sq8_coefficients.h>
+#include <faiss/impl/scalar_quantizer/training.h>
 
 namespace faiss {
 
@@ -879,6 +881,67 @@ struct DistanceComputerByteSigned<Similarity, SIMDLevel::ARM_NEON>
         return compute_code_distance(tmp.data(), code);
     }
 };
+
+template <>
+float fp8_query_max_abs<SIMDLevel::ARM_NEON>(const float* x, size_t d) {
+    float32x4_t vector_max = vdupq_n_f32(0.0f);
+    size_t i = 0;
+    const size_t vector_end = d - d % 4;
+    for (; i < vector_end; i += 4) {
+        const float32x4_t v = vld1q_f32(x + i);
+        vector_max = vmaxnmq_f32(vector_max, vabsq_f32(v));
+    }
+    float max_abs = vmaxnmvq_f32(vector_max);
+    for (; i < d; ++i) {
+        max_abs = std::max(max_abs, std::fabs(x[i]));
+    }
+    return max_abs;
+}
+
+template <>
+float fp8_centered_max<SIMDLevel::ARM_NEON>(
+        size_t n,
+        size_t d,
+        const float* x,
+        const float* mean) {
+    const size_t vector_end = d - d % 4;
+    float32x4_t vector_max = vdupq_n_f32(0.0f);
+    float32x4_t max1 = vdupq_n_f32(0.0f);
+    float32x4_t max2 = vdupq_n_f32(0.0f);
+    float32x4_t max3 = vdupq_n_f32(0.0f);
+    float tail_max = 0;
+    // Use independent accumulators to overlap the maximum updates. FMAXNM
+    // selects the numeric value when a centered magnitude is a quiet NaN.
+    for (size_t i = 0; i < n; ++i) {
+        const float* row = x + i * d;
+        size_t j = 0;
+        for (; j + 16 <= vector_end; j += 16) {
+            const auto magnitude0 =
+                    vabdq_f32(vld1q_f32(row + j), vld1q_f32(mean + j));
+            vector_max = vmaxnmq_f32(vector_max, magnitude0);
+            const auto magnitude1 =
+                    vabdq_f32(vld1q_f32(row + j + 4), vld1q_f32(mean + j + 4));
+            max1 = vmaxnmq_f32(max1, magnitude1);
+            const auto magnitude2 =
+                    vabdq_f32(vld1q_f32(row + j + 8), vld1q_f32(mean + j + 8));
+            max2 = vmaxnmq_f32(max2, magnitude2);
+            const auto magnitude3 = vabdq_f32(
+                    vld1q_f32(row + j + 12), vld1q_f32(mean + j + 12));
+            max3 = vmaxnmq_f32(max3, magnitude3);
+        }
+        for (; j < vector_end; j += 4) {
+            const float32x4_t magnitude =
+                    vabdq_f32(vld1q_f32(row + j), vld1q_f32(mean + j));
+            vector_max = vmaxnmq_f32(vector_max, magnitude);
+        }
+        for (; j < d; ++j) {
+            tail_max = std::max(tail_max, std::fabs(row[j] - mean[j]));
+        }
+    }
+    vector_max =
+            vmaxnmq_f32(vmaxnmq_f32(vector_max, max1), vmaxnmq_f32(max2, max3));
+    return std::max(tail_max, vmaxnmvq_f32(vector_max));
+}
 
 } // namespace scalar_quantizer
 } // namespace faiss
