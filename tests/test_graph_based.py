@@ -342,6 +342,18 @@ class TestHNSWSimilarity(unittest.TestCase):
             f"Cagra base_only agreement={agreement}",
         )
 
+    def test_hnsw_flat_IP_shrink_level_0_neighbors(self):
+        """Pruning must keep the most similar neighbors under IP."""
+        d = self.xb.shape[1]
+        index = faiss.IndexHNSWFlat(d, 16, faiss.METRIC_INNER_PRODUCT)
+        index.add(self.xb)
+        index.shrink_level_0_neighbors(16)
+
+        _, Ihnsw = index.search(self.xq, 1)
+        agreement = (self.Iref_ip[:, 0] == Ihnsw[:, 0]).sum()
+        # observed 185/200; distance-ordered pruning collapses it to 4
+        self.assertGreaterEqual(agreement, 170, f"agreement={agreement}")
+
 
 class TestHNSWNaN(unittest.TestCase):
     """Adding a NaN vector used to crash: NaN distances corrupted the
