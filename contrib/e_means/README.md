@@ -119,9 +119,9 @@ By default, you only need to configure the number of training passes (`nepochs`)
 
 | Index | Law | Formula |
 |---|---|---|
-| (1) | Batch size (`"throughput"`) | $B = 0.035134 \cdot k^{0.134749} \cdot n^{0.876473} \cdot T^{0.813344}$ |
-| (2) | Batch size (`"quality"`) | $B = 0.00439175 \cdot k^{0.134749} \cdot n^{0.876473} \cdot T^{0.813344}$ |
-| (3) | Starting step size ($\alpha_0$) | $\alpha_0 = 0.8244 \cdot k^{-0.4617} \cdot B^{0.9003} \cdot n^{-0.4498} \cdot T^{-0.1057}$ |
+| (1) | Batch size (`"throughput"`) | $B = 0.014486 \cdot k^{-0.023788} \cdot n^{1.028066} \cdot T^{0.900220}$ |
+| (2) | Batch size (`"quality"`) | $B = 0.00181075 \cdot k^{-0.023788} \cdot n^{1.028066} \cdot T^{0.900220}$ |
+| (3) | Starting step size ($\alpha_0$) | $\alpha_0 = 1.1171 \cdot k^{-0.5596} \cdot B^{0.9644} \cdot n^{-0.4310} \cdot T^{-0.1379}$ |
 
 Variables: $n$ is the total number of vectors, $k$ is the cluster count, $T$ is the number of passes
 (`nepochs`), and $B$ is the batch size.
@@ -211,6 +211,24 @@ e-means runs on the CPU whenever your data is a NumPy array or a PyTorch tensor 
 - **PyTorch tensors on the CPU:** also computed in 32-bit floats with a dedicated PyTorch CPU path. 16-bit tensors (FP16, BF16) are accepted, but converted to 32-bit.
 
 Note that on CPU the `quantizer` parameter must remain `None`. Also, faiss and PyTorch use all available cores by default. To use fewer, call `faiss.omp_set_num_threads(n)` and `torch.set_num_threads(n)`.
+
+### In C++
+
+`faiss::Emeans` (`faiss/Emeans.h`) is the C++ version of `NumpyEmeans`, with the same settings. It draws its random numbers with the Faiss generators, so its centroids differ from those of `NumpyEmeans`, with the same quality.
+
+```cpp
+faiss::Emeans em(64, 500);  // d, k
+em.nepochs = 3;
+em.train(n, x);             // results in em.centroids and em.assignments
+```
+
+The settings are the fields of `faiss::EmeansParameters`. They differ from `NumpyEmeans` in two ways:
+- settings that are `None` in Python are 0, except the default cost-based revival, which is `unused_threshold = -1`;
+- there is no `closing_handover` (always on) or `assignment_chunk_size` option.
+
+From Python, it is `faiss.Emeans`, not the PyTorch `Emeans` of this package: `centroids, labels = faiss.Emeans(64, 500, nepochs=3).train(x)`.
+
+CPU IVF indexes train their coarse quantizer with it when `index.cp.use_emeans = True`, for `index.cp.emeans_nepochs` passes (default 3). As for Lloyd, IVF training samples at most `max_points_per_centroid = 256` rows per list by default.
 
 ## On GPU: four cases
 

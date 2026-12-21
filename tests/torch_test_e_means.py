@@ -1531,6 +1531,47 @@ if cuda_supported:
         finally:
             torch.use_deterministic_algorithms(deterministic, warn_only=warn_only)
 
+    def _check_removal_update(self, k, d, tensor_scalars):
+        from faiss.contrib.e_means.triton_assignment import removal_update
+
+        g = torch.Generator(device="cuda").manual_seed(0)
+        stats = torch.randn(k, d + 1, device="cuda", generator=g)
+        batch = torch.randn(k, d + 1, device="cuda", generator=g)
+        stats[0, :d], batch[0, :d] = 0, 0  # |U| = 0 keeps the previous axis
+        axes = torch.randn(k, d, device="cuda", generator=g)
+        norms = torch.empty(k, device="cuda")
+        expected_stats = stats * 0.75 + 0.5 * batch
+        u = expected_stats[:, :d].double()
+        expected_axes = axes.clone()
+        expected_axes[1:] = (u[1:] / u[1:].norm(dim=1, keepdim=True)).float()
+        alpha, decay = 0.5, 0.75
+        if tensor_scalars:  # SCALARS: loaded from 0-d tensors
+            alpha = torch.tensor(alpha, device="cuda")
+            decay = torch.tensor(decay, device="cuda")
+        self.assertTrue(removal_update(stats, batch, axes, alpha, decay, norms))
+        torch.testing.assert_close(stats, expected_stats, rtol=0, atol=0)
+        torch.testing.assert_close(batch, torch.zeros_like(batch),
+                                   rtol=0, atol=0)
+        # FP64 norms summed in another order: at most one FP32 rounding apart.
+        torch.testing.assert_close(axes, expected_axes, rtol=2**-23, atol=0)
+        torch.testing.assert_close(norms, u.norm(dim=1).float(),
+                                   rtol=2**-23, atol=0)
+
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
+    def test_triton_removal_update_power_of_two_d(self):
+        self._check_removal_update(1000, 1024, tensor_scalars=False)
+
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
+    def test_triton_removal_update_power_of_two_d_tensor_scalars(self):
+        self._check_removal_update(1000, 1024, tensor_scalars=True)
+
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
+    def test_triton_removal_update_small_d(self):
+        self._check_removal_update(33, 7, tensor_scalars=False)
+
+    @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
+    def test_triton_removal_update_small_d_tensor_scalars(self):
+        self._check_removal_update(33, 7, tensor_scalars=True)
 
     @unittest.skipUnless(TRITON_GPU, "Triton GPU required")
     def test_triton_dense_ema_rounding_and_subnormals(self):
@@ -2170,10 +2211,18 @@ assert model.centroids.item() == 1
         self.assertEqual(child.returncode, 0, child.stderr)
 
 
+def _handover_alpha0(n, k, nepochs, batch_size=500):
+    # The mixture below was drawn to revive centroids during the closing pass at
+    # this step; pinning it keeps the test independent of the default step law.
+    alpha0 = 0.8244 * k**-0.4617 * batch_size**0.9003 * n**-0.4498 * nepochs**-0.1057
+    return min(max(alpha0, 1e-4), 1.0)
+
+
 def _check_closing_handover(case, x, init, backends, spherical=False, nepochs=1):
     x = x.T.contiguous().T  # Same represented values, non-unit inner stride.
     for backend in backends:
         model = Emeans(x.shape[1], len(init), nepochs=nepochs, batch_size=500,
+                       alpha0=_handover_alpha0(len(x), len(init), nepochs),
                        assignment_backend=backend, spherical=spherical)
         centroids, labels = model.train(x, init)
         case.assertGreater(model.n_splits, 0)

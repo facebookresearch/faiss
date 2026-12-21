@@ -429,10 +429,13 @@ static void write_NNDescent(const NNDescent* nnd, IOWriter* f) {
 }
 
 static void write_PiPNN(const PiPNN& pipnn, IOWriter* f) {
+    // Older readers reject 0 (auto).
+    const int leaf_k = pipnn.effective_leaf_k();
+    const int reservoir_size = pipnn.effective_reservoir_size();
     WRITE1(pipnn.R);
-    WRITE1(pipnn.leaf_k);
+    WRITE1(leaf_k);
     WRITE1(pipnn.hash_bits);
-    WRITE1(pipnn.reservoir_size);
+    WRITE1(reservoir_size);
     WRITE1(pipnn.c_max);
     WRITE1(pipnn.c_min);
     WRITE1(pipnn.leader_cap);
@@ -503,6 +506,14 @@ static void write_ivf_header(const IndexIVF* ivf, IOWriter* f) {
 }
 
 void write_index(const Index* idx, IOWriter* f, int io_flags) {
+#ifdef FAISS_ENABLE_DISK_IVF
+    auto* counted = dynamic_cast<BufferedIOWriter*>(f);
+    if (!counted) {
+        BufferedIOWriter writer(f);
+        write_index(idx, &writer, io_flags);
+        return;
+    }
+#endif
     if (idx == nullptr) {
         // eg. for a storage component of HNSW that is set to nullptr
         uint32_t h = fourcc("null");
@@ -1443,6 +1454,14 @@ static void write_binary_multi_hash_map(
 }
 
 void write_index_binary(const IndexBinary* idx, IOWriter* f) {
+#ifdef FAISS_ENABLE_DISK_IVF
+    auto* counted = dynamic_cast<BufferedIOWriter*>(f);
+    if (!counted) {
+        BufferedIOWriter writer(f);
+        write_index_binary(idx, &writer);
+        return;
+    }
+#endif
     if (const IndexBinaryFlat* idxf =
                 dynamic_cast<const IndexBinaryFlat*>(idx)) {
         uint32_t h = fourcc("IBxF");

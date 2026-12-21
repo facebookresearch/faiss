@@ -147,6 +147,7 @@ typedef uint64_t size_t;
 
 #include <faiss/IndexRowwiseMinMax.h>
 
+#include <faiss/impl/approx_topk/approx_topk_types.h>
 #include <faiss/impl/FaissAssert.h>
 
 #include <faiss/IndexBinaryFlat.h>
@@ -201,6 +202,7 @@ typedef uint64_t size_t;
 #endif // FAISS_ENABLE_DISK_IVF
 
 #include <faiss/Clustering.h>
+#include <faiss/Emeans.h>
 #include <faiss/SuperKMeans.h>
 #include <faiss/impl/AdSampling.h>
 #include <faiss/impl/ClusteringInitialization.h>
@@ -485,20 +487,6 @@ int64_t cast_cudastream_t_to_integer(hipStream_t x) {
 
 #else // FAISS_ENABLE_ROCM
 
-#ifdef FAISS_ENABLE_CUVS
-%shared_ptr(faiss::gpu::IVFPQBuildCagraConfig);
-%shared_ptr(faiss::gpu::IVFPQSearchCagraConfig);
-
-%{
-
-#include <faiss/gpu/Dataset.h>
-#include <faiss/gpu/GpuIndexCagra.h>
-#include <faiss/gpu/GpuIndexBinaryCagra.h>
-#include <utility>
-
-%}
-#endif // FAISS_ENABLE_CUVS
-
 typedef CUstream_st* cudaStream_t;
 
 %inline %{
@@ -615,6 +603,7 @@ void gpu_sync_all_devices()
 %include  <faiss/IndexFlat.h>
 %include  <faiss/impl/ClusteringInitialization.h>
 %include  <faiss/Clustering.h>
+%include  <faiss/Emeans.h>
 %include  <faiss/SuperKMeans.h>
 %include  <faiss/impl/AdSampling.h>
 
@@ -818,7 +807,7 @@ void gpu_sync_all_devices()
 %template(IndexBinaryIDMap2) faiss::IndexIDMap2Template<faiss::IndexBinary>;
 
 
-%include <faiss/impl/approx_topk/approx_topk.h>
+%include <faiss/impl/approx_topk/approx_topk_types.h>
 
 #ifdef FAISS_ENABLE_SVS
 %ignore faiss::to_svs_storage_kind;
@@ -841,6 +830,9 @@ void gpu_sync_all_devices()
 %include  <faiss/gpu/GpuClonerOptions.h>
 %include  <faiss/gpu/GpuIndex.h>
 #ifdef FAISS_ENABLE_CUVS
+%shared_ptr(faiss::gpu::IVFPQBuildCagraConfig);
+%shared_ptr(faiss::gpu::IVFPQSearchCagraConfig);
+
 // IVFPQSearchCagraConfig.lut_dtype and .internal_distance_dtype are typed as
 // cudaDataType_t (a C enum from <library_types.h>). Without an int typemap
 // SWIG generates accessors that read/write a cudaDataType_t* SwigPyObject,
@@ -855,6 +847,8 @@ void gpu_sync_all_devices()
 // works as expected. Values match cudaDataType_t in <library_types.h>.
 typedef int cudaDataType_t;
 %apply int { cudaDataType_t };
+// hipify renames cudaDataType_t to hipDataType (same enum values).
+typedef int hipDataType;
 %constant int CUDA_R_32F = 0;
 %constant int CUDA_R_64F = 1;
 %constant int CUDA_R_16F = 2;
@@ -863,6 +857,11 @@ typedef int cudaDataType_t;
 // Dataset factories return move-only descriptors by value. Python owns the
 // returned descriptor; the Dataset itself determines ownership of its storage.
 %{
+#include <faiss/gpu/Dataset.h>
+#include <faiss/gpu/GpuIndexCagra.h>
+#include <faiss/gpu/GpuIndexBinaryCagra.h>
+#include <utility>
+
 // SWIG < 4.1 has a copy-only SwigValueWrapper. Dataset is move-only.
 #if SWIG_VERSION < 0x040100
 template <>

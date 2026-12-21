@@ -560,7 +560,7 @@ class QuantizedEmeans(Emeans):
             if self._removal_stats is not None and not removal:
                 # Mass-based revival reads only U (p y, y = x - c); R stays 0.
                 codes = statistics_codes(rows, centroids, self._assignment_backend, q)
-                y = statistics_values(rows, codes, q).float() - self._readout()[labels]
+                y = statistics_values(rows, codes, q).float() - self._centroids[labels]
                 p = (y * self._axes[labels]).sum(1, keepdim=True)
                 self._batch_removal.index_add_(0, labels, torch.cat((p * y, torch.zeros_like(p)), dim=1))
             if (

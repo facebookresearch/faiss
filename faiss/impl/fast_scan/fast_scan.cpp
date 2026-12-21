@@ -181,18 +181,17 @@ size_t get_vector_specific_address(
         size_t vector_id,
         size_t sq,
         bool& shift) {
-    // get the vector_id inside the block
-    vector_id = vector_id % bbs;
-    shift = vector_id > 15;
-    vector_id = vector_id & 15;
+    // Each pair of subquantizers stores one 32-byte group per 32 vectors.
+    vector_id %= bbs;
+    size_t address = vector_id / 32 * 32;
+    shift = (vector_id % 32) >= 16;
+    vector_id %= 16;
 
-    // get the address of the vector in sq
-    size_t address;
-    if (vector_id < 8) {
-        address = vector_id << 1;
-    } else {
-        address = ((vector_id - 8) << 1) + 1;
-    }
+    size_t lane = vector_id < 8 ? 2 * vector_id : 2 * (vector_id - 8) + 1;
+#ifdef FAISS_BIG_ENDIAN
+    lane ^= 1;
+#endif
+    address += lane;
     if (sq & 1) {
         address += 16;
     }

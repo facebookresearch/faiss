@@ -99,7 +99,7 @@ class TestEmeansRecipe(unittest.TestCase):
     def test_reference_values(self):
         cases = [
             (1_000_000, 16_384, 25, "throughput", 262_144, 1.0),
-            (1_000_000, 16_384, 25, "quality", 32_768, 0.1545388281304627),
+            (1_000_000, 16_384, 25, "quality", 32_768, 0.184342997002089),
             (100_000_000, 262_144, 25, "throughput", 33_554_432, 1.0),
             (
                 100_000_000,
@@ -107,7 +107,7 @@ class TestEmeansRecipe(unittest.TestCase):
                 25,
                 "quality",
                 4_194_304,
-                0.42718555053293517,
+                0.5780885882773531,
             ),
         ]
         for case in cases:

@@ -20,6 +20,149 @@
 
 namespace faiss {
 
+namespace {
+
+struct NeonElementOpIP {
+    static float op(float x, float y) {
+        return x * y;
+    }
+
+    static float32x4_t op(float32x4_t x, float32x4_t y) {
+        return vmulq_f32(x, y);
+    }
+};
+
+struct NeonElementOpL2 {
+    static float op(float x, float y) {
+        const float tmp = x - y;
+        return tmp * tmp;
+    }
+
+    static float32x4_t op(float32x4_t x, float32x4_t y) {
+        const float32x4_t tmp = vsubq_f32(x, y);
+        return vmulq_f32(tmp, tmp);
+    }
+};
+
+template <class ElementOp>
+void fvec_op_ny_neon_d1(float* dis, const float* x, const float* y, size_t ny) {
+    const float x0s = x[0];
+    const float32x4_t x0 = vdupq_n_f32(x0s);
+    size_t i = 0;
+    for (; i + 16 <= ny; i += 16) {
+        vst1q_f32(dis + i, ElementOp::op(x0, vld1q_f32(y + i)));
+        vst1q_f32(dis + i + 4, ElementOp::op(x0, vld1q_f32(y + i + 4)));
+        vst1q_f32(dis + i + 8, ElementOp::op(x0, vld1q_f32(y + i + 8)));
+        vst1q_f32(dis + i + 12, ElementOp::op(x0, vld1q_f32(y + i + 12)));
+    }
+    for (; i + 4 <= ny; i += 4) {
+        vst1q_f32(dis + i, ElementOp::op(x0, vld1q_f32(y + i)));
+    }
+    for (; i < ny; i++) {
+        dis[i] = ElementOp::op(x0s, y[i]);
+    }
+}
+
+template <class ElementOp>
+void fvec_op_ny_neon_d2(float* dis, const float* x, const float* y, size_t ny) {
+    // {x0, x1, x0, x1}: one register covers two rows of y
+    const float32x4_t x01 = vcombine_f32(vld1_f32(x), vld1_f32(x));
+    size_t i = 0;
+    for (; i + 4 <= ny; i += 4) {
+        const float32x4_t a = ElementOp::op(x01, vld1q_f32(y));
+        const float32x4_t b = ElementOp::op(x01, vld1q_f32(y + 4));
+        vst1q_f32(dis + i, vpaddq_f32(a, b));
+        y += 8;
+    }
+    for (; i < ny; i++) {
+        dis[i] = ElementOp::op(x[0], y[0]) + ElementOp::op(x[1], y[1]);
+        y += 2;
+    }
+}
+
+/// d = 4 * NV: each row of y is NV registers, reduced to one register per
+/// row and then across four rows so that four results leave in one store.
+template <class ElementOp, size_t NV>
+void fvec_op_ny_neon_d4n(
+        float* dis,
+        const float* x,
+        const float* y,
+        size_t ny) {
+    constexpr size_t d = 4 * NV;
+    float32x4_t xv[NV];
+    for (size_t k = 0; k < NV; k++) {
+        xv[k] = vld1q_f32(x + 4 * k);
+    }
+    auto row = [&](const float* yr) {
+        float32x4_t acc = ElementOp::op(xv[0], vld1q_f32(yr));
+        for (size_t k = 1; k < NV; k++) {
+            acc = vaddq_f32(acc, ElementOp::op(xv[k], vld1q_f32(yr + 4 * k)));
+        }
+        return acc;
+    };
+    size_t i = 0;
+    for (; i + 4 <= ny; i += 4) {
+        vst1q_f32(
+                dis + i,
+                vpaddq_f32(
+                        vpaddq_f32(row(y), row(y + d)),
+                        vpaddq_f32(row(y + 2 * d), row(y + 3 * d))));
+        y += 4 * d;
+    }
+    for (; i < ny; i++) {
+        dis[i] = vaddvq_f32(row(y));
+        y += d;
+    }
+}
+
+template <float (*fvec_op)(const float*, const float*, size_t)>
+void fvec_op_ny_rows(
+        float* dis,
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t ny) {
+    for (size_t i = 0; i < ny; i++) {
+        dis[i] = fvec_op(x, y, d);
+        y += d;
+    }
+}
+
+template <
+        class ElementOp,
+        void (*fvec_op_ny)(float*, const float*, const float*, size_t, size_t)>
+void fvec_op_ny_neon(
+        float* dis,
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t ny) {
+    switch (d) {
+        case 1:
+            fvec_op_ny_neon_d1<ElementOp>(dis, x, y, ny);
+            return;
+        case 2:
+            fvec_op_ny_neon_d2<ElementOp>(dis, x, y, ny);
+            return;
+        case 4:
+            fvec_op_ny_neon_d4n<ElementOp, 1>(dis, x, y, ny);
+            return;
+        case 8:
+            fvec_op_ny_neon_d4n<ElementOp, 2>(dis, x, y, ny);
+            return;
+        case 12:
+            fvec_op_ny_neon_d4n<ElementOp, 3>(dis, x, y, ny);
+            return;
+        case 16:
+            fvec_op_ny_neon_d4n<ElementOp, 4>(dis, x, y, ny);
+            return;
+        default:
+            fvec_op_ny(dis, x, y, d, ny);
+    }
+}
+
+} // namespace
+
 template <>
 void fvec_madd<SIMDLevel::ARM_NEON>(
         size_t n,
@@ -53,13 +196,18 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::ARM_NEON>(
         float* dis,
         const float* x,
         const float* y,
-        const float* y_sqlen,
+        const float*,
         size_t d,
         size_t d_offset,
         size_t ny) {
-    // Use autovectorized implementation
-    fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
-            dis, x, y, y_sqlen, d, d_offset, ny);
+    fvec_L2sqr_ny_transposed_simd<simd8float32_tpl<SL>>(
+            dis, x, y, d, d_offset, ny);
+}
+
+template <>
+bool fvec_L2sqr_ny_transposed_preferred<SIMDLevel::ARM_NEON>(size_t d) {
+    // The row kernels of fvec_op_ny_neon are faster at d = 8, 12 and 16.
+    return d <= 64 && d != 8 && d != 12 && d != 16;
 }
 
 template <>
@@ -69,7 +217,10 @@ void fvec_inner_products_ny<SIMDLevel::ARM_NEON>(
         const float* y,
         size_t d,
         size_t ny) {
-    fvec_inner_products_ny<SIMDLevel::NONE>(dis, x, y, d, ny);
+    fvec_op_ny_neon<
+            NeonElementOpIP,
+            fvec_op_ny_rows<fvec_inner_product<SIMDLevel::ARM_NEON>>>(
+            dis, x, y, d, ny);
 }
 
 template <>
@@ -79,7 +230,8 @@ void fvec_L2sqr_ny<SIMDLevel::ARM_NEON>(
         const float* y,
         size_t d,
         size_t ny) {
-    fvec_L2sqr_ny<SIMDLevel::NONE>(dis, x, y, d, ny);
+    fvec_op_ny_neon<NeonElementOpL2, fvec_L2sqr_ny_generic<SL>>(
+            dis, x, y, d, ny);
 }
 
 template <>
@@ -89,8 +241,7 @@ size_t fvec_L2sqr_ny_nearest<SIMDLevel::ARM_NEON>(
         const float* y,
         size_t d,
         size_t ny) {
-    return fvec_L2sqr_ny_nearest<SIMDLevel::NONE>(
-            distances_tmp_buffer, x, y, d, ny);
+    return fvec_L2sqr_ny_nearest_generic<SL>(distances_tmp_buffer, x, y, d, ny);
 }
 
 template <>
@@ -98,12 +249,12 @@ size_t fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::ARM_NEON>(
         float* distances_tmp_buffer,
         const float* x,
         const float* y,
-        const float* y_sqlen,
+        const float*,
         size_t d,
         size_t d_offset,
         size_t ny) {
-    return fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::NONE>(
-            distances_tmp_buffer, x, y, y_sqlen, d, d_offset, ny);
+    return fvec_L2sqr_ny_nearest_y_transposed_simd<simd8float32_tpl<SL>>(
+            distances_tmp_buffer, x, y, d, d_offset, ny);
 }
 
 template <>

@@ -14,6 +14,8 @@ from functools import lru_cache
 
 import torch
 
+from .device_capability import nvidia_capability
+
 try:
     import triton
     import triton.language as tl
@@ -1135,7 +1137,7 @@ def _launch_assignment(
             and is_reduced
             and d > _FULL_D_MAX_D
             and x.dtype == centroids.dtype
-            and torch.cuda.get_device_capability(x.device) == (9, 0)
+            and nvidia_capability(x.device) == (9, 0)
             and all(
                 t.stride(0) >= t.shape[1] and _descriptor_layout(t)
                 for t in (x, centroids)
@@ -1417,7 +1419,7 @@ def assign_int8_rows(
     # The staged width is bounded and16-aligned by _int8_physical_d;
     # its CUDA allocation has aligned unit-stride rows. Check before staging.
     use_descriptors = (not full_d
-                       and torch.cuda.get_device_capability(x.device) == (9, 0)
+                       and nvidia_capability(x.device) == (9, 0)
                        and _descriptor_layout(centroids)
                        and (0 < b <= 2**31 if stage_rows else _descriptor_layout(x)))
     from_tensor = _descriptor_from_tensor() if use_descriptors else None
@@ -2067,27 +2069,36 @@ def accumulate_removal(rows, labels, stats, distance, second, axes, centroids, r
 
 @triton.jit
 def _removal_update_kernel(stats, batch, axes, alpha, decay, k, d, stats_stride, batch_stride,
-                           ROWS: tl.constexpr, BLOCK_W: tl.constexpr, SCALARS: tl.constexpr,
-                           axis_norms=None):
+                           ROWS: tl.constexpr, BLOCK_D: tl.constexpr,
+                           SCALARS: tl.constexpr, axis_norms=None):
     # [U | R] <- decay [U | R] + alpha [sum p y | sum d2 - d1], which is then zeroed for the next
     # batch; V <- U / |U| where |U| > 0.
+    # R is updated apart from U: a block over [U | R] doubles the FP64 work
+    # when d is a power of two, which bounds GPUs with low FP64 throughput.
     if SCALARS:
         alpha = tl.load(alpha)
         decay = tl.load(decay)
     j = tl.program_id(0).to(tl.int64) * ROWS + tl.arange(0, ROWS)
-    col = tl.arange(0, BLOCK_W)
-    live = (j < k)[:, None] & (col <= d)[None, :]
+    row = j < k
+    col = tl.arange(0, BLOCK_D)
+    live = row[:, None] & (col < d)[None, :]
     s = stats + j[:, None] * stats_stride + col[None, :]
     b = batch + j[:, None] * batch_stride + col[None, :]
     value = tl.load(s, mask=live) * decay + alpha * tl.load(b, mask=live)
     tl.store(s, value, mask=live)
     tl.store(b, tl.zeros_like(value), mask=live)
-    axis = tl.where(col[None, :] < d, value, 0.0).to(tl.float64)  # FP64: |U|^2 can overflow FP32
+    s = stats + j * stats_stride + d
+    b = batch + j * batch_stride + d
+    r = tl.load(s, mask=row) * decay + alpha * tl.load(b, mask=row)
+    tl.store(s, r, mask=row)
+    tl.store(b, tl.zeros_like(r), mask=row)
+    # FP64: |U|^2 can overflow FP32
+    axis = tl.where(live, value, 0.0).to(tl.float64)
     norm = tl.sqrt(tl.sum(axis * axis, axis=1))
     if axis_norms is not None:
-        tl.store(axis_norms + j, norm.to(tl.float32), mask=j < k)
+        tl.store(axis_norms + j, norm.to(tl.float32), mask=row)
     tl.store(axes + j[:, None] * d + col[None, :], (axis / norm[:, None]).to(tl.float32),
-             mask=live & (col < d)[None, :] & (norm > 0)[:, None])
+             mask=live & (norm > 0)[:, None])
 
 
 def removal_update(stats, batch, axes, alpha, decay, axis_norms=None):
@@ -2095,12 +2106,13 @@ def removal_update(stats, batch, axes, alpha, decay, axis_norms=None):
     if not (stats.is_cuda and stats.dtype == batch.dtype == axes.dtype == torch.float32
             and stats.stride(1) == batch.stride(1) == 1 and axes.is_contiguous() and stats.shape[1] <= 8193):
         return False
-    block_w = triton.next_power_of_2(stats.shape[1])
-    rows = max(1, 2048 // block_w)
+    block_d = triton.next_power_of_2(axes.shape[1])
+    rows = max(1, 2048 // block_d)
     with torch.cuda.device(stats.device):
         _removal_update_kernel[(triton.cdiv(len(stats), rows),)](
             stats, batch, axes, alpha, decay, len(stats), axes.shape[1], stats.stride(0), batch.stride(0),
-            ROWS=rows, BLOCK_W=block_w, SCALARS=isinstance(alpha, torch.Tensor), num_warps=4,
+            ROWS=rows, BLOCK_D=block_d,
+            SCALARS=isinstance(alpha, torch.Tensor), num_warps=4,
             axis_norms=axis_norms, enable_fp_fusion=False)
     torch.autograd.graph.increment_version((stats, batch, axes) + (() if axis_norms is None else (axis_norms,)))
     return True

@@ -71,7 +71,7 @@ def _synchronize(device):
 
 def _accumulate_removal_rows(model, values, labels, margin):
     """The shared decoded-row Oja/removal contribution, in model FP32 units."""
-    y = values.float() - model._readout()[labels]
+    y = values.float() - model._centroids[labels]
     p = (y * model._axes[labels]).sum(1, keepdim=True)
     model._batch_removal.index_add_(0, labels, torch.cat(
         (p * y, margin.nan_to_num(0, 0)[:, None]), dim=1))
@@ -1025,7 +1025,7 @@ class Emeans(_EmeansBase):
                               (TritonBackend.accumulate_removal, CuteBackend.accumulate_removal))
                 if builtin:
                     fused = backend.accumulate_removal(
-                        rows, labels, accumulation, distance, second, self._axes, self._readout(), self._batch_removal,
+                        rows, labels, accumulation, distance, second, self._axes, self._centroids, self._batch_removal,
                         **({"statistics_rows": values} if values is not rows else {}),
                         **({"ema": ema} if fold else {}))
                 else:
@@ -1034,7 +1034,7 @@ class Emeans(_EmeansBase):
                     if isinstance(backend, CuteBackend):
                         backend.complete_second(rows, labels, second)
                     fused = backend.accumulate_removal(
-                        values, labels, accumulation, distance, second, self._axes, self._readout(), self._batch_removal)
+                        values, labels, accumulation, distance, second, self._axes, self._centroids, self._batch_removal)
             elif second is not None and isinstance(backend, CuteBackend):
                 backend.complete_second(rows, labels, second)
             self._removal_folded = fused == "folded"

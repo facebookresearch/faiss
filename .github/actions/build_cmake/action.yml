@@ -308,6 +308,31 @@ runs:
         # torch.version.rocm. Kept on one line: an unindented continuation would
         # terminate this block scalar and break the manifest.
         "$PY" -c "import sys, torch; rocm = getattr(torch.version, 'rocm', None) or ''; print('torch', torch.__version__, 'rocm', rocm, 'hip', torch.version.hip); sys.exit(None if rocm.startswith('${ROCM_VERSION}') else 'expected a ROCm ${ROCM_VERSION} build, got rocm=%s' % rocm)"
+    - name: ROCm - Install hipVS via pip
+      if: inputs.rocm == 'ON' && inputs.cuvs == 'ON'
+      shell: bash
+      run: |
+        # hipVS is AMD's ROCm port of cuVS. --no-cache-dir: these wheels have
+        # been republished with fixes under the same version.
+        "$CONDA/bin/python" -m pip install --no-deps --no-cache-dir --index-url https://pypi.amd.com/rocm-10.0.0/simple/ \
+          'amd-libhipvs==2.0.*' 'amd-libraft==2.0.*' 'amd-libhipmm==5.*' 'amd-rocmds-logger==2.0.*'
+
+        "$CONDA/bin/python" - <<'PY' >> "$GITHUB_ENV"
+        import os, sysconfig
+        site = sysconfig.get_paths()["platlib"]
+        libs = [f"{site}/{name}/{s}" for name in ("libcuvs", "libraft", "librmm", "rapids_logger")
+                for s in ("lib", "lib64")]
+        # The wheels keep their configs in lib64/cmake/<name>/. On Debian and
+        # Ubuntu, CMake only searches <prefix>/lib64 when the compiler reports a
+        # sysroot, which ROCm's clang does not, so use lib*/cmake as the prefix:
+        # CMake also searches <prefix>/<name>*/.
+        print("HIPVS_CMAKE_PREFIX=" + ";".join(f"{l}/cmake" for l in libs))
+        # libcuvs's RPATH assumes conda and /opt/rocm, so its ROCm dependencies
+        # (libhipsolver, ...) only resolve through LD_LIBRARY_PATH.
+        rocm = os.environ["ROCM_PATH"]
+        paths = [*libs, f"{rocm}/lib", f"{rocm}/lib/llvm/lib", os.environ.get("LD_LIBRARY_PATH")]
+        print("LD_LIBRARY_PATH=" + ":".join(filter(None, paths)))
+        PY
     - name: Print NVIDIA GPU info
       if: inputs.gpu == 'ON' && inputs.rocm != 'ON'
       shell: bash
@@ -321,6 +346,7 @@ runs:
       with:
         key: ${{ runner.os }}-${{ runner.arch }}-${{ inputs.opt_level }}-gpu${{ inputs.gpu }}-cuvs${{ inputs.cuvs }}-rocm${{ inputs.rocm }}-svs${{ inputs.svs }}
         max-size: 2G
+        save: ${{ github.ref == 'refs/heads/main' }}
         update-package-index: true
     - name: Setup macOS Metal environment
       if: inputs.metal == 'ON'
@@ -338,14 +364,26 @@ runs:
         ROCM_ARGS=()
         if [ "${{ inputs.rocm }}" = "ON" ]; then
           # The pip ROCm SDK from the install step, the copy torch loads.
+          # `$HIPVS_CMAKE_PREFIX` (cuVS only) has the paths to hipVS, hipRaft,
+          # hipMM and rocmds-logger.
           ROCM_ARGS=(
-            -DCMAKE_PREFIX_PATH="$(rocm-sdk path --cmake)"
+            -DCMAKE_PREFIX_PATH="$(rocm-sdk path --cmake)${HIPVS_CMAKE_PREFIX:+;$HIPVS_CMAKE_PREFIX}"
             -DCMAKE_HIP_PLATFORM=amd
             -DCMAKE_HIP_COMPILER="$ROCM_PATH/lib/llvm/bin/clang++"
             -DCMAKE_HIP_COMPILER_ROCM_ROOT="$ROCM_PATH"
             -DCMAKE_HIP_ARCHITECTURES="$ROCM_GPU_TARGET"
             -DGPU_TARGETS="$ROCM_GPU_TARGET"
           )
+          if [ "${{ inputs.cuvs }}" = "ON" ]; then
+            ROCM_ARGS+=(
+              # cuvs::cuvs carries hip::device `-x hip --offload-arch` into the
+              # C++ targets that link it (C API, SWIG), which GCC rejects.
+              -DCMAKE_CXX_COMPILER="$ROCM_PATH/lib/llvm/bin/clang++"
+              # gtest_discover_tests() otherwise runs each test binary at build
+              # time with a 5 s timeout, which loading libcuvs can exceed.
+              -DCMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE=PRE_TEST
+            )
+          fi
         fi
         cmake -B build \
               "${ROCM_ARGS[@]}" \
@@ -397,7 +435,7 @@ runs:
         echo "Core limit soft=$(ulimit -Sc) hard=$(ulimit -Hc)"
         conda list -p "$CONDA" --show-channel-urls
         export GTEST_OUTPUT="xml:$(realpath .)/test-results/googletest/"
-        make -C build test
+        make -C build test ARGS="--output-on-failure"
     - name: C++ tests (Metal)
       if: inputs.metal == 'ON'
       shell: bash
