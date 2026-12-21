@@ -480,6 +480,7 @@ IndexIVFLocalSearchQuantizerFastScan::IndexIVFLocalSearchQuantizerFastScan(
 
 IndexIVFLocalSearchQuantizerFastScan::IndexIVFLocalSearchQuantizerFastScan() {
     aq = &lsq;
+    fine_quantizer = aq;
 }
 
 /********** IndexIVFResidualQuantizerFastScan ************/
@@ -508,6 +509,7 @@ IndexIVFResidualQuantizerFastScan::IndexIVFResidualQuantizerFastScan(
 
 IndexIVFResidualQuantizerFastScan::IndexIVFResidualQuantizerFastScan() {
     aq = &rq;
+    fine_quantizer = aq;
 }
 
 /********** IndexIVFProductLocalSearchQuantizerFastScan ************/
@@ -539,6 +541,7 @@ IndexIVFProductLocalSearchQuantizerFastScan::
 IndexIVFProductLocalSearchQuantizerFastScan::
         IndexIVFProductLocalSearchQuantizerFastScan() {
     aq = &plsq;
+    fine_quantizer = aq;
 }
 
 /********** IndexIVFProductResidualQuantizerFastScan ************/
@@ -570,6 +573,7 @@ IndexIVFProductResidualQuantizerFastScan::
 IndexIVFProductResidualQuantizerFastScan::
         IndexIVFProductResidualQuantizerFastScan() {
     aq = &prq;
+    fine_quantizer = aq;
 }
 
 } // namespace faiss

@@ -204,13 +204,17 @@ void reset_AdditiveQuantizerIndex(Index* index) {
             };
     if (TRYCAST(IndexIVFLocalSearchQuantizerFastScan, r1)) {
         r1->aq = &r1->lsq;
+        r1->fine_quantizer = r1->aq;
     } else if (TRYCAST(IndexIVFResidualQuantizerFastScan, r2)) {
         r2->aq = &r2->rq;
+        r2->fine_quantizer = r2->aq;
     } else if (TRYCAST(IndexIVFProductLocalSearchQuantizerFastScan, r3)) {
         r3->aq = &r3->plsq;
+        r3->fine_quantizer = r3->aq;
         clone_ProductQuantizers(r3->plsq.quantizers);
     } else if (TRYCAST(IndexIVFProductResidualQuantizerFastScan, r4)) {
         r4->aq = &r4->prq;
+        r4->fine_quantizer = r4->aq;
         clone_ProductQuantizers(r4->prq.quantizers);
     } else if (TRYCAST(IndexIVFLocalSearchQuantizer, r5)) {
         r5->aq = &r5->lsq;
@@ -328,6 +332,12 @@ Index* Cloner::clone_Index(const Index* index) {
         if (dynamic_cast<const IndexIVFAdditiveQuantizerFastScan*>(res) ||
             dynamic_cast<const IndexIVFAdditiveQuantizer*>(res)) {
             reset_AdditiveQuantizerIndex(res);
+        }
+        // The copy constructor leaves fine_quantizer pointing into ivf.
+        if (auto* r = dynamic_cast<IndexIVFPQFastScan*>(res)) {
+            r->fine_quantizer = &r->pq;
+        } else if (auto* r = dynamic_cast<IndexIVFRaBitQFastScan*>(res)) {
+            r->fine_quantizer = &r->rabitq;
         }
         return res;
     } else if (

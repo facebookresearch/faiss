@@ -606,10 +606,20 @@ class TestReconstruct(unittest.TestCase):
         codes = index.sa_encode(ds.get_database()[120:130])
         np.testing.assert_array_equal(index.sa_decode(codes), v120_10)
 
-        # make sure pointers are correct after serialization
+        # make sure pointers are correct after serialization and cloning
         index2 = faiss.deserialize_index(faiss.serialize_index(index))
-        codes2 = index2.sa_encode(ds.get_database()[120:130])
-        np.testing.assert_array_equal(codes, codes2)
+        index3 = faiss.clone_index(index)
+        for other in index2, index3:
+            codes2 = other.sa_encode(ds.get_database()[120:130])
+            np.testing.assert_array_equal(codes, codes2)
+            np.testing.assert_array_equal(other.sa_decode(codes), v120_10)
+            np.testing.assert_array_equal(other.reconstruct(123), v123)
+        if "IVF" in factory_string:
+            # the clone must not decode with the original's quantizer
+            self.assertNotEqual(
+                int(index3.fine_quantizer.this),
+                int(index.fine_quantizer.this),
+            )
 
     def test_ivfpq_residual(self):
         self.do_test_generic("IVF20,PQ16x4fs", by_residual=True)
