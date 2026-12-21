@@ -531,6 +531,25 @@ void IndexIVFRaBitQFastScan::search_preassigned(
     search_dispatch_implem(n, x, k, distances, labels, cq, context, params);
 }
 
+void IndexIVFRaBitQFastScan::range_search(
+        idx_t n,
+        const float* x,
+        float radius,
+        RangeSearchResult* result,
+        const SearchParameters* params_in) const {
+    if (auto params = dynamic_cast<const IVFSearchParameters*>(params_in)) {
+        FAISS_THROW_IF_MSG(
+                params->max_codes > 0 || params->max_lists_num > 0 ||
+                        params->ensure_topk_full,
+                "max_codes, max_lists_num and ensure_topk_full are not "
+                "supported by fastscan range search");
+    }
+    // The range search of IndexIVFFastScan compares the look-up table sums with
+    // the radius. RaBitQ distances also depend on per-vector factors, that are
+    // applied by the InvertedListScanner.
+    IndexIVF::range_search(n, x, radius, result, params_in);
+}
+
 void IndexIVFRaBitQFastScan::compute_LUT(
         size_t n,
         const float* x,
@@ -1000,6 +1019,37 @@ struct IVFRaBitQFastScanScanner : InvertedListScanner {
             const uint8_t* codes,
             const idx_t* ids,
             ResultHandler& result_handler) const override {
+        // Scans the list and returns the number of result updates.
+        auto scan_list = [&](FastScanCodeScanner& scanner) {
+            auto* handler = scanner.handler();
+
+            int qmap1[1] = {0};
+            handler->q_map = qmap1;
+            handler->begin(&normalizers[0]);
+            handler->dbias = biases.get();
+            handler->ntotal = ntotal;
+            handler->id_map = ids;
+
+            handler->set_list_context(list_no, probe_map);
+            if (!handler->list_codes_ptr) {
+                handler->list_codes_ptr = codes;
+            }
+
+            scanner.accumulate_loop(
+                    1,
+                    roundup(ntotal, index.bbs),
+                    index.bbs,
+                    static_cast<int>(index.M2),
+                    codes,
+                    dis_tables.get(),
+                    0,
+                    index.get_block_stride());
+
+            result_handler.stats.scan_cnt += handler->count_scanned_rows();
+            handler->end();
+            return handler->num_updates();
+        };
+
         auto scan_with_heap = [&](auto* heap_handler) -> size_t {
             const size_t k = heap_handler->k;
             if (k == 0) {
@@ -1018,34 +1068,8 @@ struct IVFRaBitQFastScanScanner : InvertedListScanner {
                     sel,
                     0,
                     context);
-            auto* handler = scanner->handler();
+            scan_list(*scanner);
 
-            int qmap1[1] = {0};
-            handler->q_map = qmap1;
-            handler->begin(&normalizers[0]);
-            handler->dbias = biases.get();
-            handler->ntotal = ntotal;
-            handler->id_map = ids;
-
-            handler->set_list_context(list_no, probe_map);
-            if (!handler->list_codes_ptr) {
-                handler->list_codes_ptr = codes;
-            }
-
-            scanner->accumulate_loop(
-                    1,
-                    roundup(ntotal, index.bbs),
-                    index.bbs,
-                    static_cast<int>(index.M2),
-                    codes,
-                    dis_tables.get(),
-                    0,
-                    index.get_block_stride());
-
-            const size_t scan_cnt = handler->count_scanned_rows();
-            handler->end();
-
-            result_handler.stats.scan_cnt += scan_cnt;
             size_t nup = 0;
             for (size_t j = 0; j < k; j++) {
                 if (curr_labels[j] < 0) {
@@ -1073,10 +1097,19 @@ struct IVFRaBitQFastScanScanner : InvertedListScanner {
             }
         }
 
-        FAISS_THROW_MSG(
-                "IVFRaBitQFastScanScanner::scan_codes requires "
-                "HeapResultHandler; custom ResultHandler scan is not supported "
-                "by this optimized scanner");
+        // Any other handler gets the results one by one.
+        FAISS_THROW_IF_MSG(
+                store_pairs, "store_pairs not supported for RaBitQFastScan");
+        auto scanner = rabitq_ivf_make_single_query_scanner(
+                !keep_max,
+                &index,
+                result_handler,
+                sel,
+                &context,
+                index.rabitq.nb_bits > 1);
+        const size_t nup = scan_list(*scanner);
+        result_handler.stats.nheap_updates += nup;
+        return nup;
     }
 };
 

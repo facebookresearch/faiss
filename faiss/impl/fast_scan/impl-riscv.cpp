@@ -97,4 +97,17 @@ std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_knn_scanner_impl<
             is_max, index, nq, k, distances, ids, sel, context, multi_bit);
 }
 
+template <>
+std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_single_query_scanner_impl<
+        SIMDLevel::RISCV_RVV>(
+        bool is_max,
+        const IndexIVFRaBitQFastScan* index,
+        ResultHandlerUnordered<float, int64_t>& result_handler,
+        const IDSelector* sel,
+        const FastScanDistancePostProcessing* context,
+        bool multi_bit) {
+    return rabitq_ivf_make_single_query_scanner_impl<SIMDLevel::NONE>(
+            is_max, index, result_handler, sel, context, multi_bit);
+}
+
 } // namespace faiss
