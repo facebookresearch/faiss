@@ -510,14 +510,12 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
         // this is ||or - c||^2 - (IP ? ||or||^2 : 0)
         float final_dot = 0;
         if (centered) {
-            int64_t int_dot = ((1 << qb) - 1) * d;
-            int_dot -= 2 *
+            final_dot += centered_1bit_dot(
                     rabitq::bitwise_xor_dot_product<SL>(
-                               rearranged_rotated_qq.data(),
-                               binary_data,
-                               size,
-                               qb);
-            final_dot += int_dot * query_fac.int_dot_scale;
+                            rearranged_rotated_qq.data(),
+                            binary_data,
+                            size,
+                            qb));
         } else {
             auto bitwise_result =
                     rabitq::bitwise_and_dot_product_with_popcount<SL>(
@@ -532,7 +530,19 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
             // normalizer coefficients
             final_dot -= query_fac.c34;
         }
+        return final_dot_to_1bit_distance(final_dot, base_fac);
+    }
 
+    // Centered 1-bit dot product from the XOR popcount dot product.
+    float centered_1bit_dot(uint64_t xor_dot) const {
+        int64_t int_dot = ((1 << qb) - 1) * d;
+        int_dot -= 2 * xor_dot;
+        return int_dot * query_fac.int_dot_scale;
+    }
+
+    float final_dot_to_1bit_distance(
+            float final_dot,
+            const SignBitFactors* base_fac) const {
         const float pre_dist = base_fac->or_minus_c_l2sqr +
                 query_fac.qr_to_c_L2sqr -
                 2 * base_fac->dp_multiplier * final_dot;
@@ -598,7 +608,7 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
     }
 
     // Compute full distance using 1-bit + ex-bits (accurate)
-    float distance_to_code_full(const uint8_t* code) final {
+    FAISS_ALWAYS_INLINE float distance_to_code_full(const uint8_t* code) final {
         FAISS_ASSERT(code != nullptr);
         FAISS_ASSERT(
                 (metric_type == MetricType::METRIC_L2 ||
@@ -690,32 +700,21 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
 
         auto scan = [&](auto multibit) {
             size_t nup = 0;
-            for (size_t j = 0; j < list_size;
-                 j++, list_codes += list_code_size) {
-                if (sel != nullptr) {
-                    idx_t id = store_pairs ? lo_build(list_no, j) : ids[j];
-                    if (!sel_dispatch.is_member(
-                                id, IDScanContext{ids, list_size, j})) {
-                        continue;
-                    }
-                }
-
-                const auto* base_fac =
-                        reinterpret_cast<const SignBitFactorsWithError*>(
-                                list_codes + code_size_base);
-                float dis = distance_to_code_1bit_impl(
-                        list_codes, base_fac, code_size_base);
-
+            // Refines and adds code j, given its 1-bit distance.
+            auto add_code = [&](size_t j, const uint8_t* code, float dis) {
                 if constexpr (decltype(multibit)::value) {
+                    const auto* base_fac =
+                            reinterpret_cast<const SignBitFactorsWithError*>(
+                                    code + code_size_base);
                     if (!rabitq_utils::should_refine_candidate(
                                 dis,
                                 base_fac->f_error,
                                 g_error,
                                 handler.threshold,
                                 keep_max)) {
-                        continue;
+                        return;
                     }
-                    dis = distance_to_code_full(list_codes);
+                    dis = distance_to_code_full(code);
                 }
                 handler.stats.scan_cnt++;
                 idx_t id = store_pairs ? lo_build(list_no, j) : ids[j];
@@ -726,6 +725,75 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
                     handler.stats.nheap_updates++;
                     nup++;
                 }
+            };
+
+            size_t j = 0;
+            // Only the VPOPCNT kernel is fast enough to pay for the batching
+            // and prefetch traffic; other levels keep the per-code loop below,
+            // as does qb > 4, which has no batched kernel.
+            if constexpr (SL == SIMDLevel::AVX512_VPOPCNT) {
+                if (centered && sel == nullptr && qb <= 4) {
+                    // The 1-bit estimates do not depend on the heap threshold,
+                    // so computing four at a time leaves the results unchanged.
+                    for (; j + 4 <= list_size; j += 4) {
+                        const uint8_t* batch_codes[4];
+                        for (size_t i = 0; i < 4; i++) {
+                            batch_codes[i] =
+                                    list_codes + (j + i) * list_code_size;
+                        }
+                        if constexpr (decltype(multibit)::value) {
+                            // Only refined codes read their ex-bits, so the
+                            // scan reads multi-bit codes with gaps that the
+                            // hardware prefetchers do not follow.
+                            for (size_t i = j + 4;
+                                 i < std::min(j + 8, list_size);
+                                 i++) {
+                                const uint8_t* next =
+                                        list_codes + i * list_code_size;
+                                for (size_t off = 0; off < list_code_size;
+                                     off += 64) {
+                                    prefetch_L1(next + off);
+                                }
+                            }
+                        }
+                        uint64_t xor_dots[4];
+                        rabitq::bitwise_xor_batch_4<SL>(
+                                rearranged_rotated_qq.data(),
+                                batch_codes,
+                                code_size_base,
+                                qb,
+                                xor_dots);
+                        for (size_t i = 0; i < 4; i++) {
+                            const auto* base_fac =
+                                    reinterpret_cast<const SignBitFactors*>(
+                                            batch_codes[i] + code_size_base);
+                            add_code(
+                                    j + i,
+                                    batch_codes[i],
+                                    final_dot_to_1bit_distance(
+                                            centered_1bit_dot(xor_dots[i]),
+                                            base_fac));
+                        }
+                    }
+                }
+            }
+            for (; j < list_size; j++) {
+                if (sel != nullptr) {
+                    idx_t id = store_pairs ? lo_build(list_no, j) : ids[j];
+                    if (!sel_dispatch.is_member(
+                                id, IDScanContext{ids, list_size, j})) {
+                        continue;
+                    }
+                }
+                const uint8_t* code = list_codes + j * list_code_size;
+                const auto* base_fac =
+                        reinterpret_cast<const SignBitFactorsWithError*>(
+                                code + code_size_base);
+                add_code(
+                        j,
+                        code,
+                        distance_to_code_1bit_impl(
+                                code, base_fac, code_size_base));
             }
             return nup;
         };

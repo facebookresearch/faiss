@@ -100,9 +100,9 @@ float fused_ip(
 }
 
 // Dimensions on either side of the 8-, 16- and 32-dim steps of the kernels.
-const std::vector<size_t> kDims = {1,   7,   8,   9,    15,   16,  17,
-                                   24,  31,  32,  33,   63,   64,  65,
-                                   100, 129, 768, 1000, 1280, 1536};
+const std::vector<size_t> kDims = {1,   7,   8,   9,    15,   16,   17,
+                                   24,  31,  32,  33,   63,   64,   65,
+                                   100, 129, 768, 1000, 1280, 1536, 2048};
 
 std::vector<float> random_query(size_t d, std::mt19937& rng) {
     std::normal_distribution<float> normal;
