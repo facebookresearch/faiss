@@ -25,6 +25,52 @@ nq = 200
 
 class TestIOVariants(unittest.TestCase):
 
+    def test_write_index_unicode(self):
+        index = faiss.IndexFlatL2(2)
+        index.add(np.array([[1, 2]], dtype="float32"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "é.index")
+            # Reading back with Faiss could repeat the same path conversion.
+            with open(path, "wb") as f:
+                f.write(b"old")
+            faiss.write_index(index, path)
+            with open(path, "rb") as f:
+                expected = faiss.serialize_index(index).tobytes()
+                self.assertEqual(f.read(), expected)
+
+    def check_read_index_unicode(self, flags):
+        index = faiss.IndexFlatL2(2)
+        index.add(np.array([[1, 2]], dtype="float32"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "索引.index")
+            with open(path, "wb") as f:
+                f.write(faiss.serialize_index(index).tobytes())
+            loaded = faiss.read_index(path, flags)
+            try:
+                np.testing.assert_array_equal(loaded.reconstruct(0), [1, 2])
+                if flags & faiss.IO_FLAG_MMAP_IFC:
+                    self.assertFalse(loaded.codes.is_owned)
+            finally:
+                del loaded  # Release the mapping before removing the file.
+
+    def test_read_index_unicode(self):
+        self.check_read_index_unicode(0)
+
+    def test_read_index_unicode_mmap(self):
+        self.check_read_index_unicode(faiss.IO_FLAG_MMAP_IFC)
+
+    def test_binary_index_unicode(self):
+        index = faiss.IndexBinaryFlat(16)
+        index.add(np.array([[1, 2]], dtype="uint8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "é.index")
+            faiss.write_index_binary(index, path)
+            with open(path, "rb") as f:
+                expected = faiss.serialize_index_binary(index).tobytes()
+                self.assertEqual(f.read(), expected)
+            loaded = faiss.read_index_binary(path)
+            np.testing.assert_array_equal(loaded.reconstruct(0), [1, 2])
+
     def test_io_error(self):
         d, n = 32, 1000
         x = np.random.uniform(size=(n, d)).astype("float32")
