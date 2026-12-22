@@ -21,6 +21,7 @@
 #include <numeric>
 #include <set>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -34,6 +35,7 @@
 #include <faiss/impl/FaissException.h>
 #include <faiss/impl/GraphSinkRepair.h>
 #include <faiss/impl/PiPNN.h>
+#include <faiss/impl/pipnn/BuildBackend.h>
 #include <faiss/impl/pipnn/HashPrune.h>
 #include <faiss/impl/pipnn/Partition.h>
 #include <faiss/impl/pipnn/kernels.h>
@@ -1422,7 +1424,8 @@ class PiPNNBuilt : public testing::Test {
 
 TEST_F(PiPNNBuilt, GraphIndependentOfChunkSize) {
     faiss::PiPNN chunked = small_params();
-    pipnn::detail::build_with_chunk(chunked, storage, 700, false); // 3 chunks
+    // 3 reservoir chunks, and up to 4 offer chunks in a leaf of 64 points
+    pipnn::detail::build_with_chunk(chunked, storage, 700, 64, false);
     EXPECT_EQ(graph_of(chunked), graph);
 }
 
@@ -1469,6 +1472,217 @@ TEST_F(PiPNNBuilt, InterruptStopsTheBuild) {
         }
         EXPECT_LE(storage.calls.load(), w.last_allowed);
         expect_unchanged();
+    }
+}
+
+TEST(PiPNNBuild, InnerProductGraphIndependentOfOfferChunk) {
+    faiss::IndexFlatIP storage(16);
+    storage.add(2000, ppt::gaussian_data(2000, 16, 89).data());
+    faiss::PiPNN ref = small_params(), chunked = small_params();
+    ref.build(storage);
+    pipnn::detail::build_with_chunk(
+            chunked, storage, size_t(1) << 20, 64, false);
+    EXPECT_EQ(graph_of(chunked), graph_of(ref));
+}
+
+// Runs the even leaves and splits with the CPU kernels, as an accelerator
+// would, and leaves the rest to the CPU. The kernels run in OpenMP loops, as
+// on the CPU path, so that BLAS runs single-threaded and gives the same bits.
+// Plain threads give the leaves to the sink.
+struct CpuBackend : pipnn::BuildBackend {
+    // Gives the sink a leaf index out of range (1), a neighbour position out
+    // of range (2) or the point itself (3). Writes a leader position out of
+    // range (4) or a repeated leader (5). Throws in begin() (6).
+    int bad_input = 0;
+    const faiss::Index* storage = nullptr;
+    const pipnn::Hyperplanes* hp = nullptr;
+    int k = 0;
+    int ends = 0;
+
+    struct LeafResult {
+        std::vector<int32_t> nn;
+        std::vector<float> dist, norms;
+        std::vector<uint16_t> fwd, bwd;
+        pipnn::LeafNeighbors neighbors() const {
+            return {nn.data(),
+                    dist.data(),
+                    fwd.data(),
+                    bwd.data(),
+                    norms.data()};
+        }
+    };
+
+    void begin(const faiss::Index& s, const pipnn::Hyperplanes& h, int kk)
+            override {
+        storage = &s;
+        hp = &h;
+        k = kk;
+        FAISS_THROW_IF_MSG(bad_input == 6, "begin failed");
+    }
+    void end() noexcept override {
+        ends++;
+    }
+
+    LeafResult run_leaf(const pipnn::LeafTask& leaf) const {
+        const size_t s = leaf.size, d = size_t(storage->d);
+        faiss::AlignedTable<float, 64> buf, gram;
+        std::vector<const float*> rows;
+        pipnn::row_pointers(*storage, leaf.ids, s, buf, rows);
+        LeafResult r;
+        r.norms.resize(s);
+        std::vector<float> sketches(s * 16);
+        for (size_t i = 0; i < s; i++) {
+            r.norms[i] = faiss::fvec_norm_L2sqr(rows[i], d);
+        }
+        hp->sketch_rows(rows.data(), s, sketches.data());
+        pipnn::ensure_size(gram, s * s);
+        r.nn.resize(s * k);
+        r.dist.resize(s * k);
+        pipnn::leaf_knn(
+                rows.data(),
+                r.norms.data(),
+                s,
+                d,
+                storage->metric_type,
+                k,
+                gram.get(),
+                r.nn.data(),
+                r.dist.data());
+        r.fwd.assign(s * k, 0);
+        r.bwd.assign(s * k, 0);
+        for (size_t e = 0; e < s * size_t(k); e++) {
+            if (r.nn[e] >= 0) {
+                const float* si = sketches.data() + (e / k) * 16;
+                const float* sj = sketches.data() + size_t(r.nn[e]) * 16;
+                r.fwd[e] = pipnn::residual_hash(si, sj, hp->m);
+                r.bwd[e] = pipnn::residual_hash(sj, si, hp->m);
+            }
+        }
+        return r;
+    }
+
+    void run_split(const pipnn::SplitTask& sp) const {
+        const size_t d = size_t(storage->d);
+        faiss::AlignedTable<float, 64> pbuf, lbuf, scratch;
+        std::vector<const float*> prow, lrow;
+        pipnn::row_pointers(*storage, sp.leaders, sp.n_leaders, lbuf, lrow);
+        std::vector<float> lnorm(sp.n_leaders);
+        for (size_t l = 0; l < sp.n_leaders; l++) {
+            lnorm[l] = faiss::fvec_norm_L2sqr(lrow[l], d);
+        }
+        for (size_t b = 0; b < sp.size; b += pipnn::kStripe) {
+            const size_t S = std::min(pipnn::kStripe, sp.size - b);
+            pipnn::row_pointers(*storage, sp.ids + b, S, pbuf, prow);
+            pipnn::ensure_size(scratch, S * sp.n_leaders);
+            pipnn::stripe_assign(
+                    prow.data(),
+                    S,
+                    lrow.data(),
+                    lnorm.data(),
+                    sp.n_leaders,
+                    d,
+                    sp.ranking,
+                    sp.fanout,
+                    scratch.get(),
+                    sp.out + b * sp.fanout);
+        }
+    }
+
+    // Gives leaf 1, which the backend does not run, with a bad first
+    // neighbour of point 0.
+    void give_bad_leaf(
+            const std::vector<pipnn::LeafTask>& leaves,
+            const pipnn::LeafSink& sink) const {
+        if (leaves.size() < 2) {
+            return;
+        }
+        LeafResult r;
+        const size_t n = leaves[1].size * k;
+        r.nn.assign(n, -1);
+        r.nn[0] = bad_input == 2 ? std::numeric_limits<int32_t>::max() : 0;
+        r.dist.assign(n, 0);
+        r.norms.assign(leaves[1].size, 0);
+        r.fwd.assign(n, 0);
+        r.bwd.assign(n, 0);
+        sink(1, r.neighbors());
+    }
+
+    void write_bad_leader(const std::vector<pipnn::SplitTask>& splits) const {
+        for (size_t i = 0; i < splits.size(); i += 2) {
+            const pipnn::SplitTask& sp = splits[i];
+            if (bad_input == 4) {
+                sp.out[0] = uint16_t(sp.n_leaders);
+                return;
+            }
+            if (sp.fanout >= 2) {
+                sp.out[1] = sp.out[0];
+                return;
+            }
+        }
+    }
+
+    void run_level(
+            const std::vector<pipnn::LeafTask>& leaves,
+            const std::vector<pipnn::SplitTask>& splits,
+            const pipnn::LeafSink& sink,
+            std::vector<size_t>& cpu_splits) override {
+        std::vector<LeafResult> results(leaves.size());
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
+        for (int64_t i = 0; i < int64_t(leaves.size()); i += 2) {
+            results[i] = run_leaf(leaves[i]);
+        }
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
+        for (int64_t i = 0; i < int64_t(splits.size()); i += 2) {
+            run_split(splits[i]);
+        }
+        if (bad_input == 1 && !leaves.empty()) {
+            sink(std::numeric_limits<size_t>::max() / 2,
+                 results[0].neighbors());
+        }
+        if (bad_input == 2 || bad_input == 3) {
+            give_bad_leaf(leaves, sink);
+        }
+        if (bad_input == 4 || bad_input == 5) {
+            write_bad_leader(splits);
+        }
+        std::vector<std::thread> threads;
+        for (size_t t = 0; t < 4; t++) {
+            threads.emplace_back([&, t] {
+                for (size_t i = 2 * t; i < leaves.size(); i += 8) {
+                    sink(i, results[i].neighbors());
+                }
+            });
+        }
+        for (auto& th : threads) {
+            th.join();
+        }
+        for (size_t i = 1; i < splits.size(); i += 2) {
+            cpu_splits.push_back(i);
+        }
+    }
+};
+
+TEST(PiPNNBackend, MixedBuildMatchesCpuBuild) {
+    faiss::IndexFlatIP storage(16);
+    storage.add(2000, ppt::gaussian_data(2000, 16, 84).data());
+    faiss::PiPNN ref = small_params(), p = small_params();
+    ref.build(storage);
+    CpuBackend backend;
+    p.build(storage, false, &backend);
+    EXPECT_EQ(graph_of(p), graph_of(ref));
+    EXPECT_EQ(backend.ends, 1);
+}
+
+TEST(PiPNNBackend, RejectsBadBackendOutput) {
+    faiss::IndexFlatL2 storage(16);
+    storage.add(2000, ppt::gaussian_data(2000, 16, 88).data());
+    for (int bad = 1; bad <= 6; bad++) {
+        SCOPED_TRACE(bad);
+        CpuBackend backend;
+        backend.bad_input = bad;
+        faiss::PiPNN p = small_params();
+        EXPECT_THROW(p.build(storage, false, &backend), faiss::FaissException);
+        EXPECT_EQ(backend.ends, 0);
     }
 }
 
