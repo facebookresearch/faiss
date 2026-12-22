@@ -91,6 +91,28 @@ uint64_t bitwise_xor_dot_product(
         size_t size,
         size_t qb);
 
+/// Four independent bitwise_xor_dot_product(query, data[i], size, qb)
+/// results. Each data pointer contains `size` bytes.
+template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+inline void bitwise_xor_batch_4(
+        const uint8_t* query,
+        const uint8_t* const* data,
+        size_t size,
+        size_t qb,
+        uint64_t* results) {
+    for (size_t i = 0; i < 4; ++i) {
+        results[i] = bitwise_xor_dot_product<SL>(query, data[i], size, qb);
+    }
+}
+
+template <>
+void bitwise_xor_batch_4<SIMDLevel::AVX512_VPOPCNT>(
+        const uint8_t* query,
+        const uint8_t* const* data,
+        size_t size,
+        size_t qb,
+        uint64_t* results);
+
 /**
  * Count total set bits in data.
  *

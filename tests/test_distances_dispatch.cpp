@@ -11,8 +11,10 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include <faiss/impl/ClusteringHelpers.h>
@@ -44,6 +46,7 @@ std::vector<SIMDLevel> available_levels() {
             SIMDLevel::AVX512_VPOPCNT,
             SIMDLevel::ARM_NEON,
             SIMDLevel::ARM_SVE,
+            SIMDLevel::ARM_SVE_BF16,
     };
     std::vector<SIMDLevel> out;
     for (auto lv : all) {
@@ -63,6 +66,7 @@ std::vector<SIMDLevel> available_fp16_levels() {
             SIMDLevel::AVX512_VPOPCNT,
             SIMDLevel::ARM_NEON,
             SIMDLevel::ARM_SVE,
+            SIMDLevel::ARM_SVE_BF16,
             SIMDLevel::RISCV_RVV,
     };
     std::vector<SIMDLevel> out;
@@ -403,6 +407,80 @@ TEST(DistancesDispatch, FvecL2sqrNyNearest_AllLevels) {
     }
 }
 
+// The vectors share a large offset, where |x|^2 + |y|^2 - 2 <x, y> loses the
+// small distances and |x - y|^2 is exact. ny = 83 = 64 + 16 + 3 runs the blocks
+// and both tails of the kernel for any d.
+TEST(DistancesDispatch, FvecL2sqrNyTransposedLargeValues_AllLevels) {
+    SIMDLevelGuard guard;
+    constexpr size_t d = 16;
+    constexpr size_t ny = 83;
+    constexpr float offset = 4096;
+    std::vector<float> x(d, offset);
+    std::vector<float> y(d * ny);
+    std::vector<float> y_sqlen(ny, 0);
+    std::vector<float> expected(ny, 0);
+    for (size_t i = 0; i < ny; i++) {
+        for (size_t j = 0; j < d; j++) {
+            const int k = (i + j) % 3;
+            y[i + j * ny] = offset + k;
+            y_sqlen[i] += y[i + j * ny] * y[i + j * ny];
+            expected[i] += k * k;
+        }
+    }
+    for (auto lv : available_levels()) {
+        if (lv == SIMDLevel::ARM_SVE || lv == SIMDLevel::ARM_SVE_BF16) {
+            continue; // SVE computes |x|^2 + |y|^2 - 2 <x, y>.
+        }
+        SIMDConfig::set_level(lv);
+        std::vector<float> dis(ny);
+        fvec_L2sqr_ny_transposed(
+                dis.data(), x.data(), y.data(), y_sqlen.data(), d, ny, ny);
+        EXPECT_EQ(dis, expected) << "level " << static_cast<int>(lv);
+    }
+}
+
+// Each row of fvec_L2sqr_ny gets the value of fvec_L2sqr, whatever ny is. The
+// dimensions have no fvec_L2sqr_ny kernel at any level.
+TEST(DistancesDispatch, FvecL2sqrNy_RowsEqualFvecL2sqr) {
+    SIMDLevelGuard guard;
+    constexpr size_t ny = 23;
+    for (auto lv : available_levels()) {
+        if (lv == SIMDLevel::ARM_SVE || lv == SIMDLevel::ARM_SVE_BF16) {
+            continue; // SVE has its own fvec_L2sqr_ny kernels.
+        }
+        SIMDConfig::set_level(lv);
+        for (size_t d : {3, 5, 24, 64, 128}) {
+            auto x = rand_vec(d, 40);
+            auto y = rand_vec(d * ny, 41);
+            std::vector<float> dis(ny), expected(ny);
+            fvec_L2sqr_ny(dis.data(), x.data(), y.data(), d, ny);
+            for (size_t i = 0; i < ny; i++) {
+                expected[i] = fvec_L2sqr(x.data(), y.data() + i * d, d);
+            }
+            EXPECT_EQ(dis, expected)
+                    << "level " << static_cast<int>(lv) << ", d = " << d;
+        }
+    }
+}
+
+TEST(DistancesDispatch, FvecL2sqrNyNearest_UsesSelectedRowKernel) {
+    SIMDLevelGuard guard;
+    constexpr size_t d = 128;
+    constexpr size_t ny = 23;
+    auto x = rand_vec(d, 40);
+    auto y = rand_vec(d * ny, 41);
+    for (auto lv : available_levels()) {
+        if (lv == SIMDLevel::ARM_SVE || lv == SIMDLevel::ARM_SVE_BF16) {
+            continue; // SVE has a separate nearest kernel.
+        }
+        SIMDConfig::set_level(lv);
+        std::vector<float> expected(ny), distances(ny);
+        fvec_L2sqr_ny(expected.data(), x.data(), y.data(), d, ny);
+        fvec_L2sqr_ny_nearest(distances.data(), x.data(), y.data(), d, ny);
+        EXPECT_EQ(distances, expected) << "level " << static_cast<int>(lv);
+    }
+}
+
 // The low-dimensional nearest path (d in {2,4,8}, one SIMD lane per
 // centroid) must agree with the generic implementation for any ny, including
 // values around common SIMD widths and non-multiple tails.
@@ -466,4 +544,202 @@ TEST(DistancesDispatch, FvecL2sqrNyNearest_LowDimKeepsFirstTie) {
         EXPECT_EQ(expected, nearest());
         check_index_at_levels(nearest, levels);
     }
+}
+
+// knn_L2sqr with k = 1 uses the top-1 BLAS kernel of the SIMD level. Each
+// query is a database vector plus a small offset, so its nearest neighbor is
+// that vector. ny covers multiples of 16 and tails.
+TEST(DistancesDispatch, KnnL2sqrTop1Blas_AllLevels) {
+    SIMDLevelGuard guard;
+    const int saved_threshold = distance_compute_blas_threshold;
+    distance_compute_blas_threshold = 1;
+    const size_t nx = 40;
+    for (size_t d : {33, 64, 100}) {
+        for (size_t ny : {40, 64, 77, 300}) {
+            auto y = rand_vec(d * ny, 50);
+            auto noise = rand_vec(d * nx, 51);
+            std::vector<float> x(d * nx);
+            for (size_t i = 0; i < d * nx; i++) {
+                x[i] = y[i] + 1e-3f * noise[i];
+            }
+            for (SIMDLevel level : available_levels()) {
+                SCOPED_TRACE(
+                        testing::Message()
+                        << "level=" << static_cast<int>(level) << " d=" << d
+                        << " ny=" << ny);
+                SIMDConfig::set_level(level);
+                std::vector<float> dis(nx);
+                std::vector<int64_t> ids(nx);
+                knn_L2sqr(
+                        x.data(),
+                        y.data(),
+                        d,
+                        nx,
+                        ny,
+                        1,
+                        dis.data(),
+                        ids.data());
+                for (size_t i = 0; i < nx; i++) {
+                    EXPECT_EQ(ids[i], static_cast<int64_t>(i));
+                    EXPECT_NEAR(
+                            dis[i],
+                            fvec_L2sqr(x.data() + i * d, y.data() + i * d, d),
+                            1e-4f);
+                }
+            }
+        }
+    }
+    distance_compute_blas_threshold = saved_threshold;
+}
+
+namespace {
+
+// The database of the ARM_NEON top-1 tests: 32 different vectors with small
+// integer components, so that the norms and the dot products are exact.
+// Vectors 0 and 16 go to the same lane of the NEON kernel.
+constexpr size_t kTop1Dim = 33;
+constexpr size_t kTop1Rows = 32;
+
+std::vector<float> top1_database() {
+    std::vector<float> y(kTop1Dim * kTop1Rows);
+    for (size_t i = 0; i < y.size(); i++) {
+        y[i] = static_cast<float>((i * 7) % 37);
+    }
+    return y;
+}
+
+std::vector<float> top1_norms(const std::vector<float>& y) {
+    std::vector<float> y_norms(kTop1Rows);
+    fvec_norms_L2sqr(y_norms.data(), y.data(), kTop1Dim, kTop1Rows);
+    return y_norms;
+}
+
+// The nearest neighbor of query x at ARM_NEON.
+std::pair<float, int64_t> neon_top1(
+        const std::vector<float>& x,
+        const std::vector<float>& y,
+        const std::vector<float>& y_norms,
+        size_t block_size = distance_compute_blas_database_bs) {
+    SIMDLevelGuard guard;
+    SIMDConfig::set_level(SIMDLevel::ARM_NEON);
+    float distance = -1;
+    int64_t index = -1;
+    knn_L2sqr_with_norms(
+            x.data(),
+            y.data(),
+            kTop1Dim,
+            1,
+            kTop1Rows,
+            1,
+            &distance,
+            &index,
+            y_norms.data(),
+            block_size,
+            block_size);
+    return {distance, index};
+}
+
+// The nearest neighbor of database vector 0 at ARM_NEON.
+std::pair<float, int64_t> neon_top1_of_vector_0(
+        const std::vector<float>& y,
+        const std::vector<float>& y_norms,
+        size_t block_size = distance_compute_blas_database_bs) {
+    return neon_top1(
+            std::vector<float>(y.begin(), y.begin() + kTop1Dim),
+            y,
+            y_norms,
+            block_size);
+}
+
+#define SKIP_WITHOUT_ARM_NEON()                                            \
+    if (!SIMDConfig::is_simd_level_available(SIMDLevel::ARM_NEON)) {       \
+        GTEST_SKIP() << "the ARM_NEON top-1 kernel needs an ARM_NEON CPU"; \
+    }
+
+} // namespace
+
+// A NaN distance in the lane of the exact match does not replace it.
+TEST(DistancesDispatch, Top1BlasNeon_NaNDoesNotReplaceMinimum) {
+    SKIP_WITHOUT_ARM_NEON();
+    auto y = top1_database();
+    std::fill_n(y.begin() + 16 * kTop1Dim, kTop1Dim, std::nanf(""));
+
+    EXPECT_EQ(
+            neon_top1_of_vector_0(y, top1_norms(y)),
+            std::make_pair(0.0f, int64_t{0}));
+}
+
+// Vectors 0 and 16 have negative distances before the clamp at 0, and vector
+// 16 has the lower one. After the clamp the distances are equal, so the lower
+// index wins.
+TEST(DistancesDispatch, Top1BlasNeon_ClampedTieLowerIndexWins) {
+    SKIP_WITHOUT_ARM_NEON();
+    auto y = top1_database();
+    std::copy_n(y.begin(), kTop1Dim, y.begin() + 16 * kTop1Dim);
+    auto y_norms = top1_norms(y);
+    y_norms[0] -= 0.5f;
+    y_norms[16] -= 1.0f;
+
+    EXPECT_EQ(
+            neon_top1_of_vector_0(y, y_norms),
+            std::make_pair(0.0f, int64_t{0}));
+}
+
+// The query is e_0. Vector 0 is 0, and vector 16 is 2^-27 e_0, so its
+// distance is (1 - 2^-27)^2, which rounds to 1 in fp32. The other vectors are
+// far away. Both distances are 1 after rounding, so the lower index wins for
+// each block size.
+TEST(DistancesDispatch, Top1BlasNeon_RoundedTieLowerIndexWins) {
+    SKIP_WITHOUT_ARM_NEON();
+    auto y = top1_database();
+    for (float& v : y) {
+        v += 100;
+    }
+    std::fill_n(y.begin(), kTop1Dim, 0.0f);
+    std::fill_n(y.begin() + 16 * kTop1Dim, kTop1Dim, 0.0f);
+    y[16 * kTop1Dim] = std::ldexp(1.0f, -27);
+    std::vector<float> x(kTop1Dim, 0.0f);
+    x[0] = 1;
+
+    for (size_t block_size : {15, 16, 1024}) {
+        SCOPED_TRACE(testing::Message() << "block_size=" << block_size);
+        EXPECT_EQ(
+                neon_top1(x, y, top1_norms(y), block_size),
+                std::make_pair(1.0f, int64_t{0}));
+    }
+}
+
+// The query is 2^15 e_0, and the caller gives the norm -2^30 to vectors 0 and
+// 16. Vector 0 is -2^-16 e_0, so its distance is 2^30 - 2^30 + 1 = 1. Vector 16
+// is 0, so its distance is 0. The kernel adds the two norms before it
+// subtracts the dot products, as the default kernel does, so vector 16 wins.
+TEST(DistancesDispatch, Top1BlasNeon_NormsAddedBeforeDotProduct) {
+    SKIP_WITHOUT_ARM_NEON();
+    auto y = top1_database();
+    std::fill_n(y.begin(), kTop1Dim, 0.0f);
+    std::fill_n(y.begin() + 16 * kTop1Dim, kTop1Dim, 0.0f);
+    y[0] = -std::ldexp(1.0f, -16);
+    auto y_norms = top1_norms(y);
+    y_norms[0] = -std::ldexp(1.0f, 30);
+    y_norms[16] = -std::ldexp(1.0f, 30);
+    std::vector<float> x(kTop1Dim, 0.0f);
+    x[0] = std::ldexp(1.0f, 15);
+
+    for (size_t block_size : {1, 16, 1024}) {
+        SCOPED_TRACE(testing::Message() << "block_size=" << block_size);
+        EXPECT_EQ(
+                neon_top1(x, y, y_norms, block_size),
+                std::make_pair(0.0f, int64_t{16}));
+    }
+}
+
+// The block sizes are larger than the matrices, and their product does not
+// fit in size_t.
+TEST(DistancesDispatch, Top1BlasNeon_BlockSizesLargerThanMatrices) {
+    SKIP_WITHOUT_ARM_NEON();
+    const auto y = top1_database();
+
+    EXPECT_EQ(
+            neon_top1_of_vector_0(y, top1_norms(y), size_t{1} << 32),
+            std::make_pair(0.0f, int64_t{0}));
 }

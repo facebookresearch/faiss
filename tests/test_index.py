@@ -985,3 +985,136 @@ class TestRandomIndex(unittest.TestCase):
         Dnew, Inew = index.search(xq, 10)
         np.testing.assert_array_equal(Dref, Dnew)
         np.testing.assert_array_equal(Iref, Inew)
+
+
+class TestReadOnlyOutputs(unittest.TestCase):
+
+    def _make_readonly(self, shape, dtype):
+        arr = np.zeros(shape, dtype=dtype)
+        arr.setflags(write=False)
+        return arr
+
+    def test_reconstruct_rejects_readonly_array(self):
+        d = 8
+        xb = np.arange(80, dtype="float32").reshape(10, d) + 1.0
+        index = faiss.IndexFlatL2(d)
+        index.add(xb)
+
+        out1 = self._make_readonly((d,), np.float32)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.reconstruct(0, out1)
+        np.testing.assert_array_equal(out1, 0.0)
+
+        out_n = self._make_readonly((4, d), np.float32)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.reconstruct_n(0, 4, out_n)
+        np.testing.assert_array_equal(out_n, 0.0)
+
+        keys = np.array([0, 2, 4], dtype=np.int64)
+        keys.setflags(write=False)
+        out_b = self._make_readonly((3, d), np.float32)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.reconstruct_batch(keys, out_b)
+        np.testing.assert_array_equal(out_b, 0.0)
+
+        # Writable output buffers still work in-place (with read-only keys)
+        writable = np.empty((3, d), dtype=np.float32)
+        res = index.reconstruct_batch(keys, writable)
+        self.assertIs(res, writable)
+        np.testing.assert_array_equal(writable, xb[[0, 2, 4]])
+
+    def test_reconstruct_rejects_readonly_mmap(self):
+        import mmap
+        import tempfile
+
+        d = 8
+        xb = np.arange(80, dtype="float32").reshape(10, d) + 1.0
+        index = faiss.IndexFlatL2(d)
+        index.add(xb)
+
+        with tempfile.TemporaryFile() as f:
+            f.write(b"\x00" * 4096)
+            f.flush()
+            mm = mmap.mmap(f.fileno(), 4 * d * 4, access=mmap.ACCESS_READ)
+            try:
+                out_single = np.frombuffer(mm, dtype=np.float32, count=d)
+                with self.assertRaisesRegex(ValueError, "read-only"):
+                    index.reconstruct(0, out_single)
+
+                out_batch = np.frombuffer(
+                    mm, dtype=np.float32, count=4 * d
+                ).reshape(4, d)
+                with self.assertRaisesRegex(ValueError, "read-only"):
+                    index.reconstruct_n(0, 4, out_batch)
+            finally:
+                out_single = None
+                out_batch = None
+                mm.close()
+
+    def test_search_and_codec_reject_readonly_outputs(self):
+        d, nb, nq, k = 8, 40, 5, 3
+        rs = np.random.RandomState(42)
+        xb = rs.rand(nb, d).astype("float32")
+        xq = rs.rand(nq, d).astype("float32")
+        # Verify read-only inputs continue to work
+        xb.setflags(write=False)
+        xq.setflags(write=False)
+
+        index = faiss.IndexFlatL2(d)
+        index.add(xb)
+
+        ro_D = self._make_readonly((nq, k), np.float32)
+        ro_I = self._make_readonly((nq, k), np.int64)
+        ro_R = self._make_readonly((nq, k, d), np.float32)
+
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.search(xq, k, D=ro_D)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.search(xq, k, I=ro_I)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.assign(xq, k, labels=ro_I)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.search_and_reconstruct(xq, k, R=ro_R)
+
+        ro_codes = self._make_readonly((nq, index.sa_code_size()), np.uint8)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.sa_encode(xq, codes=ro_codes)
+
+        codes = index.sa_encode(xq)
+        codes.setflags(write=False)
+        ro_dec = self._make_readonly((nq, d), np.float32)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.sa_decode(codes, x=ro_dec)
+
+        # IVF search_and_return_codes & search_preassigned
+        quantizer = faiss.IndexFlatL2(d)
+        ivf = faiss.IndexIVFFlat(quantizer, d, 4)
+        ivf.train(xb)
+        ivf.add(xb)
+        ivf.nprobe = 2
+        ro_ivf_codes = self._make_readonly((nq, k, ivf.code_size), np.uint8)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            ivf.search_and_return_codes(xq, k, codes=ro_ivf_codes)
+        Dq, Iq = quantizer.search(xq, ivf.nprobe)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            ivf.search_preassigned(xq, k, Iq, Dq, D=ro_D)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            ivf.search_preassigned(xq, k, Iq, Dq, I=ro_I)
+
+        # Binary index outputs
+        bxb = rs.randint(0, 256, size=(nb, 4), dtype=np.uint8)
+        bxq = rs.randint(0, 256, size=(nq, 4), dtype=np.uint8)
+        bindex = faiss.IndexBinaryFlat(32)
+        bindex.add(bxb)
+        ro_brec = self._make_readonly((3, 4), np.uint8)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            bindex.reconstruct_n(0, 3, x=ro_brec)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            bindex.assign(bxq, k, labels=ro_I)
+
+        # In-place utility wrappers
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            faiss.normalize_L2(xq)
+        ro_tab = self._make_readonly((4, 3), np.int64)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            faiss.matrix_bucket_sort_inplace(ro_tab)
