@@ -114,6 +114,13 @@ size_t IndexFastScan::get_block_stride() const {
 }
 
 size_t IndexFastScan::remove_ids(const IDSelector& sel) {
+    return remove_ids_impl(sel, nullptr, 0);
+}
+
+size_t IndexFastScan::remove_ids_impl(
+        const IDSelector& sel,
+        uint8_t* side_codes,
+        size_t side_code_size) {
     idx_t j = 0;
     std::vector<uint8_t> buffer(code_size);
     std::unique_ptr<CodePacker> packer(get_CodePacker());
@@ -124,6 +131,11 @@ size_t IndexFastScan::remove_ids(const IDSelector& sel) {
             if (i > j) {
                 packer->unpack_1(codes.data(), i, buffer.data());
                 packer->pack_1(buffer.data(), j, codes.data());
+                if (side_code_size > 0) {
+                    memcpy(side_codes + j * side_code_size,
+                           side_codes + i * side_code_size,
+                           side_code_size);
+                }
             }
             j++;
         }
@@ -132,6 +144,13 @@ size_t IndexFastScan::remove_ids(const IDSelector& sel) {
     if (nremove > 0) {
         ntotal = j;
         ntotal2 = roundup(ntotal, bbs);
+        if (size_t(ntotal) < ntotal2) {
+            // add() ORs new codes into these slots rather than replacing them.
+            std::fill(buffer.begin(), buffer.end(), 0);
+            for (size_t i = ntotal; i < ntotal2; i++) {
+                packer->pack_1(buffer.data(), i, codes.data());
+            }
+        }
         codes.resize(ntotal2 / bbs * get_block_stride());
     }
     return nremove;
@@ -154,7 +173,13 @@ void IndexFastScan::merge_from(Index& otherIndex, idx_t /*add_id*/) {
     check_compatible_for_merge(otherIndex);
     IndexFastScan* other = static_cast<IndexFastScan*>(&otherIndex);
     ntotal2 = roundup(ntotal + other->ntotal, bbs);
-    codes.resize(ntotal2 / bbs * get_block_stride());
+    const size_t old_size = codes.size();
+    const size_t new_size = ntotal2 / bbs * get_block_stride();
+    codes.resize(new_size);
+    if (new_size > old_size) {
+        // pack_1 preserves the neighboring nibble, and add() ORs into padding.
+        memset(codes.data() + old_size, 0, new_size - old_size);
+    }
     std::vector<uint8_t> buffer(code_size);
     std::unique_ptr<CodePacker> packer(get_CodePacker());
     std::unique_ptr<CodePacker> other_packer(other->get_CodePacker());
@@ -194,7 +219,7 @@ void estimators_from_tables_generic(
         }
 
         if (nscale) {
-            for (size_t m = 0; m < nscale; m++) {
+            for (int m = 0; m < nscale; m++) {
                 uint64_t c = bsr.read(static_cast<int>(index.nbits));
                 dis += dt[c] * context.pq2x4_scale;
                 dt += index.ksub;

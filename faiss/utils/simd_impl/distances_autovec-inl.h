@@ -7,6 +7,9 @@
 
 #pragma once
 
+#include <algorithm>
+#include <cmath>
+
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/platform_macros.h>
 #include <faiss/utils/distances.h>
@@ -160,6 +163,161 @@ void fvec_L2sqr_batch_4<SL>(
 FAISS_PRAGMA_IMPRECISE_FUNCTION_END
 
 /******************************************************************
+ * Kernels for any d. Each compilation unit must instantiate them with its own
+ * types: the simdlib float vector of SL, or SL itself. Then each set of
+ * compiler flags gets its own symbol.
+ ******************************************************************/
+
+constexpr size_t transposed_l2_block_size = 64;
+
+/// dis[i] = |x - y_i|^2, where component j of y_i is y[j * d_offset + i].
+/// Computing |x|^2 + |y_i|^2 - 2 <x, y_i> instead would lose small distances
+/// between large vectors, and could overflow when |x - y_i|^2 does not. V is a
+/// simdlib float vector of SL, and kBlock floats must fit in the registers.
+template <class V, size_t kBlock = transposed_l2_block_size>
+void fvec_L2sqr_ny_transposed_simd(
+        float* dis,
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t d_offset,
+        size_t ny) {
+    constexpr size_t kLanes = sizeof(V) / sizeof(float);
+    constexpr size_t kVecs = kBlock / kLanes;
+    // Partial sums of up to kChunk centroids stay in a stack buffer, so each
+    // pass reads only kRowsPerPass rows of y.
+    constexpr size_t kRowsPerPass = 8;
+    constexpr size_t kChunk = 256;
+    static_assert(kBlock % kLanes == 0 && kChunk % kBlock == 0);
+
+    float partial[kChunk];
+    size_t i0 = 0;
+    while (ny - i0 >= kBlock) {
+        const size_t i1 = i0 + std::min(kChunk, (ny - i0) / kBlock * kBlock);
+        // The final pass writes dis, so it must run also when d == 0.
+        size_t j0 = 0;
+        do {
+            const size_t j1 = std::min(d, j0 + kRowsPerPass);
+            for (size_t i = i0; i < i1; i += kBlock) {
+                float* p = partial + (i - i0);
+                V acc[kVecs];
+                for (size_t b = 0; b < kVecs; b++) {
+                    if (j0 == 0) {
+                        acc[b].clear();
+                    } else {
+                        acc[b].loadu(p + b * kLanes);
+                    }
+                }
+                for (size_t j = j0; j < j1; j++) {
+                    const V xj(x[j]);
+                    const float* yj = y + j * d_offset + i;
+                    for (size_t b = 0; b < kVecs; b++) {
+                        const V diff = xj - V(yj + b * kLanes);
+                        acc[b] = fmadd(diff, diff, acc[b]);
+                    }
+                }
+                for (size_t b = 0; b < kVecs; b++) {
+                    acc[b].storeu((j1 < d ? p : dis + i) + b * kLanes);
+                }
+            }
+            j0 = j1;
+        } while (j0 < d);
+        i0 = i1;
+    }
+    for (; i0 + kLanes <= ny; i0 += kLanes) {
+        V acc;
+        acc.clear();
+        for (size_t j = 0; j < d; j++) {
+            const V diff = V(x[j]) - V(y + j * d_offset + i0);
+            acc = fmadd(diff, diff, acc);
+        }
+        acc.storeu(dis + i0);
+    }
+    for (; i0 < ny; i0++) {
+        float accu = 0;
+        for (size_t j = 0; j < d; j++) {
+            const float diff = x[j] - y[j * d_offset + i0];
+            accu += diff * diff;
+        }
+        dis[i0] = accu;
+    }
+}
+
+/// Index of the first smallest of the ny distances that
+/// fvec_L2sqr_ny_transposed_simd writes to dis, or 0 if no distance is smaller
+/// than HUGE_VALF.
+template <class V, size_t kBlock = transposed_l2_block_size>
+size_t fvec_L2sqr_ny_nearest_y_transposed_simd(
+        float* dis,
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t d_offset,
+        size_t ny) {
+    fvec_L2sqr_ny_transposed_simd<V, kBlock>(dis, x, y, d, d_offset, ny);
+    constexpr size_t kMinLanes = 16;
+    float lane_min[kMinLanes];
+    std::fill_n(lane_min, kMinLanes, HUGE_VALF);
+    size_t i = 0;
+    // One minimum per lane lets the compiler vectorize this loop without
+    // reordering any comparison.
+    for (; i + kMinLanes <= ny; i += kMinLanes) {
+        for (size_t k = 0; k < kMinLanes; k++) {
+            lane_min[k] = dis[i + k] < lane_min[k] ? dis[i + k] : lane_min[k];
+        }
+    }
+    float min_dis = HUGE_VALF;
+    for (size_t k = 0; k < kMinLanes; k++) {
+        min_dis = lane_min[k] < min_dis ? lane_min[k] : min_dis;
+    }
+    for (; i < ny; i++) {
+        min_dis = dis[i] < min_dis ? dis[i] : min_dis;
+    }
+    if (!(min_dis < HUGE_VALF)) {
+        return 0;
+    }
+    size_t nearest_idx = 0;
+    while (dis[nearest_idx] != min_dis) {
+        nearest_idx++;
+    }
+    return nearest_idx;
+}
+
+/// dis[i] = fvec_L2sqr<L>(x, y_i, d) for ny contiguous y vectors. Callers rely
+/// on this equality for each i and ny, so the rows are not computed in batches.
+template <SIMDLevel L>
+inline void fvec_L2sqr_ny_generic(
+        float* dis,
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t ny) {
+    for (size_t i = 0; i < ny; i++) {
+        dis[i] = fvec_L2sqr<L>(x, y, d);
+        y += d;
+    }
+}
+
+template <SIMDLevel L>
+size_t fvec_L2sqr_ny_nearest_generic(
+        float* dis,
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t ny) {
+    fvec_L2sqr_ny<L>(dis, x, y, d, ny);
+    size_t nearest = 0;
+    float min_dis = HUGE_VALF;
+    for (size_t i = 0; i < ny; i++) {
+        if (dis[i] < min_dis) {
+            min_dis = dis[i];
+            nearest = i;
+        }
+    }
+    return nearest;
+}
+
+/******************************************************************
  * VectorDistance::operator() specializations — defined out-of-class
  * so that SIMD compilation units produce externally-linkable symbols.
  ******************************************************************/
@@ -208,7 +366,10 @@ float VectorDistance<METRIC_Canberra, SL>::operator()(
     float accu = 0;
     for (size_t i = 0; i < this->d; i++) {
         float xi = x[i], yi = y[i];
-        accu += fabs(xi - yi) / (fabs(xi) + fabs(yi));
+        float denominator = fabs(xi) + fabs(yi);
+        if (denominator != 0.0f) {
+            accu += fabs(xi - yi) / denominator;
+        }
     }
     return accu;
 }
@@ -230,12 +391,13 @@ template <>
 float VectorDistance<METRIC_JensenShannon, SL>::operator()(
         const float* x,
         const float* y) const {
+    constexpr float kLn2 = 0.6931471805599453f;
     float accu = 0;
     for (size_t i = 0; i < this->d; i++) {
         float xi = x[i], yi = y[i];
         float mi = 0.5 * (xi + yi);
-        float kl1 = -xi * log(mi / xi);
-        float kl2 = -yi * log(mi / yi);
+        float kl1 = xi > 0 ? (yi == 0 ? xi * kLn2 : -xi * log(mi / xi)) : 0.0f;
+        float kl2 = yi > 0 ? (xi == 0 ? yi * kLn2 : -yi * log(mi / yi)) : 0.0f;
         accu += kl1 + kl2;
     }
     return 0.5 * accu;

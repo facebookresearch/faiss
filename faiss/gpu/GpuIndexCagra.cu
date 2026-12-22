@@ -39,6 +39,7 @@
 #include <raft/core/device_resources_snmg.hpp>
 #include <raft/core/resource/multi_gpu.hpp>
 #include <raft/util/cudart_utils.hpp>
+#include <raft/core/copy.cuh>
 // clang-format off
 #if __has_include(<cuvs/neighbors/cagra_optimize.hpp>)
 // Some cuVS versions put helpers::optimize in its own header.
@@ -555,8 +556,18 @@ void GpuIndexCagra::trainAllNeighbors_(const Dataset& input) {
                         ? an_config.refinement_rate
                         : 0.0f);
 
+#ifdef USE_AMD_ROCM
+        // hipVS only has the device-output overload.
+        auto deviceIndices = raft::make_device_matrix<int64_t, int64_t>(
+                clique, n, intermediate_degree);
+        cuvs::neighbors::all_neighbors::build(
+                clique, an_params, dataset, deviceIndices.view());
+        raft::copy(clique, indices.view(), deviceIndices.view());
+        raft::resource::sync_stream(clique);
+#else
         cuvs::neighbors::all_neighbors::build(
                 clique, an_params, dataset, indices.view());
+#endif
 
         auto t_now = std::chrono::high_resolution_clock::now();
         fprintf(stderr,
@@ -782,7 +793,7 @@ void GpuIndexCagra::copyFrom(
     }
     if (dataset) {
         auto& handle = resources_->getRaftHandleCurrentDevice();
-        const auto stream = handle.get_stream();
+        const cuda::stream_ref stream = handle.get_stream();
         // Finish previous uses before overwriting a possibly reused buffer.
         handle.sync_stream();
         auto* destination =
@@ -830,6 +841,10 @@ void GpuIndexCagra::copyTo(faiss::IndexHNSWCagra* index) const {
                 }
             },
             index_);
+    FAISS_THROW_IF_MSG(
+            dataset.getLayout() == Dataset::Layout::BBQ,
+            "BBQ codes cannot be exported as CPU vectors; "
+            "attach dense storage with updateDataset before copyTo");
 
     //
     // Index information

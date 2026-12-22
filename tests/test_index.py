@@ -74,6 +74,99 @@ class TestIndexFlat(unittest.TestCase):
     def test_noblas(self):
         self.do_test(10)
 
+    def test_with_blas_top2(self):
+        self.set_blas_blocks(small=True)
+        try:
+            self.do_test(200, k=2)
+        finally:
+            self.set_blas_blocks(small=False)
+
+    def test_top2_matches_brute_force_in_every_path(self):
+        # Database-parallel (nx < threads; nx >= threads below and above the
+        # BLAS threshold), the BLAS tiles and the sequential scan, on
+        # near-duplicate database pairs, against an FP64 reference. An
+        # infinite query gets no result, as in the heaps.
+        rs = np.random.RandomState(123)
+        base = rs.rand(6000, 8).astype("float32")
+        y = np.stack([base, base + 1e-3 * rs.rand(6000, 8).astype("float32")], 1).reshape(-1, 8)
+        threads, threshold = faiss.omp_get_max_threads(), faiss.cvar.distance_compute_blas_threshold
+        try:
+            for nt in (1, 2, 4):
+                faiss.omp_set_num_threads(nt)
+                for nx, ny, blas in ((2, 12000, 0), (64, 12000, 10**9), (64, 12000, 0),
+                                     (128, 12000, 0), (300, 6000, 0), (300, 6000, 10**9)):
+                    faiss.cvar.distance_compute_blas_threshold = blas
+                    x = rs.rand(nx, 8).astype("float32")
+                    x[0] = np.inf
+                    D, I = faiss.knn(x, y[:ny], 2)
+                    np.testing.assert_array_equal(I[0], [-1, -1])
+                    np.testing.assert_array_equal(D[0], [np.finfo("float32").max] * 2)
+                    x, D, I = x[1:].astype("float64"), D[1:], I[1:]
+                    exact = (x ** 2).sum(1)[:, None] + (y[:ny].astype("float64") ** 2).sum(1) - 2 * x @ y[:ny].T
+                    top2 = np.sort(exact, axis=1)[:, :2]
+                    self.assertTrue((I >= 0).all() and (I[:, 0] != I[:, 1]).all())
+                    np.testing.assert_allclose(np.take_along_axis(exact, I, 1), top2, rtol=1e-5, atol=1e-5)
+                    np.testing.assert_allclose(D, top2, rtol=1e-4, atol=1e-5)
+        finally:
+            faiss.omp_set_num_threads(threads)
+            faiss.cvar.distance_compute_blas_threshold = threshold
+
+    def test_top2_inner_product_and_selector(self):
+        rs = np.random.RandomState(7)
+        x, y = rs.rand(300, 8).astype("float32"), rs.rand(2000, 8).astype("float32")
+        subset = rs.choice(2000, 500, replace=False)
+        ip = x.astype("float64") @ y.T.astype("float64")
+        threshold = faiss.cvar.distance_compute_blas_threshold
+        for blas in (0, 10**9):  # BLAS tiles and sequential scan
+            faiss.cvar.distance_compute_blas_threshold = blas
+            try:
+                D, I = faiss.knn(x, y, 2, metric=faiss.METRIC_INNER_PRODUCT)
+                params = faiss.SearchParameters(sel=faiss.IDSelectorBatch(subset))
+                index, index_ip = faiss.IndexFlatL2(8), faiss.IndexFlatIP(8)
+                index.add(y)
+                index_ip.add(y)
+                Ds, Is = index.search(x, 2, params=params)
+                Dp, Ip = index_ip.search(x, 2, params=params)
+            finally:
+                faiss.cvar.distance_compute_blas_threshold = threshold
+            l2 = ((x[:, None].astype("float64") - y[None]) ** 2).sum(-1)
+            # each returned distance is its id's distance, ids are distinct,
+            # in the subset, and the two best (best first)
+            for Dr, Ir, ref, best, ids in ((D, I, ip, -1, None), (Ds, Is, l2, 1, subset), (Dp, Ip, ip, -1, subset)):
+                pool = ref if ids is None else ref[:, ids]
+                np.testing.assert_allclose(Dr, np.take_along_axis(ref, Ir, 1), rtol=1e-4, atol=1e-6)
+                np.testing.assert_allclose(Dr, best * np.sort(best * pool, 1)[:, :2], rtol=1e-4, atol=1e-6)
+                self.assertTrue((Ir[:, 0] != Ir[:, 1]).all() and (ids is None or np.isin(Ir, ids).all()))
+
+    def test_top2_ties_nan_and_selectors(self):
+        # 20 equal best L2 distances (ones), 20 equal best inner products
+        # (twos), 2 NaN rows: ties across AVX2 lanes and BLAS tiles keep the
+        # heap order, NaN is never a result, selectors leave 0 or 1 results.
+        y = np.vstack([np.ones((20, 4)), 2 * np.ones((20, 4)), np.full((2, 4), np.nan)]).astype("float32")
+        big = np.finfo("float32").max
+        cases = {(faiss.METRIC_L2, -1): ([0, 1], [4, 4]), (faiss.METRIC_INNER_PRODUCT, -1): ([21, 20], [8, 8]),
+                 (faiss.METRIC_L2, 0): ([-1, -1], [big, big]), (faiss.METRIC_INNER_PRODUCT, 0): ([-1, -1], [-big, -big]),
+                 (faiss.METRIC_L2, 1): ([5, -1], [4, big]), (faiss.METRIC_INNER_PRODUCT, 1): ([5, -1], [4, -big])}
+        try:
+            for small in (False, True):
+                self.set_blas_blocks(small=True)
+                if not small:
+                    faiss.cvar.distance_compute_blas_database_bs = 1024
+                for (metric, n_sel), (ids, dis) in cases.items():
+                    index = faiss.IndexFlat(4, metric)
+                    index.add(y)
+                    sel = None if n_sel < 0 else faiss.IDSelectorBatch(np.array([5][:n_sel], "int64"))
+                    x = np.zeros((40, 4), "float32") + (metric == faiss.METRIC_INNER_PRODUCT)
+                    D, I = index.search(x, 2, params=sel and faiss.SearchParameters(sel=sel))
+                    np.testing.assert_array_equal(I, np.tile(ids, (40, 1)))
+                    np.testing.assert_array_equal(D, np.tile(np.float32(dis), (40, 1)))
+                for ny in (0, 1):
+                    D, I = faiss.knn(np.zeros((40, 4), "float32"), y[:ny], 2)
+                    np.testing.assert_array_equal(I, np.tile([0, -1][:ny] + [-1, -1][ny:], (40, 1)))
+                    np.testing.assert_array_equal(D, np.tile(np.float32([4, big][:ny] + [big, big][ny:]), (40, 1)))
+        finally:
+            self.set_blas_blocks(small=False)
+
     def test_with_blas_ip(self):
         self.set_blas_blocks(small=True)
         self.do_test(200, faiss.METRIC_INNER_PRODUCT)
@@ -125,7 +218,8 @@ class TestIndexFlat(unittest.TestCase):
         # The threshold is what makes this a regression test: it puts the
         # search in a configuration that would otherwise select the BLAS path,
         # which returns early on an empty database without ever initializing
-        # the result handler. k covers the Top1, heap, and reservoir handlers.
+        # the result handler. k covers the Top1, Top2, heap, and reservoir
+        # handlers.
         saved_threshold = faiss.cvar.distance_compute_blas_threshold
         faiss.cvar.distance_compute_blas_threshold = 1
         try:
@@ -137,7 +231,7 @@ class TestIndexFlat(unittest.TestCase):
                     else np.finfo("float32").min
                 )
                 index = faiss.IndexFlat(1, metric_type)
-                for k in (1, 10, 150):
+                for k in (1, 2, 10, 150):
                     with self.subTest(metric_type=metric_type, k=k):
                         D = np.full((len(xq), k), 42, dtype="float32")
                         I = np.full((len(xq), k), 99, dtype="int64")
@@ -150,7 +244,8 @@ class TestIndexFlat(unittest.TestCase):
 
 @for_all_simd_levels
 class TestDbParallelSearch(unittest.TestCase):
-    """Database-parallel search: nq < thread count and a large database."""
+    """Database-parallel search: a large database, and nq < thread count or
+    nq below the BLAS threshold."""
 
     def _check(self, metric_type, nq, nb, k):
         d = 64
@@ -163,8 +258,9 @@ class TestDbParallelSearch(unittest.TestCase):
         D, I = index.search(xq, k)
 
         if metric_type == faiss.METRIC_L2:
-            all_dis = ((xq.reshape(nq, 1, d) - xb.reshape(1, nb, d)) ** 2).sum(
-                2
+            xq64, xb64 = xq.astype("float64"), xb.astype("float64")
+            all_dis = (
+                (xq64**2).sum(1)[:, None] + (xb64**2).sum(1) - 2 * xq64 @ xb64.T
             )
             Iref = all_dis.argsort(axis=1)[:, :k]
         else:
@@ -172,7 +268,7 @@ class TestDbParallelSearch(unittest.TestCase):
             Iref = all_dis.argsort(axis=1)[:, ::-1][:, :k]
 
         Dref = all_dis[np.arange(nq)[:, None], Iref]
-        np.testing.assert_almost_equal(Dref, D, decimal=5)
+        np.testing.assert_allclose(D, Dref, rtol=1e-5)
 
     def test_l2_single_query(self):
         self._check(faiss.METRIC_L2, nq=1, nb=20000, k=10)
@@ -183,6 +279,17 @@ class TestDbParallelSearch(unittest.TestCase):
 
     def test_l2_k1(self):
         self._check(faiss.METRIC_L2, nq=2, nb=20000, k=1)
+
+    def test_nq_at_and_above_thread_count(self):
+        """nq >= thread count, below and above the BLAS threshold."""
+        saved_nt = faiss.omp_get_max_threads()
+        try:
+            faiss.omp_set_num_threads(4)
+            for metric_type in faiss.METRIC_L2, faiss.METRIC_INNER_PRODUCT:
+                for nq in 4, 5, 40, 2500:
+                    self._check(metric_type, nq=nq, nb=20000, k=10)
+        finally:
+            faiss.omp_set_num_threads(saved_nt)
 
     def test_thread_scaling(self):
         """Verify results are identical across different thread counts."""
@@ -727,6 +834,11 @@ class TestReconsException(unittest.TestCase):
         index.reconstruct(9)
 
         self.assertRaises(RuntimeError, index.reconstruct, 100001)
+        invlists = index.invlists
+        self.assertRaises(RuntimeError, invlists.list_size, nlist)
+        self.assertRaises(RuntimeError, invlists.get_ids, nlist)
+        self.assertRaises(RuntimeError, invlists.get_codes, nlist)
+        self.assertRaises(RuntimeError, invlists.is_empty, nlist)
 
     def test_reconstruct_after_add(self):
         index = faiss.index_factory(10, "IVF5,SQfp16")
@@ -751,6 +863,7 @@ class TestReconsException(unittest.TestCase):
         index.reconstruct(9)
 
         self.assertRaises(RuntimeError, index.reconstruct, 10)
+        self.assertRaises(RuntimeError, index.reconstruct, -1)
 
 
 class TestReconsHash(unittest.TestCase):
@@ -872,3 +985,136 @@ class TestRandomIndex(unittest.TestCase):
         Dnew, Inew = index.search(xq, 10)
         np.testing.assert_array_equal(Dref, Dnew)
         np.testing.assert_array_equal(Iref, Inew)
+
+
+class TestReadOnlyOutputs(unittest.TestCase):
+
+    def _make_readonly(self, shape, dtype):
+        arr = np.zeros(shape, dtype=dtype)
+        arr.setflags(write=False)
+        return arr
+
+    def test_reconstruct_rejects_readonly_array(self):
+        d = 8
+        xb = np.arange(80, dtype="float32").reshape(10, d) + 1.0
+        index = faiss.IndexFlatL2(d)
+        index.add(xb)
+
+        out1 = self._make_readonly((d,), np.float32)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.reconstruct(0, out1)
+        np.testing.assert_array_equal(out1, 0.0)
+
+        out_n = self._make_readonly((4, d), np.float32)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.reconstruct_n(0, 4, out_n)
+        np.testing.assert_array_equal(out_n, 0.0)
+
+        keys = np.array([0, 2, 4], dtype=np.int64)
+        keys.setflags(write=False)
+        out_b = self._make_readonly((3, d), np.float32)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.reconstruct_batch(keys, out_b)
+        np.testing.assert_array_equal(out_b, 0.0)
+
+        # Writable output buffers still work in-place (with read-only keys)
+        writable = np.empty((3, d), dtype=np.float32)
+        res = index.reconstruct_batch(keys, writable)
+        self.assertIs(res, writable)
+        np.testing.assert_array_equal(writable, xb[[0, 2, 4]])
+
+    def test_reconstruct_rejects_readonly_mmap(self):
+        import mmap
+        import tempfile
+
+        d = 8
+        xb = np.arange(80, dtype="float32").reshape(10, d) + 1.0
+        index = faiss.IndexFlatL2(d)
+        index.add(xb)
+
+        with tempfile.TemporaryFile() as f:
+            f.write(b"\x00" * 4096)
+            f.flush()
+            mm = mmap.mmap(f.fileno(), 4 * d * 4, access=mmap.ACCESS_READ)
+            try:
+                out_single = np.frombuffer(mm, dtype=np.float32, count=d)
+                with self.assertRaisesRegex(ValueError, "read-only"):
+                    index.reconstruct(0, out_single)
+
+                out_batch = np.frombuffer(
+                    mm, dtype=np.float32, count=4 * d
+                ).reshape(4, d)
+                with self.assertRaisesRegex(ValueError, "read-only"):
+                    index.reconstruct_n(0, 4, out_batch)
+            finally:
+                out_single = None
+                out_batch = None
+                mm.close()
+
+    def test_search_and_codec_reject_readonly_outputs(self):
+        d, nb, nq, k = 8, 40, 5, 3
+        rs = np.random.RandomState(42)
+        xb = rs.rand(nb, d).astype("float32")
+        xq = rs.rand(nq, d).astype("float32")
+        # Verify read-only inputs continue to work
+        xb.setflags(write=False)
+        xq.setflags(write=False)
+
+        index = faiss.IndexFlatL2(d)
+        index.add(xb)
+
+        ro_D = self._make_readonly((nq, k), np.float32)
+        ro_I = self._make_readonly((nq, k), np.int64)
+        ro_R = self._make_readonly((nq, k, d), np.float32)
+
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.search(xq, k, D=ro_D)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.search(xq, k, I=ro_I)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.assign(xq, k, labels=ro_I)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.search_and_reconstruct(xq, k, R=ro_R)
+
+        ro_codes = self._make_readonly((nq, index.sa_code_size()), np.uint8)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.sa_encode(xq, codes=ro_codes)
+
+        codes = index.sa_encode(xq)
+        codes.setflags(write=False)
+        ro_dec = self._make_readonly((nq, d), np.float32)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            index.sa_decode(codes, x=ro_dec)
+
+        # IVF search_and_return_codes & search_preassigned
+        quantizer = faiss.IndexFlatL2(d)
+        ivf = faiss.IndexIVFFlat(quantizer, d, 4)
+        ivf.train(xb)
+        ivf.add(xb)
+        ivf.nprobe = 2
+        ro_ivf_codes = self._make_readonly((nq, k, ivf.code_size), np.uint8)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            ivf.search_and_return_codes(xq, k, codes=ro_ivf_codes)
+        Dq, Iq = quantizer.search(xq, ivf.nprobe)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            ivf.search_preassigned(xq, k, Iq, Dq, D=ro_D)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            ivf.search_preassigned(xq, k, Iq, Dq, I=ro_I)
+
+        # Binary index outputs
+        bxb = rs.randint(0, 256, size=(nb, 4), dtype=np.uint8)
+        bxq = rs.randint(0, 256, size=(nq, 4), dtype=np.uint8)
+        bindex = faiss.IndexBinaryFlat(32)
+        bindex.add(bxb)
+        ro_brec = self._make_readonly((3, 4), np.uint8)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            bindex.reconstruct_n(0, 3, x=ro_brec)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            bindex.assign(bxq, k, labels=ro_I)
+
+        # In-place utility wrappers
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            faiss.normalize_L2(xq)
+        ro_tab = self._make_readonly((4, 3), np.int64)
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            faiss.matrix_bucket_sort_inplace(ro_tab)

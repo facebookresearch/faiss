@@ -347,22 +347,26 @@ constexpr bool is_dimension_compatible(size_t d) {
     }
 }
 
-// Distance computers and scanners. At AVX512 the 16-bit float codecs decode
-// a partial last block, so they take any d.
+// Distance computers and scanners. At AVX512 and AVX2 the 16-bit float codecs
+// decode a partial last block, so they take any d.
+template <SIMDLevel SL2>
+constexpr bool supports_float16_masked_tail =
+        SL2 == SIMDLevel::AVX512 || SL2 == SIMDLevel::AVX2;
+
 template <SIMDLevel SL2>
 constexpr bool is_dimension_compatible(
         size_t d,
         ScalarQuantizer::QuantizerType qtype) {
-    return (SL2 == SIMDLevel::AVX512 &&
+    return (supports_float16_masked_tail<SL2> &&
             (qtype == ScalarQuantizer::QT_fp16 ||
              qtype == ScalarQuantizer::QT_bf16)) ||
             is_dimension_compatible<SL2>(d);
 }
 
-/// Calls f with the DCTemplate type for (Quantizer, Sim, SL2) and d. Only the
-/// 16-bit float quantizers use it. Four accumulators per code hide the FMA
-/// latency at a large d. At a small d their reduction costs more than it
-/// saves. At AVX512 they are faster only on AMD
+/// Calls f with the DCTemplate type for (Quantizer, Sim, SL2) and d. The
+/// 16-bit float quantizers and the QT_8bit inner product use it. Four
+/// accumulators per code hide the FMA latency at a large d. At a small d their
+/// reduction costs more than it saves. At AVX512 they are faster only on AMD
 /// (SIMDConfig::sq_avx512_4_accumulators).
 template <class Quantizer, class Sim, SIMDLevel SL2, class F>
 auto with_dc_template(size_t d, F f) {
@@ -374,6 +378,30 @@ auto with_dc_template(size_t d, F f) {
         }
     }
     return f.template operator()<DCTemplate<Quantizer, Sim, SL2>>();
+}
+
+template <class Quantizer, class Sim, SIMDLevel SL2, class F>
+auto with_float16_dc_template(size_t d, F f) {
+    if constexpr (supports_float16_masked_tail<SL2>) {
+        static_assert(DCTemplate<Quantizer, Sim, SL2>::has_masked_tail());
+        static_assert(DCTemplate<Quantizer, Sim, SL2, true>::has_masked_tail());
+    }
+    return with_dc_template<Quantizer, Sim, SL2>(d, f);
+}
+
+/// with_dc_template for QT_8bit. Only its inner product has a four-accumulator
+/// loop.
+template <class Sim, SIMDLevel SL2, class F>
+auto with_8bit_dc_template(size_t d, F f) {
+    using Quantizer = QuantizerTemplate<
+            Codec8bit<SL2>,
+            QuantizerTemplateScaling::NON_UNIFORM,
+            SL2>;
+    if constexpr (Sim::metric_type == METRIC_INNER_PRODUCT) {
+        return with_dc_template<Quantizer, Sim, SL2>(d, f);
+    } else {
+        return f.template operator()<DCTemplate<Quantizer, Sim, SL2>>();
+    }
 }
 
 /*******************************************************************
@@ -517,13 +545,7 @@ SQDistanceComputer* select_distance_computer_body(
                     SL2>(d, trained);
 
         case ScalarQuantizer::QT_8bit:
-            return new DCTemplate<
-                    QuantizerTemplate<
-                            Codec8bit<SL2>,
-                            QuantizerTemplateScaling::NON_UNIFORM,
-                            SL2>,
-                    Sim,
-                    SL2>(d, trained);
+            return with_8bit_dc_template<Sim, SL2>(d, new_dc);
 
         case ScalarQuantizer::QT_6bit:
             return new DCTemplate<
@@ -544,10 +566,12 @@ SQDistanceComputer* select_distance_computer_body(
                     SL2>(d, trained);
 
         case ScalarQuantizer::QT_fp16:
-            return with_dc_template<QuantizerFP16<SL2>, Sim, SL2>(d, new_dc);
+            return with_float16_dc_template<QuantizerFP16<SL2>, Sim, SL2>(
+                    d, new_dc);
 
         case ScalarQuantizer::QT_bf16:
-            return with_dc_template<QuantizerBF16<SL2>, Sim, SL2>(d, new_dc);
+            return with_float16_dc_template<QuantizerBF16<SL2>, Sim, SL2>(
+                    d, new_dc);
 
         case ScalarQuantizer::QT_8bit_direct:
             if constexpr (is_avx512_family<SL2>) {
@@ -733,13 +757,7 @@ InvertedListScanner* sq_select_InvertedListScanner<THE_LEVEL_TO_DISPATCH>(
                         Similarity,
                         SL2>>();
             case ScalarQuantizer::QT_8bit:
-                return scan.template operator()<DCTemplate<
-                        QuantizerTemplate<
-                                Codec8bit<SL2>,
-                                QuantizerTemplateScaling::NON_UNIFORM,
-                                SL2>,
-                        Similarity,
-                        SL2>>();
+                return with_8bit_dc_template<Similarity, SL2>(d, scan);
             case ScalarQuantizer::QT_4bit:
                 return scan.template operator()<DCTemplate<
                         QuantizerTemplate<
@@ -757,11 +775,15 @@ InvertedListScanner* sq_select_InvertedListScanner<THE_LEVEL_TO_DISPATCH>(
                         Similarity,
                         SL2>>();
             case ScalarQuantizer::QT_fp16:
-                return with_dc_template<QuantizerFP16<SL2>, Similarity, SL2>(
-                        d, scan);
+                return with_float16_dc_template<
+                        QuantizerFP16<SL2>,
+                        Similarity,
+                        SL2>(d, scan);
             case ScalarQuantizer::QT_bf16:
-                return with_dc_template<QuantizerBF16<SL2>, Similarity, SL2>(
-                        d, scan);
+                return with_float16_dc_template<
+                        QuantizerBF16<SL2>,
+                        Similarity,
+                        SL2>(d, scan);
             case ScalarQuantizer::QT_8bit_direct:
                 if constexpr (is_avx512_family<SL2>) {
                     if (d % 32 == 0) {
