@@ -31,8 +31,6 @@
  * dispatching.h's conditional include.
  */
 
-#if defined(COMPILE_SIMD_AVX512) && defined(__AVX512F__)
-
 #include <cassert>
 
 #include <faiss/impl/FaissAssert.h>
@@ -177,17 +175,10 @@ void pq4_accumulate_loop_qbs_fixed_scaler_512(
 
     // Fallback for unknown QBS values: use 256-bit path.
     // This is rare — pq4_preferred_qbs() covers all values above.
-    if constexpr (Scaler::nscale == 0) {
-        DummyScaler<SIMDLevel::AVX2> scaler_avx2;
-        pq4_accumulate_loop_qbs_fixed_scaler_simd<SIMDLevel::AVX2>(
-                qbs, ntotal2, nsq, codes, LUT0, res, scaler_avx2, block_stride);
-    } else {
-        NormTableScaler<SIMDLevel::AVX2> scaler_avx2(scaler.scale_int);
-        pq4_accumulate_loop_qbs_fixed_scaler_simd<SIMDLevel::AVX2>(
-                qbs, ntotal2, nsq, codes, LUT0, res, scaler_avx2, block_stride);
-    }
+    // The caller's AVX512-level scaler gives these instantiations symbol names
+    // that the AVX2 TU does not emit.
+    pq4_accumulate_loop_qbs_fixed_scaler_simd<SIMDLevel::AVX2>(
+            qbs, ntotal2, nsq, codes, LUT0, res, scaler, block_stride);
 }
 
 } // namespace faiss
-
-#endif // COMPILE_SIMD_AVX512 && __AVX512F__

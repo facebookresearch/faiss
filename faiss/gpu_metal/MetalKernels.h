@@ -1,6 +1,6 @@
 // @lint-ignore-every LICENSELINT
 /**
- * Copyright (c) Meta Platforms, Inc. and its affiliates.
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
@@ -183,6 +183,19 @@ class MetalKernels {
             int k,
             bool wantMin,
             bool compact);
+
+    // Exact Hamming top-k from the precompiled MetalDistance.metallib.
+    // Requires positive uint32-sized counts and 1 <= k <= 512.
+    void encodeHammingDistanceTopK(
+            id<MTLComputeCommandEncoder> enc,
+            id<MTLBuffer> queries,
+            id<MTLBuffer> database,
+            id<MTLBuffer> outDist,
+            id<MTLBuffer> outIdx,
+            uint32_t nq,
+            uint32_t nb,
+            uint32_t codeSize,
+            uint32_t k);
 
     static int selectTopKVariantIndex(int k);
 
