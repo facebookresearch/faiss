@@ -22,8 +22,13 @@ namespace {
 constexpr size_t kMaxQueryBits = 8;
 
 inline uint32x4_t accumulate_popcount(uint32x4_t acc, uint8x16_t value) {
+#ifdef __ARM_FEATURE_DOTPROD
+    // A dot product with a vector of ones adds 4 byte counts to each lane.
+    return vdotq_u32(acc, vcntq_u8(value), vdupq_n_u8(1));
+#else
     const uint16x8_t pair_counts = vpaddlq_u8(vcntq_u8(value));
     return vpadalq_u16(acc, pair_counts);
+#endif
 }
 
 inline uint64_t reduce_popcount(uint32x4_t acc) {
