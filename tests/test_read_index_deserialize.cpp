@@ -15,7 +15,10 @@
 #include <vector>
 
 #include <faiss/Index2Layer.h>
+#include <faiss/IndexBinary.h>
+#include <faiss/IndexBinaryHash.h>
 #include <faiss/IndexFlat.h>
+#include <faiss/IndexRaBitQ.h>
 #include <faiss/IndexScalarQuantizer.h>
 #include <faiss/impl/FaissException.h>
 #include <faiss/impl/ScalarQuantizer.h>
@@ -162,6 +165,158 @@ TEST(ReadIndexDeserialize, SQTurboQuantFullRecoversConfigFromTrained) {
     ASSERT_NE(sq_index, nullptr);
     EXPECT_EQ(sq_index->sq.turboq_refine.qjl_type, qjl_type);
     EXPECT_EQ(sq_index->sq.turboq_refine.seed, kTurboQFullSeed);
+}
+
+// -----------------------------------------------------------------------
+// Malformed streams must throw FaissException instead of reading out of
+// bounds. Regression tests for crashes found by the Lionhead fuzzers.
+// -----------------------------------------------------------------------
+
+/// Try to read a binary index and expect a FaissException whose message
+/// contains the given substring.
+static void expect_binary_read_throws_with(
+        const std::vector<uint8_t>& data,
+        const std::string& expected_substr) {
+    VectorIOReader reader;
+    reader.data = data;
+    try {
+        read_index_binary_up(&reader);
+        FAIL() << "expected FaissException";
+    } catch (const FaissException& e) {
+        EXPECT_NE(
+                std::string(e.what()).find(expected_substr), std::string::npos)
+                << "expected '" << expected_substr << "' in: " << e.what();
+    }
+}
+
+/// Append read_index_binary_header fields.
+static void push_binary_header(
+        std::vector<uint8_t>& buf,
+        int d,
+        int code_size,
+        int64_t ntotal) {
+    push_val<int>(buf, d);
+    push_val<int>(buf, code_size);
+    push_val<int64_t>(buf, ntotal);
+    push_val<bool>(buf, true); // is_trained
+    push_val<int>(buf, 1);     // metric_type (L2)
+}
+
+TEST(ReadIndexDeserialize, BinaryMultiHashMapNegativeIdBitsRejected) {
+    // id_bits == -b with ntotal == 0 makes the multi hash map's bit
+    // budget zero, so its buffer is empty while entries remain to read.
+    std::vector<uint8_t> buf;
+    push_fourcc(buf, "IBHm");
+    push_binary_header(buf, 8, 1, 0);
+    push_fourcc(buf, "IBxF");
+    push_binary_header(buf, 8, 1, 0);
+    push_vector<uint8_t>(buf, {}); // storage xb
+    push_val<int>(buf, 1);         // b
+    push_val<int>(buf, 1);         // nhash
+    push_val<int>(buf, 0);         // nflip
+    push_val<int>(buf, -1);        // id_bits
+    push_val<size_t>(buf, 1);      // sz
+    push_vector<uint8_t>(buf, {}); // buf
+
+    expect_binary_read_throws_with(buf, "id_bits");
+}
+
+TEST(ReadIndexDeserialize, BinaryMultiHashMapZeroIdBitsParses) {
+    // id_bits == 0 is what the writer emits for ntotal == 0. The last
+    // entry's zero-bit size read must not touch the buffer past its end.
+    std::vector<uint8_t> buf;
+    push_fourcc(buf, "IBHm");
+    push_binary_header(buf, 8, 1, 0);
+    push_fourcc(buf, "IBxF");
+    push_binary_header(buf, 8, 1, 0);
+    push_vector<uint8_t>(buf, {});                 // storage xb
+    push_val<int>(buf, 2);                         // b
+    push_val<int>(buf, 1);                         // nhash
+    push_val<int>(buf, 0);                         // nflip
+    push_val<int>(buf, 0);                         // id_bits
+    push_val<size_t>(buf, 12);                     // sz
+    push_vector<uint8_t>(buf, {0x01, 0x49, 0x6d}); // buf
+
+    VectorIOReader reader;
+    reader.data = buf;
+    std::unique_ptr<IndexBinary> index;
+    ASSERT_NO_THROW(index = read_index_binary_up(&reader));
+    const auto* idxmh = dynamic_cast<IndexBinaryMultiHash*>(index.get());
+    ASSERT_NE(idxmh, nullptr);
+    ASSERT_EQ(idxmh->maps.size(), 1);
+    // The 12 two-bit hashes collide into at most 4 distinct keys, each
+    // holding no ids because ntotal == 0.
+    EXPECT_LE(idxmh->maps[0].size(), 12);
+    size_t total_ids = 0;
+    for (const auto& entry : idxmh->maps[0]) {
+        total_ids += entry.second.size();
+    }
+    EXPECT_EQ(total_ids, 0);
+}
+
+/// Build an "Ixrr" (IndexRaBitQ, multi-bit) stream.
+static std::vector<uint8_t> make_rabitq_payload(
+        size_t code_size,
+        const std::vector<uint8_t>& codes,
+        const std::vector<float>& center) {
+    std::vector<uint8_t> buf;
+    push_fourcc(buf, "Ixrr");
+    push_index_header(buf, 4, 1);
+    push_val<size_t>(buf, size_t(4)); // rabitq.d
+    push_val<size_t>(buf, code_size); // rabitq.code_size
+    push_val<int>(buf, 1);            // metric_type (L2)
+    push_val<size_t>(buf, size_t(1)); // nb_bits
+    push_vector<uint8_t>(buf, codes);
+    push_vector<float>(buf, center);
+    push_val<uint8_t>(buf, 0); // qb
+    return buf;
+}
+
+/// Try to read a float index and expect a FaissException whose message
+/// contains the given substring.
+static void expect_float_read_throws_with(
+        const std::vector<uint8_t>& data,
+        const std::string& expected_substr) {
+    VectorIOReader reader;
+    reader.data = data;
+    try {
+        read_index_up(&reader);
+        FAIL() << "expected FaissException";
+    } catch (const FaissException& e) {
+        EXPECT_NE(
+                std::string(e.what()).find(expected_substr), std::string::npos)
+                << "expected '" << expected_substr << "' in: " << e.what();
+    }
+}
+
+TEST(ReadIndexDeserialize, RaBitQCodesUndersizedRejected) {
+    // d == 4, nb_bits == 1 needs (4 + 7) / 8 + 8 == 9 bytes per code.
+    // One byte sized to the stored code_size cannot hold one code.
+    expect_float_read_throws_with(
+            make_rabitq_payload(1, {0}, {0.0f, 0.0f, 0.0f, 0.0f}),
+            "codes size");
+}
+
+TEST(ReadIndexDeserialize, RaBitQCodeSizeDerivedFromLayout) {
+    // The stored code_size is a placeholder. The buffers match the
+    // derived stride, so the read succeeds with the derived code_size.
+    VectorIOReader reader;
+    reader.data = make_rabitq_payload(
+            1, std::vector<uint8_t>(9, 0), {0.0f, 0.0f, 0.0f, 0.0f});
+    std::unique_ptr<Index> index;
+    ASSERT_NO_THROW(index = read_index_up(&reader));
+    const auto* idxq = dynamic_cast<IndexRaBitQ*>(index.get());
+    ASSERT_NE(idxq, nullptr);
+    EXPECT_EQ(idxq->rabitq.code_size, 9);
+    std::vector<float> recons(4);
+    ASSERT_NO_THROW(index->reconstruct(0, recons.data()));
+}
+
+TEST(ReadIndexDeserialize, RaBitQShortCenterRejected) {
+    // decode_core reads center[j] for every j < d.
+    expect_float_read_throws_with(
+            make_rabitq_payload(9, std::vector<uint8_t>(9, 0), {0.0f}),
+            "center");
 }
 
 #ifdef FAISS_ENABLE_SVS

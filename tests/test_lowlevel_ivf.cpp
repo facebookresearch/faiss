@@ -49,11 +49,12 @@ std::vector<float> make_data(size_t n) {
 
 std::unique_ptr<Index> make_trained_index(
         const char* index_type,
-        MetricType metric_type) {
+        MetricType metric_type,
+        size_t train_nt = nt) {
     auto index =
             std::unique_ptr<Index>(index_factory(d, index_type, metric_type));
-    auto xt = make_data(nt);
-    index->train(nt, xt.data());
+    auto xt = make_data(train_nt);
+    index->train(train_nt, xt.data());
     ParameterSpace().set_index_parameter(index.get(), "nprobe", 4);
     return index;
 }
@@ -83,8 +84,12 @@ void test_get_InvertedListScanner(
         bool distance_to_code_supported = true,
         float accuracy_requirement = 1.0);
 
-void test_lowlevel_access(const char* index_key, MetricType metric) {
-    std::unique_ptr<Index> index = make_trained_index(index_key, metric);
+void test_lowlevel_access(
+        const char* index_key,
+        MetricType metric,
+        size_t train_nt = nt) {
+    std::unique_ptr<Index> index =
+            make_trained_index(index_key, metric, train_nt);
 
     auto xb = make_data(nb);
     index->add(nb, xb.data());
@@ -346,7 +351,12 @@ TEST(TestLowLevelIVF, IVFRaBitQ) {
 }
 
 TEST(TestLowLevelIVF, IVFRQ) {
-    test_lowlevel_access("IVF32,RQ16x8", METRIC_L2);
+    // ResidualQuantizer training runs one beam-search stage per
+    // sub-quantizer, so RQ16x8 over the full training set exceeds the
+    // test timeout when OpenMP is mocked out (serial) in an unoptimized
+    // ASan build. Eight stages over half the training points exercise
+    // the same encode, decode, and scanner paths.
+    test_lowlevel_access("IVF32,RQ8x8", METRIC_L2, 2500);
 }
 
 TEST(TestLowLevelIVF, IVFPQFS_L2) {
