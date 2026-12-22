@@ -11,6 +11,8 @@
 
 #include <pthread.h>
 
+#include <atomic>
+#include <cerrno>
 #include <memory>
 #include <unordered_set>
 
@@ -183,6 +185,11 @@ struct OnDiskInvertedLists::OngoingPrefetch {
     // mutex for the list of tasks
     pthread_mutex_t mutex;
 
+    // Tracks whether `threads` holds spawned pthreads waiting to be joined,
+    // allowing a lock-free fast exit when prefetching is disabled and idle
+    // while still draining active threads on `n <= 0` or dynamic disable.
+    std::atomic<bool> has_unjoined_threads{false};
+
     // pretext to avoid code below to be optimized out
     static int global_cs;
 
@@ -235,12 +242,19 @@ struct OnDiskInvertedLists::OngoingPrefetch {
                     list_ids.push_back(list_no);
                 }
             }
+            nt = std::min(nt, static_cast<int>(list_ids.size()));
+        }
+
+        if (nt > 0) {
+            has_unjoined_threads.store(true, std::memory_order_release);
             // prepare threads
             threads.resize(nt);
             for (Thread& th : threads) {
                 th.pf = this;
                 pthread_create(&th.pth, nullptr, prefetch_list, &th);
             }
+        } else {
+            has_unjoined_threads.store(false, std::memory_order_release);
         }
         pthread_mutex_unlock(&mutex);
     }
@@ -250,6 +264,7 @@ struct OnDiskInvertedLists::OngoingPrefetch {
         for (auto& th : threads) {
             pthread_join(th.pth, nullptr);
         }
+        has_unjoined_threads.store(false, std::memory_order_release);
         pthread_mutex_unlock(&mutex);
         pthread_mutex_destroy(&mutex);
         pthread_mutex_destroy(&list_ids_mutex);
@@ -259,6 +274,18 @@ struct OnDiskInvertedLists::OngoingPrefetch {
 int OnDiskInvertedLists::OngoingPrefetch::global_cs = 0;
 
 void OnDiskInvertedLists::prefetch_lists(const idx_t* list_nos, int n) const {
+    // Lock-free fast exit when background pthread prefetching is disabled
+    // (prefetch_nthread <= 0) or when n <= 0, provided there are no
+    // previously spawned prefetch threads waiting to be drained/joined.
+    // External multi-threaded callers that set prefetch_nthread = 0 avoid
+    // serializing on OngoingPrefetch::mutex and list_ids_mutex on every query.
+    if (pf == nullptr) {
+        return;
+    }
+    if ((n <= 0 || prefetch_nthread <= 0) &&
+        !pf->has_unjoined_threads.load(std::memory_order_acquire)) {
+        return;
+    }
     pf->prefetch_lists(list_nos, n);
 }
 

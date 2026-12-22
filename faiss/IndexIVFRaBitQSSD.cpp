@@ -1034,7 +1034,7 @@ struct RaBitQSSDSearcher {
             const size_t n_iter = (n + kBatchSize - 1) / kBatchSize;
             ListScanState state;
             state.remaining_in_page = int(il.records_per_page);
-            state.mem_data = il.mem_data[list_no].get();
+            state.mem_data = il.mem_data[list_no].data();
             for (size_t iter = 0; iter < n_iter; ++iter) {
                 scan_batch(n, i, pruning_threshold(results, 1.0f), state, iter);
                 rerank_read_pages();
@@ -1318,6 +1318,14 @@ IndexIVFRaBitQSSD::IndexIVFRaBitQSSD() {
 }
 
 void IndexIVFRaBitQSSD::attach_file(const char* filename) {
+    // only read_index leaves the file of the lists closed
+    auto* il = dynamic_cast<RaBitQSSDInvertedLists*>(invlists);
+    if (il && il->fd < 0) {
+        get_ssd_invlists(); // checks that the lists match the index
+        il->filename = filename;
+        il->open_file();
+        return;
+    }
     // the new file is empty: the vectors of the current lists would be lost
     FAISS_THROW_IF_MSG(
             ntotal > 0,

@@ -218,6 +218,7 @@ class TestHNSW(unittest.TestCase):
         )
         self.assertEqual(index2.storage, None)
         self.assertRaises(RuntimeError, index2.search, self.xb, 1)
+        self.assertRaises(RuntimeError, index2.reconstruct, 0)
 
         # make sure we can store an index with empty storage
         faiss.deserialize_index(faiss.serialize_index(index2))

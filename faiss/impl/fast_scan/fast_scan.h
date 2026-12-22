@@ -54,6 +54,20 @@ void pq4_pack_codes(
         uint8_t* blocks,
         size_t code_stride = 0);
 
+/** Per-SIMD part of pq4_pack_codes (defined in per-SIMD TUs). It packs the
+ * byte columns [0, c) of every block, where c is ncol rounded down to a
+ * multiple of 32, and returns c. ncol = nsq / 2 <= code_stride.
+ */
+template <SIMDLevel SL>
+size_t pq4_pack_codes_columns(
+        const uint8_t* codes,
+        size_t ntotal,
+        size_t nb,
+        size_t bbs,
+        size_t ncol,
+        size_t code_stride,
+        uint8_t* blocks);
+
 /** Same as pack_codes but write in a given range of the output,
  * leaving the rest untouched. Assumes allocated entries are 0 on input.
  *
