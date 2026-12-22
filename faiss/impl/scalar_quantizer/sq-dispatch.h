@@ -353,13 +353,13 @@ template <SIMDLevel SL2>
 constexpr bool supports_float16_masked_tail =
         SL2 == SIMDLevel::AVX512 || SL2 == SIMDLevel::AVX2;
 
-// At ARM_NEON, every distance computer and scanner processes the partial last
-// block, so they take any d.
+// At ARM_NEON and AVX2, every distance computer and scanner processes the
+// partial last block, so they take any d.
 template <SIMDLevel SL2>
 constexpr bool is_dimension_compatible(
         size_t d,
         ScalarQuantizer::QuantizerType qtype) {
-    return SL2 == SIMDLevel::ARM_NEON ||
+    return SL2 == SIMDLevel::ARM_NEON || SL2 == SIMDLevel::AVX2 ||
             (supports_float16_masked_tail<SL2> &&
              (qtype == ScalarQuantizer::QT_fp16 ||
               qtype == ScalarQuantizer::QT_bf16)) ||

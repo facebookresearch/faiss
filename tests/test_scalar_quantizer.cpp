@@ -1136,15 +1136,18 @@ TEST(ScalarQuantizer, Float16AVX2AnyDimDispatch) {
 // The levels whose distance computers and scanners take any d.
 std::vector<faiss::SIMDLevel> any_dim_simd_levels() {
     std::vector<faiss::SIMDLevel> levels;
-    if (faiss::SIMDConfig::is_simd_level_available(
-                faiss::SIMDLevel::ARM_NEON)) {
-        levels.push_back(faiss::SIMDLevel::ARM_NEON);
+    for (faiss::SIMDLevel level :
+         {faiss::SIMDLevel::AVX2, faiss::SIMDLevel::ARM_NEON}) {
+        if (faiss::SIMDConfig::is_simd_level_available(level)) {
+            levels.push_back(level);
+        }
     }
     return levels;
 }
 
-// At these d, the SIMD loops end with a partial block. QT_bf16 is in the
-// BF16Dot tests.
+// At these d, the SIMD loops end with a partial block. At AVX2, d = 401 has
+// four accumulators per code. QT_bf16 is in the BF16Dot tests and in
+// Float16AVX2AnyDimDispatch.
 TEST(ScalarQuantizer, AnyDimSimdDispatch) {
     const std::vector<faiss::SIMDLevel> levels = any_dim_simd_levels();
     if (levels.empty()) {
@@ -1168,7 +1171,7 @@ TEST(ScalarQuantizer, AnyDimSimdDispatch) {
               SQ::QT_8bit_eden}) {
             for (auto metric :
                  {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
-                for (size_t d : {1, 7, 13, 33, 100}) {
+                for (size_t d : {1, 7, 13, 33, 100, 401}) {
                     SCOPED_TRACE(
                             testing::Message()
                             << faiss::to_string(level)
