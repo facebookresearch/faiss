@@ -740,6 +740,82 @@ struct DCTemplate<
 
 namespace {
 
+#ifdef __ARM_FEATURE_DOTPROD
+
+// UDOT and SDOT add 4 byte products to each 32-bit lane. The two accumulators
+// let consecutive dot products issue without waiting for each other.
+
+FAISS_ALWAYS_INLINE int neon_byte_l2sqr(
+        const uint8_t* code1,
+        const uint8_t* code2,
+        int d) {
+    uint32x4_t accu0 = vdupq_n_u32(0);
+    uint32x4_t accu1 = vdupq_n_u32(0);
+    int i = 0;
+    for (; d - i >= 32; i += 32) {
+        const uint8x16_t diff0 =
+                vabdq_u8(vld1q_u8(code1 + i), vld1q_u8(code2 + i));
+        const uint8x16_t diff1 =
+                vabdq_u8(vld1q_u8(code1 + i + 16), vld1q_u8(code2 + i + 16));
+        accu0 = vdotq_u32(accu0, diff0, diff0);
+        accu1 = vdotq_u32(accu1, diff1, diff1);
+    }
+    if (i < d) {
+        const uint8x16_t diff =
+                vabdq_u8(vld1q_u8(code1 + i), vld1q_u8(code2 + i));
+        accu0 = vdotq_u32(accu0, diff, diff);
+    }
+    return static_cast<int>(vaddvq_u32(vaddq_u32(accu0, accu1)));
+}
+
+FAISS_ALWAYS_INLINE int neon_byte_ip(
+        const uint8_t* code1,
+        const uint8_t* code2,
+        int d) {
+    uint32x4_t accu0 = vdupq_n_u32(0);
+    uint32x4_t accu1 = vdupq_n_u32(0);
+    int i = 0;
+    for (; d - i >= 32; i += 32) {
+        accu0 = vdotq_u32(accu0, vld1q_u8(code1 + i), vld1q_u8(code2 + i));
+        accu1 = vdotq_u32(
+                accu1, vld1q_u8(code1 + i + 16), vld1q_u8(code2 + i + 16));
+    }
+    if (i < d) {
+        accu0 = vdotq_u32(accu0, vld1q_u8(code1 + i), vld1q_u8(code2 + i));
+    }
+    return static_cast<int>(vaddvq_u32(vaddq_u32(accu0, accu1)));
+}
+
+// The codes store value + 128. For x in 0 to 255, x ^ 0x80 read as int8 is
+// exactly x - 128, which is how the bias comes off before vdotq_s32.
+FAISS_ALWAYS_INLINE int8x16_t load_unbiased(const uint8_t* code) {
+    return vreinterpretq_s8_u8(veorq_u8(vld1q_u8(code), vdupq_n_u8(0x80)));
+}
+
+FAISS_ALWAYS_INLINE int neon_byte_ip_unbias(
+        const uint8_t* code1,
+        const uint8_t* code2,
+        int d) {
+    int32x4_t accu0 = vdupq_n_s32(0);
+    int32x4_t accu1 = vdupq_n_s32(0);
+    int i = 0;
+    for (; d - i >= 32; i += 32) {
+        accu0 = vdotq_s32(
+                accu0, load_unbiased(code1 + i), load_unbiased(code2 + i));
+        accu1 = vdotq_s32(
+                accu1,
+                load_unbiased(code1 + i + 16),
+                load_unbiased(code2 + i + 16));
+    }
+    if (i < d) {
+        accu0 = vdotq_s32(
+                accu0, load_unbiased(code1 + i), load_unbiased(code2 + i));
+    }
+    return static_cast<int>(vaddvq_s32(vaddq_s32(accu0, accu1)));
+}
+
+#else // __ARM_FEATURE_DOTPROD
+
 // The accumulator stays unsigned: a vmull_u8 square reaches 255*255 = 65025,
 // which an int16 lane would read as negative.
 FAISS_ALWAYS_INLINE int neon_byte_l2sqr(
@@ -790,6 +866,8 @@ FAISS_ALWAYS_INLINE int neon_byte_ip_unbias(
     }
     return static_cast<int>(vaddvq_s32(accu));
 }
+
+#endif // __ARM_FEATURE_DOTPROD
 
 } // namespace
 
