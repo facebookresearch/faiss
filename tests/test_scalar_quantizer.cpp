@@ -1292,9 +1292,11 @@ TEST(ScalarQuantizer, RVVZeroDimDistancePathParity) {
 // exists only when the compiler targets the BF16 instructions.
 std::vector<faiss::SIMDLevel> bf16_dot_levels() {
     std::vector<faiss::SIMDLevel> levels;
-    if (faiss::SIMDConfig::is_simd_level_available(
-                faiss::SIMDLevel::ARM_SVE_BF16)) {
-        levels.push_back(faiss::SIMDLevel::ARM_SVE_BF16);
+    for (faiss::SIMDLevel level :
+         {faiss::SIMDLevel::ARM_SVE_BF16, faiss::SIMDLevel::AVX512_SPR}) {
+        if (faiss::SIMDConfig::is_simd_level_available(level)) {
+            levels.push_back(level);
+        }
     }
 #if defined(__aarch64__) && defined(__ARM_FEATURE_BF16_VECTOR_ARITHMETIC)
     levels.push_back(faiss::SIMDLevel::ARM_NEON);
