@@ -186,6 +186,8 @@ void IndexLSH::sa_decode(idx_t n, const uint8_t* bytes, float* x) const {
     if (rotate_data) {
         rrot.reverse_transform(n, xt, x);
     } else if (nbits != d) {
+        // the dimensions beyond nbits are not encoded, decode them to 0
+        memset(x, 0, sizeof(*x) * n * d);
         for (idx_t i = 0; i < n; i++) {
             memcpy(x + i * d, xt + i * nbits, nbits * sizeof(xt[0]));
         }
