@@ -190,9 +190,7 @@ struct QuantizerTemplate<
             : QuantizerTemplate<
                       Codec,
                       scalar_quantizer::QuantizerTemplateScaling::UNIFORM,
-                      SIMDLevel::NONE>(d_in, trained) {
-        assert(d_in % 8 == 0);
-    }
+                      SIMDLevel::NONE>(d_in, trained) {}
 
     FAISS_ALWAYS_INLINE simd8float32
     reconstruct_8_components(const uint8_t* code, int i) const {
@@ -214,6 +212,12 @@ struct QuantizerTemplate<
     decode_8_raw(const uint8_t* code, int i) const {
         return Codec::decode_8_components(code, i);
     }
+
+    FAISS_ALWAYS_INLINE float decode_raw_component(
+            const uint8_t* code,
+            size_t i) const {
+        return Codec::decode_component(code, i);
+    }
 };
 
 template <class Codec>
@@ -229,9 +233,7 @@ struct QuantizerTemplate<
             : QuantizerTemplate<
                       Codec,
                       scalar_quantizer::QuantizerTemplateScaling::NON_UNIFORM,
-                      SIMDLevel::NONE>(d_in, trained) {
-        assert(d_in % 8 == 0);
-    }
+                      SIMDLevel::NONE>(d_in, trained) {}
 
     FAISS_ALWAYS_INLINE simd8float32
     reconstruct_8_components(const uint8_t* code, int i) const {
@@ -262,9 +264,7 @@ struct QuantizerTemplate<
         using Base = QuantizerLloydMax<NBITS, SIMDLevel::NONE>;              \
                                                                              \
         QuantizerLloydMax(size_t d_in, const std::vector<float>& trained)    \
-                : Base(d_in, trained) {                                      \
-            assert(d_in % 8 == 0);                                           \
-        }                                                                    \
+                : Base(d_in, trained) {}                                     \
                                                                              \
         FAISS_ALWAYS_INLINE simd8float32                                     \
         reconstruct_8_components(const uint8_t* code, int i) const {         \
@@ -296,9 +296,7 @@ struct QuantizerLloydMax<8, SIMDLevel::ARM_NEON>
     using Base = QuantizerLloydMax<8, SIMDLevel::NONE>;
 
     QuantizerLloydMax(size_t d_in, const std::vector<float>& trained)
-            : Base(d_in, trained) {
-        assert(d_in % 8 == 0);
-    }
+            : Base(d_in, trained) {}
 
     FAISS_ALWAYS_INLINE simd8float32
     reconstruct_8_components(const uint8_t* code, int i) const {
@@ -324,9 +322,7 @@ struct QuantizerLloydMax<8, SIMDLevel::ARM_NEON>
 template <>
 struct QuantizerFP16<SIMDLevel::ARM_NEON> : QuantizerFP16<SIMDLevel::NONE> {
     QuantizerFP16(size_t d_in, const std::vector<float>& trained)
-            : QuantizerFP16<SIMDLevel::NONE>(d_in, trained) {
-        assert(d_in % 8 == 0);
-    }
+            : QuantizerFP16<SIMDLevel::NONE>(d_in, trained) {}
 
     FAISS_ALWAYS_INLINE simd8float32
     reconstruct_8_components(const uint8_t* code, int i) const {
@@ -345,9 +341,7 @@ struct QuantizerFP16<SIMDLevel::ARM_NEON> : QuantizerFP16<SIMDLevel::NONE> {
 template <>
 struct QuantizerBF16<SIMDLevel::ARM_NEON> : QuantizerBF16<SIMDLevel::NONE> {
     QuantizerBF16(size_t d_in, const std::vector<float>& trained)
-            : QuantizerBF16<SIMDLevel::NONE>(d_in, trained) {
-        assert(d_in % 8 == 0);
-    }
+            : QuantizerBF16<SIMDLevel::NONE>(d_in, trained) {}
 
     FAISS_ALWAYS_INLINE simd8float32
     reconstruct_8_components(const uint8_t* code, int i) const {
@@ -369,9 +363,7 @@ template <>
 struct Quantizer8bitDirect<SIMDLevel::ARM_NEON>
         : Quantizer8bitDirect<SIMDLevel::NONE> {
     Quantizer8bitDirect(size_t d_in, const std::vector<float>& trained)
-            : Quantizer8bitDirect<SIMDLevel::NONE>(d_in, trained) {
-        assert(d_in % 8 == 0);
-    }
+            : Quantizer8bitDirect<SIMDLevel::NONE>(d_in, trained) {}
 
     FAISS_ALWAYS_INLINE simd8float32
     reconstruct_8_components(const uint8_t* code, int i) const {
@@ -394,9 +386,7 @@ template <>
 struct Quantizer8bitDirectSigned<SIMDLevel::ARM_NEON>
         : Quantizer8bitDirectSigned<SIMDLevel::NONE> {
     Quantizer8bitDirectSigned(size_t d_in, const std::vector<float>& trained)
-            : Quantizer8bitDirectSigned<SIMDLevel::NONE>(d_in, trained) {
-        assert(d_in % 8 == 0);
-    }
+            : Quantizer8bitDirectSigned<SIMDLevel::NONE>(d_in, trained) {}
 
     FAISS_ALWAYS_INLINE simd8float32
     reconstruct_8_components(const uint8_t* code, int i) const {
@@ -549,13 +539,37 @@ struct DCTemplate<Quantizer, Similarity, SIMDLevel::ARM_NEON>
         }
     }
 
+    /// The loops process the components before d8 = d & ~7 in blocks of 8.
+    /// The tail functions return the components from d8 on, padded with zeros.
+    size_t d8() const {
+        return quant.d & ~size_t(7);
+    }
+
+    simd8float32 vector_tail(const float* x) const {
+        return load_partial<simd8float32>(
+                d8(), quant.d, [&](size_t j) { return x[j]; });
+    }
+
+    simd8float32 code_tail(const uint8_t* code) const {
+        return load_partial<simd8float32>(d8(), quant.d, [&](size_t j) {
+            return quant.reconstruct_component(code, j);
+        });
+    }
+
+    void add_tail(Similarity& sim, const float* x, const uint8_t* code) const {
+        if (d8() < quant.d) {
+            sim.add_8_components_2(code_tail(code), vector_tail(x));
+        }
+    }
+
     float compute_distance(const float* x, const uint8_t* code) const {
         Similarity sim(x);
         sim.begin_8();
-        for (size_t i = 0; i < quant.d; i += 8) {
+        for (size_t i = 0; i < d8(); i += 8) {
             simd8float32 xi = quant.reconstruct_8_components(code, i);
             sim.add_8_components(xi);
         }
+        add_tail(sim, x, code);
         return sim.result_8();
     }
 
@@ -563,10 +577,13 @@ struct DCTemplate<Quantizer, Similarity, SIMDLevel::ARM_NEON>
             const {
         Similarity sim(nullptr);
         sim.begin_8();
-        for (size_t i = 0; i < quant.d; i += 8) {
+        for (size_t i = 0; i < d8(); i += 8) {
             simd8float32 x1 = quant.reconstruct_8_components(code1, i);
             simd8float32 x2 = quant.reconstruct_8_components(code2, i);
             sim.add_8_components_2(x1, x2);
+        }
+        if (d8() < quant.d) {
+            sim.add_8_components_2(code_tail(code1), code_tail(code2));
         }
         return sim.result_8();
     }
@@ -588,9 +605,19 @@ struct DCTemplate<Quantizer, Similarity, SIMDLevel::ARM_NEON>
     float query_to_code_predecoded(const uint8_t* code) const {
         Similarity sim(q_adj.data());
         sim.begin_8();
-        for (size_t i = 0; i < quant.d; i += 8) {
+        for (size_t i = 0; i < d8(); i += 8) {
             simd8float32 xi = quant.decode_8_raw(code, i);
             sim.add_8_components(xi);
+        }
+        if (d8() < quant.d) {
+            sim.add_8_components_2(
+                    load_partial<simd8float32>(
+                            d8(),
+                            quant.d,
+                            [&](size_t j) {
+                                return quant.decode_raw_component(code, j);
+                            }),
+                    vector_tail(q_adj.data()));
         }
         return bias + scale_factor * sim.result_8();
     }
@@ -627,7 +654,7 @@ struct DCTemplate<Quantizer, Similarity, SIMDLevel::ARM_NEON>
         sim2.begin_8();
         sim3.begin_8();
 
-        for (size_t i = 0; i < quant.d; i += 8) {
+        for (size_t i = 0; i < d8(); i += 8) {
             simd8float32 xi0 = quant.reconstruct_8_components(code_0, i);
             simd8float32 xi1 = quant.reconstruct_8_components(code_1, i);
             simd8float32 xi2 = quant.reconstruct_8_components(code_2, i);
@@ -637,6 +664,10 @@ struct DCTemplate<Quantizer, Similarity, SIMDLevel::ARM_NEON>
             sim2.add_8_components(xi2);
             sim3.add_8_components(xi3);
         }
+        add_tail(sim0, q, code_0);
+        add_tail(sim1, q, code_1);
+        add_tail(sim2, q, code_2);
+        add_tail(sim3, q, code_3);
 
         dis0 = sim0.result_8();
         dis1 = sim1.result_8();
@@ -663,7 +694,6 @@ struct DCTemplate<
 
     DCTemplate(size_t d_in, const std::vector<float>& trained)
             : d(d_in), a(d_in), rmin(d_in), e(d_in) {
-        assert(d % 8 == 0);
         sq8::make_coefficients(trained.data(), d, a.data(), rmin.data());
     }
 
@@ -681,7 +711,8 @@ struct DCTemplate<
             const uint8_t* const (&code_ptrs)[N],
             float (&dis)[N]) const {
         float32x4_t acc[N][2] = {};
-        for (size_t i = 0; i < d; i += 8) {
+        const size_t d8 = d & ~size_t(7);
+        for (size_t i = 0; i < d8; i += 8) {
             const float32x4_t a0 = vld1q_f32(a.data() + i);
             const float32x4_t a1 = vld1q_f32(a.data() + i + 4);
             const float32x4_t e0 = vld1q_f32(e.data() + i);
@@ -697,7 +728,12 @@ struct DCTemplate<
             }
         }
         for (size_t n = 0; n < N; n++) {
-            dis[n] = vaddvq_f32(vaddq_f32(acc[n][0], acc[n][1]));
+            float tail = 0;
+            for (size_t i = d8; i < d; i++) {
+                const float t = e[i] - a[i] * code_ptrs[n][i];
+                tail += t * t;
+            }
+            dis[n] = vaddvq_f32(vaddq_f32(acc[n][0], acc[n][1])) + tail;
         }
     }
 

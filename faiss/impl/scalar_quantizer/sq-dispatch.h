@@ -353,16 +353,16 @@ template <SIMDLevel SL2>
 constexpr bool supports_float16_masked_tail =
         SL2 == SIMDLevel::AVX512 || SL2 == SIMDLevel::AVX2;
 
-// DistanceComputerBF16Dot also loads a partial last block, so it takes any d.
-template <SIMDLevel SL2, class Sim>
+// At ARM_NEON, every distance computer and scanner processes the partial last
+// block, so they take any d.
+template <SIMDLevel SL2>
 constexpr bool is_dimension_compatible(
         size_t d,
         ScalarQuantizer::QuantizerType qtype) {
-    return (supports_float16_masked_tail<SL2> &&
-            (qtype == ScalarQuantizer::QT_fp16 ||
-             qtype == ScalarQuantizer::QT_bf16)) ||
-            (qtype == ScalarQuantizer::QT_bf16 &&
-             DistanceComputerBF16Dot<Sim, SL2>::available) ||
+    return SL2 == SIMDLevel::ARM_NEON ||
+            (supports_float16_masked_tail<SL2> &&
+             (qtype == ScalarQuantizer::QT_fp16 ||
+              qtype == ScalarQuantizer::QT_bf16)) ||
             is_dimension_compatible<SL2>(d);
 }
 
@@ -521,7 +521,7 @@ SQDistanceComputer* select_distance_computer_body(
         const std::vector<float>& trained) {
     // Return nullptr for incompatible dimensions in SIMD cases
     if constexpr (SL2 != SIMDLevel::NONE) {
-        if (!is_dimension_compatible<SL2, Sim>(d, qtype)) {
+        if (!is_dimension_compatible<SL2>(d, qtype)) {
             return nullptr;
         }
     }
@@ -742,7 +742,7 @@ InvertedListScanner* sq_select_InvertedListScanner<THE_LEVEL_TO_DISPATCH>(
             [&]<SIMDLevel SL2, class Similarity>() -> InvertedListScanner* {
         // Return nullptr for incompatible dimensions in SIMD cases
         if constexpr (SL2 != SIMDLevel::NONE) {
-            if (!is_dimension_compatible<SL2, Similarity>(d, qtype)) {
+            if (!is_dimension_compatible<SL2>(d, qtype)) {
                 return nullptr;
             }
         }
