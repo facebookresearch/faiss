@@ -1028,7 +1028,7 @@ static void read_LocalSearchQuantizer(LocalSearchQuantizer& lsq, IOReader* f) {
     READ1(lsq.chunk_size);
     READ1(lsq.random_seed);
     READ1(lsq.nperts);
-    READ1(lsq.update_codebooks_with_double);
+    READ1_BOOL(lsq.update_codebooks_with_double);
 }
 
 static void read_ProductAdditiveQuantizer(
@@ -1610,6 +1610,11 @@ static void read_EDENScalarQuantizer(
 void read_direct_map(DirectMap* dm, IOReader* f) {
     char maintain_direct_map;
     READ1(maintain_direct_map);
+    FAISS_THROW_IF_NOT_FMT(
+            maintain_direct_map >= DirectMap::NoMap &&
+                    maintain_direct_map < DirectMap::DMT_count,
+            "invalid DirectMap type %d",
+            maintain_direct_map);
     dm->type = (DirectMap::Type)maintain_direct_map;
     READVECTOR(dm->array);
     if (dm->type == DirectMap::Hashtable) {
@@ -2994,7 +2999,7 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         ivfsqfs->init_code_packer();
 
         bool has_orig;
-        READ1(has_orig);
+        READ1_BOOL(has_orig);
         if (has_orig) {
             ivfsqfs->lo_codes_invlists = read_InvertedLists(f, io_flags);
             // Rebuild direct_map from lo_codes_invlists for reranking
@@ -3089,7 +3094,7 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
                 h == fourcc("IwEe"));
         size_t stored_ivf_code_size;
         READ1(stored_ivf_code_size);
-        READ1(iveden->by_residual);
+        READ1_BOOL(iveden->by_residual);
 
         iveden->code_size = eden_utils::code_size(iveden->d, iveden->sq.bits);
         FAISS_THROW_IF_NOT_FMT(

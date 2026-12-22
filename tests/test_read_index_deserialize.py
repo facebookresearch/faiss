@@ -928,6 +928,18 @@ class TestReadIndexDeserialize(FaissTestCase):
         struct.pack_into("<i", buf, pos + len(header), 5376)
         self.expect_read_throws(buf, "invalid EDEN scale_type")
 
+    def test_ivf_invalid_direct_map_type(self):
+        buf = bytearray()
+        push_fourcc(buf, "IwFl")
+        push_index_header(buf, 4, 0)
+        push_val(buf, SIZE_T, 1)  # nlist
+        push_val(buf, SIZE_T, 1)  # nprobe
+        push_minimal_flat(buf, 4)
+        push_val(buf, CHAR, 3)  # DirectMap::DMT_count
+        push_val(buf, SIZE_T, 0)  # empty array
+        push_null_invlists(buf)
+        self.expect_read_throws(buf, "invalid DirectMap type")
+
     def test_index_residual_quantizer_codes_size_mismatch(self):
         buf = bytearray()
         push_fourcc(buf, "IxRq")
