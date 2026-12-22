@@ -1098,8 +1098,60 @@ FAISS_ALWAYS_INLINE float bf16_norm_sq(const uint16_t* x, size_t d) {
     return vaddvq_f32(cc[0]);
 }
 
-// ||q - c||^2 = ||q||^2 + ||c||^2 - 2 <q, c>, clamped at 0, because the
-// expansion can round below 0 for near-duplicates.
+// Adds the squared differences between the 8 bf16 values at q and at c to
+// acc_lo and acc_hi.
+FAISS_ALWAYS_INLINE void bf16_squared_differences_block(
+        const uint16_t* q,
+        const uint16_t* c,
+        float32x4_t& acc_lo,
+        float32x4_t& acc_hi) {
+    const uint16x8_t vq = vld1q_u16(q);
+    const uint16x8_t vc = vld1q_u16(c);
+    const float32x4_t diff_lo = vsubq_f32(
+            vreinterpretq_f32_u32(vshll_n_u16(vget_low_u16(vq), 16)),
+            vreinterpretq_f32_u32(vshll_n_u16(vget_low_u16(vc), 16)));
+    const float32x4_t diff_hi = vsubq_f32(
+            vreinterpretq_f32_u32(vshll_high_n_u16(vq, 16)),
+            vreinterpretq_f32_u32(vshll_high_n_u16(vc, 16)));
+    acc_lo = vfmaq_f32(acc_lo, diff_lo, diff_lo);
+    acc_hi = vfmaq_f32(acc_hi, diff_hi, diff_hi);
+}
+
+// ||q - c||^2 as the sum of the squared differences, in fp32. The 8
+// accumulators let consecutive FMAs run in parallel. Few codes come here, so
+// the function is not inlined into the loops over the codes.
+FAISS_NOINLINE float bf16_l2_from_differences(
+        const uint16_t* q,
+        const uint16_t* c,
+        size_t d) {
+    constexpr size_t kBlocks = 4;
+    float32x4_t acc[2 * kBlocks];
+    for (float32x4_t& a : acc) {
+        a = vdupq_n_f32(0.0f);
+    }
+    size_t i = 0;
+    for (; i + kBlocks * kBF16Lanes <= d; i += kBlocks * kBF16Lanes) {
+        for (size_t b = 0; b < kBlocks; b++) {
+            const size_t j = i + b * kBF16Lanes;
+            bf16_squared_differences_block(
+                    q + j, c + j, acc[2 * b], acc[2 * b + 1]);
+        }
+    }
+    for (; i + kBF16Lanes <= d; i += kBF16Lanes) {
+        bf16_squared_differences_block(q + i, c + i, acc[0], acc[1]);
+    }
+    float sum = vaddvq_f32(vaddq_f32(
+            vaddq_f32(vaddq_f32(acc[0], acc[1]), vaddq_f32(acc[2], acc[3])),
+            vaddq_f32(vaddq_f32(acc[4], acc[5]), vaddq_f32(acc[6], acc[7]))));
+    for (; i < d; i++) {
+        const float diff = decode_bf16(q[i]) - decode_bf16(c[i]);
+        sum += diff * diff;
+    }
+    return sum;
+}
+
+// ||q - c||^2 = ||q||^2 + ||c||^2 - 2 <q, c>, or the sum of the squared
+// differences if the expansion is not accurate (kBF16L2ExpansionMinRatio).
 template <size_t N>
 FAISS_ALWAYS_INLINE void bf16_l2(
         const uint16_t* q,
@@ -1109,9 +1161,17 @@ FAISS_ALWAYS_INLINE void bf16_l2(
         float (&dis)[N]) {
     float32x4_t qc[4], cc[4];
     bf16_l2_sums<N>(q, c, d, qc, cc);
+    // The vector sums are reduced before the first call, so that the call
+    // does not need to save them.
+    float c_norm_sq[N];
     for (size_t n = 0; n < N; n++) {
-        dis[n] = std::max(
-                q_norm_sq + vaddvq_f32(cc[n]) - 2.0f * vaddvq_f32(qc[n]), 0.0f);
+        c_norm_sq[n] = vaddvq_f32(cc[n]);
+        dis[n] = q_norm_sq + c_norm_sq[n] - 2.0f * vaddvq_f32(qc[n]);
+    }
+    for (size_t n = 0; n < N; n++) {
+        if (!(dis[n] > kBF16L2ExpansionMinRatio * (q_norm_sq + c_norm_sq[n]))) {
+            dis[n] = bf16_l2_from_differences(q, c[n], d);
+        }
     }
 }
 
