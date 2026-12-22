@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -57,9 +58,10 @@ struct Hyperplanes {
     Hyperplanes() = default;
     Hyperplanes(int d, int m, int64_t seed);
 
-    /// out16[i] = sum over ascending j of x[j] * ht[j * 16 + i]. Not inlined,
-    /// so all call sites produce bitwise-identical sketches.
-    void sketch(const float* x, float* out16) const;
+    /// out[r * 16 + i] = sum over j of X[r][j] * ht[j * 16 + i]. A row's
+    /// bits do not depend on n or its position, so a pair of points gets the
+    /// same residual_hash in every leaf.
+    void sketch_rows(const float* const* X, size_t n, float* out) const;
 };
 
 /// Bit i (i < m <= 16) is set iff sketch_c[i] - sketch_p[i] >= 0.

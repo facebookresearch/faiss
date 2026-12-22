@@ -190,7 +190,7 @@ struct HammingComputerDefault_tpl<SIMDLevel::ARM_NEON> {
             accu += ::faiss::hamming<256>(a64 + i, b64 + i);
         }
 
-        accu += hamming_popcount_tail(
+        accu += hamming_popcount_tail<SIMDLevel::ARM_NEON>(
                 a64, b64, i, quotient8, a8, b8, remainder8);
         return accu;
     }

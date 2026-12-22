@@ -735,19 +735,23 @@ class TestIVFRaBitQSSD(SSDTestCase):
             self.assertEqual(index_ivf2.nprobe, 8)
             self.assertAlmostEqual(index_ivf2.drain_alpha, 0.8, places=6)
             self.assertEqual(index_ivf2.qd_per_thread, 8)
+            # read_index leaves the file to attach_file
+            self.assertRaisesRegex(
+                RuntimeError, "not open", index2.search, ds.get_queries(), k)
+            index_ivf2.attach_file(self.path("index.ssd"))
             D2, I2 = index2.search(ds.get_queries(), k)
             np.testing.assert_array_equal(D, D2)
             # equal distances can come out in either order
             self.assertTrue(same_results(D, I, D2, I2))
-            if io_flags == faiss.IO_FLAG_READ_ONLY:
-                # rejected before changing the lists, not by the descriptor
-                for method, args in [(index2.add, (ds.get_database()[:10],)),
-                                     (index2.reset, ())]:
-                    self.assertRaisesRegex(
-                        RuntimeError, "opened read-only", method, *args)
-                self.assertEqual(index2.ntotal, ds.nb)
-                D2, _ = index2.search(ds.get_queries(), k)
-                np.testing.assert_array_equal(D, D2)
+            # an attached file is read-only: rejected before changing the
+            # lists, not by the descriptor
+            for method, args in [(index2.add, (ds.get_database()[:10],)),
+                                 (index2.reset, ())]:
+                self.assertRaisesRegex(
+                    RuntimeError, "opened read-only", method, *args)
+            self.assertEqual(index2.ntotal, ds.nb)
+            D2, _ = index2.search(ds.get_queries(), k)
+            np.testing.assert_array_equal(D, D2)
             del index2, index_ivf2
 
         # IO_FLAG_ONDISK_SAME_DIR: the data file is the one next to the
@@ -761,13 +765,26 @@ class TestIVFRaBitQSSD(SSDTestCase):
         index3 = faiss.read_index(
             os.path.join(copy_dir, "index.faiss"),
             faiss.IO_FLAG_ONDISK_SAME_DIR)
-        il3 = faiss.downcast_index(faiss.extract_index_ivf(index3)).invlists
-        self.assertEqual(
-            faiss.downcast_InvertedLists(il3).filename,
-            os.path.join(copy_dir, "index.ssd"))
+        index_ivf3 = faiss.downcast_index(faiss.extract_index_ivf(index3))
+        il3 = faiss.downcast_InvertedLists(index_ivf3.invlists)
+        self.assertEqual(il3.filename, os.path.join(copy_dir, "index.ssd"))
+        index_ivf3.attach_file(il3.filename)
         D3, _ = index3.search(ds.get_queries(), k)
         np.testing.assert_array_equal(D, D3)
-        del index3, il3
+        self.assertRaisesRegex(
+            RuntimeError, "opened read-only", index3.add,
+            ds.get_database()[:10])
+        del index3, index_ivf3, il3
+        # inverted lists of another type are replaced by a new file
+        other = faiss.IndexIVFRaBitQSSD(
+            faiss.IndexFlatL2(index_ivf.d), index_ivf.d, 16, 64, 5)
+        other_lists = faiss.ArrayInvertedLists(16, other.code_size)
+        other.replace_invlists(other_lists, False)
+        other.attach_file(self.path("other.ssd"))
+        self.assertIsInstance(
+            faiss.downcast_InvertedLists(other.invlists),
+            faiss.RaBitQSSDInvertedLists)
+        del other
         os.rename(os.path.join(copy_dir, "index.ssd"), self.path("index.ssd"))
 
         # the ids are read back from the file
@@ -780,16 +797,21 @@ class TestIVFRaBitQSSD(SSDTestCase):
             n += len(ids)
         self.assertEqual(n, ds.nb)
 
+        def attach_saved():
+            index2 = faiss.read_index(fname)
+            faiss.downcast_index(faiss.extract_index_ivf(index2)).attach_file(
+                self.path("index.ssd"))
+
         # resetting and refilling the file invalidates the saved index
         index.reset()
         index.add(ds.get_database())
-        self.assertRaises(RuntimeError, faiss.read_index, fname)
+        self.assertRaises(RuntimeError, attach_saved)
         faiss.write_index(index, fname)
         # a new index on the same file invalidates the saved index
         other = faiss.IndexIVFRaBitQSSD(
             faiss.IndexFlatL2(index_ivf.d), index_ivf.d, 16, 64, 5)
         other.attach_file(self.path("index.ssd"))
-        self.assertRaises(RuntimeError, faiss.read_index, fname)
+        self.assertRaises(RuntimeError, attach_saved)
 
     def test_search_parameters(self):
         ds = datasets.SyntheticDataset(100, 2000, 3000, 30)

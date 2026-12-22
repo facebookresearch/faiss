@@ -129,7 +129,7 @@ are implemented on the GPU. It is developed by Facebook AI Research.
 """
 setup(
     name="faiss",
-    version="1.16.0",
+    version="1.16.1",
     description=(
         "A library for efficient similarity search and clustering of dense "
         "vectors"
@@ -142,10 +142,12 @@ setup(
     license="MIT",
     keywords="search nearest neighbors",
     install_requires=["numpy", "packaging"],
-    packages=["faiss", "faiss.contrib", "faiss.contrib.torch", "faiss.contrib.e_means"],
+    packages=["faiss", "faiss.contrib", "faiss.contrib.torch", "faiss.contrib.e_means",
+              "faiss.contrib.optimal_kmeans"],
     package_data={
         "faiss": ["*.so", "*.pyd", "*.a", "*.metallib", "*.pyi", "py.typed"],
         "faiss.contrib.e_means": ["README.md"],
+        "faiss.contrib.optimal_kmeans": ["*.md"],
     },
     zip_safe=False,
 )

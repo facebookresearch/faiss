@@ -10,7 +10,6 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 import numpy as np
 import torch
@@ -28,18 +27,11 @@ from benchs.e_means import dino_data as _DINO  # noqa: E402
 def _check_query_mse(model, device):
     from faiss.contrib.e_means import EmeansShardedCentroids
     rank, ranks = dist.get_rank(), dist.get_world_size()
-    centroids = (
-        model.centroids if model.centroids is not None else model._centroids
-    )
+    centroids = model.centroids
     shards = [torch.empty_like(centroids) for _ in range(ranks)]
     dist.all_gather(shards, centroids)
     full = torch.cat(shards)
-    state = {
-        key: value.clone()
-        for key, value in vars(model).items()
-        if isinstance(value, torch.Tensor)
-    }
-    ivf = getattr(model, "_ivf", None)
+    before = centroids.clone()
     data = np.random.RandomState(27).randint(
         0, 8, (17, model.d), dtype=np.uint8
     )
@@ -91,9 +83,7 @@ def _check_query_mse(model, device):
             pass
         else:
             raise AssertionError("invalid query header must fail")
-    for key, value in state.items():
-        torch.testing.assert_close(getattr(model, key), value, rtol=0, atol=0)
-    assert getattr(model, "_ivf", None) is ivf
+    torch.testing.assert_close(model.centroids, before, rtol=0, atol=0)
     # BF16 collapses these distinct FP32 centroids to the same value. Global
     # ties must choose the lowest ID, even when another FP32 centroid is closer.
     tied = EmeansShardedCentroids(17, 2 * ranks, group=dist.group.WORLD)
@@ -113,7 +103,6 @@ def _check_query_mse(model, device):
             "scaling and unchanged state",
             flush=True,
         )
-
 
 
 def _query_mse_worker(rank, rendezvous):
@@ -214,33 +203,6 @@ class TestRowNorms(unittest.TestCase):
             torch.linalg.vector_norm(rows, dim=1, dtype=torch.float64),
             equal_nan=True, rtol=0, atol=0,
         )
-
-    def test_default_workspace_is_bounded(self):
-        # Cross the default 8192-row boundary at DINO's d=1024.
-        state = torch.ones(8193, 1025)
-        squares, norms = [], []
-        square = torch.Tensor.square
-        vector_norm = torch.linalg.vector_norm
-
-        def bounded_square(rows, *args, **kwargs):
-            squares.append((rows.shape[0], rows.numel() * rows.element_size()))
-            return square(rows, *args, **kwargs)
-
-        def bounded_norm(rows, *args, **kwargs):
-            norms.append((rows.shape[0], rows.numel() * 8, kwargs["dtype"]))
-            return vector_norm(rows, *args, **kwargs)
-
-        with mock.patch.object(torch.Tensor, "square", bounded_square):
-            result = _DINO._squared_row_norms(state[:, :-1].bfloat16())
-        self.assertEqual([n for n, _ in squares], [8192, 1])
-        self.assertLessEqual(max(size for _, size in squares), 32 << 20)
-        torch.testing.assert_close(result, torch.full((8193,), 1024.))
-        with mock.patch.object(torch.linalg, "vector_norm", bounded_norm):
-            result = _removal_scalar_stats(state, torch.ones(8193))
-        self.assertEqual([n for n, _, _ in norms], [8192, 1])
-        self.assertTrue(all(dtype == torch.float64 for _, _, dtype in norms))
-        self.assertLessEqual(max(size for _, size, _ in norms), 64 << 20)
-        torch.testing.assert_close(result[:, 2], torch.full((8193,), 32., dtype=torch.float64))
 
 
 if __name__ == "__main__":

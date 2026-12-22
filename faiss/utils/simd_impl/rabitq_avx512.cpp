@@ -629,54 +629,82 @@ namespace faiss::rabitq::multibit {
 
 namespace {
 
+// recon_i = 2 * sign_i + ex_i + cb is a masked blend and a masked add, off
+// the accumulator chain.
+inline __m512 recon_1exbit_avx512(
+        const uint8_t* __restrict sign_bits,
+        const uint8_t* __restrict ex_code,
+        size_t i,
+        __m512 v_cb,
+        __m512 v_cb_sign) {
+    uint16_t sb16;
+    memcpy(&sb16, sign_bits + i / 8, sizeof(sb16));
+    uint16_t eb16;
+    memcpy(&eb16, ex_code + i / 8, sizeof(eb16));
+    const __m512 recon =
+            _mm512_mask_blend_ps(_cvtu32_mask16(sb16), v_cb, v_cb_sign);
+    return _mm512_mask_add_ps(
+            recon, _cvtu32_mask16(eb16), recon, _mm512_set1_ps(1.0f));
+}
+
+// Below this d, one accumulator is faster: on Sapphire Rapids, four
+// accumulators slow down the one-code-at-a-time scan at d = 128 and d = 256.
+constexpr size_t kIp1exbitMinDimForAccs = 512;
+
 inline float ip_1exbit_avx512(
         const uint8_t* __restrict sign_bits,
         const uint8_t* __restrict ex_code,
         const float* __restrict rotated_q,
         size_t d,
         float cb) {
-    __m512 acc = _mm512_setzero_ps();
     const __m512 v_cb = _mm512_set1_ps(cb);
-    const __m512 v_two = _mm512_set1_ps(2.0f);
-    const __m512 v_one = _mm512_set1_ps(1.0f);
-
+    const __m512 v_cb_sign = _mm512_set1_ps(cb + 2.0f);
     size_t i = 0;
-    for (; i + 16 <= d; i += 16) {
-        uint16_t sb16;
-        memcpy(&sb16, sign_bits + i / 8, sizeof(uint16_t));
-        uint16_t eb16;
-        memcpy(&eb16, ex_code + i / 8, sizeof(uint16_t));
-
-        __m512 sb_f = _mm512_maskz_mov_ps(_cvtu32_mask16(sb16), v_one);
-        __m512 eb_f = _mm512_maskz_mov_ps(_cvtu32_mask16(eb16), v_one);
-
-        __m512 recon = _mm512_add_ps(_mm512_fmadd_ps(sb_f, v_two, eb_f), v_cb);
-        __m512 rq = _mm512_loadu_ps(rotated_q + i);
-        acc = _mm512_fmadd_ps(rq, recon, acc);
+    __m512 sum;
+    if (d < kIp1exbitMinDimForAccs) {
+        sum = _mm512_setzero_ps();
+        for (; i + 16 <= d; i += 16) {
+            sum = _mm512_fmadd_ps(
+                    _mm512_loadu_ps(rotated_q + i),
+                    recon_1exbit_avx512(sign_bits, ex_code, i, v_cb, v_cb_sign),
+                    sum);
+        }
+    } else {
+        constexpr size_t kAccs = 4;
+        __m512 acc[kAccs];
+        for (size_t k = 0; k < kAccs; k++) {
+            acc[k] = _mm512_setzero_ps();
+        }
+        auto step = [&](size_t k, size_t j) {
+            acc[k] = _mm512_fmadd_ps(
+                    _mm512_loadu_ps(rotated_q + j),
+                    recon_1exbit_avx512(sign_bits, ex_code, j, v_cb, v_cb_sign),
+                    acc[k]);
+        };
+        for (; i + 16 * kAccs <= d; i += 16 * kAccs) {
+            for (size_t k = 0; k < kAccs; k++) {
+                step(k, i + 16 * k);
+            }
+        }
+        for (; i + 16 <= d; i += 16) {
+            step(0, i);
+        }
+        sum = _mm512_add_ps(
+                _mm512_add_ps(acc[0], acc[1]), _mm512_add_ps(acc[2], acc[3]));
     }
-
-    float result = _mm512_reduce_add_ps(acc);
-    result += ip_scalar(sign_bits, ex_code, rotated_q, i, d, 1, cb);
-    return result;
+    return _mm512_reduce_add_ps(sum) +
+            ip_scalar(sign_bits, ex_code, rotated_q, i, d, 1, cb);
 }
 
-/// Bit-plane extraction for ex_bits in [2, 7]: plane b of 8 codes packed in
-/// a uint64 is _pext_u64(codes, masks[b]), and has weight 2^b.
+/// Extra-bit decoding for ex_bits in [2, 7]: _pdep_u64(codes, code_mask)
+/// moves each of the 8 codes packed in a uint64 into its own byte.
 struct BitplaneTablesAVX512 {
-    uint64_t masks[7];
-    __m512 weights[8]; ///< weights[ex_bits] = 2^ex_bits, for the sign bit
+    uint64_t code_mask;
+    __m512 sign_weight; ///< 2^ex_bits, for the sign bit
 
-    explicit BitplaneTablesAVX512(size_t ex_bits) {
-        for (size_t b = 0; b < ex_bits; b++) {
-            uint64_t m = 0;
-            for (int j = 0; j < 8; j++) {
-                m |= (1ULL << (b + j * ex_bits));
-            }
-            masks[b] = m;
-            weights[b] = _mm512_set1_ps(static_cast<float>(1u << b));
-        }
-        weights[ex_bits] = _mm512_set1_ps(static_cast<float>(1u << ex_bits));
-    }
+    explicit BitplaneTablesAVX512(size_t ex_bits)
+            : code_mask(((1ULL << ex_bits) - 1) * 0x0101010101010101ULL),
+              sign_weight(_mm512_set1_ps(static_cast<float>(1u << ex_bits))) {}
 };
 
 /// recon plus the extra-bit values of 16 codes, the first 8 packed in lo64
@@ -685,20 +713,18 @@ inline __m512 add_bitplanes_avx512(
         __m512 recon,
         uint64_t lo64,
         uint64_t hi64,
-        const BitplaneTablesAVX512& t,
-        size_t ex_bits) {
-    for (size_t b = 0; b < ex_bits; b++) {
-        const uint32_t plane =
-                static_cast<uint32_t>(_pext_u64(lo64, t.masks[b])) |
-                (static_cast<uint32_t>(_pext_u64(hi64, t.masks[b])) << 8);
-        recon = _mm512_mask_add_ps(
-                recon, static_cast<__mmask16>(plane), recon, t.weights[b]);
-    }
-    return recon;
+        const BitplaneTablesAVX512& t) {
+    const __m128i codes = _mm_insert_epi64(
+            _mm_cvtsi64_si128(
+                    static_cast<long long>(_pdep_u64(lo64, t.code_mask))),
+            static_cast<long long>(_pdep_u64(hi64, t.code_mask)),
+            1);
+    return _mm512_add_ps(
+            recon, _mm512_cvtepi32_ps(_mm512_cvtepu8_epi32(codes)));
 }
 
-// Bit-plane kernel for ex_bits >= 2. It scores 16 dims per pass.
-// Each plane acts as a mask for one weighted add. Reads can run
+// Kernel for ex_bits in [2, 7]. It scores 16 dims per pass, and decodes
+// the 16 extra-bit codes with two _pdep_u64. Reads can run
 // past the codes into the row tail, which stays in bounds.
 inline float ip_bitplane_avx512(
         const uint8_t* __restrict sign_bits,
@@ -716,13 +742,13 @@ inline float ip_bitplane_avx512(
         uint16_t sb = 0;
         memcpy(&sb, sign_bits + (i / 8), sizeof(uint16_t));
         __m512 recon = _mm512_maskz_mov_ps(
-                static_cast<__mmask16>(sb), tables.weights[ex_bits]);
+                static_cast<__mmask16>(sb), tables.sign_weight);
 
         uint64_t lo64 = 0;
         uint64_t hi64 = 0;
         memcpy(&lo64, ex_code + (i / 8) * ex_bits, sizeof(uint64_t));
         memcpy(&hi64, ex_code + ((i / 8) + 1) * ex_bits, sizeof(uint64_t));
-        recon = add_bitplanes_avx512(recon, lo64, hi64, tables, ex_bits);
+        recon = add_bitplanes_avx512(recon, lo64, hi64, tables);
 
         __m512 rq = _mm512_loadu_ps(rotated_q + i);
         acc = _mm512_fmadd_ps(rq, _mm512_add_ps(recon, v_cb), acc);
@@ -735,12 +761,11 @@ inline float ip_bitplane_avx512(
     if (i + 8 <= d) {
         const __mmask16 low8 = static_cast<__mmask16>(0x00ff);
         __m512 recon = _mm512_maskz_mov_ps(
-                static_cast<__mmask16>(sign_bits[i / 8]),
-                tables.weights[ex_bits]);
+                static_cast<__mmask16>(sign_bits[i / 8]), tables.sign_weight);
 
         uint64_t lo64 = 0;
         memcpy(&lo64, ex_code + (i / 8) * ex_bits, sizeof(uint64_t));
-        recon = add_bitplanes_avx512(recon, lo64, 0, tables, ex_bits);
+        recon = add_bitplanes_avx512(recon, lo64, 0, tables);
 
         __m512 rq = _mm512_maskz_loadu_ps(low8, rotated_q + i);
         acc = _mm512_fmadd_ps(
@@ -809,8 +834,8 @@ inline float ex_ip_bitplane_avx512(
                 load_ex_code_window(ex_code, (i / 8) * ex_bits, total_bytes);
         const uint64_t hi64 = load_ex_code_window(
                 ex_code, ((i / 8) + 1) * ex_bits, total_bytes);
-        const __m512 recon = add_bitplanes_avx512(
-                _mm512_setzero_ps(), lo64, hi64, tables, ex_bits);
+        const __m512 recon =
+                add_bitplanes_avx512(_mm512_setzero_ps(), lo64, hi64, tables);
         acc = _mm512_fmadd_ps(_mm512_loadu_ps(rotated_q + i), recon, acc);
     }
 
@@ -818,8 +843,8 @@ inline float ex_ip_bitplane_avx512(
     if (i + 8 <= d) {
         const uint64_t lo64 =
                 load_ex_code_window(ex_code, (i / 8) * ex_bits, total_bytes);
-        const __m512 recon = add_bitplanes_avx512(
-                _mm512_setzero_ps(), lo64, 0, tables, ex_bits);
+        const __m512 recon =
+                add_bitplanes_avx512(_mm512_setzero_ps(), lo64, 0, tables);
         acc = _mm512_fmadd_ps(
                 _mm512_maskz_loadu_ps(0x00ff, rotated_q + i), recon, acc);
         i += 8;
