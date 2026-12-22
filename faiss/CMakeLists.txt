@@ -1,4 +1,9 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
+# Portions Copyright (c) Meta Platforms, Inc. and affiliates.
+#
+# This source code is licensed under the MIT license found in the
+# LICENSE file in the root directory of this source tree.
+
+# Portions Copyright 2026 Arm Limited and/or its affiliates <open-source-office@arm.com>
 #
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
@@ -11,12 +16,15 @@
 set(FAISS_SIMD_AVX2_SRC
   impl/fast_scan/impl-avx2.cpp
   impl/hnsw/avx2.cpp
+  impl/nndescent/gram-avx2.cpp
+  impl/pipnn/avx2.cpp
   impl/result_handler/avx2.cpp
   impl/pq_code_distance/avx2.cpp
   impl/scalar_quantizer/sq-avx2.cpp
   impl/approx_topk/avx2.cpp
   impl/binary_hamming/avx2.cpp
   utils/simd_impl/distances_avx2.cpp
+  utils/simd_impl/fp16_kernels_avx2.cpp
   utils/hamming_distance/hamming_avx2.cpp
   utils/simd_impl/partitioning_avx2.cpp
   utils/distances_fused/simdlib_based.cpp
@@ -27,17 +35,21 @@ set(FAISS_SIMD_AVX2_SRC
 set(FAISS_SIMD_AVX512_SRC
   impl/fast_scan/impl-avx512.cpp
   impl/hnsw/avx512.cpp
+  impl/nndescent/gram-avx512.cpp
+  impl/pipnn/avx512.cpp
   impl/result_handler/avx512.cpp
   impl/pq_code_distance/avx512.cpp
   impl/polysemous_training/avx512.cpp
   impl/scalar_quantizer/sq-avx512.cpp
   impl/binary_hamming/avx512.cpp
   utils/simd_impl/distances_avx512.cpp
+  utils/simd_impl/fp16_kernels_avx512.cpp
   utils/distances_fused/avx512.cpp
   utils/hamming_distance/hamming_avx512.cpp
   impl/scalar_quantizer/EDENQuantizer-avx512.cpp
   utils/simd_impl/rabitq_avx512.cpp
   utils/simd_impl/super_kmeans_kernels_avx512.cpp
+  impl/optimal_kmeans/BlockCombiner-avx512.cpp
 )
 # AVX-512 sources that require AVX512_VPOPCNTDQ and AVX512_BITALG on top of
 # the baseline AVX-512F/CD/VL/DQ/BW feature set. In DD builds these are
@@ -55,8 +67,10 @@ set(FAISS_SIMD_NEON_SRC
   impl/scalar_quantizer/sq-neon.cpp
   impl/approx_topk/neon.cpp
   impl/binary_hamming/neon.cpp
+  impl/nndescent/gram-neon.cpp
   impl/pq_code_distance/neon.cpp
   utils/simd_impl/distances_aarch64.cpp
+  utils/simd_impl/fp16_kernels_neon.cpp
   utils/hamming_distance/hamming_neon.cpp
   utils/simd_impl/partitioning_neon.cpp
   utils/distances_fused/simdlib_based_neon.cpp
@@ -67,6 +81,10 @@ set(FAISS_SIMD_SVE_SRC
   utils/simd_impl/distances_arm_sve.cpp
   utils/simd_impl/super_kmeans_kernels_sve.cpp
 )
+# SVE sources that also require the SVE BF16 instructions.
+set(FAISS_SIMD_SVE_BF16_SRC
+  impl/scalar_quantizer/sq-sve-bf16.cpp
+)
 set(FAISS_SIMD_RVV_SRC
   impl/fast_scan/impl-riscv.cpp
   impl/pq_code_distance/rvv.cpp
@@ -75,6 +93,7 @@ set(FAISS_SIMD_RVV_SRC
   utils/simd_impl/distances_rvv.cpp
   utils/hamming_distance/hamming_rvv.cpp
   utils/simd_impl/rabitq_rvv.cpp
+  utils/distances_fused/rvv.cpp
 )
 # Select SIMD sources based on target architecture
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "(x86_64|amd64|AMD64)")
@@ -84,7 +103,10 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "(x86_64|amd64|AMD64)")
     ${FAISS_SIMD_AVX512_VPOPCNT_SRC}
     ${FAISS_SIMD_AVX512_SPR_SRC})
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64|arm64|ARM64)")
-  set(FAISS_SIMD_SRC ${FAISS_SIMD_NEON_SRC} ${FAISS_SIMD_SVE_SRC})
+  set(FAISS_SIMD_SRC
+    ${FAISS_SIMD_NEON_SRC}
+    ${FAISS_SIMD_SVE_SRC}
+    ${FAISS_SIMD_SVE_BF16_SRC})
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(riscv64|riscv)")
   set(FAISS_SIMD_SRC ${FAISS_SIMD_RVV_SRC})
 else()
@@ -95,6 +117,7 @@ endif()
 set(FAISS_SRC
   AutoTune.cpp
   Clustering.cpp
+  Emeans.cpp
   SuperKMeans.cpp
   IVFlib.cpp
   Index.cpp
@@ -133,6 +156,7 @@ set(FAISS_SRC
   IndexAdditiveQuantizerFastScan.cpp
   IndexIVFIndependentQuantizer.cpp
   IndexPQFastScan.cpp
+  IndexPiPNN.cpp
   IndexPreTransform.cpp
   IndexRaBitQ.cpp
   IndexRaBitQFastScan.cpp
@@ -152,6 +176,7 @@ set(FAISS_SRC
   index_factory.cpp
   impl/AdSampling.cpp
   impl/AuxIndexStructures.cpp
+  impl/DistanceComputer.cpp
   impl/VisitedTable.cpp
   impl/ClusteringInitialization.cpp
   impl/ClusteringHelpers.cpp
@@ -164,6 +189,10 @@ set(FAISS_SRC
   impl/hnsw/MinimaxHeap.cpp
   impl/result_handler/ResultHandler.cpp
   impl/NSG.cpp
+  impl/PiPNN.cpp
+  impl/pipnn/HashPrune.cpp
+  impl/pipnn/Partition.cpp
+  impl/pipnn/kernels.cpp
   impl/PolysemousTraining.cpp
   impl/ProductQuantizer.cpp
   impl/pq_code_distance/pq_code_distance-generic.cpp
@@ -182,11 +211,14 @@ set(FAISS_SRC
   impl/index_write.cpp
   impl/io.cpp
   impl/kmeans1d.cpp
+  impl/optimal_kmeans/OptimalKMeans.cpp
+  impl/optimal_kmeans/OptimalKMeansCompressed.cpp
   impl/lattice_Zn.cpp
   impl/mapped_io.cpp
   impl/fast_scan/fast_scan.cpp
   impl/residual_quantizer_encode_steps.cpp
   impl/zerocopy_io.cpp
+  impl/DeterministicNNDescent.cpp
   impl/NNDescent.cpp
   impl/Panorama.cpp
   impl/PanoramaStats.cpp
@@ -226,9 +258,18 @@ if(FAISS_ENABLE_SVS)
   )
 endif()
 
+if(FAISS_ENABLE_DISK_IVF)
+  list(APPEND FAISS_SRC
+    IndexIVFRaBitQSSD.cpp
+    invlists/DiskIOBackend.cpp
+    invlists/RaBitQSSDInvertedLists.cpp
+  )
+endif()
+
 set(FAISS_HEADERS
   AutoTune.h
   Clustering.h
+  Emeans.h
   SuperKMeans.h
   IVFlib.h
   Index.h
@@ -268,6 +309,7 @@ set(FAISS_HEADERS
   IndexFastScan.h
   IndexAdditiveQuantizerFastScan.h
   IndexPQFastScan.h
+  IndexPiPNN.h
   IndexPreTransform.h
   IndexRefine.h
   IndexReplicas.h
@@ -301,6 +343,7 @@ set(FAISS_HEADERS
   impl/EDENQuantizer.h
   impl/FaissAssert.h
   impl/FaissException.h
+  impl/GraphSinkRepair.h
   impl/HNSW.h
   impl/hnsw/LockVector.h
   impl/hnsw/MinimaxHeap.h
@@ -309,11 +352,20 @@ set(FAISS_HEADERS
   impl/fast_scan/LookupTableScaler.h
   impl/fast_scan/FastScanDistancePostProcessing.h
   impl/maybe_owned_vector.h
+  impl/DeterministicNNDescent.h
   impl/NNDescent.h
   impl/NSG.h
+  impl/pipnn/BuildBackend.h
+  impl/pipnn/HashPrune.h
+  impl/pipnn/Partition.h
+  impl/nndescent/gram.h
+  impl/pipnn/kernels.h
+  impl/pipnn/simd_kernels.h
+  impl/pipnn/topk_impl.h
   impl/Panorama.h
   impl/PanoramaStats.h
   impl/PdxLayout.h
+  impl/PiPNN.h
   impl/PolysemousTraining.h
   impl/polysemous_training/dispatch.h
   impl/ProductQuantizer-inl.h
@@ -331,6 +383,10 @@ set(FAISS_HEADERS
   impl/scalar_quantizer/quantizers.h
   impl/scalar_quantizer/scanners.h
   impl/scalar_quantizer/similarities.h
+  impl/pq_code_distance/pq_rvv_kernel.h
+  impl/scalar_quantizer/sq8_coefficients.h
+  impl/scalar_quantizer/sq8_rvv_kernel.h
+  utils/simd_impl/distances_rvv_kernel.h
   impl/scalar_quantizer/sq-dispatch.h
   impl/scalar_quantizer/training.h
   impl/ThreadedIndex-inl.h
@@ -340,6 +396,9 @@ set(FAISS_HEADERS
   impl/io_macros.h
   impl/mapped_io.h
   impl/kmeans1d.h
+  impl/optimal_kmeans/OptimalKMeans.h
+  impl/optimal_kmeans/BlockCombiner-inl.h
+  impl/optimal_kmeans/OptimalKMeansCompressed.h
   impl/lattice_Zn.h
   impl/platform_macros.h
   impl/fast_scan/accumulate_loops.h
@@ -347,6 +406,7 @@ set(FAISS_HEADERS
   impl/fast_scan/dispatching.h
   impl/fast_scan/fast_scan.h
   impl/fast_scan/decompose_qbs.h
+  impl/fast_scan/kernels_neon.h
   impl/fast_scan/kernels_simd256.h
   impl/fast_scan/kernels_simd512.h
   impl/fast_scan/rabitq_dispatching.h
@@ -382,6 +442,7 @@ set(FAISS_HEADERS
   utils/hamming.h
   utils/ordered_key_value.h
   utils/partitioning.h
+  utils/popcount.h
   utils/prefetch.h
   utils/quantize_lut.h
   utils/rabitq_simd.h
@@ -399,6 +460,7 @@ set(FAISS_HEADERS
   utils/distances_fused/distances_fused.h
   utils/distances_fused/simdlib_kernel-inl.h
   impl/approx_topk/approx_topk.h
+  impl/approx_topk/approx_topk_types.h
   impl/approx_topk/generic.h
   impl/approx_topk/rq_beam_search_tab.h
   impl/approx_topk/rq_beam_search_tab-inl.h
@@ -418,9 +480,13 @@ set(FAISS_HEADERS
   utils/simd_impl/distances_simdlib256.h
   utils/hamming_distance/hamming_impl.h
   utils/simd_impl/exhaustive_L2sqr_blas_cmax.h
+  utils/simd_impl/fp16_kernels.h
   utils/simd_impl/super_kmeans_dispatch.h
   utils/simd_impl/super_kmeans_kernels.h
   utils/simd_impl/IVFFlatScanner-inl.h
+  utils/simd_impl/masked_sum.h
+  utils/simd_impl/masked_sum-avx2.h
+  utils/simd_impl/masked_sum-avx512.h
   utils/simd_impl/distances_sse-inl.h
 )
 
@@ -433,6 +499,13 @@ if(FAISS_ENABLE_SVS)
     svs/IndexSVSIVF.h
     svs/IndexSVSIVFLVQ.h
     svs/IndexSVSIVFLeanVec.h
+  )
+endif()
+
+if(FAISS_ENABLE_DISK_IVF)
+  list(APPEND FAISS_HEADERS
+    IndexIVFRaBitQSSD.h
+    invlists/RaBitQSSDInvertedLists.h
   )
 endif()
 
@@ -564,24 +637,24 @@ if(FAISS_OPT_LEVEL STREQUAL "dd")
       # Per-file SIMD flags (GCC/Clang)
       set_source_files_properties(${FAISS_SIMD_AVX2_SRC}
         TARGET_DIRECTORY faiss
-        PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;-mpopcnt"
+        PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;-mpopcnt;-mbmi2"
       )
       set_source_files_properties(${FAISS_SIMD_AVX512_SRC}
         TARGET_DIRECTORY faiss
         PROPERTIES COMPILE_OPTIONS
-          "-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mfma;-mf16c;-mpopcnt"
+          "-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mfma;-mf16c;-mpopcnt;-mbmi2"
       )
       # VPOPCNT sources require VPOPCNTDQ and BITALG on top of baseline AVX-512.
       set_source_files_properties(${FAISS_SIMD_AVX512_VPOPCNT_SRC}
         TARGET_DIRECTORY faiss
         PROPERTIES COMPILE_OPTIONS
-          "-mavx2;-mfma;-mf16c;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vpopcntdq;-mavx512bitalg;-mpopcnt"
+          "-mavx2;-mfma;-mf16c;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vpopcntdq;-mavx512bitalg;-mpopcnt;-mbmi2"
       )
       # The remaining SPR sources require the full SPR feature set.
       set_source_files_properties(${FAISS_SIMD_AVX512_SPR_SRC}
         TARGET_DIRECTORY faiss
         PROPERTIES COMPILE_OPTIONS
-          "-mavx2;-mfma;-mf16c;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vpopcntdq;-mavx512bitalg;-mpopcnt;-mavx512vnni;-mavx512fp16;-mavx512bf16"
+          "-mavx2;-mfma;-mf16c;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vpopcntdq;-mavx512bitalg;-mpopcnt;-mavx512vnni;-mavx512fp16;-mavx512bf16;-mbmi2"
       )
     else()
       # Per-file SIMD flags (MSVC)
@@ -606,11 +679,18 @@ if(FAISS_OPT_LEVEL STREQUAL "dd")
     endif()
   elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64|arm64|ARM64)")
     # ARM NEON is always available on aarch64, no special compiler flags needed
-    target_compile_definitions(faiss PRIVATE COMPILE_SIMD_ARM_NEON COMPILE_SIMD_ARM_SVE)
+    target_compile_definitions(faiss PRIVATE
+      COMPILE_SIMD_ARM_NEON
+      COMPILE_SIMD_ARM_SVE
+      COMPILE_SIMD_ARM_SVE_BF16)
     # Per-file SVE flags (NEON needs no flags on aarch64)
     set_source_files_properties(${FAISS_SIMD_SVE_SRC}
       TARGET_DIRECTORY faiss
       PROPERTIES COMPILE_OPTIONS "-march=armv8.2-a+sve"
+    )
+    set_source_files_properties(${FAISS_SIMD_SVE_BF16_SRC}
+      TARGET_DIRECTORY faiss
+      PROPERTIES COMPILE_OPTIONS "-march=armv8.2-a+sve+bf16"
     )
   elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(riscv64|riscv)")
     target_compile_definitions(faiss PRIVATE COMPILE_SIMD_RISCV_RVV)
@@ -633,6 +713,11 @@ endif()
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64|arm64|ARM64)" AND NOT MSVC)
   target_compile_definitions(faiss PRIVATE COMPILE_SIMD_ARM_NEON)
   target_sources(faiss PRIVATE ${FAISS_SIMD_NEON_SRC})
+  # GCC requires +fp16 for the vector conversion intrinsics in this source.
+  set_source_files_properties(utils/simd_impl/fp16_kernels_neon.cpp
+    TARGET_DIRECTORY faiss
+    PROPERTIES COMPILE_OPTIONS "-march=armv8.2-a+fp16"
+  )
 endif()
 
 # RVV is the baseline SIMD on rv64 builds; the RVV translation units require
@@ -665,6 +750,13 @@ if(FAISS_ENABLE_SVS)
   install(DIRECTORY ${svs_SOURCE_DIR}/lib/ DESTINATION ${CMAKE_INSTALL_LIBDIR} FILES_MATCHING PATTERN "libsvs_runtime.so*")
 endif()
 
+if(FAISS_ENABLE_DISK_IVF)
+  find_package(LibAIO REQUIRED)
+  foreach(t faiss faiss_avx2 faiss_avx512 faiss_avx512_spr faiss_sve)
+    target_link_libraries(${t} PRIVATE LibAIO::LibAIO)
+  endforeach()
+endif()
+
 # Handle `#include <faiss/foo.h>`.
 target_include_directories(faiss PUBLIC
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}>)
@@ -686,6 +778,20 @@ set_target_properties(faiss faiss_avx2 faiss_avx512 faiss_avx512_spr faiss_sve P
   WINDOWS_EXPORT_ALL_SYMBOLS ON
 )
 
+if(FAISS_WARNINGS_AS_ERRORS)
+  if(MSVC)
+    message(FATAL_ERROR "FAISS_WARNINGS_AS_ERRORS is not supported with MSVC")
+  endif()
+  foreach(t faiss faiss_avx2 faiss_avx512 faiss_avx512_spr faiss_sve)
+    # Subclasses of Index and IndexBinary hide some overloads of virtual
+    # functions, and GCC 13 and later report this in -Wall.
+    # -Wmaybe-uninitialized depends on the GCC version, the target and the
+    # optimization level, so it stays a warning.
+    target_compile_options(${t} PRIVATE
+      $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wshadow -Wno-overloaded-virtual -Werror -Wno-error=maybe-uninitialized>)
+  endforeach()
+endif()
+
 if(WIN32)
   target_compile_definitions(faiss PRIVATE FAISS_MAIN_LIB)
   target_compile_definitions(faiss_avx2 PRIVATE FAISS_MAIN_LIB)
@@ -700,6 +806,14 @@ if(FAISS_ENABLE_SVS)
   target_compile_definitions(faiss_avx512 PRIVATE FAISS_ENABLE_SVS FAISS_SVS_RUNTIME_VERSION=${FAISS_SVS_RUNTIME_VERSION})
   target_compile_definitions(faiss_avx512_spr PRIVATE FAISS_ENABLE_SVS FAISS_SVS_RUNTIME_VERSION=${FAISS_SVS_RUNTIME_VERSION})
   target_compile_definitions(faiss_sve PRIVATE FAISS_ENABLE_SVS FAISS_SVS_RUNTIME_VERSION=${FAISS_SVS_RUNTIME_VERSION})
+endif()
+
+if(FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(faiss PRIVATE FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(faiss_avx2 PRIVATE FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(faiss_avx512 PRIVATE FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(faiss_avx512_spr PRIVATE FAISS_ENABLE_DISK_IVF)
+  target_compile_definitions(faiss_sve PRIVATE FAISS_ENABLE_DISK_IVF)
 endif()
 
 if(WIN32)
@@ -833,15 +947,35 @@ write_basic_package_version_file(
   COMPATIBILITY AnyNewerVersion
 )
 
+# A static library leaves its private dependencies to the consumer's link:
+# faiss-config.cmake finds the ones that are imported targets.
+get_target_property(FAISS_LIBRARY_TYPE faiss TYPE)
 configure_file(${PROJECT_SOURCE_DIR}/cmake/faiss-config.cmake.in
   ${PROJECT_BINARY_DIR}/cmake/faiss-config.cmake
-  COPYONLY
+  @ONLY
 )
 install(FILES ${PROJECT_BINARY_DIR}/cmake/faiss-config.cmake
   ${PROJECT_BINARY_DIR}/cmake/faiss-config-version.cmake
   DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/faiss
 )
+if(FAISS_ENABLE_DISK_IVF)
+  install(FILES ${PROJECT_SOURCE_DIR}/cmake/FindLibAIO.cmake
+    DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/faiss
+  )
+endif()
 
 install(EXPORT faiss-targets
   DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/faiss
 )
+
+# Optimal k-means: the single-cluster cost tables must be the same in every
+# build (contrib/optimal_kmeans/01_reference.md), so the compiler may
+# not fuse the double multiply-adds of their formulas. Same for the lower bounds
+# of the compressed levels, decoded the same way on the CPU and the GPU.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  set_property(SOURCE
+      impl/optimal_kmeans/OptimalKMeans.cpp
+      impl/optimal_kmeans/OptimalKMeansCompressed.cpp
+      impl/optimal_kmeans/BlockCombiner-avx512.cpp
+    APPEND PROPERTY COMPILE_OPTIONS -ffp-contract=off)
+endif()

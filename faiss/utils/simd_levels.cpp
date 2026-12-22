@@ -30,6 +30,8 @@ uint64_t SIMDConfig::supported_simd_levels = 0;
 // Microarchitecture flags (x86). Default false; set by
 // detect_x86_uarch_flags() at load time.
 bool SIMDConfig::avx512_split = false;
+bool SIMDConfig::scalar_gather = false;
+bool SIMDConfig::sq_avx512_4_accumulators = false;
 
 // Resolved here rather than in the header so that dependents, which never see
 // FAISS_ENABLE_DD, still get the answer for the faiss they link against.
@@ -49,20 +51,39 @@ bool SIMDConfig::has_dynamic_dispatch() {
 #ifndef HWCAP_SVE
 #define HWCAP_SVE (1 << 22)
 #endif
+#ifndef HWCAP2_SVEBF16
+#define HWCAP2_SVEBF16 (1 << 12)
+#endif
+#ifndef HWCAP2_BF16
+#define HWCAP2_BF16 (1 << 14)
+#endif
 
-static bool has_sve() {
+[[maybe_unused]] static bool has_sve() {
     return (getauxval(AT_HWCAP) & HWCAP_SVE) != 0;
+}
+
+// The ARM_SVE_BF16 files are compiled with +sve+bf16, which also enables
+// the Advanced SIMD BF16 instructions, so both features are required.
+[[maybe_unused]] static bool has_sve_bf16() {
+    const unsigned long hwcap2 = getauxval(AT_HWCAP2);
+    return (hwcap2 & HWCAP2_SVEBF16) != 0 && (hwcap2 & HWCAP2_BF16) != 0;
 }
 
 #elif defined(__APPLE__)
 // Apple Silicon does NOT support SVE
-static bool has_sve() {
+[[maybe_unused]] static bool has_sve() {
+    return false;
+}
+[[maybe_unused]] static bool has_sve_bf16() {
     return false;
 }
 
 #else
 // Other aarch64 platforms: conservatively report no SVE
-static bool has_sve() {
+[[maybe_unused]] static bool has_sve() {
+    return false;
+}
+[[maybe_unused]] static bool has_sve_bf16() {
     return false;
 }
 
@@ -70,6 +91,9 @@ static bool has_sve() {
 
 #else // Not ARM64
 [[maybe_unused]] static bool has_sve() {
+    return false;
+}
+[[maybe_unused]] static bool has_sve_bf16() {
     return false;
 }
 #endif
@@ -137,6 +161,13 @@ void detect_x86_uarch_flags() {
     // AMD Zen 4 / Zen 4c (Bergamo) is family 0x19 and splits AVX-512.
     // (Zen 5, family 0x1A, has a native 512-bit datapath and is excluded.)
     SIMDConfig::avx512_split = is_amd && display_family == 0x19u;
+    // Measured on Milan, Bergamo (0x19) and Turin (0x1A); other AMD families
+    // keep the gather kernels.
+    SIMDConfig::scalar_gather =
+            is_amd && (display_family == 0x19u || display_family == 0x1Au);
+    // Measured on Bergamo (0x19) and Turin (0x1A). Intel Skylake and Sapphire
+    // Rapids are faster with one accumulator.
+    SIMDConfig::sq_avx512_4_accumulators = SIMDConfig::scalar_gather;
 }
 
 #else // Not x86-64
@@ -171,6 +202,9 @@ uint64_t compiled_simd_levels() {
 #ifdef COMPILE_SIMD_ARM_SVE
     mask |= uint64_t(1) << static_cast<int>(SIMDLevel::ARM_SVE);
 #endif
+#ifdef COMPILE_SIMD_ARM_SVE_BF16
+    mask |= uint64_t(1) << static_cast<int>(SIMDLevel::ARM_SVE_BF16);
+#endif
 #ifdef COMPILE_SIMD_RISCV_RVV
     mask |= uint64_t(1) << static_cast<int>(SIMDLevel::RISCV_RVV);
 #endif
@@ -191,6 +225,8 @@ SIMDConfig::SIMDConfig(const char** faiss_simd_level_env) {
     if (!env_var) {
         level = auto_detect_simd_level();
     } else {
+        // The microarchitecture flags describe the CPU, not the forced level.
+        detect_x86_uarch_flags();
         // Forcing a level the CPU lacks is allowed. Forcing one the binary
         // does not hold is not: dispatch would fall to NONE and skip every
         // level between. Walk down to the nearest compiled level instead.
@@ -274,7 +310,9 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
 
 #if defined(COMPILE_SIMD_AVX2) || defined(COMPILE_SIMD_AVX512)
         bool has_avx2 = (ebx7 & (1 << 5)) != 0;
-        if (has_avx2) {
+        // The AVX2 and higher SIMD files compile with -mbmi2.
+        bool has_bmi2 = (ebx7 & (1 << 8)) != 0;
+        if (has_avx2 && has_bmi2) {
             supported_simd_levels |= (1 << static_cast<int>(SIMDLevel::AVX2));
             detected_level = SIMDLevel::AVX2;
         }
@@ -282,7 +320,7 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
 #if defined(COMPILE_SIMD_AVX512)
         bool cpu_has_avx512f = (ebx7 & (1 << 16)) != 0;
         bool os_supports_avx512 = (xcr0 & 0xE0) == 0xE0;
-        bool has_avx512f = cpu_has_avx512f && os_supports_avx512;
+        bool has_avx512f = cpu_has_avx512f && os_supports_avx512 && has_bmi2;
         if (has_avx512f) {
             bool has_avx512cd = (ebx7 & (1 << 28)) != 0;
             bool has_avx512vl = (ebx7 & (1 << 31)) != 0;
@@ -338,6 +376,14 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
     if (has_sve()) {
         supported_simd_levels |= (1 << static_cast<int>(SIMDLevel::ARM_SVE));
         detected_level = SIMDLevel::ARM_SVE;
+
+#ifdef COMPILE_SIMD_ARM_SVE_BF16
+        if (has_sve_bf16()) {
+            supported_simd_levels |=
+                    (1 << static_cast<int>(SIMDLevel::ARM_SVE_BF16));
+            detected_level = SIMDLevel::ARM_SVE_BF16;
+        }
+#endif
     }
 #endif
 
@@ -418,6 +464,8 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
     return SIMDLevel::AVX512;
 #elif defined(COMPILE_SIMD_AVX2)
     return SIMDLevel::AVX2;
+#elif defined(COMPILE_SIMD_ARM_SVE_BF16)
+    return SIMDLevel::ARM_SVE_BF16;
 #elif defined(COMPILE_SIMD_ARM_SVE)
     return SIMDLevel::ARM_SVE;
 #elif defined(COMPILE_SIMD_ARM_NEON)
@@ -456,6 +504,8 @@ std::string to_string(SIMDLevel level) {
             return "ARM_NEON";
         case SIMDLevel::ARM_SVE:
             return "ARM_SVE";
+        case SIMDLevel::ARM_SVE_BF16:
+            return "ARM_SVE_BF16";
         case SIMDLevel::RISCV_RVV:
             return "RISCV_RVV";
         case SIMDLevel::COUNT:
@@ -485,6 +535,9 @@ SIMDLevel to_simd_level(const std::string& level_str) {
     }
     if (level_str == "ARM_SVE") {
         return SIMDLevel::ARM_SVE;
+    }
+    if (level_str == "ARM_SVE_BF16") {
+        return SIMDLevel::ARM_SVE_BF16;
     }
     if (level_str == "RISCV_RVV") {
         return SIMDLevel::RISCV_RVV;
