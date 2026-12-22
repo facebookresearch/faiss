@@ -244,6 +244,13 @@ struct DistanceComputerByteSigned<Similarity, SIMDLevel::AVX512_SPR>
  * BF16 native distance helpers using VDPBF16PS
  **********************************************************/
 
+// The n < 32 bf16 values at p, with zeros in the other lanes. The masked load
+// does not read the other lanes.
+static FAISS_ALWAYS_INLINE __m512bh
+bf16_load_partial(const uint16_t* p, size_t n) {
+    return (__m512bh)_mm512_maskz_loadu_epi16(__mmask32((1u << n) - 1), p);
+}
+
 static FAISS_ALWAYS_INLINE float bf16_vdpbf16ps(
         const uint16_t* a,
         const uint16_t* b,
@@ -255,37 +262,36 @@ static FAISS_ALWAYS_INLINE float bf16_vdpbf16ps(
         __m512bh vb = (__m512bh)_mm512_loadu_epi16(b + i);
         acc = _mm512_dpbf16_ps(acc, va, vb);
     }
-    // Remainder: 16 elements (d % 16 == 0 but may not be % 32)
     if (i < d) {
-        __m256i a_lo = _mm256_loadu_epi16(a + i);
-        __m256i b_lo = _mm256_loadu_epi16(b + i);
-        __m512bh va =
-                (__m512bh)_mm512_inserti64x4(_mm512_setzero_si512(), a_lo, 0);
-        __m512bh vb =
-                (__m512bh)_mm512_inserti64x4(_mm512_setzero_si512(), b_lo, 0);
-        acc = _mm512_dpbf16_ps(acc, va, vb);
+        acc = _mm512_dpbf16_ps(
+                acc,
+                bf16_load_partial(a + i, d - i),
+                bf16_load_partial(b + i, d - i));
     }
     return _mm512_reduce_add_ps(acc);
 }
 
-// The bf16 values at p in fp32. A bf16 value shifted left by 16 bits is its
-// exact fp32 value.
-static FAISS_ALWAYS_INLINE __m512 bf16_load_as_f32(const uint16_t* p) {
+// The bf16 values at p in the lanes of mask, in fp32, with zeros in the other
+// lanes. A bf16 value shifted left by 16 bits is its exact fp32 value.
+static FAISS_ALWAYS_INLINE __m512
+bf16_load_as_f32(const uint16_t* p, __mmask16 mask) {
     return _mm512_castsi512_ps(_mm512_slli_epi32(
-            _mm512_cvtepu16_epi32(_mm256_loadu_si256((const __m256i*)p)), 16));
+            _mm512_cvtepu16_epi32(_mm256_maskz_loadu_epi16(mask, p)), 16));
 }
 
-// Adds the squared differences between the 16 bf16 values at a and at b to
-// acc.
+// Adds the squared differences between the bf16 values at a and at b in the
+// lanes of mask to acc.
 static FAISS_ALWAYS_INLINE void bf16_squared_differences_block(
         const uint16_t* a,
         const uint16_t* b,
-        __m512& acc) {
-    const __m512 diff = _mm512_sub_ps(bf16_load_as_f32(a), bf16_load_as_f32(b));
+        __m512& acc,
+        __mmask16 mask = 0xffff) {
+    const __m512 diff =
+            _mm512_sub_ps(bf16_load_as_f32(a, mask), bf16_load_as_f32(b, mask));
     acc = _mm512_fmadd_ps(diff, diff, acc);
 }
 
-// ||a - b||^2 as the sum of the squared differences, in fp32 (d % 16 == 0).
+// ||a - b||^2 as the sum of the squared differences, in fp32.
 // The 4 accumulators let consecutive FMAs run in parallel. Few codes come
 // here, so the function is not inlined into the loops over the codes.
 static FAISS_NOINLINE float bf16_L2_from_differences(
@@ -300,8 +306,12 @@ static FAISS_NOINLINE float bf16_L2_from_differences(
         bf16_squared_differences_block(a + i + 32, b + i + 32, acc2);
         bf16_squared_differences_block(a + i + 48, b + i + 48, acc3);
     }
-    for (; i < d; i += 16) {
+    for (; i + 16 <= d; i += 16) {
         bf16_squared_differences_block(a + i, b + i, acc0);
+    }
+    if (i < d) {
+        bf16_squared_differences_block(
+                a + i, b + i, acc0, __mmask16((1u << (d - i)) - 1));
     }
     return _mm512_reduce_add_ps(_mm512_add_ps(
             _mm512_add_ps(acc0, acc1), _mm512_add_ps(acc2, acc3)));
@@ -338,12 +348,8 @@ static FAISS_ALWAYS_INLINE float bf16_L2_asymmetric(
         acc_cc = _mm512_dpbf16_ps(acc_cc, vc, vc);
     }
     if (i < d) {
-        __m256i q_lo = _mm256_loadu_epi16(query_bf16 + i);
-        __m256i c_lo = _mm256_loadu_epi16(code + i);
-        __m512bh vq =
-                (__m512bh)_mm512_inserti64x4(_mm512_setzero_si512(), q_lo, 0);
-        __m512bh vc =
-                (__m512bh)_mm512_inserti64x4(_mm512_setzero_si512(), c_lo, 0);
+        __m512bh vq = bf16_load_partial(query_bf16 + i, d - i);
+        __m512bh vc = bf16_load_partial(code + i, d - i);
         acc_qc = _mm512_dpbf16_ps(acc_qc, vq, vc);
         acc_cc = _mm512_dpbf16_ps(acc_cc, vc, vc);
     }
@@ -372,12 +378,8 @@ static FAISS_ALWAYS_INLINE float bf16_L2_symmetric(
         acc_bb = _mm512_dpbf16_ps(acc_bb, vb, vb);
     }
     if (i < d) {
-        __m256i a_lo = _mm256_loadu_epi16(a + i);
-        __m256i b_lo = _mm256_loadu_epi16(b + i);
-        __m512bh va =
-                (__m512bh)_mm512_inserti64x4(_mm512_setzero_si512(), a_lo, 0);
-        __m512bh vb =
-                (__m512bh)_mm512_inserti64x4(_mm512_setzero_si512(), b_lo, 0);
+        __m512bh va = bf16_load_partial(a + i, d - i);
+        __m512bh vb = bf16_load_partial(b + i, d - i);
         acc_ab = _mm512_dpbf16_ps(acc_ab, va, vb);
         acc_aa = _mm512_dpbf16_ps(acc_aa, va, va);
         acc_bb = _mm512_dpbf16_ps(acc_bb, vb, vb);
