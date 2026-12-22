@@ -3,10 +3,11 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-"""Checks the SIMD guard rules in faiss/docs/simd_dynamic_dispatch_migration.md:
+"""Checks the SIMD guard rules in faiss/docs/simd_dynamic_dispatch.md:
 per-level files are registered in the build lists and have no whole-file
-guard, and only per-level code and a fixed list of headers use SIMD
-intrinsics or compiler macros for SIMD features."""
+guard, per-level files do not pull in inline runtime dispatchers, and only
+per-level code and a fixed list of headers use SIMD intrinsics or compiler
+macros for SIMD features."""
 
 import ast
 import os
@@ -23,6 +24,7 @@ CMAKE_LEVELS = {
     "AVX512_SPR": "AVX512_SPR",
     "NEON": "ARM_NEON",
     "SVE": "ARM_SVE",
+    "SVE_BF16": "ARM_SVE_BF16",
     "RVV": "RISCV_RVV",
 }
 
@@ -70,6 +72,9 @@ COMPILER_MACRO_HEADERS = {
 # dispatch to per-level code. Add a file here only after review.
 COMPILE_SIMD_FILES = {
     "impl/ProductQuantizer.cpp",  # selects the dsub2 kernels
+    "impl/nndescent/gram.h",  # declares the gram_upper_rows kernel
+    "impl/optimal_kmeans/BlockCombiner-inl.h",  # declares the engines
+    "impl/pipnn/simd_kernels.h",
     "impl/pq_code_distance/pq_code_distance-generic.h",  # scalar NEON body
     "impl/scalar_quantizer/EDENQuantizer.cpp",
     "impl/simd_dispatch.h",
@@ -87,6 +92,17 @@ PER_LEVEL_INCLUDERS = {
     "impl/simdlib/simdlib.h",
     "impl/simdlib/simdlib_dispatch.h",
 }
+
+# Inline runtime dispatch headers that per-level translation units must not
+# pull in (rule 5 in faiss/docs/simd_dynamic_dispatch.md).
+DISPATCH_HEADERS = {
+    "utils/distances_dispatch.h",
+    "impl/simd_dispatch.h",
+}
+
+DISPATCH_CALL = re.compile(
+    r"\bwith_(?:selected_)?simd_level\w*\b|\bfvec_\w+_dispatch\s*\("
+)
 
 ISA_MACRO = re.compile(
     r"\b__(?:AVX\w*__|F16C__|FMA4?__|BMI2?__|LZCNT__|POPCNT__|PCLMUL__"
@@ -119,7 +135,7 @@ WORD_LEVELS = {
     "avx512": {"AVX512", "AVX512_VPOPCNT", "AVX512_SPR"},
     "sse": {"AVX2", "AVX512", "AVX512_VPOPCNT", "AVX512_SPR"},
     "neon": {"ARM_NEON"},
-    "sve": {"ARM_SVE"},
+    "sve": {"ARM_SVE", "ARM_SVE_BF16"},
     "rvv": {"RISCV_RVV"},
     "riscv": {"RISCV_RVV"},
 }
@@ -262,6 +278,32 @@ def common_line_error(rel, line):
     return None
 
 
+def resolve_include(root, rel, header):
+    """Resolve an #include target relative to root, or None if external."""
+    if header.startswith("faiss/"):
+        target = header[len("faiss/") :]
+    else:
+        cand = (root / rel).parent / header
+        try:
+            target = cand.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            return None
+    return target if (root / target).is_file() else None
+
+
+def file_includes(root, rel):
+    """Library-internal headers directly included by rel."""
+    out = []
+    for _, line in logical_lines(root / rel):
+        m = INCLUDE.match(line)
+        if not m:
+            continue
+        resolved = resolve_include(root, rel, m.group(1) or m.group(2))
+        if resolved is not None:
+            out.append(resolved)
+    return out
+
+
 class SIMDRegistryTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -352,6 +394,52 @@ class SIMDRegistryTest(unittest.TestCase):
                 error = common_line_error(rel, line)
                 if error:
                     errors.append(f"{rel}:{number}: {error}")
+        self.assertEqual(errors, [], "\n".join(errors))
+
+    def test_per_level_files_do_not_dispatch(self):
+        # Per-level translation units are compiled with higher ISA flags, so
+        # instantiating inline runtime dispatchers there creates weak copies
+        # that can carry higher-ISA code under LTO. Call the out-of-line public
+        # wrapper or the <SL> specialization directly instead.
+        inc_cache = {}
+
+        def get_inc(rel):
+            if rel not in inc_cache:
+                inc_cache[rel] = file_includes(self.root, rel)
+            return inc_cache[rel]
+
+        starts = sorted(
+            {
+                rel
+                for rel, path in library_files(self.root)
+                if rel in self.simd_files or PER_LEVEL_NAME.search(path.name)
+            }
+        )
+        errors = []
+        for start in starts:
+            for number, line in logical_lines(self.root / start):
+                code = line.split("//")[0]
+                if DISPATCH_CALL.search(code):
+                    errors.append(
+                        f"{start}:{number}: runtime SIMD dispatch in a "
+                        "per-level file; call the out-of-line wrapper or the "
+                        "<SL> specialization directly"
+                    )
+            seen = {start}
+            stack = [(start, [start])]
+            while stack:
+                cur, chain = stack.pop()
+                for nxt in get_inc(cur):
+                    if nxt in DISPATCH_HEADERS:
+                        via = " -> ".join(chain + [nxt])
+                        errors.append(
+                            f"{start}: reaches {nxt} ({via}); call the "
+                            "out-of-line wrapper or the <SL> specialization "
+                            "directly"
+                        )
+                    elif nxt not in seen:
+                        seen.add(nxt)
+                        stack.append((nxt, chain + [nxt]))
         self.assertEqual(errors, [], "\n".join(errors))
 
     def test_buck_and_cmake_list_the_same_files(self):

@@ -38,7 +38,7 @@
 // Scalar (NONE) HammingComputer struct specializations.
 #include <faiss/utils/hamming_distance/hamming_computer-generic.h>
 
-#include <faiss/impl/approx_topk/approx_topk.h>
+#include <faiss/impl/approx_topk/approx_topk_types.h>
 
 namespace faiss {
 

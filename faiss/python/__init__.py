@@ -163,6 +163,7 @@ from faiss.extra_wrappers import (
     knn_hamming,
     pack_bitstrings,
     unpack_bitstrings,
+    optimal_kmeans_combine,
 )
 
 
@@ -172,10 +173,31 @@ __version__ = "%d.%d.%d" % (
     FAISS_VERSION_PATCH,
 )
 
+
+def get_system_info() -> str:
+    """Return the Platform section of a Python issue report.
+
+    Fill in the installation source and select the devices used before posting.
+    """
+    import platform
+
+    options = get_compile_options().strip() or "unknown"
+    return (
+        f"OS: {platform.platform()}\n\n"
+        f"Faiss version: {__version__}\n\n"
+        "Installed from: <!-- fill in -->\n\n"
+        f"Faiss compilation options: {options}\n\n"
+        "Running on:\n- [ ] CPU\n- [ ] GPU\n\n"
+        "Interface:\n- [ ] C++\n- [x] Python "
+        f"{platform.python_version()}"
+    )
+
+
 logger = logging.getLogger(__name__)
 
 class_wrappers.handle_Clustering(Clustering)
 class_wrappers.handle_SuperKMeans(SuperKMeans)
+class_wrappers.handle_Emeans(Emeans)
 class_wrappers.handle_Clustering1D(Clustering1D)
 class_wrappers.handle_MatrixStats(MatrixStats)
 class_wrappers.handle_IOWriter(IOWriter)
@@ -323,6 +345,10 @@ def add_ref_in_function(function_name, parameter_no):
     setattr(this_module, function_name, replacement_function)
 
 
+add_ref_in_constructor(OptimalKMeansExactEngine, 0)
+add_ref_in_method(OptimalKMeansExactEngine, "add_level", 0)
+add_ref_in_method(OptimalKMeansCompressedLevel, "set_disk_cache", 1)
+
 if "GPU" in get_compile_options():
     add_ref_in_constructor(GpuIndexIVFFlat, 1)
     add_ref_in_constructor(GpuIndexBinaryFlat, 1)
@@ -383,6 +409,8 @@ add_ref_in_constructor(IndexIVFIndependentQuantizer, slice(3))
 
 add_ref_in_constructor(IndexIVFRaBitQ, 0)
 add_ref_in_constructor(IndexIVFRaBitQFastScan, 0)
+if "IndexIVFRaBitQSSD" in globals():  # built with FAISS_ENABLE_DISK_IVF
+    add_ref_in_constructor(IndexIVFRaBitQSSD, 0)
 add_ref_in_constructor(IndexIVFEDEN, 0)
 
 if "SVS" in get_compile_options():
