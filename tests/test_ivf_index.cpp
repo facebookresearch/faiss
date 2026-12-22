@@ -536,7 +536,7 @@ TEST(IVF, range_search_respects_max_codes) {
     faiss::RangeSearchResult limited(1);
     idx.range_search(1, xq.data(), radius, &limited, &params);
     EXPECT_LE(limited.lims[1], params.max_codes);
-    EXPECT_GT(limited.lims[1], (size_t)0);  
+    EXPECT_GT(limited.lims[1], (size_t)0);
 }
 
 namespace {
