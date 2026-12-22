@@ -70,6 +70,12 @@ class TestIOVariants(unittest.TestCase):
                 self.assertEqual(f.read(), expected)
             loaded = faiss.read_index_binary(path)
             np.testing.assert_array_equal(loaded.reconstruct(0), [1, 2])
+            mapped = faiss.read_index_binary(path, faiss.IO_FLAG_MMAP_IFC)
+            try:
+                self.assertFalse(mapped.xb.is_owned)
+                np.testing.assert_array_equal(mapped.reconstruct(0), [1, 2])
+            finally:
+                del mapped
 
     def test_io_error(self):
         d, n = 32, 1000
