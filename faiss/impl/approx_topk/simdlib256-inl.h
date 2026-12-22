@@ -14,7 +14,7 @@
 #include <cstdint>
 #include <limits>
 
-#include <faiss/impl/approx_topk/approx_topk.h>
+#include <faiss/impl/approx_topk/approx_topk_types.h>
 #include <faiss/impl/simdlib/simdlib.h>
 #include <faiss/utils/Heap.h>
 #include <faiss/utils/simd_levels.h>

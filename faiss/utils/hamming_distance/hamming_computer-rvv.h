@@ -16,10 +16,11 @@
 
 namespace faiss {
 
-#define FAISS_INHERIT_HAMMING_RVV(Class)                                      \
-    template <>                                                               \
-    struct Class##_tpl<SIMDLevel::RISCV_RVV> : Class##_tpl<SIMDLevel::NONE> { \
-        using Class##_tpl<SIMDLevel::NONE>::Class##_tpl;                      \
+#define FAISS_INHERIT_HAMMING_RVV(Class)                                    \
+    template <>                                                             \
+    struct Class##_tpl<SIMDLevel::RISCV_RVV>                                \
+            : detail::Class##_scalar<SIMDLevel::RISCV_RVV> {                \
+        using detail::Class##_scalar<SIMDLevel::RISCV_RVV>::Class##_scalar; \
     }
 
 FAISS_INHERIT_HAMMING_RVV(HammingComputer16);

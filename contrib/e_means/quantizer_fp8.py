@@ -9,6 +9,7 @@ import math
 
 import torch
 
+from .device_capability import nvidia_capability
 from .quantizer import _ldexp, _transform
 
 
@@ -32,11 +33,7 @@ def _check_fp8_support(device):
         raise RuntimeError("PyTorch does not provide float8_e4m3fn")
     if device.type != "cuda":
         raise ValueError("float8_e4m3fn assignment requires a CUDA tensor")
-    capability = torch.cuda.get_device_capability(device)
-    if (
-        getattr(torch.version, "hip", None) is not None
-        or capability not in ((9, 0), (10, 0), (10, 3))
-    ):
+    if nvidia_capability(device) not in ((9, 0), (10, 0), (10, 3)):
         raise RuntimeError(
             "float8_e4m3fn assignment requires an NVIDIA SM90, SM100, "
             "or SM103 GPU"

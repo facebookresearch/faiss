@@ -3,12 +3,25 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+import platform
 import unittest
-import faiss
+
 import numpy as np
+
+import faiss
 
 
 class TestSWIGWrap(unittest.TestCase):
+
+    def test_system_info(self):
+        report = faiss.get_system_info()
+        self.assertIn(f"OS: {platform.platform()}", report)
+        self.assertIn(platform.python_version(), report)
+        self.assertIn(f"Faiss version: {faiss.__version__}", report)
+        options = faiss.get_compile_options().strip() or "unknown"
+        self.assertIn(f"Faiss compilation options: {options}", report)
+        self.assertIn("- [ ] CPU\n- [ ] GPU", report)
+        self.assertIn("- [x] Python", report)
 
     def test_id_map_at(self):
         # issue 1020

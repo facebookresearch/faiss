@@ -4,7 +4,7 @@ This chapter runs the inner loops of chapter 3 with AVX-512 instructions, which 
 16 floats at a time. It adds no new algorithm and no new version string: the result is
 the same, and the versions `"C"` and `"C,pruned"` use the AVX-512 kernels
 whenever the **SIMD level** of Faiss allows it, like the other Faiss code (see
-`faiss/docs/simd_dynamic_dispatch_migration.md`):
+`faiss/docs/simd_dynamic_dispatch.md`):
 
 * in the dynamic-dispatch build (`FAISS_OPT_LEVEL=dd`), the level is detected at run time
   and can be changed with `faiss.SIMDConfig.set_level(...)` or the environment variable

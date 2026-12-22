@@ -10,6 +10,7 @@
 
 import numpy as np
 
+from faiss.class_wrappers import _check_writable
 from faiss.loader import *
 
 import faiss
@@ -145,6 +146,7 @@ def eval_intersection(I1, I2):
 
 
 def normalize_L2(x):
+    _check_writable(x, "x")
     fvec_renorm_L2(x.shape[1], x.shape[0], swig_ptr(x))
 
 
@@ -212,6 +214,7 @@ def matrix_bucket_sort_inplace(tab, nbucket=None, nt=0):
     lims : array_like
         cumulative sum of bucket sizes (size vmax + 1)
     """
+    _check_writable(tab, "tab")
     assert tab.dtype == "int32" or tab.dtype == "int64"
     nrow, ncol = tab.shape
     if nbucket is None:
@@ -402,7 +405,7 @@ class MapInt64ToInt64:
 ######################################################
 
 
-def knn(xq, xb, k, metric=METRIC_L2, metric_arg=0.0):
+def knn(xq, xb, k, metric=METRIC_L2, metric_arg=0.0, *, column_bias=None):
     """
     Compute the k nearest neighbors of a vector without constructing an index
 
@@ -420,6 +423,14 @@ def knn(xq, xb, k, metric=METRIC_L2, metric_arg=0.0):
     metric : MetricType, optional
         distance measure to use (either METRIC_L2 or METRIC_INNER_PRODUCT)
 
+    column_bias : array_like, optional
+        Complete FP32 column term, shape (nb,), replacing database squared
+        norms for L2. Returned scores are ||xq||^2 + column_bias - 2*xq.xb
+        with the existing zero clamp, as for ordinary L2. The caller keeps
+        biased scores nonnegative. Unsupported for other metrics. This is
+        not an extra penalty added to separately computed norms. +inf masks
+        a column; missing results use float32 max and ID -1.
+
     Returns
     -------
     D : array_like
@@ -427,6 +438,8 @@ def knn(xq, xb, k, metric=METRIC_L2, metric_arg=0.0):
     I : array_like
         Labels of the nearest neighbors, shape (nq, k)
     """
+    if column_bias is not None and metric != METRIC_L2:
+        raise NotImplementedError("column_bias is supported only for METRIC_L2")
     xq = np.ascontiguousarray(xq, dtype="float32")
     xb = np.ascontiguousarray(xb, dtype="float32")
     nq, d = xq.shape
@@ -436,7 +449,16 @@ def knn(xq, xb, k, metric=METRIC_L2, metric_arg=0.0):
     I = np.empty((nq, k), dtype="int64")
     D = np.empty((nq, k), dtype="float32")
 
-    if metric == METRIC_L2:
+    if column_bias is not None:
+        column_bias = np.ascontiguousarray(column_bias, dtype="float32")
+        if column_bias.shape != (nb,):
+            raise ValueError("column_bias must have one value per database vector")
+        knn_L2sqr_with_norms(
+            swig_ptr(xq), swig_ptr(xb), d, nq, nb, k, swig_ptr(D), swig_ptr(I),
+            swig_ptr(column_bias), cvar.distance_compute_blas_query_bs,
+            cvar.distance_compute_blas_database_bs,
+        )
+    elif metric == METRIC_L2:
         knn_L2sqr(
             swig_ptr(xq), swig_ptr(xb), d, nq, nb, k, swig_ptr(D), swig_ptr(I)
         )

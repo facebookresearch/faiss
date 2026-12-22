@@ -60,7 +60,7 @@ if(NOT DEFINED FAISS_ENABLE_METAL)
   endif()
 endif()
 
-if(FAISS_ENABLE_CUVS)
+if(FAISS_ENABLE_CUVS AND NOT FAISS_ENABLE_ROCM)
   include(cmake/thirdparty/fetch_rapids.cmake)
   include(rapids-cmake)
   include(rapids-cpm)
@@ -84,7 +84,8 @@ set(CMAKE_CXX_STANDARD 20)
 
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 
-# Valid values are "generic", "avx2", "avx512", "avx512_spr", "sve".
+# Valid values are "generic", "avx2", "avx512", "avx512_spr", "sve" and "dd"
+# (dynamic dispatch). Only dd builds contain the ARM_SVE_BF16 level.
 option(FAISS_OPT_LEVEL "" "generic")
 option(FAISS_ENABLE_GPU "Enable support for GPU indexes." ON)
 option(FAISS_GPU_STATIC "Link GPU libraries statically." OFF)
@@ -124,6 +125,12 @@ if(FAISS_ENABLE_GPU)
     enable_language(CUDA)
     set(GPU_EXT_PREFIX "cu")
   endif()
+endif()
+
+if(FAISS_ENABLE_CUVS AND FAISS_ENABLE_ROCM)
+  # cuvs-dependencies.cmake find_dependency(OpenMP) must succeed, otherwise
+  # raft and rmm are silently dropped.
+  find_package(OpenMP REQUIRED)
 endif()
 
 if(FAISS_ENABLE_CUVS AND NOT TARGET cuvs::cuvs)

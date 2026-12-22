@@ -90,8 +90,7 @@ BinaryCuvsCagra::BinaryCuvsCagra(
     std::copy(knn_graph, knn_graph + n * graph_degree, graph.data_handle());
     auto graphView = raft::make_const_mdspan(graph.view());
 
-    cuvs_index = std::make_shared<
-            cuvs::neighbors::cagra::device_padded_index<uint8_t, uint32_t>>(
+    cuvs_index = std::make_shared<CuvsIndex>(
             raft_handle, cuvs::distance::DistanceType::BitwiseHamming);
     cuvs_index->update_graph(raft_handle, graphView);
     raft_handle.sync_stream();
@@ -127,9 +126,10 @@ void BinaryCuvsCagra::train(const Dataset& dataset) {
     }
 
     const auto n = dataset.getNumRows();
+#ifdef USE_AMD_ROCM
+    cuvs_index = buildCagraGraph<uint8_t>(raft_handle, index_params_, dataset);
+#else
     const auto* data = static_cast<const uint8_t*>(dataset.getData());
-    using CuvsIndex =
-            cuvs::neighbors::cagra::device_padded_index<uint8_t, uint32_t>;
     auto buildGraph = [&](auto datasetView) {
         return std::make_shared<CuvsIndex>(
                 raft_handle,
@@ -171,8 +171,14 @@ void BinaryCuvsCagra::train(const Dataset& dataset) {
         cuvs_index = buildGraph(
                 cuvs::neighbors::make_host_standard_dataset_view(physical));
     }
+#endif
     dataset_.emplace(dataset.view());
     n_ = n;
+#ifdef USE_AMD_ROCM
+    if (dataset.isCagraCompatible()) {
+        updateDataset(dataset);
+    }
+#endif
 }
 
 void BinaryCuvsCagra::updateDataset(const Dataset& dataset) {
@@ -186,16 +192,26 @@ void BinaryCuvsCagra::updateDataset(const Dataset& dataset) {
             dataset.isCagraCompatible(),
             "Search requires a compatible device Dataset; use Dataset::makeDevicePadded");
     auto borrowed = dataset.view();
+    const auto& raft_handle = resources_->getRaftHandleCurrentDevice();
+    raft_handle.sync_stream();
+#ifdef USE_AMD_ROCM
+    cuvs_index->update_dataset(
+            raft_handle,
+            raft::make_device_strided_matrix_view<const uint8_t, int64_t>(
+                    static_cast<const uint8_t*>(dataset.getData()),
+                    dataset.getNumRows(),
+                    dataset.getDim(),
+                    dataset.getRowStride()));
+#else
     auto physical = raft::make_device_matrix_view<const uint8_t, int64_t>(
             static_cast<const uint8_t*>(dataset.getData()),
             dataset.getNumRows(),
             dataset.getRowStride());
     auto view = cuvs::neighbors::device_padded_dataset_view<uint8_t, int64_t>(
             physical, dataset.getDim());
-    const auto& raft_handle = resources_->getRaftHandleCurrentDevice();
-    raft_handle.sync_stream();
     *cuvs_index = cuvs::neighbors::cagra::update_dataset(
             raft_handle, std::move(*cuvs_index), view);
+#endif
     dataset_.emplace(std::move(borrowed));
 }
 

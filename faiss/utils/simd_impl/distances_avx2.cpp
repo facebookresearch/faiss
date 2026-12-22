@@ -195,6 +195,33 @@ void fvec_L2sqr_ny_y_transposed_D(
     }
 }
 
+template <typename LambdaType>
+auto with_transposed_kernel_dim(size_t d, size_t ny, LambdaType&& action) {
+    switch (d) {
+        case 1:
+            return action.template operator()<1>();
+        case 2:
+            return action.template operator()<2>();
+        case 3:
+            return action.template operator()<3>();
+        case 4:
+            return action.template operator()<4>();
+        case 6:
+            return action.template operator()<6>();
+        case 8:
+            return action.template operator()<8>();
+        case 12:
+            return action.template operator()<12>();
+        case 16:
+            if (ny < transposed_l2_block_size) {
+                return action.template operator()<16>();
+            }
+            return action.template operator()<0>();
+        default:
+            return action.template operator()<0>();
+    }
+}
+
 } // namespace
 
 template <>
@@ -207,25 +234,19 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::AVX2>(
         size_t d_offset,
         size_t ny) {
     // optimized for a few special cases
-#define DISPATCH(dval)                             \
-    case dval:                                     \
-        return fvec_L2sqr_ny_y_transposed_D<dval>( \
-                dis, x, y, y_sqlen, d_offset, ny);
+    with_transposed_kernel_dim(d, ny, [&]<size_t DIM>() {
+        if constexpr (DIM != 0) {
+            fvec_L2sqr_ny_y_transposed_D<DIM>(dis, x, y, y_sqlen, d_offset, ny);
+        } else {
+            fvec_L2sqr_ny_transposed_simd<simd8float32_tpl<SL>>(
+                    dis, x, y, d, d_offset, ny);
+        }
+    });
+}
 
-    switch (d) {
-        DISPATCH(1)
-        DISPATCH(2)
-        DISPATCH(3)
-        DISPATCH(4)
-        DISPATCH(6)
-        DISPATCH(8)
-        DISPATCH(12)
-        DISPATCH(16)
-        default:
-            return fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
-                    dis, x, y, y_sqlen, d, d_offset, ny);
-    }
-#undef DISPATCH
+template <>
+bool fvec_L2sqr_ny_transposed_preferred<SIMDLevel::AVX2>(size_t d) {
+    return d < 64;
 }
 
 namespace {
@@ -1224,8 +1245,9 @@ size_t fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::AVX2>(
         DISPATCH(4)
         DISPATCH(8)
         default:
-            return fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::NONE>(
-                    distances_tmp_buffer, x, y, y_sqlen, d, d_offset, ny);
+            return fvec_L2sqr_ny_nearest_y_transposed_simd<
+                    simd8float32_tpl<SL>>(
+                    distances_tmp_buffer, x, y, d, d_offset, ny);
     }
 #undef DISPATCH
 }
