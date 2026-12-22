@@ -622,3 +622,76 @@ class TestSQByteDirectAcrossSIMDLevels(unittest.TestCase):
             return out
 
         self.do_test(measure, lambda truth, metric: truth)
+
+
+class SQFloat16AVX2Test(unittest.TestCase):
+    def setUp(self) -> None:
+        if not faiss.SIMDConfig.is_simd_level_available(faiss.SIMDLevel_AVX2):
+            self.skipTest("AVX2 is not available")
+        previous_level = faiss.SIMDConfig.get_level()
+        self.addCleanup(faiss.SIMDConfig.set_level, previous_level)
+        faiss.SIMDConfig.set_level(faiss.SIMDLevel_AVX2)
+
+    def check_flat_search(self, codec: str) -> None:
+        rng = np.random.RandomState(1234)
+        # Cover all tail sizes, the 384 cutoff, and a full block at d=392.
+        for d in (*range(1, 8), 111, 383, 384, 392, 399):
+            with self.subTest(d=d):
+                xb = rng.standard_normal((43, d)).astype("float32")
+                xq = rng.standard_normal((1, d)).astype("float32")
+                index = faiss.index_factory(d, codec)
+                index.add(xb)
+                self.check_search(index, xq)
+                self.check_symmetric_distances(index)
+
+    @staticmethod
+    def reference(x: np.ndarray, y: np.ndarray, metric: int) -> np.ndarray:
+        x, y = x.astype("float64"), y.astype("float64")
+        if metric == faiss.METRIC_L2:
+            return ((x - y) ** 2).sum(axis=-1)
+        return (x * y).sum(axis=-1)
+
+    def check_search(self, index: faiss.Index, xq: np.ndarray) -> None:
+        n = index.ntotal
+        decoded = index.reconstruct_n(0, n)
+        expected = self.reference(xq, decoded, index.metric_type)
+        distances, ids = index.search(xq, n)
+        np.testing.assert_array_equal(np.sort(ids[0]), np.arange(n))
+        np.testing.assert_allclose(
+            distances[0], expected[ids[0]], rtol=1e-5, atol=1e-5
+        )
+
+    def check_symmetric_distances(self, index: faiss.Index) -> None:
+        decoded = index.reconstruct_n(0, index.ntotal)
+        dc = index.get_distance_computer()
+        np.testing.assert_allclose(
+            [dc.symmetric_dis(0, i) for i in range(1, index.ntotal)],
+            self.reference(decoded[0], decoded[1:], index.metric_type),
+            rtol=1e-5,
+            atol=1e-5,
+        )
+
+    def check_ivf_search(self, metric: int) -> None:
+        d = 399
+        rng = np.random.RandomState(1234)
+        # One list of 43 codes exercises four-code batches and leftovers.
+        xb = rng.standard_normal((43, d)).astype("float32")
+        xq = rng.standard_normal((1, d)).astype("float32")
+        for codec in ("SQfp16", "SQbf16"):
+            with self.subTest(codec=codec):
+                index = faiss.index_factory(d, f"IVF1,{codec}", metric)
+                index.train(xb)
+                index.add(xb)
+                self.check_search(index, xq)
+
+    def test_fp16(self) -> None:
+        self.check_flat_search("SQfp16")
+
+    def test_bf16(self) -> None:
+        self.check_flat_search("SQbf16")
+
+    def test_ivf_l2(self) -> None:
+        self.check_ivf_search(faiss.METRIC_L2)
+
+    def test_ivf_inner_product(self) -> None:
+        self.check_ivf_search(faiss.METRIC_INNER_PRODUCT)

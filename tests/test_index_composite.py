@@ -860,6 +860,22 @@ class TestIndependentQuantizer(unittest.TestCase):
         np.testing.assert_array_equal(Dnew, D3)
         np.testing.assert_array_equal(Inew, I3)
 
+    def test_metric_arg(self):
+        """the wrapper must report the metric_arg of the IVF index,
+        also after serialization"""
+        d, nlist = 16, 8
+        quantizer = faiss.IndexFlat(d, faiss.METRIC_Lp)
+        quantizer.metric_arg = 4
+        ivf_quantizer = faiss.IndexFlat(d, faiss.METRIC_Lp)
+        ivf_quantizer.metric_arg = 2
+        index_ivf = faiss.IndexIVFFlat(ivf_quantizer, d, nlist, faiss.METRIC_Lp)
+        index_ivf.metric_arg = 3
+        index = faiss.IndexIVFIndependentQuantizer(quantizer, index_ivf)
+        self.assertEqual(index.metric_type, faiss.METRIC_Lp)
+        self.assertEqual(index.metric_arg, 3)
+        index2 = faiss.deserialize_index(faiss.serialize_index(index))
+        self.assertEqual(index2.metric_arg, 3)
+
 
 class TestSearchAndGetCodes(unittest.TestCase):
 

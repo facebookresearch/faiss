@@ -44,6 +44,7 @@ std::vector<SIMDLevel> available_levels() {
             SIMDLevel::AVX512_VPOPCNT,
             SIMDLevel::ARM_NEON,
             SIMDLevel::ARM_SVE,
+            SIMDLevel::ARM_SVE_BF16,
     };
     std::vector<SIMDLevel> out;
     for (auto lv : all) {
@@ -63,6 +64,7 @@ std::vector<SIMDLevel> available_fp16_levels() {
             SIMDLevel::AVX512_VPOPCNT,
             SIMDLevel::ARM_NEON,
             SIMDLevel::ARM_SVE,
+            SIMDLevel::ARM_SVE_BF16,
             SIMDLevel::RISCV_RVV,
     };
     std::vector<SIMDLevel> out;
@@ -400,6 +402,80 @@ TEST(DistancesDispatch, FvecL2sqrNyNearest_AllLevels) {
                             tmp.data(), x.data(), y.data(), d, ny);
                 },
                 levels);
+    }
+}
+
+// The vectors share a large offset, where |x|^2 + |y|^2 - 2 <x, y> loses the
+// small distances and |x - y|^2 is exact. ny = 83 = 64 + 16 + 3 runs the blocks
+// and both tails of the kernel for any d.
+TEST(DistancesDispatch, FvecL2sqrNyTransposedLargeValues_AllLevels) {
+    SIMDLevelGuard guard;
+    constexpr size_t d = 16;
+    constexpr size_t ny = 83;
+    constexpr float offset = 4096;
+    std::vector<float> x(d, offset);
+    std::vector<float> y(d * ny);
+    std::vector<float> y_sqlen(ny, 0);
+    std::vector<float> expected(ny, 0);
+    for (size_t i = 0; i < ny; i++) {
+        for (size_t j = 0; j < d; j++) {
+            const int k = (i + j) % 3;
+            y[i + j * ny] = offset + k;
+            y_sqlen[i] += y[i + j * ny] * y[i + j * ny];
+            expected[i] += k * k;
+        }
+    }
+    for (auto lv : available_levels()) {
+        if (lv == SIMDLevel::ARM_SVE || lv == SIMDLevel::ARM_SVE_BF16) {
+            continue; // SVE computes |x|^2 + |y|^2 - 2 <x, y>.
+        }
+        SIMDConfig::set_level(lv);
+        std::vector<float> dis(ny);
+        fvec_L2sqr_ny_transposed(
+                dis.data(), x.data(), y.data(), y_sqlen.data(), d, ny, ny);
+        EXPECT_EQ(dis, expected) << "level " << static_cast<int>(lv);
+    }
+}
+
+// Each row of fvec_L2sqr_ny gets the value of fvec_L2sqr, whatever ny is. The
+// dimensions have no fvec_L2sqr_ny kernel at any level.
+TEST(DistancesDispatch, FvecL2sqrNy_RowsEqualFvecL2sqr) {
+    SIMDLevelGuard guard;
+    constexpr size_t ny = 23;
+    for (auto lv : available_levels()) {
+        if (lv == SIMDLevel::ARM_SVE || lv == SIMDLevel::ARM_SVE_BF16) {
+            continue; // SVE has its own fvec_L2sqr_ny kernels.
+        }
+        SIMDConfig::set_level(lv);
+        for (size_t d : {3, 5, 24, 64, 128}) {
+            auto x = rand_vec(d, 40);
+            auto y = rand_vec(d * ny, 41);
+            std::vector<float> dis(ny), expected(ny);
+            fvec_L2sqr_ny(dis.data(), x.data(), y.data(), d, ny);
+            for (size_t i = 0; i < ny; i++) {
+                expected[i] = fvec_L2sqr(x.data(), y.data() + i * d, d);
+            }
+            EXPECT_EQ(dis, expected)
+                    << "level " << static_cast<int>(lv) << ", d = " << d;
+        }
+    }
+}
+
+TEST(DistancesDispatch, FvecL2sqrNyNearest_UsesSelectedRowKernel) {
+    SIMDLevelGuard guard;
+    constexpr size_t d = 128;
+    constexpr size_t ny = 23;
+    auto x = rand_vec(d, 40);
+    auto y = rand_vec(d * ny, 41);
+    for (auto lv : available_levels()) {
+        if (lv == SIMDLevel::ARM_SVE || lv == SIMDLevel::ARM_SVE_BF16) {
+            continue; // SVE has a separate nearest kernel.
+        }
+        SIMDConfig::set_level(lv);
+        std::vector<float> expected(ny), distances(ny);
+        fvec_L2sqr_ny(expected.data(), x.data(), y.data(), d, ny);
+        fvec_L2sqr_ny_nearest(distances.data(), x.data(), y.data(), d, ny);
+        EXPECT_EQ(distances, expected) << "level " << static_cast<int>(lv);
     }
 }
 
