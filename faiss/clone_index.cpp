@@ -33,6 +33,7 @@
 #include <faiss/IndexIVFPQR.h>
 #include <faiss/IndexIVFRaBitQ.h>
 #include <faiss/IndexIVFRaBitQFastScan.h>
+#include <faiss/IndexIVFSQFastScan.h>
 #include <faiss/IndexIVFSpectralHash.h>
 #include <faiss/IndexLSH.h>
 #include <faiss/IndexLattice.h>
@@ -42,8 +43,10 @@
 #include <faiss/IndexPiPNN.h>
 #include <faiss/IndexPreTransform.h>
 #include <faiss/IndexRaBitQ.h>
+#include <faiss/IndexRaBitQFastScan.h>
 #include <faiss/IndexRefine.h>
 #include <faiss/IndexRowwiseMinMax.h>
+#include <faiss/IndexSQFastScan.h>
 #include <faiss/IndexScalarQuantizer.h>
 
 #include <faiss/MetaIndexes.h>
@@ -84,6 +87,9 @@ VectorTransform* Cloner::clone_VectorTransform(const VectorTransform* vt) {
     TRYCLONE(ITQMatrix, vt)
     TRYCLONE(RandomRotationMatrix, vt)
     TRYCLONE(HadamardRotation, vt)
+    TRYCLONE(ITQTransform, vt)
+    TRYCLONE(NormalizationTransform, vt)
+    TRYCLONE(CenteringTransform, vt)
     TRYCLONE(LinearTransform, vt) {
         FAISS_THROW_MSG("clone not supported for this type of VectorTransform");
     }
@@ -104,6 +110,7 @@ IndexIVF* Cloner::clone_IndexIVF(const IndexIVF* ivf) {
     TRYCLONE(IndexIVFProductResidualQuantizerFastScan, ivf)
     TRYCLONE(IndexIVFResidualQuantizerFastScan, ivf)
     TRYCLONE(IndexIVFPQFastScan, ivf)
+    TRYCLONE(IndexIVFSQFastScan, ivf)
 
     TRYCLONE(IndexIVFEDEN, ivf)
     TRYCLONE(IndexIVFRaBitQFastScan, ivf)
@@ -307,6 +314,8 @@ Index* Cloner::clone_Index(const Index* index) {
     TRYCLONE(IndexLattice, index)
     TRYCLONE(IndexRandom, index)
     TRYCLONE(IndexPQFastScan, index)
+    TRYCLONE(IndexSQFastScan, index)
+    TRYCLONE(IndexRaBitQFastScan, index)
     TRYCLONE(IndexEDEN, index)
 
     TRYCLONE(IndexScalarQuantizer, index)
@@ -320,6 +329,13 @@ Index* Cloner::clone_Index(const Index* index) {
         } else {
             res->invlists = clone_InvertedLists(ivf->invlists);
             res->own_invlists = true;
+        }
+        if (auto* ivfsqfs = dynamic_cast<IndexIVFSQFastScan*>(res)) {
+            // owned by the index, the copy constructor only copies the pointer
+            if (ivfsqfs->lo_codes_invlists) {
+                ivfsqfs->lo_codes_invlists =
+                        clone_InvertedLists(ivfsqfs->lo_codes_invlists);
+            }
         }
 
         res->own_fields = true;
