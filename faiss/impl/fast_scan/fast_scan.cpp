@@ -358,13 +358,12 @@ void pack_LUT_1_q_map(
         const uint8_t* src,
         uint8_t* dest) {
     for (int qi = 0; qi < nq; qi++) {
-        int q = q_map[qi];
+        // The LUTs of all queries and probes can exceed 2^31 bytes.
+        const uint8_t* src_q = src + static_cast<size_t>(q_map[qi]) * nsq * 16;
         for (int sq = 0; sq < nsq; sq += 2) {
-            memcpy(dest + (sq / 2 * nq + qi) * 32,
-                   src + (q * nsq + sq) * 16,
-                   16);
+            memcpy(dest + (sq / 2 * nq + qi) * 32, src_q + sq * 16, 16);
             memcpy(dest + (sq / 2 * nq + qi) * 32 + 16,
-                   src + (q * nsq + sq + 1) * 16,
+                   src_q + (sq + 1) * 16,
                    16);
         }
     }
