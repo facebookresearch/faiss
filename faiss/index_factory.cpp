@@ -169,6 +169,7 @@ std::map<std::string, ScalarQuantizer::QuantizerType> sq_types = {
         {"SQ6", ScalarQuantizer::QT_6bit},
         {"SQfp16", ScalarQuantizer::QT_fp16},
         {"SQbf16", ScalarQuantizer::QT_bf16},
+        {"SQfp8_e4m3", ScalarQuantizer::QT_fp8_e4m3},
         {"SQ8_direct_signed", ScalarQuantizer::QT_8bit_direct_signed},
         {"SQ8_direct", ScalarQuantizer::QT_8bit_direct},
         {"SQ0", ScalarQuantizer::QT_0bit},
@@ -183,7 +184,7 @@ std::map<std::string, ScalarQuantizer::QuantizerType> sq_types = {
         {"SQtq5", ScalarQuantizer::QT_5bit_tq},
 };
 const std::string sq_pattern =
-        "(SQ0|SQ4|SQ8|SQ6|SQfp16|SQbf16|SQ8_direct_signed|SQ8_direct|SQtqmse1|SQtqmse2|SQtqmse3|SQtqmse4|SQtqmse8|SQtq2|SQtq3|SQtq4|SQtq5)";
+        "(SQ0|SQ4|SQ8|SQ6|SQfp16|SQbf16|SQfp8_e4m3|SQ8_direct_signed|SQ8_direct|SQtqmse1|SQtqmse2|SQtqmse3|SQtqmse4|SQtqmse8|SQtq2|SQtq3|SQtq4|SQtq5)";
 const std::string sq_fs_pattern =
         "(SQ4|SQ6|SQ8|SQ8_direct_signed|SQ8_direct)fs(_[0-9]+)?";
 // All SQ types with "fs" suffix for IndexIVFSQFastScan, optional _bbs

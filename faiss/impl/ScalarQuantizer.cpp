@@ -7,6 +7,7 @@
 
 // -*- c++ -*-
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <memory>
@@ -18,6 +19,7 @@
 
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/simd_dispatch.h>
+#include <faiss/utils/fp8.h>
 
 #include <faiss/impl/scalar_quantizer/scanners.h>
 
@@ -516,6 +518,7 @@ void ScalarQuantizer::set_derived_sizes() {
         case QT_8bit_direct_signed:
         case QT_8bit_tqmse:
         case QT_8bit_eden:
+        case QT_fp8_e4m3:
             code_size = d;
             bits = 8;
             break;
@@ -622,6 +625,34 @@ void ScalarQuantizer::train(size_t n, const float* x) {
         case QT_8bit_direct_signed:
             // no training necessary
             break;
+        case QT_fp8_e4m3: {
+            // trained = [scale, mean_0 .. mean_{d-1}]: the per-dimension
+            // mean is subtracted before encoding (see sq-fp8.h for why), and
+            // the scale maps the largest centred training magnitude to the
+            // largest finite E4M3 value, with a normal lower bound on the
+            // scale; larger values saturate on encode
+            FAISS_THROW_IF_NOT(n > 0);
+            FAISS_THROW_IF_NOT(x);
+            std::vector<double> sum(d, 0.0);
+            for (size_t i = 0; i < n; i++) {
+                for (size_t j = 0; j < d; j++) {
+                    sum[j] += x[i * d + j];
+                }
+            }
+            trained.assign(d + 1, 0.0f);
+            for (size_t j = 0; j < d; j++) {
+                trained[1 + j] = static_cast<float>(sum[j] / n);
+            }
+            const float* mean = trained.data() + 1;
+            const float vmax =
+                    with_selected_simd_levels<1 << int(SIMDLevel::ARM_NEON)>(
+                            [&]<SIMDLevel SL>() {
+                                return scalar_quantizer::fp8_centered_max<SL>(
+                                        n, d, x, mean);
+                            });
+            trained[0] = scalar_quantizer::fp8_scale_for_max(vmax);
+            break;
+        }
         case QT_1bit_eden:
         case QT_2bit_eden:
         case QT_3bit_eden:

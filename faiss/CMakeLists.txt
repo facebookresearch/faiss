@@ -65,6 +65,7 @@ set(FAISS_SIMD_AVX512_SPR_SRC
 set(FAISS_SIMD_NEON_SRC
   impl/fast_scan/impl-neon.cpp
   impl/scalar_quantizer/sq-neon.cpp
+  impl/scalar_quantizer/sq-fp8-arm.cpp
   impl/approx_topk/neon.cpp
   impl/binary_hamming/neon.cpp
   impl/nndescent/gram-neon.cpp
@@ -388,6 +389,8 @@ set(FAISS_HEADERS
   impl/scalar_quantizer/sq8_rvv_kernel.h
   utils/simd_impl/distances_rvv_kernel.h
   impl/scalar_quantizer/sq-dispatch.h
+  impl/scalar_quantizer/sq-fp8.h
+  impl/scalar_quantizer/sq-fp8-arm.h
   impl/scalar_quantizer/training.h
   impl/ThreadedIndex-inl.h
   impl/ThreadedIndex.h
@@ -438,6 +441,7 @@ set(FAISS_HEADERS
   utils/fp16-inl.h
   utils/fp16-arm.h
   utils/fp16.h
+  utils/fp8.h
   utils/hamming-inl.h
   utils/hamming.h
   utils/ordered_key_value.h
@@ -720,6 +724,34 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64|arm64|ARM64)" AND NOT MSVC)
   )
 endif()
 
+# The FP8 kernel uses Linux HWCAP2 to check for FP8 support at runtime.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
+   CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64|arm64|ARM64)")
+  # The native QT_fp8_e4m3 kernel uses FP8 dot products and FAMAX.
+  # Clang supports FAMAX without defining __ARM_FEATURE_FAMINMAX. Use the
+  # intrinsic probe to enable the kernel, which also checks hardware at runtime.
+  set(FAISS_ARM_FP8_FLAGS "-march=armv8.2-a+fp8+fp8dot4+faminmax")
+  include(CheckCXXSourceCompiles)
+  set(CMAKE_REQUIRED_FLAGS ${FAISS_ARM_FP8_FLAGS})
+  check_cxx_source_compiles("
+    #include <arm_neon.h>
+    int main() {
+      mfloat8x16_t c = vreinterpretq_mf8_u8(vdupq_n_u8(0));
+      float32x4_t a =
+          vdotq_f32_mf8_fpm(vdupq_n_f32(0), c, c, __arm_fpm_init());
+      return (int)vgetq_lane_f32(vamaxq_f32(a, vdupq_n_f32(1)), 0);
+    }" FAISS_COMPILER_HAS_ARM_FP8_FAMINMAX)
+  unset(CMAKE_REQUIRED_FLAGS)
+  if(FAISS_COMPILER_HAS_ARM_FP8_FAMINMAX)
+    set_source_files_properties(impl/scalar_quantizer/sq-fp8-arm.cpp
+      TARGET_DIRECTORY faiss
+      PROPERTIES
+        COMPILE_OPTIONS "${FAISS_ARM_FP8_FLAGS}"
+        COMPILE_DEFINITIONS FAISS_ARM_FP8_KERNEL
+    )
+  endif()
+endif()
+
 # RVV is the baseline SIMD on rv64 builds; the RVV translation units require
 # rv64gcv + Zvfhmin (see the RISCV_RVV contract in utils/simd_levels.h), so
 # they are compiled with -march=rv64gcv_zvfhmin. Compile RVV
@@ -894,6 +926,9 @@ else()
   target_link_libraries(faiss_avx512_spr PRIVATE ${LAPACK_LIBRARIES})
   target_link_libraries(faiss_sve PRIVATE ${LAPACK_LIBRARIES})
 endif()
+
+install(FILES "${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES"
+  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/faiss")
 
 install(TARGETS faiss
   EXPORT faiss-targets

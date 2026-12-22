@@ -13,6 +13,8 @@
 #include <faiss/impl/scalar_quantizer/quantizers.h>
 #include <faiss/impl/scalar_quantizer/scanners.h>
 #include <faiss/impl/scalar_quantizer/similarities.h>
+#include <faiss/impl/scalar_quantizer/sq-fp8-arm.h>
+#include <faiss/impl/scalar_quantizer/sq-fp8.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/rabitq_simd.h>
 #include <faiss/utils/simd_impl/masked_sum.h>
@@ -357,6 +359,9 @@ template <SIMDLevel SL2>
 constexpr bool is_dimension_compatible(
         size_t d,
         ScalarQuantizer::QuantizerType qtype) {
+    if (SL2 == SIMDLevel::ARM_NEON && qtype == ScalarQuantizer::QT_fp8_e4m3) {
+        return true; // The FP8 factories check the dimension.
+    }
     return (supports_float16_masked_tail<SL2> &&
             (qtype == ScalarQuantizer::QT_fp16 ||
              qtype == ScalarQuantizer::QT_bf16)) ||
@@ -449,6 +454,13 @@ ScalarQuantizer::SQuantizer* sq_select_quantizer<THE_LEVEL_TO_DISPATCH>(
             return new QuantizerFP16<SL>(d, trained);
         case ScalarQuantizer::QT_bf16:
             return new QuantizerBF16<SL>(d, trained);
+        case ScalarQuantizer::QT_fp8_e4m3:
+            // Database encoding uses the baseline FP8 implementation.
+            if constexpr (SL != SIMDLevel::NONE) {
+                return nullptr;
+            } else {
+                return new QuantizerFP8<SL>(d, trained);
+            }
         case ScalarQuantizer::QT_8bit_direct:
             return new Quantizer8bitDirect<SL>(d, trained);
         case ScalarQuantizer::QT_8bit_direct_signed:
@@ -572,6 +584,20 @@ SQDistanceComputer* select_distance_computer_body(
         case ScalarQuantizer::QT_bf16:
             return with_float16_dc_template<QuantizerBF16<SL2>, Sim, SL2>(
                     d, new_dc);
+
+        case ScalarQuantizer::QT_fp8_e4m3:
+            if constexpr (SL2 == SIMDLevel::NONE) {
+                return new DCFP8<Sim>(d, trained);
+            } else {
+                if constexpr (SL2 == SIMDLevel::ARM_NEON) {
+                    if (auto* dc = sq_fp8_arm_distance_computer(
+                                Sim::metric_type, d, trained)) {
+                        return dc;
+                    }
+                    return new DCFP8<Sim>(d, trained);
+                }
+                return nullptr;
+            }
 
         case ScalarQuantizer::QT_8bit_direct:
             if constexpr (is_avx512_family<SL2>) {
@@ -784,6 +810,26 @@ InvertedListScanner* sq_select_InvertedListScanner<THE_LEVEL_TO_DISPATCH>(
                         QuantizerBF16<SL2>,
                         Similarity,
                         SL2>(d, scan);
+            case ScalarQuantizer::QT_fp8_e4m3:
+                if constexpr (SL2 == SIMDLevel::NONE) {
+                    return scan.template operator()<DCFP8<Similarity>>();
+                } else {
+                    if constexpr (SL2 == SIMDLevel::ARM_NEON) {
+                        if (auto* scanner = sq_fp8_arm_InvertedListScanner(
+                                    Similarity::metric_type,
+                                    d,
+                                    code_size,
+                                    trained,
+                                    quantizer,
+                                    store_pairs,
+                                    sel,
+                                    by_residual)) {
+                            return scanner;
+                        }
+                        return scan.template operator()<DCFP8<Similarity>>();
+                    }
+                    return nullptr;
+                }
             case ScalarQuantizer::QT_8bit_direct:
                 if constexpr (is_avx512_family<SL2>) {
                     if (d % 32 == 0) {

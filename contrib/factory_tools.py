@@ -65,6 +65,8 @@ def get_code_size(d, indexkey):
         return d * 2
     elif indexkey == "SQbf16":
         return d * 2
+    elif indexkey == "SQfp8_e4m3":
+        return d
 
     mo = re.match("PCAR?(\\d+),(.*)$", indexkey)
     if mo:
@@ -99,6 +101,7 @@ def reverse_index_factory(index):
         faiss.ScalarQuantizer.QT_6bit: "SQ6",
         faiss.ScalarQuantizer.QT_fp16: "SQfp16",
         faiss.ScalarQuantizer.QT_bf16: "SQbf16",
+        faiss.ScalarQuantizer.QT_fp8_e4m3: "SQfp8_e4m3",
         faiss.ScalarQuantizer.QT_8bit_direct: "SQ8_direct",
         faiss.ScalarQuantizer.QT_8bit_direct_signed: "SQ8_direct_signed",
         # QT_0bit ("SQ0") is parsed by index_factory; for the IVF path.

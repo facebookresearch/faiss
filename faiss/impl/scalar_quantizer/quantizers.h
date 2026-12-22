@@ -25,6 +25,7 @@
 #include <faiss/utils/bf16.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/fp16.h>
+#include <faiss/utils/fp8.h>
 #include <faiss/utils/random.h>
 #include <faiss/utils/simd_levels.h>
 #include <faiss/utils/utils.h>
@@ -260,6 +261,54 @@ struct QuantizerFP16Base : ScalarQuantizer::SQuantizer {
 template <SIMDLevel SL>
 struct QuantizerFP16 : QuantizerFP16Base<SL> {
     using QuantizerFP16Base<SL>::QuantizerFP16Base;
+};
+
+/*******************************************************************
+ * FP8 (E4M3) quantizer: components are centred on the training mean
+ * (trained[1..d]), divided by one global scale (trained[0]) and rounded
+ * to E4M3; see sq-fp8.h for why the mean is subtracted. Encoding and
+ * decoding always run this scalar code; distances are in sq-fp8.h.
+ *******************************************************************/
+
+template <SIMDLevel SL>
+struct QuantizerFP8;
+
+template <>
+struct QuantizerFP8<SIMDLevel::NONE> : ScalarQuantizer::SQuantizer {
+    const size_t d;
+    const float scale;
+    std::vector<float> mu; // zeros if untrained
+
+    QuantizerFP8(size_t d_in, const std::vector<float>& trained)
+            : d(d_in),
+              scale(trained.empty() ? 1.0f : trained[0]),
+              mu(trained.size() == d_in + 1 ? std::vector<float>(
+                                                      trained.begin() + 1,
+                                                      trained.end())
+                                            : std::vector<float>(d_in, 0.0f)) {}
+
+    void encode_vector(const float* x, uint8_t* code) const final {
+        for (size_t i = 0; i < d; i++) {
+            code[i] = encode_fp8_e4m3((x[i] - mu[i]) / scale);
+        }
+    }
+
+    void decode_vector(const uint8_t* code, float* x) const final {
+        for (size_t i = 0; i < d; i++) {
+            x[i] = reconstruct_component(code, i);
+        }
+    }
+
+    FAISS_ALWAYS_INLINE float reconstruct_component(
+            const uint8_t* code,
+            size_t i) const {
+        return decode_fp8_e4m3(code[i]) * scale + mu[i];
+    }
+};
+
+template <SIMDLevel SL>
+struct QuantizerFP8 : QuantizerFP8<SIMDLevel::NONE> {
+    using QuantizerFP8<SIMDLevel::NONE>::QuantizerFP8;
 };
 
 /*******************************************************************
