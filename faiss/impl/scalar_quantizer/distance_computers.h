@@ -87,6 +87,14 @@ struct DistanceComputerByte : SQDistanceComputer {};
 template <class Similarity, SIMDLevel SL>
 struct DistanceComputerByteSigned : SQDistanceComputer {};
 
+// QT_bf16 distance computer that encodes the query to bf16 and multiplies in
+// bf16. A level defines a specialization with available = true only if the
+// compiler targets bf16 dot product instructions.
+template <class Similarity, SIMDLevel SL>
+struct DistanceComputerBF16Dot : SQDistanceComputer {
+    static constexpr bool available = false;
+};
+
 template <class Similarity>
 struct DistanceComputerByte<Similarity, SIMDLevel::NONE> : SQDistanceComputer {
     using Sim = Similarity;

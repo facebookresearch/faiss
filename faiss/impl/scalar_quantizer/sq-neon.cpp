@@ -7,6 +7,7 @@
 
 #include <faiss/impl/simdlib/simdlib_neon.h>
 
+#include <algorithm>
 #include <cstring>
 
 #include <faiss/impl/scalar_quantizer/codecs.h>
@@ -957,6 +958,285 @@ struct DistanceComputerByteSigned<Similarity, SIMDLevel::ARM_NEON>
         return compute_code_distance(tmp.data(), code);
     }
 };
+
+#ifdef __ARM_FEATURE_BF16_VECTOR_ARITHMETIC
+
+/**********************************************************
+ * QT_bf16 with BFDOT. The kernels score N = 1 or 4 codes against one query.
+ * Every code gets the same accumulators, block order and reduction for both
+ * N, so query_to_codes_batch_4 returns exactly what query_to_code returns.
+ **********************************************************/
+
+namespace {
+
+constexpr size_t kBF16Lanes = 8;
+
+// Loads the 8 values at p + i, or the d - i < 8 last values padded with 0.
+FAISS_ALWAYS_INLINE bfloat16x8_t
+load_bf16(const uint16_t* p, size_t i, size_t d) {
+    if (i + kBF16Lanes <= d) {
+        return vreinterpretq_bf16_u16(vld1q_u16(p + i));
+    }
+    uint16_t tail[kBF16Lanes] = {};
+    std::memcpy(tail, p + i, (d - i) * sizeof(uint16_t));
+    return vreinterpretq_bf16_u16(vld1q_u16(tail));
+}
+
+FAISS_ALWAYS_INLINE float sum4(
+        float32x4_t a,
+        float32x4_t b,
+        float32x4_t c,
+        float32x4_t d) {
+    return vaddvq_f32(vaddq_f32(vaddq_f32(a, b), vaddq_f32(c, d)));
+}
+
+// Adds block i of <q, c[n]> to xn.
+template <size_t N>
+FAISS_ALWAYS_INLINE void bf16_ip_block(
+        const uint16_t* q,
+        const uint16_t* const (&c)[N],
+        size_t i,
+        size_t d,
+        float32x4_t& x0,
+        float32x4_t& x1,
+        float32x4_t& x2,
+        float32x4_t& x3) {
+    const bfloat16x8_t vq = load_bf16(q, i, d);
+    x0 = vbfdotq_f32(x0, vq, load_bf16(c[0], i, d));
+    if constexpr (N == 4) {
+        x1 = vbfdotq_f32(x1, vq, load_bf16(c[1], i, d));
+        x2 = vbfdotq_f32(x2, vq, load_bf16(c[2], i, d));
+        x3 = vbfdotq_f32(x3, vq, load_bf16(c[3], i, d));
+    }
+}
+
+// <q, c[n]>. Block b of a code goes to accumulator b % 4 of the code, and the
+// blocks after the last group of four go to accumulator 0.
+template <size_t N>
+FAISS_ALWAYS_INLINE void bf16_ip(
+        const uint16_t* q,
+        const uint16_t* const (&c)[N],
+        size_t d,
+        float (&dis)[N]) {
+    static_assert(N == 1 || N == 4);
+    constexpr size_t step = kBF16Lanes;
+    // aBn is accumulator B of code n.
+    const float32x4_t z = vdupq_n_f32(0.0f);
+    float32x4_t a00 = z, a01 = z, a02 = z, a03 = z;
+    float32x4_t a10 = z, a11 = z, a12 = z, a13 = z;
+    float32x4_t a20 = z, a21 = z, a22 = z, a23 = z;
+    float32x4_t a30 = z, a31 = z, a32 = z, a33 = z;
+    size_t i = 0;
+    for (; i + 4 * step <= d; i += 4 * step) {
+        bf16_ip_block<N>(q, c, i, d, a00, a01, a02, a03);
+        bf16_ip_block<N>(q, c, i + step, d, a10, a11, a12, a13);
+        bf16_ip_block<N>(q, c, i + 2 * step, d, a20, a21, a22, a23);
+        bf16_ip_block<N>(q, c, i + 3 * step, d, a30, a31, a32, a33);
+    }
+    for (; i < d; i += step) {
+        bf16_ip_block<N>(q, c, i, d, a00, a01, a02, a03);
+    }
+    dis[0] = sum4(a00, a10, a20, a30);
+    if constexpr (N == 4) {
+        dis[1] = sum4(a01, a11, a21, a31);
+        dis[2] = sum4(a02, a12, a22, a32);
+        dis[3] = sum4(a03, a13, a23, a33);
+    }
+}
+
+// Adds block i of <q, c[n]> to qcn and of ||c[n]||^2 to ccn.
+template <size_t N>
+FAISS_ALWAYS_INLINE void bf16_l2_block(
+        const uint16_t* q,
+        const uint16_t* const (&c)[N],
+        size_t i,
+        size_t d,
+        float32x4_t (&qc)[4],
+        float32x4_t (&cc)[4]) {
+    const bfloat16x8_t vq = load_bf16(q, i, d);
+    for (size_t n = 0; n < N; n++) {
+        const bfloat16x8_t v = load_bf16(c[n], i, d);
+        qc[n] = vbfdotq_f32(qc[n], vq, v);
+        cc[n] = vbfdotq_f32(cc[n], v, v);
+    }
+}
+
+// <q, c[n]> and ||c[n]||^2 as vectors. Block b of a code goes to accumulator
+// b % 2 of each sum, and the block after the last pair goes to accumulator 0.
+template <size_t N>
+FAISS_ALWAYS_INLINE void bf16_l2_sums(
+        const uint16_t* q,
+        const uint16_t* const (&c)[N],
+        size_t d,
+        float32x4_t (&qc)[4],
+        float32x4_t (&cc)[4]) {
+    static_assert(N == 1 || N == 4);
+    constexpr size_t step = kBF16Lanes;
+    float32x4_t qc0[4], cc0[4], qc1[4], cc1[4];
+    for (size_t n = 0; n < 4; n++) {
+        qc0[n] = cc0[n] = qc1[n] = cc1[n] = vdupq_n_f32(0.0f);
+    }
+    size_t i = 0;
+    for (; i + 2 * step <= d; i += 2 * step) {
+        bf16_l2_block<N>(q, c, i, d, qc0, cc0);
+        bf16_l2_block<N>(q, c, i + step, d, qc1, cc1);
+    }
+    for (; i < d; i += step) {
+        bf16_l2_block<N>(q, c, i, d, qc0, cc0);
+    }
+    for (size_t n = 0; n < N; n++) {
+        qc[n] = vaddq_f32(qc0[n], qc1[n]);
+        cc[n] = vaddq_f32(cc0[n], cc1[n]);
+    }
+}
+
+// ||x||^2, summed like ||c||^2 in bf16_l2_sums, so that the L2 distance
+// between a query and a code with the same bf16 values is exactly 0.
+FAISS_ALWAYS_INLINE float bf16_norm_sq(const uint16_t* x, size_t d) {
+    float32x4_t qc[4], cc[4];
+    bf16_l2_sums<1>(x, {x}, d, qc, cc);
+    return vaddvq_f32(cc[0]);
+}
+
+// ||q - c||^2 = ||q||^2 + ||c||^2 - 2 <q, c>, clamped at 0, because the
+// expansion can round below 0 for near-duplicates.
+template <size_t N>
+FAISS_ALWAYS_INLINE void bf16_l2(
+        const uint16_t* q,
+        const uint16_t* const (&c)[N],
+        float q_norm_sq,
+        size_t d,
+        float (&dis)[N]) {
+    float32x4_t qc[4], cc[4];
+    bf16_l2_sums<N>(q, c, d, qc, cc);
+    for (size_t n = 0; n < N; n++) {
+        dis[n] = std::max(
+                q_norm_sq + vaddvq_f32(cc[n]) - 2.0f * vaddvq_f32(qc[n]), 0.0f);
+    }
+}
+
+// The distance between two codes, in fp32. A bf16 value shifted left by 16
+// bits is its exact fp32 value.
+template <bool is_l2>
+FAISS_ALWAYS_INLINE float bf16_code_distance(
+        const uint16_t* a,
+        const uint16_t* b,
+        size_t d) {
+    float32x4_t accu0 = vdupq_n_f32(0.0f);
+    float32x4_t accu1 = vdupq_n_f32(0.0f);
+    size_t i = 0;
+    for (; i + kBF16Lanes <= d; i += kBF16Lanes) {
+        const uint16x8_t va = vld1q_u16(a + i);
+        const uint16x8_t vb = vld1q_u16(b + i);
+        const float32x4_t a0 =
+                vreinterpretq_f32_u32(vshll_n_u16(vget_low_u16(va), 16));
+        const float32x4_t a1 = vreinterpretq_f32_u32(vshll_high_n_u16(va, 16));
+        const float32x4_t b0 =
+                vreinterpretq_f32_u32(vshll_n_u16(vget_low_u16(vb), 16));
+        const float32x4_t b1 = vreinterpretq_f32_u32(vshll_high_n_u16(vb, 16));
+        if constexpr (is_l2) {
+            const float32x4_t d0 = vsubq_f32(a0, b0);
+            const float32x4_t d1 = vsubq_f32(a1, b1);
+            accu0 = vfmaq_f32(accu0, d0, d0);
+            accu1 = vfmaq_f32(accu1, d1, d1);
+        } else {
+            accu0 = vfmaq_f32(accu0, a0, b0);
+            accu1 = vfmaq_f32(accu1, a1, b1);
+        }
+    }
+    float accu = vaddvq_f32(vaddq_f32(accu0, accu1));
+    for (; i < d; i++) {
+        const float x = decode_bf16(a[i]);
+        const float y = decode_bf16(b[i]);
+        accu += is_l2 ? (x - y) * (x - y) : x * y;
+    }
+    return accu;
+}
+
+} // namespace
+
+// Like the AVX512_SPR and ARM_SVE_BF16 ones, this distance computer encodes
+// the query to bf16, with the rounding of the stored codes.
+template <class Similarity>
+struct DistanceComputerBF16Dot<Similarity, SIMDLevel::ARM_NEON>
+        : SQDistanceComputer {
+    using Sim = Similarity;
+    static constexpr bool available = true;
+    static constexpr bool is_l2 = Sim::metric_type == METRIC_L2;
+
+    size_t d;
+    std::vector<uint16_t> query_bf16;
+    float query_norm_sq = 0;
+
+    DistanceComputerBF16Dot(int d_in, const std::vector<float>&)
+            : d(d_in), query_bf16(d_in) {}
+
+    template <size_t N>
+    void distances(
+            const uint16_t* x,
+            float x_norm_sq,
+            const uint16_t* const (&c)[N],
+            float (&dis)[N]) const {
+        if constexpr (is_l2) {
+            bf16_l2<N>(x, c, x_norm_sq, d, dis);
+        } else {
+            bf16_ip<N>(x, c, d, dis);
+        }
+    }
+
+    void set_query(const float* x) final {
+        q = x;
+        encode_bf16_simd(x, query_bf16.data(), d);
+        if constexpr (is_l2) {
+            query_norm_sq = bf16_norm_sq(query_bf16.data(), d);
+        }
+    }
+
+    float query_to_code(const uint8_t* code) const final {
+        float dis[1];
+        distances<1>(
+                query_bf16.data(),
+                query_norm_sq,
+                {reinterpret_cast<const uint16_t*>(code)},
+                dis);
+        return dis[0];
+    }
+
+    void query_to_codes_batch_4(
+            const uint8_t* code_0,
+            const uint8_t* code_1,
+            const uint8_t* code_2,
+            const uint8_t* code_3,
+            float& dis0,
+            float& dis1,
+            float& dis2,
+            float& dis3) const final {
+        float dis[4];
+        distances<4>(
+                query_bf16.data(),
+                query_norm_sq,
+                {reinterpret_cast<const uint16_t*>(code_0),
+                 reinterpret_cast<const uint16_t*>(code_1),
+                 reinterpret_cast<const uint16_t*>(code_2),
+                 reinterpret_cast<const uint16_t*>(code_3)},
+                dis);
+        dis0 = dis[0];
+        dis1 = dis[1];
+        dis2 = dis[2];
+        dis3 = dis[3];
+    }
+
+    // Graph construction calls this for many pairs of codes. One pass in fp32
+    // is faster than a pass for ||c_i||^2 and a pass for the dot products.
+    float symmetric_dis(idx_t i, idx_t j) override {
+        return bf16_code_distance<is_l2>(
+                reinterpret_cast<const uint16_t*>(codes + i * code_size),
+                reinterpret_cast<const uint16_t*>(codes + j * code_size),
+                d);
+    }
+};
+
+#endif // __ARM_FEATURE_BF16_VECTOR_ARITHMETIC
 
 } // namespace scalar_quantizer
 } // namespace faiss
