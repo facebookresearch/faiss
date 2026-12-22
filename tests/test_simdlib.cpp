@@ -266,3 +266,44 @@ TEST(TestSIMDLib, TestCmpltMinMaxInt16) {
     ASSERT_TRUE(maxValues.is_same_as(expectedMaxValues));
     ASSERT_TRUE(maxIndices.is_same_as(expectedMaxIndices));
 }
+
+TEST(TestSIMDLib, TestMasks) {
+    using simd32uint8 = simd32uint8_tpl<SINGLE_SIMD_LEVEL_256>;
+    // Each lane is below, equal to or above the threshold, in no regular
+    // order, so a mask with lanes in the wrong position fails.
+    const uint16_t thr = 100;
+    uint16_t a[16];
+    uint16_t b[16];
+    uint8_t bytes[32];
+    for (int i = 0; i < 16; i++) {
+        a[i] = static_cast<uint16_t>((i * 37) % 3 + 99);
+        b[i] = static_cast<uint16_t>((i * 53 + 1) % 3 + 99);
+    }
+    for (int i = 0; i < 32; i++) {
+        bytes[i] = static_cast<uint8_t>(i * 73 + 5);
+    }
+    uint32_t expected_le = 0;
+    uint32_t expected_ge = 0;
+    uint32_t expected_msbs = 0;
+    for (int i = 0; i < 16; i++) {
+        expected_le |= uint32_t(a[i] <= thr) << i;
+        expected_le |= uint32_t(b[i] <= thr) << (16 + i);
+        expected_ge |= uint32_t(a[i] >= thr) << i;
+        expected_ge |= uint32_t(b[i] >= thr) << (16 + i);
+    }
+    for (int i = 0; i < 32; i++) {
+        expected_msbs |= uint32_t(bytes[i] >> 7) << i;
+    }
+
+    simd16uint16 va;
+    simd16uint16 vb;
+    simd32uint8 vbytes;
+    va.loadu(a);
+    vb.loadu(b);
+    vbytes.loadu(bytes);
+    const simd16uint16 vthr(thr);
+
+    EXPECT_EQ(cmp_le32(va, vb, vthr), expected_le);
+    EXPECT_EQ(cmp_ge32(va, vb, vthr), expected_ge);
+    EXPECT_EQ(get_MSBs(vbytes), expected_msbs);
+}
