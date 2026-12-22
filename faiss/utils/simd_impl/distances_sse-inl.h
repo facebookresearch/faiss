@@ -206,7 +206,7 @@ void fvec_L2sqr_ny_ref(
         DISPATCH(8)
         DISPATCH(12)
         default:
-            fvec_L2sqr_ny<SIMDLevel::NONE>(dis, x, y, d, ny);
+            fvec_L2sqr_ny_generic<SL>(dis, x, y, d, ny);
             return;
     }
 #undef DISPATCH
@@ -290,7 +290,7 @@ size_t fvec_L2sqr_ny_nearest_x86(
                     distances_tmp_buffer, x, y, ny);
     }
 
-    return fvec_L2sqr_ny_nearest<SIMDLevel::NONE>(
+    return fvec_L2sqr_ny_nearest_generic<SIMD>(
             distances_tmp_buffer, x, y, d, ny);
 }
 

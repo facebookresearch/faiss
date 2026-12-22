@@ -19,9 +19,11 @@
 #include <faiss/impl/ResultHandler.h>
 #include <faiss/impl/fast_scan/FastScanDistancePostProcessing.h>
 #include <faiss/impl/fast_scan/fast_scan.h>
+#include <faiss/impl/platform_macros.h>
 #include <faiss/impl/simd_dispatch.h>
 #include <faiss/invlists/BlockInvertedLists.h>
 #include <faiss/utils/distances.h>
+#include <faiss/utils/quantize_lut.h>
 #include <faiss/utils/rabitq_simd.h>
 #include <faiss/utils/utils.h>
 
@@ -33,6 +35,7 @@ using rabitq_utils::QueryFactorsData;
 using rabitq_utils::round_nonnegative_to_uint16;
 using rabitq_utils::SignBitFactors;
 using rabitq_utils::SignBitFactorsWithError;
+using rabitq_utils::write_subset_sum_lut;
 
 inline size_t roundup(size_t a, size_t b) {
     return (a + b - 1) / b * b;
@@ -366,32 +369,6 @@ bool IndexIVFRaBitQFastScan::lookup_table_is_3d() const {
     return true;
 }
 
-// out[code] = base + sum of v_i for each set bit in code.
-inline void write_subset_sum_lut(
-        float* out,
-        float base,
-        float v0,
-        float v1,
-        float v2,
-        float v3) {
-    out[0] = base;
-    out[1] = base + v0;
-    out[2] = base + v1;
-    out[3] = base + v0 + v1;
-    out[4] = base + v2;
-    out[5] = base + v0 + v2;
-    out[6] = base + v1 + v2;
-    out[7] = base + v0 + v1 + v2;
-    out[8] = base + v3;
-    out[9] = base + v0 + v3;
-    out[10] = base + v1 + v3;
-    out[11] = base + v0 + v1 + v3;
-    out[12] = base + v2 + v3;
-    out[13] = base + v0 + v2 + v3;
-    out[14] = base + v1 + v2 + v3;
-    out[15] = base + v0 + v1 + v2 + v3;
-}
-
 // Computes lookup table for residual vectors in RaBitQ FastScan format
 void IndexIVFRaBitQFastScan::compute_residual_LUT(
         const float* query,
@@ -401,12 +378,14 @@ void IndexIVFRaBitQFastScan::compute_residual_LUT(
         uint8_t qb_param,
         bool centered_param,
         std::vector<float>& rotated_q,
-        std::vector<float>& centroid_buf) const {
+        std::vector<float>& centroid_buf,
+        std::vector<uint8_t>& rotated_qq,
+        float* rotated_q_out) const {
     const size_t d_val = static_cast<size_t>(d);
     FAISS_THROW_IF_NOT(d_val > 0);
     rotated_q.resize(d_val);
     centroid_buf.resize(d_val);
-    std::vector<uint8_t> rotated_qq(d_val);
+    rotated_qq.resize(d_val);
 
     // Compute residual
     quantizer->reconstruct(centroid_id, centroid_buf.data());
@@ -414,7 +393,9 @@ void IndexIVFRaBitQFastScan::compute_residual_LUT(
         rotated_q[i] = query[i] - centroid_buf[i];
     }
 
-    // Compute query factors using shared utility
+    // Keep the caller's rotated_q capacity across the assignment below, so a
+    // reused QueryFactorsData does not reallocate on every call.
+    std::vector<float> rotated_q_keep = std::move(query_factors.rotated_q);
     query_factors = rabitq_utils::compute_query_factors(
             rotated_q.data(),
             d_val,
@@ -432,7 +413,12 @@ void IndexIVFRaBitQFastScan::compute_residual_LUT(
     }
 
     if (rabitq.nb_bits > 1) {
-        query_factors.rotated_q = rotated_q;
+        if (rotated_q_out != nullptr) {
+            std::copy(rotated_q.begin(), rotated_q.end(), rotated_q_out);
+        } else {
+            rotated_q_keep.assign(rotated_q.begin(), rotated_q.end());
+            query_factors.rotated_q = std::move(rotated_q_keep);
+        }
     }
 
     // Build LUT using branchless subset-sum construction
@@ -528,8 +514,15 @@ void IndexIVFRaBitQFastScan::search_preassigned(
     }
 
     std::vector<QueryFactorsData> query_factors_storage(n * cur_nprobe);
+    // One block for the multi-bit rotated queries, allocated here rather than
+    // per (query, probe) on OpenMP workers: under jemalloc heap profiling on
+    // aarch64, worker-thread allocations are very expensive to sample.
+    // Left uninitialised; every slot read is written by compute_LUT first.
+    std::unique_ptr<float[]> rotated_q_storage(
+            rabitq.nb_bits > 1 ? new float[n * cur_nprobe * d] : nullptr);
     FastScanDistancePostProcessing context;
     context.query_factors = query_factors_storage.data();
+    context.rotated_q = rotated_q_storage.get();
     context.nprobe = cur_nprobe;
     context.qb = used_qb;
     context.centered = used_centered;
@@ -570,6 +563,7 @@ void IndexIVFRaBitQFastScan::compute_LUT(
     {
         std::vector<float> rotated_q(d);
         std::vector<float> centroid_buf(d);
+        std::vector<uint8_t> rotated_qq(d);
 
 #pragma omp for
         for (idx_t ij = 0; ij < static_cast<idx_t>(n * cq_nprobe); ij++) {
@@ -587,7 +581,10 @@ void IndexIVFRaBitQFastScan::compute_LUT(
                         used_qb,
                         used_centered,
                         rotated_q,
-                        centroid_buf);
+                        centroid_buf,
+                        rotated_qq,
+                        context.rotated_q ? context.rotated_q + ij * d
+                                          : nullptr);
 
                 if (context.query_factors != nullptr) {
                     context.query_factors[ij] = std::move(query_factors_data);
@@ -628,10 +625,12 @@ void IndexIVFRaBitQFastScan::compute_LUT_uint8(
         AlignedTable<float> lut_float(cur_nprobe * dim12);
         std::vector<float> rotated_q(d);
         std::vector<float> centroid_buf(d);
+        std::vector<uint8_t> rotated_qq(d);
         std::vector<float> all_mins(cur_nprobe * M);
         std::vector<float> probe_b(cur_nprobe);
+        std::vector<float> probe_span(cur_nprobe);
 
-#pragma omp for schedule(dynamic)
+#pragma omp for schedule(FAISS_OMP_DYNAMIC)
         for (int64_t i = 0; i < static_cast<int64_t>(n); i++) {
             const float* xi = x + i * d;
 
@@ -650,10 +649,13 @@ void IndexIVFRaBitQFastScan::compute_LUT_uint8(
                             used_qb,
                             used_centered,
                             rotated_q,
-                            centroid_buf);
+                            centroid_buf,
+                            rotated_qq,
+                            context.rotated_q ? context.rotated_q + ij * d
+                                              : nullptr);
 
                     if (context.query_factors != nullptr) {
-                        context.query_factors[ij] = qf;
+                        context.query_factors[ij] = std::move(qf);
                     }
                 } else {
                     memset(lut_float.get() + j * dim12,
@@ -686,13 +688,18 @@ void IndexIVFRaBitQFastScan::compute_LUT_uint8(
                                 span_j += span;
                             }
                             probe_b[j2] = b_j;
-                            glob_max_dis = std::max(glob_max_dis, span_j);
+                            probe_span[j2] = span_j;
                             glob_b = std::min(glob_b, b_j);
                         }
 
-                        a = std::min(
-                                255.0f / glob_max_span,
-                                65535.0f / glob_max_dis);
+                        for (size_t j2 = 0; j2 < cur_nprobe; j2++) {
+                            glob_max_dis = std::max(
+                                    glob_max_dis,
+                                    probe_span[j2] + probe_b[j2] - glob_b);
+                        }
+
+                        a = quantize_lut::fastscan_lut_scale(
+                                glob_max_span, glob_max_dis, M + 1);
 
                         // Second pass: quantize LUT and compute biasq.
                         uint8_t* out_base =
@@ -720,6 +727,28 @@ void IndexIVFRaBitQFastScan::compute_LUT_uint8(
         }
     }
 }
+
+namespace {
+
+/// Decode a FastScan code to a RaBitQ residual vector of dimension d.
+void decode_fastscan_to_residual(
+        size_t d,
+        const uint8_t* fastscan_code,
+        float* residual,
+        float dp_multiplier) {
+    memset(residual, 0, sizeof(float) * d);
+
+    const float inv_d_sqrt = (d == 0) ? 1.0f : (1.0f / std::sqrt((float)d));
+
+    for (size_t j = 0; j < d; j++) {
+        bool bit_value = rabitq_utils::extract_bit_fastscan(fastscan_code, j);
+
+        float bit_as_float = bit_value ? 1.0f : 0.0f;
+        residual[j] = (bit_as_float - 0.5f) * dp_multiplier * 2 * inv_d_sqrt;
+    }
+}
+
+} // namespace
 
 void IndexIVFRaBitQFastScan::reconstruct_from_offset(
         int64_t list_no,
@@ -768,7 +797,7 @@ void IndexIVFRaBitQFastScan::reconstruct_from_offset(
     // Decode residual directly using dp_multiplier
     std::vector<float> residual(d);
     decode_fastscan_to_residual(
-            fastscan_code.data(), residual.data(), dp_multiplier);
+            d, fastscan_code.data(), residual.data(), dp_multiplier);
 
     // Reconstruct: x = centroid + residual
     for (size_t j = 0; j < static_cast<size_t>(d); j++) {
@@ -806,7 +835,10 @@ void IndexIVFRaBitQFastScan::sa_decode(idx_t n, const uint8_t* bytes, float* x)
                     *reinterpret_cast<const SignBitFactors*>(factors_ptr);
 
             decode_fastscan_to_residual(
-                    fastscan_code, residual.data(), base_factors.dp_multiplier);
+                    d,
+                    fastscan_code,
+                    residual.data(),
+                    base_factors.dp_multiplier);
 
             for (size_t j = 0; j < static_cast<size_t>(d); j++) {
                 x_i[j] = centroid[j] + residual[j];
@@ -814,22 +846,6 @@ void IndexIVFRaBitQFastScan::sa_decode(idx_t n, const uint8_t* bytes, float* x)
         } else {
             memset(x_i, 0, sizeof(float) * d);
         }
-    }
-}
-
-void IndexIVFRaBitQFastScan::decode_fastscan_to_residual(
-        const uint8_t* fastscan_code,
-        float* residual,
-        float dp_multiplier) const {
-    memset(residual, 0, sizeof(float) * d);
-
-    const float inv_d_sqrt = (d == 0) ? 1.0f : (1.0f / std::sqrt((float)d));
-
-    for (size_t j = 0; j < static_cast<size_t>(d); j++) {
-        bool bit_value = rabitq_utils::extract_bit_fastscan(fastscan_code, j);
-
-        float bit_as_float = bit_value ? 1.0f : 0.0f;
-        residual[j] = (bit_as_float - 0.5f) * dp_multiplier * 2 * inv_d_sqrt;
     }
 }
 
@@ -872,6 +888,7 @@ struct IVFRaBitQFastScanScanner : InvertedListScanner {
     AlignedTable<float> lut_float;
     std::vector<float> rotated_q;
     std::vector<float> centroid_buf;
+    std::vector<uint8_t> rotated_qq;
     QueryFactorsData query_factors;
     FastScanDistancePostProcessing context;
     std::vector<int> probe_map;
@@ -893,6 +910,7 @@ struct IVFRaBitQFastScanScanner : InvertedListScanner {
               lut_float(16 * index_in.M),
               rotated_q(index_in.d),
               centroid_buf(index_in.d),
+              rotated_qq(index_in.d),
               probe_map({0}),
               mins_buf(index_in.M) {
         this->keep_max = is_similarity_metric(index_in.metric_type);
@@ -924,7 +942,9 @@ struct IVFRaBitQFastScanScanner : InvertedListScanner {
                 qb,
                 centered,
                 rotated_q,
-                centroid_buf);
+                centroid_buf,
+                rotated_qq,
+                nullptr);
 
         // Single-probe quantization (simplified inline, no OMP, no 3D)
         const size_t M = index.M;
@@ -952,7 +972,7 @@ struct IVFRaBitQFastScanScanner : InvertedListScanner {
                         b += mn;
                     }
 
-                    a = std::min(255.0f / max_span, 65535.0f / max_dis);
+                    a = quantize_lut::fastscan_lut_scale(max_span, max_dis, M);
                     for (size_t m = 0; m < M; m++) {
                         const float* tab = lut_float.get() + m * ksub;
                         rabitq::lut_quantize_16_to_uint8<SL>(

@@ -291,6 +291,12 @@ class SearchParametersPreTransform(SearchParameters):
     index_params: SearchParameters | None
     def __init__(self) -> None: ...
 
+class SearchParametersHNSW(SearchParameters):
+    efSearch: int
+    check_relative_distance: bool
+    bounded_queue: bool
+    def __init__(self) -> None: ...
+
 class SearchParametersSVSVamana(SearchParameters):
     search_window_size: int
     search_buffer_capacity: int
@@ -299,6 +305,10 @@ class SearchParametersSVSVamana(SearchParameters):
 class SearchParametersSVSIVF(SearchParameters):
     n_probes: int
     k_reorder: float
+    def __init__(self) -> None: ...
+
+class SearchParametersPiPNN(SearchParameters):
+    search_L: int
     def __init__(self) -> None: ...
 
 # Base Index class
@@ -570,11 +580,14 @@ class HadamardRotation(VectorTransform):
     """Three rounds of random sign-flip + Fast Walsh-Hadamard Transform.
     Produces a pseudo-random rotation in O(d log d) time.
     d_out is the smallest power of 2 >= d_in (zero-padded as needed).
+    With pad_to_power_of_2=False, d_out is the smallest multiple of 64 >= d_in
+    (four FHT-Kac rounds when d_out is not a power of 2).
     """
 
     seed: int
+    pad_to_power_of_2: bool
 
-    def __init__(self, d: int, seed: int = 12345) -> None: ...
+    def __init__(self, d: int, seed: int = 12345, pad_to_power_of_2: bool = True) -> None: ...
     def init(self, seed: int) -> None: ...
 
 class PCAMatrix(LinearTransform):
@@ -760,8 +773,15 @@ class IndexFlatIPPanorama(IndexFlatPanorama):
         self, d: int, n_levels: int, batch_size: int = 512
     ) -> None: ...
 
+class VectorTransformVector:
+    def __init__(self) -> None: ...
+    def push_back(self, x: VectorTransform) -> None: ...
+    def clear(self) -> None: ...
+    def size(self) -> int: ...
+    def at(self, n: int) -> VectorTransform: ...
+
 class IndexPreTransform(Index):
-    chain: list[VectorTransform]  # std::vector<VectorTransform*> chain
+    chain: VectorTransformVector  # std::vector<VectorTransform*> chain
     index: Index
     own_fields: bool
 
@@ -1339,6 +1359,7 @@ class RaBitQuantizer(Quantizer):
     # Core attributes
     centroid: Any  # float* - pointer to centroid (not serialized)
     metric_type: MetricType  # metric type for the quantizer
+    nb_bits: int  # number of bits per dimension (1-9)
 
     def __init__(self, d: int = 0, metric: MetricType = METRIC_L2) -> None: ...
     @overload
@@ -1531,6 +1552,8 @@ class InvertedLists:
     def list_size(self, list_no: int) -> int: ...
     def get_codes(self, list_no: int) -> npt.NDArray[np.uint8]: ...
     def get_ids(self, list_no: int) -> npt.NDArray[np.int64]: ...
+    def release_codes(self, list_no: int, codes: Any) -> None: ...
+    def release_ids(self, list_no: int, ids: Any) -> None: ...
     def add_entries(
         self,
         list_no: int,
@@ -1671,6 +1694,50 @@ class OnDiskInvertedListsIOHook(InvertedListsIOHook):
         code_size: int,
         sizes: list[int],
     ) -> InvertedLists: ...
+
+# Inverted lists of IndexIVFRaBitQSSD, built with FAISS_ENABLE_DISK_IVF
+class RaBitQSSDInvertedLists(InvertedLists):
+    kSectorSize: int
+    kBatchSize: int
+    kMemFactors: int
+    d: int
+    mem_dim: int
+    ex_bits: int
+    batch_bytes: int
+    record_size: int
+    page_size: int
+    records_per_page: int
+    filename: str
+    fd: int
+    read_only: bool
+    sizes: UInt64Vector
+    total_pages: int
+    file_id: int
+
+    @overload
+    def __init__(
+        self, nlist: int, d: int, mem_dim: int, ex_bits: int, filename: str
+    ) -> None: ...
+    @overload
+    def __init__(self) -> None: ...
+    def set_derived_values(self) -> None: ...
+    def list_batches(self, list_no: int) -> int: ...
+    def list_pages(self, list_no: int) -> int: ...
+    def page_offset(self, list_no: int, page_no: int) -> int: ...
+    def list_size(self, list_no: int) -> int: ...
+    def get_ids(self, list_no: int) -> Any: ...
+    def get_single_id(self, list_no: int, offset: int) -> int: ...
+    def reset(self) -> None: ...
+    def reserve(self, list_no: int, n_more: int) -> None: ...
+    def append(
+        self,
+        list_no: int,
+        n: int,
+        mem_codes: Any,
+        factors: Any,
+        records: Any,
+    ) -> None: ...
+    def open_file(self) -> None: ...
 
 class IndexIVF(Index):
     # Core attributes from C++ struct
@@ -1940,15 +2007,44 @@ class HNSWStats:
     ndis: int
     nreorder: int
 
+class HNSWLevel0LinkParameters:
+    search_params: SearchParametersHNSW | None
+    min_mean_factor: float
+    min_closer_fraction: float
+    max_links_per_sink: int
+    max_rounds: int
+    def __init__(self) -> None: ...
+
+class HNSWLevel0LinkStats:
+    n_sinks_found: int
+    n_sinks_remaining: int
+    n_links_added: int
+    n_links_replaced: int
+    n_rounds: int
+    n_exact_searches: int
+
+class RaBitQStats:
+    n_1bit: int
+    n_refine: int
+
+    def reset(self) -> None: ...
+    def add(self, other: RaBitQStats) -> None: ...
+    def refine_ratio(self) -> float: ...
+
 class HNSW:
+    SM_DEFAULT: int
+    SM_PANORAMA: int
+    SM_RABITQ: int
     max_level: int
     entry_point: int
     efConstruction: int
     efSearch: int
+    search_method: int
     hnsw_stats: HNSWStats
     assign_probas: Float32Vector
     cum_nneighbor_per_level: Int32Vector
-    levels: Int32Vector
+    levels: MaybeOwnedVectorInt32
+    offsets: MaybeOwnedVectorUInt64
     graph: Int32Vector
 
     def __init__(self, M: int = 32) -> None: ...
@@ -1958,6 +2054,7 @@ class IndexHNSW(Index):
     hnsw: HNSW
     storage: Index
     own_fields: bool
+    level_0_link_samples_per_node: int
     reconstruct_from_neighbors: Callable[
         [int, npt.NDArray[np.float32], npt.NDArray[np.float32]], None
     ]
@@ -1965,6 +2062,14 @@ class IndexHNSW(Index):
     def __init__(
         self, d: int, M: int, metric: MetricType = METRIC_L2
     ) -> None: ...
+    def add_level_0_links_from_sample(
+        self,
+        x: npt.NDArray[np.float32] | npt.NDArray[np.float16],
+        *,
+        params: HNSWLevel0LinkParameters | None = None,
+        numeric_type: int = ...,
+    ) -> HNSWLevel0LinkStats: ...
+
 
 class IndexHNSWFlat(IndexHNSW):
     def __init__(
@@ -2005,6 +2110,15 @@ class IndexHNSWSQ(IndexHNSW):
         d: int,
         sq: ScalarQuantizer,
         M: int,
+        metric: MetricType = METRIC_L2,
+    ) -> None: ...
+
+class IndexHNSWRaBitQ(IndexHNSW):
+    def __init__(
+        self,
+        d: int,
+        M: int,
+        nb_bits: int = 1,
         metric: MetricType = METRIC_L2,
     ) -> None: ...
 
@@ -2231,8 +2345,16 @@ class IndexBinaryHNSW(IndexBinary):
     hnsw: Any
     storage: IndexBinary
     own_fields: bool
+    level_0_link_samples_per_node: int
 
     def __init__(self, d: int, M: int) -> None: ...
+    def add_level_0_links_from_sample(
+        self,
+        x: npt.NDArray[np.uint8],
+        *,
+        params: HNSWLevel0LinkParameters | None = None,
+    ) -> HNSWLevel0LinkStats: ...
+
 
 class IndexBinaryHash(IndexBinary):
     nflip: int
@@ -2445,6 +2567,12 @@ def search_with_parameters(
     tuple[npt.NDArray[np.float32], npt.NDArray[np.int64]]
     | tuple[npt.NDArray[np.float32], npt.NDArray[np.int64], dict[str, Any]]
 ): ...
+def search_with_distance_to_code(
+    index: Index,
+    x: npt.NDArray[np.float32],
+    k: int,
+    nprobe: int | None = None,
+) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.int64]]: ...
 @overload
 def range_search_with_parameters(
     index: Index,
@@ -2480,6 +2608,7 @@ class IVFSearchParameters(SearchParameters):
     max_lists_num: int
     ensure_topk_full: bool
     max_empty_result_buckets: int
+    sel_after_distance: bool
     quantizer_params: SearchParameters | None
     inverted_list_context: Any
     sel: IDSelector | None
@@ -2629,6 +2758,8 @@ class ClusteringParameters:
     afkmc2_chain_length: int  # chain length for AFK-MC² initialization
     early_stop_threshold: float  # early stop threshold [0, 1]
     use_super_kmeans: bool  # route through SuperKMeans when supported
+    use_emeans: bool  # train IVF quantizers with e-means instead of Lloyd
+    emeans_nepochs: float  # e-means passes when use_emeans is set
 
     def __init__(self) -> None: ...
 
@@ -3067,12 +3198,17 @@ SIMDLevel_AVX512_SPR: int
 SIMDLevel_ARM_NEON: int
 SIMDLevel_ARM_SVE: int
 SIMDLevel_RISCV_RVV: int
+SIMDLevel_AVX512_VPOPCNT: int
+SIMDLevel_ARM_SVE_BF16: int
 SIMDLevel_COUNT: int
+
+def compiled_simd_levels() -> int: ...
 
 class SIMDConfig:
     level: int
     supported_simd_levels: int
     avx512_split: bool
+    scalar_gather: bool
     @staticmethod
     def auto_detect_simd_level() -> int: ...
     @staticmethod
@@ -3091,9 +3227,12 @@ class SIMDConfig:
 # Utility functions
 def get_mem_usage_kb() -> int: ...
 def get_compile_options() -> str: ...
+def get_system_info() -> str: ...
+def set_search_stats_enabled(enabled: bool) -> None: ...
+def get_search_stats_enabled() -> bool: ...
 def check_openmp() -> bool: ...
 def shard_ivf_index_centroids(
-    index: IndexIVF,
+    index: IndexIVF | IndexPreTransform,
     shard_count: int = 20,
     filename_template: str = "shard.%d.index",
     sharding_function: ShardingFunction | None = None,
@@ -3193,7 +3332,7 @@ logger: Any
 class IndexIDMap(Index):
     index: Index
     own_fields: bool
-    id_map: Int64Vector
+    id_map: MaybeOwnedVectorInt64
 
     def __init__(self, index: Index) -> None: ...
     # Override methods that don't use add() directly
@@ -3388,6 +3527,60 @@ class IndexNSGSQ(IndexNSG):
 
     def __init__(self, d: int, sq: ScalarQuantizer, R: int) -> None: ...
 
+# IndexPiPNN (PiPNN graph index)
+class PiPNN:
+    R: int
+    leaf_k: int
+    hash_bits: int
+    reservoir_size: int
+    c_max: int
+    c_min: int
+    leader_cap: int
+    leader_fraction: float
+    alpha: float
+    fanout: Int32Vector
+    seed: int
+    ip_partition_by_angle: bool
+    partition_wave_budget: int
+    search_L: int
+    graph: MaybeOwnedVectorInt32
+    next_copy: MaybeOwnedVectorInt32
+    entry_point: int
+    ntotal: int
+
+    def __init__(self, R: int = 64) -> None: ...
+    def effective_alpha(self, metric: MetricType) -> float: ...
+    def effective_leaf_k(self) -> int: ...
+    def effective_reservoir_size(self) -> int: ...
+    def check_params(self) -> None: ...
+    def reset(self) -> None: ...
+
+class IndexPiPNN(Index):
+    pipnn: PiPNN
+    storage: Index
+    own_fields: bool
+    defer_build: bool
+    link_samples_per_node: int
+
+    @overload
+    def __init__(self) -> None: ...
+    @overload
+    def __init__(self, storage: Index, R: int = 64) -> None: ...
+    def build(self) -> None: ...
+    def is_built(self) -> bool: ...
+    @staticmethod
+    def check_storage_supported(storage: Index) -> None: ...
+
+class IndexPiPNNFlat(IndexPiPNN):
+    def __init__(
+        self, d: int, R: int, metric: MetricType = METRIC_L2
+    ) -> None: ...
+
+class IndexPiPNNSQ(IndexPiPNN):
+    def __init__(
+        self, d: int, qtype: int, R: int, metric: MetricType = METRIC_L2
+    ) -> None: ...
+
 # IndexNNDescent
 class IndexNNDescent(Index):
     nndescent: Any  # faiss::nndescent::NNDescent
@@ -3402,6 +3595,124 @@ class IndexNNDescentFlat(IndexNNDescent):
     def __init__(
         self, d: int, K: int, metric: MetricType = METRIC_L2
     ) -> None: ...
+
+class NNDescentParams:
+    K: int
+    R: int
+    sample: int
+
+    def __init__(self) -> None: ...
+    def nreverse(self) -> int: ...
+    def nsample(self) -> int: ...
+
+class DeterministicNNDescent(NNDescentParams):
+    ntrees: int
+    max_rounds: int
+    delta: float
+    seed: int
+    verbose: bool
+    n: idx_t
+    d: int
+    metric_type: MetricType
+    ids: Int32Vector
+    dis: Float32Vector
+    ndis: int
+    is_new: UInt8Vector
+    order: Int32Vector
+
+    def __init__(self) -> None: ...
+    def init(self, storage: Index) -> None: ...
+    def round(self, storage: Index) -> idx_t: ...
+    def build(self, storage: Index) -> None: ...
+    def check_params(self) -> None: ...
+
+class NNDescentShard(NNDescentParams):
+    ids: Int64Vector
+    dis: Float32Vector
+    remote_ids: Int64Vector
+    ndis: int
+    metric_type: MetricType
+    d: int
+    rank: int
+    owner_begin: Int64Vector
+    x: Any  # const float*
+    is_new: UInt8Vector
+    reverse_ids: Int64Vector
+    reverse_new: UInt8Vector
+    next_ids: Int64Vector
+    next_dis: Float32Vector
+    next_new: UInt8Vector
+    selected_begin: idx_t
+    selected_end: idx_t
+
+    def __init__(self) -> None: ...
+    def has_new_member(self, t: idx_t) -> bool: ...
+    def collect_remote_ids(
+        self, with_reverse: bool, begin: idx_t, end: idx_t
+    ) -> None: ...
+    def set_rows(
+        self,
+        K: int,
+        metric_type: MetricType,
+        d: int,
+        rank: int,
+        world: int,
+        owner_begin: Any,
+        x: Any,
+        ids: Any,
+        dis: Any,
+    ) -> None: ...
+    def nhome(self) -> idx_t: ...
+    def reverse_edges(
+        self,
+        counts: Int64Vector,
+        target: Int64Vector,
+        source: Int64Vector,
+        edge_dis: Float32Vector,
+        edge_new: UInt8Vector,
+    ) -> None: ...
+    def set_reverse_edges(
+        self, n: int, target: Any, source: Any, edge_dis: Any, edge_new: Any
+    ) -> None: ...
+    def select_rows(self, begin: idx_t, end: idx_t) -> None: ...
+    def remote_counts(self, counts: Int64Vector) -> None: ...
+    def join(
+        self,
+        remote_x: Any,
+        remote_kth: Any,
+        counts: Int64Vector,
+        target: Int64Vector,
+        candidate: Int64Vector,
+        candidate_dis: Float32Vector,
+    ) -> None: ...
+    def join_fp16(
+        self,
+        remote_x: Any,
+        remote_kth: Any,
+        counts: Int64Vector,
+        target: Int64Vector,
+        candidate: Int64Vector,
+        candidate_dis: Float32Vector,
+    ) -> None: ...
+    def join_sq8(
+        self,
+        remote_codes: Any,
+        vmin: Any,
+        vdiff: Any,
+        remote_kth: Any,
+        counts: Int64Vector,
+        target: Int64Vector,
+        candidate: Int64Vector,
+        candidate_dis: Float32Vector,
+    ) -> None: ...
+    def set_remote_ids_of_rows(self) -> None: ...
+    def original_ids(
+        self, home_original: Any, remote_original: Any, out: Any
+    ) -> None: ...
+    def insert_candidates(
+        self, n: int, target: Any, candidate: Any, candidate_dis: Any
+    ) -> None: ...
+    def end_round(self) -> idx_t: ...
 
 # Index2Layer
 class Index2Layer(Index):
@@ -3785,6 +4096,7 @@ class IndexQINCo(IndexNeuralNetCodec):
 class RaBitQSearchParameters(SearchParameters):
     qb: int  # number of bits to quantize a query with (0 = raw fp32)
     centered: bool  # quantize with zero-centered scalar quantizer
+    sel_after_distance: bool  # test sel after the distance when that saves work
 
     def __init__(self) -> None: ...
 
@@ -3820,6 +4132,48 @@ class IndexIVFRaBitQ(IndexIVF):
         own_invlists: bool = True,
         nb_bits: int = 1,
     ) -> None: ...
+
+# Built with FAISS_ENABLE_DISK_IVF
+class IVFRaBitQSSDSearchParameters(IVFSearchParameters):
+    use_hacc: bool
+    drain_alpha: float
+    qd_per_thread: int
+
+    def __init__(self) -> None: ...
+
+class IndexIVFRaBitQSSD(IndexIVF):
+    kMaxReadsInFlight: int
+    rabitq: RaBitQuantizer
+    mem_dim: int
+    use_hacc: bool
+    drain_alpha: float
+    qd_per_thread: int
+    centroid_norms: Float32Vector
+    centroid_scales: Float32Vector
+
+    @overload
+    def __init__(
+        self,
+        quantizer: Index,
+        d: int,
+        nlist: int,
+        mem_dim: int,
+        nb_bits: int,
+        metric: MetricType = METRIC_L2,
+    ) -> None: ...
+    @overload
+    def __init__(self) -> None: ...
+    def attach_file(self, filename: str) -> None: ...
+    def get_ssd_invlists(self) -> RaBitQSSDInvertedLists: ...
+    def update_centroid_norms(self) -> None: ...
+
+class IndexIVFRaBitQSSDStats:
+    n_pages_read: int  # pages read from the file
+    n_reranked: int  # vectors re-ranked with their full code
+
+    def __init__(self) -> None: ...
+    def reset(self) -> None: ...
+    def add(self, other: IndexIVFRaBitQSSDStats) -> None: ...
 
 # EDEN indices
 class IndexEDEN(IndexFlatCodes):
@@ -4134,6 +4488,8 @@ class GpuIndexIVF(GpuIndex, IndexIVFInterface): ...
 class GpuIndexIVFConfig(GpuIndexConfig):
     """Configuration for GPU IVF indices"""
 
+    deterministic_tie_break: bool
+
     def __init__(self) -> None: ...
 
 class GpuIndexIVFPQConfig(GpuIndexIVFConfig):
@@ -4361,7 +4717,8 @@ class _SwigGlobals:
     distance_compute_blas_database_bs: int
     distance_compute_min_k_reservoir: int
     index_factory_verbose: int
-    hnsw_deterministic_build: bool
+    SIMDConfig_scalar_gather: bool
+    indexIVFRaBitQSSD_stats: IndexIVFRaBitQSSDStats
 
 cvar: _SwigGlobals
 
@@ -4498,6 +4855,7 @@ class GpuClonerOptions:
     verbose: bool
     use_cuvs: bool
     allowCpuCoarseQuantizer: bool
+    deterministic_tie_break: bool
 
     def __init__(self) -> None: ...
 
@@ -4956,25 +5314,61 @@ class MaybeOwnedVectorUInt8:
     is_owned: bool
 
     def __init__(self) -> None: ...
-    def size(self) -> int: ...
+    def push_back(self, x: int) -> None: ...
+    def clear(self) -> None: ...
     def data(self) -> Any: ...
+    def size(self) -> int: ...
+    def at(self, n: int) -> int: ...
     def resize(self, n: int) -> None: ...
+    def swap(self, other: MaybeOwnedVectorUInt8) -> None: ...
 
 class MaybeOwnedVectorInt32:
     is_owned: bool
 
     def __init__(self) -> None: ...
-    def size(self) -> int: ...
+    def push_back(self, x: int) -> None: ...
+    def clear(self) -> None: ...
     def data(self) -> Any: ...
+    def size(self) -> int: ...
+    def at(self, n: int) -> int: ...
     def resize(self, n: int) -> None: ...
+    def swap(self, other: MaybeOwnedVectorInt32) -> None: ...
+
+class MaybeOwnedVectorInt64:
+    is_owned: bool
+
+    def __init__(self) -> None: ...
+    def push_back(self, x: int) -> None: ...
+    def clear(self) -> None: ...
+    def data(self) -> Any: ...
+    def size(self) -> int: ...
+    def at(self, n: int) -> int: ...
+    def resize(self, n: int) -> None: ...
+    def swap(self, other: MaybeOwnedVectorInt64) -> None: ...
+
+class MaybeOwnedVectorUInt64:
+    is_owned: bool
+
+    def __init__(self) -> None: ...
+    def push_back(self, x: int) -> None: ...
+    def clear(self) -> None: ...
+    def data(self) -> Any: ...
+    def size(self) -> int: ...
+    def at(self, n: int) -> int: ...
+    def resize(self, n: int) -> None: ...
+    def swap(self, other: MaybeOwnedVectorUInt64) -> None: ...
 
 class MaybeOwnedVectorFloat32:
     is_owned: bool
 
     def __init__(self) -> None: ...
-    def size(self) -> int: ...
+    def push_back(self, x: float) -> None: ...
+    def clear(self) -> None: ...
     def data(self) -> Any: ...
+    def size(self) -> int: ...
+    def at(self, n: int) -> float: ...
     def resize(self, n: int) -> None: ...
+    def swap(self, other: MaybeOwnedVectorFloat32) -> None: ...
 
 # Memory utilities
 def memcpy(dest: Any, src: Any, n: int) -> Any: ...

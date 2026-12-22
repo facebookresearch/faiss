@@ -77,8 +77,6 @@ SignBitFactorsWithError compute_factors_from_intermediates(
         MetricType metric_type,
         bool compute_error) {
     constexpr float epsilon = std::numeric_limits<float>::epsilon();
-    constexpr float kConstEpsilon =
-            1.9f; // Error bound constant from RaBitQ paper
     const float inv_d_sqrt =
             (d == 0) ? 1.0f : (1.0f / std::sqrt(static_cast<float>(d)));
 
@@ -329,7 +327,7 @@ float compute_full_multibit_distance(
         size_t d,
         size_t ex_bits,
         MetricType metric_type) {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_A0_SPR>(
+    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT>(
             [&]<SIMDLevel SL>() {
                 return compute_full_multibit_distance<SL>(
                         sign_bits,
