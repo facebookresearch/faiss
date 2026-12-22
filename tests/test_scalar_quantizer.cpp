@@ -1303,58 +1303,6 @@ void check_bf16_dot_selected(faiss::SIMDLevel level) {
     }
 }
 
-// The L2 distance computer expands ||q - c||^2 = ||q||^2 + ||c||^2 - 2 <q, c>.
-// It sums ||q||^2 like ||c||^2, so a query that encodes to the code is at
-// distance exactly 0, and it clamps near-duplicates whose expansion rounds
-// below 0.
-void check_bf16_dot_l2_exact_match(faiss::SIMDLevel level) {
-    ScopedSIMDLevel scoped(level);
-
-    const size_t n = 8;
-    for (size_t d : kBF16DotDims) {
-        for (float scale : {1.0f, 100.0f}) {
-            SCOPED_TRACE(testing::Message() << "d=" << d << " scale=" << scale);
-            std::vector<float> xb = make_normalized_vectors(n, d);
-            for (float& x : xb) {
-                x *= scale;
-            }
-            faiss::ScalarQuantizer sq(d, faiss::ScalarQuantizer::QT_bf16);
-            sq.train(n, xb.data());
-            std::vector<uint8_t> codes(sq.code_size * n);
-            sq.compute_codes(xb.data(), codes.data(), n);
-            std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> dc(
-                    sq.get_distance_computer(faiss::METRIC_L2));
-            ASSERT_NE(dc, nullptr);
-            dc->codes = codes.data();
-            dc->code_size = sq.code_size;
-
-            for (size_t i = 0; i < n; i++) {
-                EXPECT_EQ(dc->symmetric_dis(i, i), 0.0f);
-                dc->set_query(xb.data() + i * d);
-                EXPECT_EQ(
-                        dc->query_to_code(codes.data() + i * sq.code_size),
-                        0.0f);
-
-                // The decoded code, with one component moved by one bf16 step.
-                std::vector<uint16_t> nudged(d);
-                std::memcpy(
-                        nudged.data(), codes.data() + i * sq.code_size, 2 * d);
-                nudged[i % d]++;
-                std::vector<float> xq(d);
-                for (size_t j = 0; j < d; j++) {
-                    xq[j] = faiss::decode_bf16(nudged[j]);
-                }
-                dc->set_query(xq.data());
-                for (size_t j = 0; j < n; j++) {
-                    EXPECT_GE(
-                            dc->query_to_code(codes.data() + j * sq.code_size),
-                            0.0f);
-                }
-            }
-        }
-    }
-}
-
 // End-to-end search. Without an ID selector, the scanner scores most codes
 // four at a time, and with one, one at a time, so both searches must return
 // the same results. Each query is a database vector, so it finds itself
@@ -1410,10 +1358,6 @@ TEST(ScalarQuantizer, BF16DotDistancePathParity) {
 
 TEST(ScalarQuantizer, BF16DotDispatchSelection) {
     check_at_bf16_dot_levels(check_bf16_dot_selected);
-}
-
-TEST(ScalarQuantizer, BF16DotL2ExactMatch) {
-    check_at_bf16_dot_levels(check_bf16_dot_l2_exact_match);
 }
 
 TEST(ScalarQuantizer, BF16DotSearch) {

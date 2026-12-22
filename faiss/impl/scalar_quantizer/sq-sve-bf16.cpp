@@ -10,8 +10,8 @@
 // ARM_NEON.
 
 #include <faiss/impl/scalar_quantizer/scanners.h>
+#include <faiss/utils/bf16.h>
 
-#include <algorithm>
 #include <vector>
 
 #include <arm_sve.h>
@@ -188,15 +188,74 @@ FAISS_ALWAYS_INLINE float bf16_norm_sq(const uint16_t* x, size_t d) {
     return sum(cc0);
 }
 
-// ||q - c||^2 = ||q||^2 + ||c||^2 - 2 <q, c>, clamped at 0, because the
-// expansion can round below 0 for near-duplicates.
-FAISS_ALWAYS_INLINE float l2_finish(float q_norm_sq, float cc, float qc) {
-    return std::max(q_norm_sq + cc - 2.0f * qc, 0.0f);
+// The bf16 value of the 32-bit lanes of pg at p, in fp32. A bf16 value shifted
+// left by 16 bits is its exact fp32 value.
+FAISS_ALWAYS_INLINE svfloat32_t
+load_bf16_as_f32(svbool_t pg, const uint16_t* p) {
+    return svreinterpret_f32_u32(svlsl_n_u32_x(pg, svld1uh_u32(pg, p), 16));
 }
 
-// Each code is finished straight from its vector sums. Collecting them in
-// small local arrays first is slower: GCC 11 moves them through general
-// registers.
+// Adds block i of the squared differences between q and c to acc.
+FAISS_ALWAYS_INLINE void squared_differences_block(
+        svbool_t pg,
+        const uint16_t* q,
+        const uint16_t* c,
+        size_t i,
+        svfloat32_t& acc) {
+    const svfloat32_t diff = svsub_f32_x(
+            pg, load_bf16_as_f32(pg, q + i), load_bf16_as_f32(pg, c + i));
+    acc = svmla_f32_m(pg, acc, diff, diff);
+}
+
+// ||q - c||^2 as the sum of the squared differences, in fp32. The 4
+// accumulators let consecutive FMAs run in parallel. Few codes come here, so
+// the function is not inlined into the loops over the codes.
+FAISS_NOINLINE float bf16_l2_from_differences(
+        const uint16_t* q,
+        const uint16_t* c,
+        size_t d) {
+    const size_t step = svcntw();
+    const svbool_t pt = svptrue_b32();
+    svfloat32_t acc0 = svdup_f32(0.0f), acc1 = acc0, acc2 = acc0, acc3 = acc0;
+    size_t i = 0;
+    for (; i + 4 * step <= d; i += 4 * step) {
+        squared_differences_block(pt, q, c, i, acc0);
+        squared_differences_block(pt, q, c, i + step, acc1);
+        squared_differences_block(pt, q, c, i + 2 * step, acc2);
+        squared_differences_block(pt, q, c, i + 3 * step, acc3);
+    }
+    for (; i < d; i += step) {
+        squared_differences_block(svwhilelt_b32_u64(i, d), q, c, i, acc0);
+    }
+    return svaddv_f32(
+            pt,
+            svadd_f32_x(
+                    pt,
+                    svadd_f32_x(pt, acc0, acc1),
+                    svadd_f32_x(pt, acc2, acc3)));
+}
+
+// dis if the expansion ||q||^2 + ||c||^2 - 2 <q, c> = dis is accurate
+// (kBF16L2ExpansionMinRatio), else the sum of the squared differences.
+FAISS_ALWAYS_INLINE float l2_check(
+        const uint16_t* q,
+        const uint16_t* c,
+        size_t d,
+        float q_norm_sq,
+        float c_norm_sq,
+        float dis) {
+    if (dis > kBF16L2ExpansionMinRatio * (q_norm_sq + c_norm_sq)) {
+        return dis;
+    }
+    return bf16_l2_from_differences(q, c, d);
+}
+
+// ||q - c||^2 = ||q||^2 + ||c||^2 - 2 <q, c>, or the sum of the squared
+// differences if the expansion is not accurate. All the vector sums are
+// reduced before the first check, so that a call to
+// bf16_l2_from_differences does not need to save them. The reduced values
+// are in scalars, not in local arrays: GCC 11 moves small local arrays
+// through general registers.
 template <size_t N>
 FAISS_ALWAYS_INLINE void bf16_l2(
         const uint16_t* q,
@@ -206,11 +265,21 @@ FAISS_ALWAYS_INLINE void bf16_l2(
         float (&dis)[N]) {
     svfloat32_t qc0, cc0, qc1, cc1, qc2, cc2, qc3, cc3;
     bf16_l2_sums<N>(q, c, d, qc0, cc0, qc1, cc1, qc2, cc2, qc3, cc3);
-    dis[0] = l2_finish(q_norm_sq, sum(cc0), sum(qc0));
-    if constexpr (N == 4) {
-        dis[1] = l2_finish(q_norm_sq, sum(cc1), sum(qc1));
-        dis[2] = l2_finish(q_norm_sq, sum(cc2), sum(qc2));
-        dis[3] = l2_finish(q_norm_sq, sum(cc3), sum(qc3));
+    const float c_norm_sq0 = sum(cc0);
+    const float dis0 = q_norm_sq + c_norm_sq0 - 2.0f * sum(qc0);
+    if constexpr (N == 1) {
+        dis[0] = l2_check(q, c[0], d, q_norm_sq, c_norm_sq0, dis0);
+    } else {
+        const float c_norm_sq1 = sum(cc1);
+        const float c_norm_sq2 = sum(cc2);
+        const float c_norm_sq3 = sum(cc3);
+        const float dis1 = q_norm_sq + c_norm_sq1 - 2.0f * sum(qc1);
+        const float dis2 = q_norm_sq + c_norm_sq2 - 2.0f * sum(qc2);
+        const float dis3 = q_norm_sq + c_norm_sq3 - 2.0f * sum(qc3);
+        dis[0] = l2_check(q, c[0], d, q_norm_sq, c_norm_sq0, dis0);
+        dis[1] = l2_check(q, c[1], d, q_norm_sq, c_norm_sq1, dis1);
+        dis[2] = l2_check(q, c[2], d, q_norm_sq, c_norm_sq2, dis2);
+        dis[3] = l2_check(q, c[3], d, q_norm_sq, c_norm_sq3, dis3);
     }
 }
 
