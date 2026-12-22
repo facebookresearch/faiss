@@ -123,7 +123,7 @@ RangeSearchPartialResult::RangeSearchPartialResult(RangeSearchResult* res_in)
 
 /// begin a new result
 RangeQueryResult& RangeSearchPartialResult::new_result(idx_t qno) {
-    RangeQueryResult qres = {qno, 0, this};
+    RangeQueryResult qres = {qno, 0, this, {}};
     queries.push_back(qres);
     return queries.back();
 }
@@ -246,6 +246,8 @@ void TimeoutCallback::set_timeout(double timeout_in_seconds) {
 }
 
 bool TimeoutCallback::want_interrupt() {
+    static std::mutex mutex;
+    std::lock_guard<std::mutex> guard(mutex);
     if (timeout == 0) {
         return false;
     }

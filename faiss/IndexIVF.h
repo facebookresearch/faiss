@@ -115,6 +115,20 @@ struct SearchParametersIVF : SearchParameters {
     /// uses implementation 10 for this option.
     size_t max_empty_result_buckets = 0;
 
+    /// k-NN only: test the IDSelector only on codes whose distance would enter
+    /// the result heap. Faster when the selector costs more than a distance
+    /// and accepts most codes; slower when it rejects most codes.
+    ///
+    /// is_member must return the same answer for an id during the whole
+    /// search. Then the results are the same with or without this option, so
+    /// a scan that does not implement it ignores it. With it,
+    /// IndexIVFStats::ndis counts every scanned code.
+    ///
+    /// Only the batched IVF-SQ scan implements it, and only with unlimited
+    /// max_codes. The uniform, TurboQuant and 0-bit SQ types and the other
+    /// IVF indexes test the selector first.
+    bool sel_after_distance = false;
+
     SearchParameters* quantizer_params = nullptr;
     /// context object to pass to InvertedLists
     void* inverted_list_context = nullptr;
@@ -456,7 +470,7 @@ struct IndexIVF : Index, IndexIVFInterface {
      *                   include the list ids in the code (in this case add
      *                   ceil(log8(nlist)) to the code size)
      */
-    void search_and_return_codes(
+    virtual void search_and_return_codes(
             idx_t n,
             const float* x,
             idx_t k,
@@ -549,6 +563,9 @@ struct InvertedListScanner {
     /// search in this subset of ids
     const IDSelector* sel;
 
+    /// see SearchParametersIVF::sel_after_distance
+    bool sel_after_distance = false;
+
     InvertedListScanner(
             bool store_pairs_in = false,
             const IDSelector* sel_in = nullptr)
@@ -565,6 +582,13 @@ struct InvertedListScanner {
 
     /// compute a single query-to-code distance
     virtual float distance_to_code(const uint8_t* code) const = 0;
+
+    /** compute the distances to n consecutive codes of code_size bytes. A
+     * distance can differ in the last bits from distance_to_code. */
+    virtual void distances_to_codes(
+            size_t n,
+            const uint8_t* codes,
+            float* distances) const;
 
     /** scan a set of codes, compute distances to current query, and
      * update heap of results if necessary. Default implementation
@@ -637,11 +661,30 @@ struct IndexIVFStats {
         reset();
     }
     void reset();
+    /** Adds the counters of other to this one. The adds are atomic, so
+     *  several threads can add to the same IndexIVFStats at once. This is
+     *  what makes concurrent searches safe on the global indexIVF_stats. */
     void add(const IndexIVFStats& other);
 };
 
 // global var that collects them all
 FAISS_API extern IndexIVFStats indexIVF_stats;
+
+/** Adds the counters of one search call to stats, or to indexIVF_stats if
+ *  stats is null. The adds are atomic, as in IndexIVFStats::add. */
+void add_search_stats(
+        size_t nq,
+        size_t nlist,
+        size_t ndis,
+        size_t nheap_updates = 0,
+        IndexIVFStats* stats = nullptr);
+
+/** Adds the times of one search call to stats, or to indexIVF_stats if
+ *  stats is null. The adds are atomic, as in IndexIVFStats::add. */
+void add_search_times(
+        double quantization_time,
+        double search_time,
+        IndexIVFStats* stats = nullptr);
 
 } // namespace faiss
 

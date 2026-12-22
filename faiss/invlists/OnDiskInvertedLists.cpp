@@ -11,6 +11,8 @@
 
 #include <pthread.h>
 
+#include <atomic>
+#include <cerrno>
 #include <memory>
 #include <unordered_set>
 
@@ -152,22 +154,22 @@ struct OnDiskInvertedLists::OngoingPrefetch {
             if (list_no == -1) {
                 return false;
             }
-            const OnDiskInvertedLists* od = pf->od;
-            od->locks->lock_1(list_no);
-            size_t n = od->list_size(list_no);
-            const idx_t* idx = od->get_ids(list_no);
-            const uint8_t* codes = od->get_codes(list_no);
+            const OnDiskInvertedLists* invlists = pf->od;
+            invlists->locks->lock_1(static_cast<int>(list_no));
+            size_t n = invlists->list_size(list_no);
+            const idx_t* idx = invlists->get_ids(list_no);
+            const uint8_t* codes = invlists->get_codes(list_no);
             int cs = 0;
             for (size_t i = 0; i < n; i++) {
                 cs += idx[i];
             }
             const idx_t* codes8 = (const idx_t*)codes;
-            size_t n8 = n * od->code_size / 8;
+            size_t n8 = n * invlists->code_size / 8;
 
             for (size_t i = 0; i < n8; i++) {
                 cs += codes8[i];
             }
-            od->locks->unlock_1(list_no);
+            invlists->locks->unlock_1(static_cast<int>(list_no));
 
             global_cs += cs & 1;
             return true;
@@ -182,6 +184,11 @@ struct OnDiskInvertedLists::OngoingPrefetch {
 
     // mutex for the list of tasks
     pthread_mutex_t mutex;
+
+    // Tracks whether `threads` holds spawned pthreads waiting to be joined,
+    // allowing a lock-free fast exit when prefetching is disabled and idle
+    // while still draining active threads on `n <= 0` or dynamic disable.
+    std::atomic<bool> has_unjoined_threads{false};
 
     // pretext to avoid code below to be optimized out
     static int global_cs;
@@ -235,12 +242,19 @@ struct OnDiskInvertedLists::OngoingPrefetch {
                     list_ids.push_back(list_no);
                 }
             }
+            nt = std::min(nt, static_cast<int>(list_ids.size()));
+        }
+
+        if (nt > 0) {
+            has_unjoined_threads.store(true, std::memory_order_release);
             // prepare threads
             threads.resize(nt);
             for (Thread& th : threads) {
                 th.pf = this;
                 pthread_create(&th.pth, nullptr, prefetch_list, &th);
             }
+        } else {
+            has_unjoined_threads.store(false, std::memory_order_release);
         }
         pthread_mutex_unlock(&mutex);
     }
@@ -250,6 +264,7 @@ struct OnDiskInvertedLists::OngoingPrefetch {
         for (auto& th : threads) {
             pthread_join(th.pth, nullptr);
         }
+        has_unjoined_threads.store(false, std::memory_order_release);
         pthread_mutex_unlock(&mutex);
         pthread_mutex_destroy(&mutex);
         pthread_mutex_destroy(&list_ids_mutex);
@@ -259,6 +274,18 @@ struct OnDiskInvertedLists::OngoingPrefetch {
 int OnDiskInvertedLists::OngoingPrefetch::global_cs = 0;
 
 void OnDiskInvertedLists::prefetch_lists(const idx_t* list_nos, int n) const {
+    // Lock-free fast exit when background pthread prefetching is disabled
+    // (prefetch_nthread <= 0) or when n <= 0, provided there are no
+    // previously spawned prefetch threads waiting to be drained/joined.
+    // External multi-threaded callers that set prefetch_nthread = 0 avoid
+    // serializing on OngoingPrefetch::mutex and list_ids_mutex on every query.
+    if (pf == nullptr) {
+        return;
+    }
+    if ((n <= 0 || prefetch_nthread <= 0) &&
+        !pf->has_unjoined_threads.load(std::memory_order_acquire)) {
+        return;
+    }
     pf->prefetch_lists(list_nos, n);
 }
 
@@ -737,23 +764,7 @@ InvertedLists* OnDiskInvertedListsIOHook::read(IOReader* f, int io_flags)
         od->filename.assign(x.begin(), x.end());
 
         if (io_flags & IO_FLAG_ONDISK_SAME_DIR) {
-            FileIOReader* reader = dynamic_cast<FileIOReader*>(f);
-            FAISS_THROW_IF_NOT_MSG(
-                    reader,
-                    "IO_FLAG_ONDISK_SAME_DIR only supported "
-                    "when reading from file");
-            std::string indexname = reader->name;
-            std::string dirname = "./";
-            size_t slash = indexname.find_last_of('/');
-            if (slash != std::string::npos) {
-                dirname = indexname.substr(0, slash + 1);
-            }
-            std::string filename = od->filename;
-            slash = filename.find_last_of('/');
-            if (slash != std::string::npos) {
-                filename = filename.substr(slash + 1);
-            }
-            filename = dirname + filename;
+            std::string filename = ondisk_same_dir_filename(f, od->filename);
             printf("IO_FLAG_ONDISK_SAME_DIR: "
                    "updating ondisk filename from %s to %s\n",
                    od->filename.c_str(),
