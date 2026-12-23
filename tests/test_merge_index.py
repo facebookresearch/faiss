@@ -105,6 +105,51 @@ class TestMerge2(unittest.TestCase):
     def test_merge_IVFFastScan(self):
         self.do_fast_scan_test("IVF20,PQ5x4fs", 123, with_add_id=True)
 
+    def test_merge_IVFFastScan_n_per_block_aligned(self):
+        # Single list so the destination list size equals n_per_block (32),
+        # which is block-aligned even though 32 % block_size (96) != 0.
+        self.do_fast_scan_test("IVF1,PQ5x4fs", 32, with_add_id=True)
+
+    def test_merge_IVFFastScan_block_size_aligned(self):
+        # Single list with size1 = 384 = 4 * block_size (96 for PQ5x4fs):
+        # copying n_block * block_size bytes at offset o_block * block_size
+        # overflows AlignedTable's 4096-byte allocation and over-reads source.
+        self.do_fast_scan_test("IVF1,PQ5x4fs", 384, with_add_id=True)
+
+    def test_merge_IVFFastScan_then_add(self):
+        # Non-block-aligned merge growing into a new block must zero-initialize
+        # trailing slots; a later add() ORs new codes into padding via
+        # pq4_pack_codes_range.
+        ds = SyntheticDataset(110, 1000, 160, 100)
+        xb = ds.get_database()
+        index_trained = faiss.index_factory(ds.d, "IVF1,PQ5x4fs")
+        index_trained.train(ds.get_train())
+
+        ref = faiss.clone_index(index_trained)
+        ref.add(-xb[:96])
+        ref.add(xb[96:])
+        _, Iref = ref.search(ds.get_queries(), 5)
+
+        index1 = faiss.clone_index(index_trained)
+        index2 = faiss.clone_index(index_trained)
+        # Populate 5 blocks (480 B, capacity 512 B) with codes from -xb and
+        # shrink back to 3 blocks (288 B, same 512 B capacity) so block 4 holds
+        # distinct nonzero bytes in spare capacity without reallocation.
+        index1.add(-xb)
+        bil1 = faiss.downcast_InvertedLists(index1.invlists)
+        bil1.resize(0, 96)
+        index1.ntotal = 96
+
+        # Add 4 vectors into block 3 (zeroed by resize), leaving block 4 dirty.
+        index1.add(xb[96:100])
+        index2.add(xb[100:135])
+        # Non-block-aligned merge (o=100 -> 135) expands into block 4.
+        index1.merge_from(index2, add_id=100)
+        # Appending remaining vectors ORs into slots [135..159] of block 4.
+        index1.add(xb[135:160])
+        _, Inew = index1.search(ds.get_queries(), 5)
+        np.testing.assert_array_equal(Inew, Iref)
+
     def do_test_with_ids(self, factory_key):
         ds = SyntheticDataset(32, 300, 300, 100)
         rs = np.random.RandomState(123)
@@ -166,3 +211,123 @@ class TestRemoveFastScan(unittest.TestCase):
             "IVF20,PQ5x4fs",
             faiss.DirectMap.Hashtable,
         )
+
+
+class TestBlockInvertedLists(unittest.TestCase):
+
+    def test_add_entries_without_packer(self):
+        n_per_block = 32
+        block_size = 64
+        bil = faiss.BlockInvertedLists(1, n_per_block, block_size)
+
+        ids0 = np.arange(n_per_block, dtype="int64")
+        blk0 = np.arange(block_size, dtype="uint8")
+        ids1 = np.arange(n_per_block, 3 * n_per_block, dtype="int64")
+        blk1 = np.arange(block_size, 3 * block_size, dtype="uint8")
+        ids2 = np.arange(3 * n_per_block, 3 * n_per_block + 5, dtype="int64")
+        blk2 = np.zeros(block_size, dtype="uint8")
+        blk2[:10] = np.arange(1, 11, dtype="uint8")
+
+        self.assertEqual(
+            bil.add_entries(
+                0, n_per_block, faiss.swig_ptr(ids0), faiss.swig_ptr(blk0)
+            ),
+            0,
+        )
+        # o = n_per_block (32) is block-aligned despite 32 % block_size != 0.
+        self.assertEqual(
+            bil.add_entries(
+                0, 2 * n_per_block, faiss.swig_ptr(ids1), faiss.swig_ptr(blk1)
+            ),
+            n_per_block,
+        )
+        # 4th block fills AlignedTable's exact 256-byte capacity boundary.
+        self.assertEqual(
+            bil.add_entries(0, 5, faiss.swig_ptr(ids2), faiss.swig_ptr(blk2)),
+            3 * n_per_block,
+        )
+        total = 3 * n_per_block + 5
+        expected_ids = np.concatenate([ids0, ids1, ids2])
+        expected_codes = np.concatenate([blk0, blk1, blk2])
+        self.assertEqual(bil.list_size(0), total)
+        np.testing.assert_array_equal(
+            faiss.rev_swig_ptr(bil.get_ids(0), total), expected_ids
+        )
+        np.testing.assert_array_equal(
+            faiss.rev_swig_ptr(bil.get_codes(0), 4 * block_size), expected_codes
+        )
+
+        # Non-block-aligned append crossing a block boundary without a packer
+        # must raise without mutating ids or codes.
+        ids3 = np.arange(total, total + n_per_block, dtype="int64")
+        blk3 = np.full(block_size, 0x33, dtype="uint8")
+        with self.assertRaisesRegex(RuntimeError, "missing code packer"):
+            bil.add_entries(
+                0, n_per_block, faiss.swig_ptr(ids3), faiss.swig_ptr(blk3)
+            )
+        self.assertEqual(bil.list_size(0), total)
+        np.testing.assert_array_equal(
+            faiss.rev_swig_ptr(bil.get_ids(0), total), expected_ids
+        )
+        np.testing.assert_array_equal(
+            faiss.rev_swig_ptr(bil.get_codes(0), 4 * block_size), expected_codes
+        )
+        # Round-trip serialization checks codes[0].size() stayed 4 * block_size.
+        writer = faiss.VectorIOWriter()
+        faiss.write_InvertedLists(bil, writer)
+        reader = faiss.VectorIOReader()
+        reader.data = writer.data
+        loaded = faiss.downcast_InvertedLists(faiss.read_InvertedLists(reader))
+        self.assertEqual(loaded.list_size(0), total)
+
+    def test_add_entries_padded_block_size(self):
+        # block_size (160) > n_per_block * packer->code_size (32 * 4 = 128).
+        # Appending at o = 160 (a multiple of both n_per_block and block_size)
+        # exercises the byte offset (o / n_per_block) * block_size = 800 vs
+        # the buggy o * packer->code_size = 640.
+        n_per_block = 32
+        block_size = 160
+        packer = faiss.CodePackerFlat(4)
+        packer.nvec = n_per_block
+        packer.block_size = block_size
+        packer.thisown = False
+        bil = faiss.BlockInvertedLists(1, packer)
+
+        n0 = 5 * n_per_block
+        ids0 = np.arange(n0, dtype="int64")
+        blk0 = (np.arange(5 * block_size, dtype="uint16") % 256).astype(
+            "uint8"
+        )
+        ids1 = np.arange(n0, n0 + n_per_block, dtype="int64")
+        blk1 = ((np.arange(block_size, dtype="uint16") + 100) % 256).astype(
+            "uint8"
+        )
+
+        self.assertEqual(
+            bil.add_entries(
+                0, n0, faiss.swig_ptr(ids0), faiss.swig_ptr(blk0)
+            ),
+            0,
+        )
+        self.assertEqual(
+            bil.add_entries(
+                0, n_per_block, faiss.swig_ptr(ids1), faiss.swig_ptr(blk1)
+            ),
+            n0,
+        )
+        got_codes = faiss.rev_swig_ptr(bil.get_codes(0), 6 * block_size)
+        np.testing.assert_array_equal(got_codes[: 5 * block_size], blk0)
+        np.testing.assert_array_equal(got_codes[5 * block_size :], blk1)
+
+    def do_test_invalid_block_params(self, n_per_block, block_size):
+        ids = np.array([0], dtype="int64")
+        blk = np.zeros(64, dtype="uint8")
+        bil = faiss.BlockInvertedLists(1, n_per_block, block_size)
+        with self.assertRaises(RuntimeError):
+            bil.add_entries(0, 1, faiss.swig_ptr(ids), faiss.swig_ptr(blk))
+
+    def test_add_entries_zero_n_per_block(self):
+        self.do_test_invalid_block_params(0, 64)
+
+    def test_add_entries_zero_block_size(self):
+        self.do_test_invalid_block_params(32, 0)
