@@ -355,6 +355,7 @@ set(FAISS_HEADERS
   impl/DeterministicNNDescent.h
   impl/NNDescent.h
   impl/NSG.h
+  impl/pipnn/BuildBackend.h
   impl/pipnn/HashPrune.h
   impl/pipnn/Partition.h
   impl/nndescent/gram.h

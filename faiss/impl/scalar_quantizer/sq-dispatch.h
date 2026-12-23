@@ -353,13 +353,18 @@ template <SIMDLevel SL2>
 constexpr bool supports_float16_masked_tail =
         SL2 == SIMDLevel::AVX512 || SL2 == SIMDLevel::AVX2;
 
+// At ARM_NEON and AVX2, every distance computer and scanner processes the
+// partial last block, so they take any d. At AVX512_SPR, the QT_bf16 ones do.
 template <SIMDLevel SL2>
 constexpr bool is_dimension_compatible(
         size_t d,
         ScalarQuantizer::QuantizerType qtype) {
-    return (supports_float16_masked_tail<SL2> &&
-            (qtype == ScalarQuantizer::QT_fp16 ||
-             qtype == ScalarQuantizer::QT_bf16)) ||
+    return SL2 == SIMDLevel::ARM_NEON || SL2 == SIMDLevel::AVX2 ||
+            (SL2 == SIMDLevel::AVX512_SPR &&
+             qtype == ScalarQuantizer::QT_bf16) ||
+            (supports_float16_masked_tail<SL2> &&
+             (qtype == ScalarQuantizer::QT_fp16 ||
+              qtype == ScalarQuantizer::QT_bf16)) ||
             is_dimension_compatible<SL2>(d);
 }
 
@@ -570,6 +575,10 @@ SQDistanceComputer* select_distance_computer_body(
                     d, new_dc);
 
         case ScalarQuantizer::QT_bf16:
+            if constexpr (DistanceComputerBF16Dot<Sim, SL2>::available) {
+                return new DistanceComputerBF16Dot<Sim, SL2>(
+                        static_cast<int>(d), trained);
+            }
             return with_float16_dc_template<QuantizerBF16<SL2>, Sim, SL2>(
                     d, new_dc);
 
@@ -780,6 +789,11 @@ InvertedListScanner* sq_select_InvertedListScanner<THE_LEVEL_TO_DISPATCH>(
                         Similarity,
                         SL2>(d, scan);
             case ScalarQuantizer::QT_bf16:
+                if constexpr (DistanceComputerBF16Dot<Similarity, SL2>::
+                                      available) {
+                    return scan.template
+                    operator()<DistanceComputerBF16Dot<Similarity, SL2>>();
+                }
                 return with_float16_dc_template<
                         QuantizerBF16<SL2>,
                         Similarity,

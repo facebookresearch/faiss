@@ -173,6 +173,26 @@ __version__ = "%d.%d.%d" % (
     FAISS_VERSION_PATCH,
 )
 
+
+def get_system_info() -> str:
+    """Return the Platform section of a Python issue report.
+
+    Fill in the installation source and select the devices used before posting.
+    """
+    import platform
+
+    options = get_compile_options().strip() or "unknown"
+    return (
+        f"OS: {platform.platform()}\n\n"
+        f"Faiss version: {__version__}\n\n"
+        "Installed from: <!-- fill in -->\n\n"
+        f"Faiss compilation options: {options}\n\n"
+        "Running on:\n- [ ] CPU\n- [ ] GPU\n\n"
+        "Interface:\n- [ ] C++\n- [x] Python "
+        f"{platform.python_version()}"
+    )
+
+
 logger = logging.getLogger(__name__)
 
 class_wrappers.handle_Clustering(Clustering)

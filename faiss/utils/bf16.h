@@ -42,6 +42,13 @@ inline float decode_bf16(const uint16_t v) {
     return fp.as_f32;
 }
 
+// The distance computers with bf16 dot product instructions compute the L2
+// distance as ||x||^2 + ||y||^2 - 2 <x, y>. The rounding error of this
+// expansion grows with ||x||^2 + ||y||^2. If the result is not larger than
+// this fraction of ||x||^2 + ||y||^2, for example 0, negative, NaN or
+// infinite, they compute the distance again from the differences x_i - y_i.
+constexpr float kBF16L2ExpansionMinRatio = 1.0f / 256;
+
 namespace {
 
 inline void encode_bf16_simd(const float* src, uint16_t* dst, size_t n) {
