@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="namespacefaiss_1_1emeans__detail" kind="namespace" language="C++">
+    <compoundname>faiss::emeans_detail</compoundname>
+    <sectiondef kind="func">
+      <memberdef kind="function" id="Emeans_8h_1ab4657e846239468b8658d81f7d14754c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::emeans_detail::train_emeans_centroids</definition>
+        <argsstring>(Emeans &amp;em, idx_t n, const uint8_t *x, NumericType numeric_type, const Index *codec)</argsstring>
+        <name>train_emeans_centroids</name>
+        <qualifiedname>faiss::emeans_detail::train_emeans_centroids</qualifiedname>
+        <param>
+          <type><ref refid="structfaiss_1_1Emeans" kindref="compound">Emeans</ref> &amp;</type>
+          <declname>em</declname>
+        </param>
+        <param>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
+          <declname>n</declname>
+        </param>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>x</declname>
+        </param>
+        <param>
+          <type>NumericType</type>
+          <declname>numeric_type</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> *</type>
+          <declname>codec</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Train e-means centroids without exporting the full-input assignments vector.</para>
+<para>Used by <ref refid="structfaiss_1_1IndexIVF" kindref="compound">IndexIVF</ref>, which only consumes em.centroids: closing handover still runs on the sampled subset when em.capture_assignments is true, producing bit-identical centroids to train_ex() / train_encoded() while avoiding the O(n) em.assignments allocation. Leaves em.assignments empty. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Emeans.h" line="207" column="6" declfile="faiss/Emeans.h" declline="207" declcolumn="6"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/Emeans.h" line="198" column="1"/>
+  </compounddef>
+</doxygen>

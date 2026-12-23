@@ -1264,8 +1264,11 @@
     <member refid="structfaiss_1_1EmeansParameters_1a00f48d6061f4a85b1d40475db0b8cf2e" kind="variable"><name>verbose</name></member>
     <member refid="structfaiss_1_1EmeansParameters_1ad7779330e9b453bae83d17860fc3b909" kind="variable"><name>spherical</name></member>
     <member refid="structfaiss_1_1EmeansParameters_1a946256011941b5e59b454f3c9c71e1a2" kind="variable"><name>capture_assignments</name></member>
+    <member refid="structfaiss_1_1EmeansParameters_1a4557cfc21e92f7b24e7180cc9d8b980f" kind="variable"><name>decode_block_size</name></member>
     <member refid="structfaiss_1_1Emeans_1a52d79b98e863fc80f866b33a1dc15f3c" kind="function"><name>Emeans</name></member>
     <member refid="structfaiss_1_1Emeans_1a895f072bdeebee0985029f1257808d2f" kind="function"><name>train</name></member>
+    <member refid="structfaiss_1_1Emeans_1ae0982a8021660525adddfc18ecfa24fb" kind="function"><name>train_ex</name></member>
+    <member refid="structfaiss_1_1Emeans_1a15b4832bfaa5c96e399c9ba1928a8b29" kind="function"><name>train_encoded</name></member>
     <member refid="structfaiss_1_1Emeans_1ad0de151c74651c4ca511a03630c53fe2" kind="function"><name>begin</name></member>
     <member refid="structfaiss_1_1Emeans_1a8cc537fec33e3b74909a050749d18aee" kind="function"><name>accumulate</name></member>
     <member refid="structfaiss_1_1Emeans_1adf77c5f0a1a8bbf38ee8e63dceb9d775" kind="function"><name>update</name></member>
@@ -1284,6 +1287,7 @@
     <member refid="structfaiss_1_1EmeansParameters_1a00f48d6061f4a85b1d40475db0b8cf2e" kind="variable"><name>verbose</name></member>
     <member refid="structfaiss_1_1EmeansParameters_1ad7779330e9b453bae83d17860fc3b909" kind="variable"><name>spherical</name></member>
     <member refid="structfaiss_1_1EmeansParameters_1a946256011941b5e59b454f3c9c71e1a2" kind="variable"><name>capture_assignments</name></member>
+    <member refid="structfaiss_1_1EmeansParameters_1a4557cfc21e92f7b24e7180cc9d8b980f" kind="variable"><name>decode_block_size</name></member>
   </compound>
   <compound refid="structfaiss_1_1EmeansRecipe" kind="struct"><name>faiss::EmeansRecipe</name>
     <member refid="structfaiss_1_1EmeansRecipe_1ad250b3f96e3532fc7641d57771b7533f" kind="variable"><name>batch_size</name></member>
@@ -16485,6 +16489,9 @@
     <member refid="EDENQuantizer_8h_1afee76f5f32655ef1c8bb05b6b0122910" kind="function"><name>compute_codes</name></member>
     <member refid="EDENQuantizer_8h_1a449ec5745d28bc53cfce440df421d2ae" kind="function"><name>decode</name></member>
     <member refid="EDENQuantizer_8h_1a84deae6a82170a2478ed0e9b48262333" kind="function"><name>get_distance_computer</name></member>
+  </compound>
+  <compound refid="namespacefaiss_1_1emeans__detail" kind="namespace"><name>faiss::emeans_detail</name>
+    <member refid="Emeans_8h_1ab4657e846239468b8658d81f7d14754c" kind="function"><name>train_emeans_centroids</name></member>
   </compound>
   <compound refid="namespacefaiss_1_1gpu" kind="namespace"><name>faiss::gpu</name>
     <member refid="namespacefaiss_1_1gpu_1a7cc8419f31f2cacf1db6f3fb4977eda6" kind="enum"><name>BBQCodeLayout</name></member>

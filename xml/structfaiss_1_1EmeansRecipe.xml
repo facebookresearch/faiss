@@ -17,7 +17,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Emeans.h" line="50" column="12" bodyfile="faiss/Emeans.h" bodystart="50" bodyend="-1"/>
+        <location file="faiss/Emeans.h" line="53" column="12" bodyfile="faiss/Emeans.h" bodystart="53" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1EmeansRecipe_1abf7954d881418ebb4524534cbdc41365" prot="public" static="no" mutable="no">
         <type>double</type>
@@ -32,7 +32,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Emeans.h" line="51" column="12" bodyfile="faiss/Emeans.h" bodystart="51" bodyend="-1"/>
+        <location file="faiss/Emeans.h" line="54" column="12" bodyfile="faiss/Emeans.h" bodystart="54" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1EmeansRecipe_1a179828d510f7f7eed833b89b54b5beb4" prot="public" static="no" mutable="no">
         <type>std::vector&lt; size_t &gt;</type>
@@ -47,7 +47,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Emeans.h" line="54" column="17" bodyfile="faiss/Emeans.h" bodystart="54" bodyend="-1"/>
+        <location file="faiss/Emeans.h" line="57" column="17" bodyfile="faiss/Emeans.h" bodystart="57" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1EmeansRecipe_1a813b3af297b69c20157542d546ec0407" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -62,7 +62,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Emeans.h" line="55" column="12" bodyfile="faiss/Emeans.h" bodystart="55" bodyend="-1"/>
+        <location file="faiss/Emeans.h" line="58" column="12" bodyfile="faiss/Emeans.h" bodystart="58" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -70,7 +70,7 @@
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/Emeans.h" line="49" column="1" bodyfile="faiss/Emeans.h" bodystart="49" bodyend="56"/>
+    <location file="faiss/Emeans.h" line="52" column="1" bodyfile="faiss/Emeans.h" bodystart="52" bodyend="59"/>
     <listofallmembers>
       <member refid="structfaiss_1_1EmeansRecipe_1abf7954d881418ebb4524534cbdc41365" prot="public" virt="non-virtual"><scope>faiss::EmeansRecipe</scope><name>alpha0</name></member>
       <member refid="structfaiss_1_1EmeansRecipe_1ad250b3f96e3532fc7641d57771b7533f" prot="public" virt="non-virtual"><scope>faiss::EmeansRecipe</scope><name>batch_size</name></member>

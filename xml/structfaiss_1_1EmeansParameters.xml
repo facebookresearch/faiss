@@ -162,6 +162,22 @@
         </inbodydescription>
         <location file="faiss/Emeans.h" line="45" column="10" bodyfile="faiss/Emeans.h" bodystart="45" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansParameters_1a4557cfc21e92f7b24e7180cc9d8b980f" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::EmeansParameters::decode_block_size</definition>
+        <argsstring></argsstring>
+        <name>decode_block_size</name>
+        <qualifiedname>faiss::EmeansParameters::decode_block_size</qualifiedname>
+        <initializer>= 32768</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>max rows decoded per codec-&gt;sa_decode() call in train_encoded(); must be &gt; 0 when using a codec </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Emeans.h" line="48" column="12" bodyfile="faiss/Emeans.h" bodystart="48" bodyend="-1"/>
+      </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
@@ -179,12 +195,13 @@
         <link refid="structfaiss_1_1EmeansParameters"/>
       </node>
     </inheritancegraph>
-    <location file="faiss/Emeans.h" line="25" column="1" bodyfile="faiss/Emeans.h" bodystart="25" bodyend="46"/>
+    <location file="faiss/Emeans.h" line="25" column="1" bodyfile="faiss/Emeans.h" bodystart="25" bodyend="49"/>
     <listofallmembers>
       <member refid="structfaiss_1_1EmeansParameters_1ab066b449c60246e3afaa3413ca5e1803" prot="public" virt="non-virtual"><scope>faiss::EmeansParameters</scope><name>alpha0</name></member>
       <member refid="structfaiss_1_1EmeansParameters_1ab6090dec62ee050948eb6ca27e2cb2a4" prot="public" virt="non-virtual"><scope>faiss::EmeansParameters</scope><name>batch_law</name></member>
       <member refid="structfaiss_1_1EmeansParameters_1ae7cea7937f2e7f4183e34525262eb0d8" prot="public" virt="non-virtual"><scope>faiss::EmeansParameters</scope><name>batch_size</name></member>
       <member refid="structfaiss_1_1EmeansParameters_1a946256011941b5e59b454f3c9c71e1a2" prot="public" virt="non-virtual"><scope>faiss::EmeansParameters</scope><name>capture_assignments</name></member>
+      <member refid="structfaiss_1_1EmeansParameters_1a4557cfc21e92f7b24e7180cc9d8b980f" prot="public" virt="non-virtual"><scope>faiss::EmeansParameters</scope><name>decode_block_size</name></member>
       <member refid="structfaiss_1_1EmeansParameters_1a1666347598b418144f3782dc272e9036" prot="public" virt="non-virtual"><scope>faiss::EmeansParameters</scope><name>max_points_per_centroid</name></member>
       <member refid="structfaiss_1_1EmeansParameters_1a1ceb67a8c631c18a1d6025473cd6f8d7" prot="public" virt="non-virtual"><scope>faiss::EmeansParameters</scope><name>nepochs</name></member>
       <member refid="structfaiss_1_1EmeansParameters_1ad5d9cac560111f5cb4b68f43c3259f6b" prot="public" virt="non-virtual"><scope>faiss::EmeansParameters</scope><name>seed</name></member>

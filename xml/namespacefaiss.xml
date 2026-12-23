@@ -432,6 +432,7 @@
     <innerclass refid="structfaiss_1_1SignBitFactorsWithError" prot="public">faiss::SignBitFactorsWithError</innerclass>
     <innerclass refid="structfaiss_1_1ExtraBitsFactors" prot="public">faiss::ExtraBitsFactors</innerclass>
     <innernamespace refid="namespacefaiss_1_1cppcontrib">faiss::cppcontrib</innernamespace>
+    <innernamespace refid="namespacefaiss_1_1emeans__detail">faiss::emeans_detail</innernamespace>
     <innernamespace refid="namespacefaiss_1_1gpu">faiss::gpu</innernamespace>
     <innernamespace refid="namespacefaiss_1_1gpu__metal">faiss::gpu_metal</innernamespace>
     <innernamespace refid="namespacefaiss_1_1detail">faiss::detail</innernamespace>
