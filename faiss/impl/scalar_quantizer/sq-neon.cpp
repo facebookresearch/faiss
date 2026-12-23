@@ -701,14 +701,26 @@ struct DCTemplate<
             SIMDLevel::ARM_NEON>;
 
     Quantizer quant;
-    std::vector<float> a, rmin, qa;
+    std::vector<float> a, rmin;
+    // Padded with zeros to a multiple of 8, so the tail block can load it.
+    std::vector<float> qa;
     float bias = 0;
 
     DCTemplate(size_t d, const std::vector<float>& trained)
-            : quant(d, trained), a(d), rmin(d), qa(d) {
+            : quant(d, trained), a(d), rmin(d), qa((d + 7) & ~size_t(7)) {
         if (!trained.empty()) {
             sq8::make_coefficients(trained.data(), d, a.data(), rmin.data());
         }
+    }
+
+    size_t d8() const {
+        return quant.d & ~size_t(7);
+    }
+
+    simd8float32 code_tail(const uint8_t* code) const {
+        return load_partial<simd8float32>(d8(), quant.d, [&](size_t j) {
+            return quant.reconstruct_component(code, j);
+        });
     }
 
     void set_query(const float* x) final {
@@ -723,8 +735,14 @@ struct DCTemplate<
     FAISS_NOINLINE float ip_decode_first(const uint8_t* code) const {
         Sim sim(q);
         sim.begin_8();
-        for (size_t i = 0; i < quant.d; i += 8) {
+        for (size_t i = 0; i < d8(); i += 8) {
             sim.add_8_components(quant.reconstruct_8_components(code, i));
+        }
+        if (d8() < quant.d) {
+            sim.add_8_components_2(
+                    code_tail(code),
+                    load_partial<simd8float32>(
+                            d8(), quant.d, [&](size_t j) { return q[j]; }));
         }
         return sim.result_8();
     }
@@ -737,16 +755,31 @@ struct DCTemplate<
             const uint8_t* const (&code_ptrs)[N],
             float (&dis)[N]) const {
         float32x4_t acc[N][2] = {};
-        for (size_t i = 0; i < quant.d; i += 8) {
+        const auto accumulate =
+                [&](size_t n, float32x4_t q0, float32x4_t q1, uint8x8_t bytes) {
+                    const uint16x8_t c = vmovl_u8(bytes);
+                    const float32x4_t lo =
+                            vcvtq_f32_u32(vmovl_u16(vget_low_u16(c)));
+                    const float32x4_t hi = vcvtq_f32_u32(vmovl_high_u16(c));
+                    acc[n][0] = vfmaq_f32(acc[n][0], q0, lo);
+                    acc[n][1] = vfmaq_f32(acc[n][1], q1, hi);
+                };
+        const size_t d8 = this->d8();
+        for (size_t i = 0; i < d8; i += 8) {
             const float32x4_t q0 = vld1q_f32(qa.data() + i);
             const float32x4_t q1 = vld1q_f32(qa.data() + i + 4);
             for (size_t n = 0; n < N; n++) {
-                const uint16x8_t c = vmovl_u8(vld1_u8(code_ptrs[n] + i));
-                const float32x4_t lo =
-                        vcvtq_f32_u32(vmovl_u16(vget_low_u16(c)));
-                const float32x4_t hi = vcvtq_f32_u32(vmovl_high_u16(c));
-                acc[n][0] = vfmaq_f32(acc[n][0], q0, lo);
-                acc[n][1] = vfmaq_f32(acc[n][1], q1, hi);
+                accumulate(n, q0, q1, vld1_u8(code_ptrs[n] + i));
+            }
+        }
+        if (d8 < quant.d) {
+            // qa is zero past d, so the padded code bytes do not contribute.
+            const float32x4_t q0 = vld1q_f32(qa.data() + d8);
+            const float32x4_t q1 = vld1q_f32(qa.data() + d8 + 4);
+            for (size_t n = 0; n < N; n++) {
+                uint8_t tail[8] = {};
+                std::memcpy(tail, code_ptrs[n] + d8, quant.d - d8);
+                accumulate(n, q0, q1, vld1_u8(tail));
             }
         }
         unsigned bad = 0;
@@ -791,10 +824,13 @@ struct DCTemplate<
         const uint8_t* c2 = codes + j * code_size;
         Sim sim(nullptr);
         sim.begin_8();
-        for (size_t k = 0; k < quant.d; k += 8) {
+        for (size_t k = 0; k < d8(); k += 8) {
             sim.add_8_components_2(
                     quant.reconstruct_8_components(c1, k),
                     quant.reconstruct_8_components(c2, k));
+        }
+        if (d8() < quant.d) {
+            sim.add_8_components_2(code_tail(c1), code_tail(c2));
         }
         return sim.result_8();
     }
