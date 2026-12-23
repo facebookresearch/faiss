@@ -135,9 +135,6 @@ void train_q1_impl(
 
     auto train_emeans = [&]() {
         FAISS_THROW_IF_MSG(
-                codec || numeric_type != Float32,
-                "cp.use_emeans needs uncompressed float32 training data");
-        FAISS_THROW_IF_MSG(
                 cp.use_super_kmeans || clustering_index,
                 "cp.use_emeans is incompatible with use_super_kmeans and a "
                 "user-provided clustering_index");
@@ -152,8 +149,9 @@ void train_q1_impl(
         emeans_cp.seed = detail::get_actual_rng_seed(cp.seed);
         emeans_cp.verbose = cp.verbose;
         emeans_cp.spherical = cp.spherical;
+        emeans_cp.decode_block_size = cp.decode_block_size;
         Emeans clus(static_cast<int>(d), static_cast<int>(nlist), emeans_cp);
-        clus.train(n, reinterpret_cast<const float*>(x));
+        emeans_detail::train_emeans_centroids(clus, n, x, numeric_type, codec);
         return clus.centroids;
     };
 
