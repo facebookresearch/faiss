@@ -113,7 +113,9 @@ struct QuantizerTemplate<
     const float *vmin, *vdiff;
 
     QuantizerTemplate(size_t d_in, const std::vector<float>& trained)
-            : d(d_in), vmin(trained.data()), vdiff(trained.data() + d_in) {}
+            : d(d_in),
+              vmin(trained.data()),
+              vdiff(trained.empty() ? nullptr : trained.data() + d_in) {}
 
     void encode_vector(const float* x, uint8_t* code) const final {
         for (size_t i = 0; i < d; i++) {
