@@ -3062,15 +3062,37 @@ struct DCTemplate<
     }
 
     float symmetric_dis(idx_t i, idx_t j) override {
-        // Not on the benchmark-critical path; scalar per-dim evaluation.
-        const uint16_t* a = (const uint16_t*)(codes + i * code_size);
-        const uint16_t* b = (const uint16_t*)(codes + j * code_size);
-        float accu = 0;
-        for (size_t k = 0; k < d; k++) {
-            float diff = decode_bf16(a[k]) - decode_bf16(b[k]);
-            accu += diff * diff;
+        if (d == 0) {
+            return 0.0f;
         }
-        return accu;
+        const auto* a =
+                reinterpret_cast<const uint16_t*>(codes + i * code_size);
+        const auto* b =
+                reinterpret_cast<const uint16_t*>(codes + j * code_size);
+        const size_t vl = __riscv_vsetvl_e16m2(d);
+        vfloat32m4_t acc = __riscv_vfmv_v_f_f32m4(0.0f, vl);
+
+        size_t k = 0;
+        for (; k + vl <= d; k += vl) {
+            const auto fa =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(a + k, vl), vl);
+            const auto fb =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(b + k, vl), vl);
+            const auto diff = __riscv_vfsub_vv_f32m4(fa, fb, vl);
+            acc = __riscv_vfmacc_vv_f32m4(acc, diff, diff, vl);
+        }
+        if (k < d) {
+            const size_t vt = __riscv_vsetvl_e16m2(d - k);
+            const auto fa =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(a + k, vt), vt);
+            const auto fb =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(b + k, vt), vt);
+            const auto diff = __riscv_vfsub_vv_f32m4(fa, fb, vt);
+            acc = __riscv_vfmacc_vv_f32m4_tu(acc, diff, diff, vt);
+        }
+        const auto sum = __riscv_vfredusum_vs_f32m4_f32m1(
+                acc, __riscv_vfmv_v_f_f32m1(0.0f, 1), vl);
+        return __riscv_vfmv_f_s_f32m1_f32(sum);
     }
 
     void query_to_codes_batch_4(

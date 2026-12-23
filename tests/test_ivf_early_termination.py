@@ -87,6 +87,54 @@ class TestIVFEarlyTermination(unittest.TestCase):
         assert_sorted_pairs_equal(
             self, lims_ref, D_ref, I_ref, lims_tst, D_tst, I_tst)
 
+    def test_range_search_respects_max_codes(self):
+        xb = np.array([[0.0], [1.0], [10.0], [11.0]], dtype=np.float32)
+        xq = xb[::2].copy()
+        quantizer = faiss.IndexFlatL2(1)
+        quantizer.add(xq)
+        index = faiss.IndexIVFFlat(quantizer, 1, 2)
+        index.add(xb)
+
+        # Every vector is in range. A budget of 3 scans one full list and
+        # part of the next list for each query.
+        params = faiss.SearchParametersIVF(nprobe=2)
+        lims, _, _ = index.range_search(xq, 200.0, params=params)
+        np.testing.assert_array_equal(lims, [0, 4, 8])
+
+        params.max_codes = int(np.iinfo(np.uintp).max)
+        lims, _, _ = index.range_search(xq, 200.0, params=params)
+        np.testing.assert_array_equal(lims, [0, 4, 8])
+
+        params.max_codes = 3
+        lims, _, _ = index.range_search(xq, 200.0, params=params)
+        np.testing.assert_array_equal(lims, [0, 3, 6])
+
+        stats = faiss.cvar.indexIVF_stats
+        stats.reset()
+        lims, _, _, call_stats = faiss.range_search_with_parameters(
+            index, xq, 0.5, params=params, output_stats=True
+        )
+        np.testing.assert_array_equal(lims, [0, 1, 2])
+        self.assertEqual(call_stats["ndis"], 6)
+        self.assertEqual(stats.ndis, 6)
+
+    def test_range_search_ignores_index_budget_in_parallel_mode_one(self):
+        index = build_ivf_flat()
+        ivf = faiss.downcast_index(index)
+        ivf.parallel_mode = 1
+        ivf.nprobe = nlist
+        ivf.max_codes = 1
+        xq = make_data(1, 0xBBBB)
+
+        lims, _, _ = index.range_search(xq, float(d))
+        self.assertEqual(lims[1], nb)
+        lims, _, _ = faiss.range_search_with_parameters(index, xq, float(d))
+        self.assertEqual(lims[1], nb)
+
+        params = faiss.SearchParametersIVF(nprobe=nlist, max_codes=1)
+        with self.assertRaisesRegex(RuntimeError, "max_codes supported only"):
+            index.range_search(xq, float(d), params=params)
+
     def test_ensure_topk_full_reduces_misses(self):
         index = build_ivf_flat()
         xq = make_data(nq, 0xDEADBE)

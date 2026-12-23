@@ -336,3 +336,209 @@ class TestEmeans(unittest.TestCase):
         ]:
             with self.assertRaises(RuntimeError):
                 train(key, metric, **settings)
+
+    def test_train_float16_and_encoded(self):
+        rng = np.random.default_rng(42)
+        x32 = rng.standard_normal((5000, 16)).astype("float32")
+        # include fp16 subnormals and negative zero
+        x32[0, 0] = np.float32(2**-20)
+        x32[1, 0] = np.float32(-0.0)
+        x16 = x32.astype("float16")
+        rounded = x16.astype("float32")
+
+        sq_fp16 = faiss.IndexScalarQuantizer(
+            16, faiss.ScalarQuantizer.QT_fp16)
+        sq_fp16.train(rounded)
+        codes_fp16 = sq_fp16.sa_encode(rounded)
+
+        sq8 = faiss.IndexScalarQuantizer(16, faiss.ScalarQuantizer.QT_8bit)
+        sq8.train(rounded)
+        codes_sq8 = sq8.sa_encode(rounded)
+        decoded_sq8 = sq8.sa_decode(codes_sq8)
+
+        init = rounded[:20].copy()
+        for kwargs, use_init in [
+            ({"nepochs": 2.3, "seed": 7}, False),
+            ({"nepochs": 0.5, "seed": 11, "spherical": True}, True),
+            ({"nepochs": 2, "seed": 13, "capture_assignments": False}, False),
+            # dense subsampling (limit = 1000 > n/8)
+            ({"nepochs": 2, "seed": 17, "max_points_per_centroid": 50}, False),
+            # sparse subsampling (limit = 200 <= n/16)
+            ({"nepochs": 2, "seed": 19, "max_points_per_centroid": 10}, False),
+        ]:
+            with self.subTest(kwargs=kwargs, use_init=use_init):
+                ic = init if use_init else None
+                em32 = faiss.Emeans(16, 20, **kwargs)
+                c32, l32 = em32.train(rounded, ic)
+
+                em16 = faiss.Emeans(16, 20, **kwargs)
+                c16, l16 = em16.train(
+                    x16, ic, numeric_type=faiss.Float16)
+                np.testing.assert_array_equal(
+                    c16.view(np.uint32), c32.view(np.uint32))
+                self.assertEqual(em16.n_splits, em32.n_splits)
+                if kwargs.get("capture_assignments", True):
+                    np.testing.assert_array_equal(l16, l32)
+                else:
+                    self.assertIsNone(l16)
+
+                em_enc = faiss.Emeans(16, 20, decode_block_size=137, **kwargs)
+                c_enc, l_enc = em_enc.train_encoded(codes_fp16, sq_fp16, ic)
+                np.testing.assert_array_equal(
+                    c_enc.view(np.uint32), c32.view(np.uint32))
+                if kwargs.get("capture_assignments", True):
+                    np.testing.assert_array_equal(l_enc, l32)
+
+        # SQ8 codec matches train() on sa_decode(codes_sq8)
+        em_sq8_ref = faiss.Emeans(16, 20, nepochs=2, seed=23)
+        c_ref, l_ref = em_sq8_ref.train(decoded_sq8)
+        em_sq8 = faiss.Emeans(
+            16, 20, nepochs=2, seed=23, decode_block_size=111)
+        c_sq8, l_sq8 = em_sq8.train_encoded(codes_sq8, sq8)
+        np.testing.assert_array_equal(
+            c_sq8.view(np.uint32), c_ref.view(np.uint32))
+        np.testing.assert_array_equal(l_sq8, l_ref)
+
+        # sparse subsampling keeps exact np.sort(rand_perm(n, seed)[:limit])
+        em_sub = faiss.Emeans(16, 10, max_points_per_centroid=25, seed=1234)
+        _, labels_sub = em_sub.train(x16, numeric_type=faiss.Float16)
+        keep = np.sort(rand_perm(5000, 1234)[:250])
+        expected = np.full(5000, -1)
+        _, expected[keep] = faiss.Emeans(16, 10, seed=1234).train(
+            rounded[keep])
+        np.testing.assert_array_equal(labels_sub, expected)
+
+        # non-contiguous and odd-byte-offset unaligned views
+        x16_noncontig = np.asfortranarray(x16)
+        c_nc, l_nc = faiss.Emeans(16, 20, nepochs=2, seed=7).train(
+            x16_noncontig, numeric_type=faiss.Float16)
+        c_ref2, l_ref2 = faiss.Emeans(16, 20, nepochs=2, seed=7).train(rounded)
+        np.testing.assert_array_equal(
+            c_nc.view(np.uint32), c_ref2.view(np.uint32))
+        np.testing.assert_array_equal(l_nc, l_ref2)
+
+        raw16 = bytearray(1 + x16.nbytes)
+        raw16[1:] = x16.tobytes()
+        unaligned16 = np.frombuffer(
+            raw16, dtype=np.float16, offset=1).reshape(x16.shape)
+        self.assertFalse(unaligned16.flags.aligned)
+        raw_init = bytearray(1 + init.nbytes)
+        raw_init[1:] = init.tobytes()
+        unaligned_init = np.frombuffer(
+            raw_init, dtype=np.float32, offset=1).reshape(init.shape)
+        self.assertFalse(unaligned_init.flags.aligned)
+        c_ua, _ = faiss.Emeans(16, 20, nepochs=2, seed=7).train(
+            unaligned16, unaligned_init, numeric_type=faiss.Float16)
+        c_ua_ref, _ = faiss.Emeans(16, 20, nepochs=2, seed=7).train(
+            rounded, init)
+        np.testing.assert_array_equal(
+            c_ua.view(np.uint32), c_ua_ref.view(np.uint32))
+
+        # strided uint8 codes are accepted; non-uint8 arrays raise TypeError
+        c_strided, l_strided = faiss.Emeans(
+            16, 20, nepochs=2, seed=23, decode_block_size=111
+        ).train_encoded(np.asfortranarray(codes_sq8), sq8)
+        np.testing.assert_array_equal(
+            c_strided.view(np.uint32), c_ref.view(np.uint32))
+        np.testing.assert_array_equal(l_strided, l_ref)
+        with self.assertRaises(TypeError):
+            faiss.Emeans(16, 20).train_encoded(rounded, sq8)
+
+        # closing handover with splits + subsampling: direct Float32 vs Float16
+        em_split32 = faiss.Emeans(
+            16, 32, nepochs=1, batch_size=50, max_points_per_centroid=50,
+            seed=29)
+        c_s32, l_s32 = em_split32.train(rounded)
+        self.assertGreater(em_split32.n_splits, 0)
+        em_split16 = faiss.Emeans(
+            16, 32, nepochs=1, batch_size=50, max_points_per_centroid=50,
+            seed=29)
+        c_s16, l_s16 = em_split16.train(x16, numeric_type=faiss.Float16)
+        np.testing.assert_array_equal(
+            c_s16.view(np.uint32), c_s32.view(np.uint32))
+        np.testing.assert_array_equal(l_s16, l_s32)
+
+        # validation errors (ValueError for shapes, RuntimeError in C++)
+        with self.assertRaises(ValueError):
+            faiss.Emeans(16, 20).train(
+                x16[:, :8], numeric_type=faiss.Float16)
+        with self.assertRaises(ValueError):
+            faiss.Emeans(16, 20).train(
+                x16.ravel(), numeric_type=faiss.Float16)
+        with self.assertRaises(ValueError):
+            faiss.Emeans(16, 20).train(
+                x16, init[:10], numeric_type=faiss.Float16)
+        with self.assertRaises(ValueError):
+            faiss.Emeans(16, 20).train_encoded(codes_fp16[:, :4], sq_fp16)
+        with self.assertRaises(ValueError):
+            faiss.Emeans(16, 20).train_encoded(codes_fp16.ravel(), sq_fp16)
+
+        bad16 = x16.copy()
+        bad16[-1, -1] = np.float16("nan")
+        with self.assertRaises(RuntimeError):
+            faiss.Emeans(16, 20, max_points_per_centroid=10).train(
+                bad16, numeric_type=faiss.Float16)
+        with self.assertRaises(RuntimeError):
+            faiss.Emeans(16, 20).train(
+                x32.astype("int8"), numeric_type=faiss.Int8)
+
+    def test_ivf_coarse_quantizer_float16_and_encoded(self):
+        x16 = randn(12000, 32).astype("float16")
+        rounded = x16.astype("float32")
+        sq = faiss.IndexScalarQuantizer(32, faiss.ScalarQuantizer.QT_fp16)
+        sq.train(rounded)
+        codes = sq.sa_encode(rounded)
+
+        for key, metric, spherical in [
+            ("IVF32,Flat", faiss.METRIC_L2, False),
+            ("IVF32_HNSW8,Flat", faiss.METRIC_L2, False),
+            ("IVF32,Flat", faiss.METRIC_INNER_PRODUCT, True),
+        ]:
+            with self.subTest(key=key, metric=metric, spherical=spherical):
+                ref = faiss.index_factory(32, key, metric)
+                ref.cp.use_emeans = True
+                ref.cp.emeans_nepochs = 2
+                ref.cp.seed = 7
+                ref.cp.spherical = spherical
+                ref.train(rounded)
+                expected = ref.quantizer.reconstruct_n(0, 32)
+
+                idx16 = faiss.index_factory(32, key, metric)
+                idx16.cp.use_emeans = True
+                idx16.cp.emeans_nepochs = 2
+                idx16.cp.seed = 7
+                idx16.cp.spherical = spherical
+                idx16.train(x16, numeric_type=faiss.Float16)
+                np.testing.assert_array_equal(
+                    idx16.quantizer.reconstruct_n(0, 32), expected)
+
+                idx_enc = faiss.index_factory(32, key, metric)
+                idx_enc.cp.use_emeans = True
+                idx_enc.cp.emeans_nepochs = 2
+                idx_enc.cp.seed = 7
+                idx_enc.cp.spherical = spherical
+                idx_enc.cp.decode_block_size = 512
+                idx_enc.train_encoded(
+                    len(codes), faiss.swig_ptr(codes), sq)
+                np.testing.assert_array_equal(
+                    idx_enc.quantizer.reconstruct_n(0, 32), expected)
+
+        # odd-byte-offset unaligned float16 input to Index.train()
+        raw16 = bytearray(1 + x16.nbytes)
+        raw16[1:] = x16.tobytes()
+        unaligned16 = np.frombuffer(
+            raw16, dtype=np.float16, offset=1).reshape(x16.shape)
+        self.assertFalse(unaligned16.flags.aligned)
+        idx_ua = faiss.index_factory(32, "IVF32,Flat", faiss.METRIC_L2)
+        idx_ua.cp.use_emeans = True
+        idx_ua.cp.emeans_nepochs = 2
+        idx_ua.cp.seed = 7
+        idx_ua.train(unaligned16, numeric_type=faiss.Float16)
+        ref_ua = faiss.index_factory(32, "IVF32,Flat", faiss.METRIC_L2)
+        ref_ua.cp.use_emeans = True
+        ref_ua.cp.emeans_nepochs = 2
+        ref_ua.cp.seed = 7
+        ref_ua.train(rounded)
+        np.testing.assert_array_equal(
+            idx_ua.quantizer.reconstruct_n(0, 32),
+            ref_ua.quantizer.reconstruct_n(0, 32))

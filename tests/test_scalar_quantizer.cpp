@@ -1,6 +1,12 @@
 /*
- * Copyright (c) Meta Platforms, Inc. and affiliates.
+ * Portions Copyright (c) Meta Platforms, Inc. and affiliates.
  *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/*
+ * Portions Copyright 2026 Arm Limited and/or its affiliates
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
@@ -515,6 +521,40 @@ void check_sq8_ip_batch_matches_single(faiss::SIMDLevel level, size_t d) {
             EXPECT_NEAR(dis[k], ref, 1e-5);
         }
     }
+
+    // Reusing the query buffer must replace both the scaled query and bias.
+    std::fill(xq.begin(), xq.end(), 0.0f);
+    dc->set_query(xq.data());
+    EXPECT_EQ(dc->query_to_code(codes.data()), 0.0f);
+}
+
+void check_sq8_ip_overflow() {
+    constexpr size_t d = 8;
+    faiss::ScalarQuantizer sq(d, faiss::ScalarQuantizer::QT_8bit);
+    sq.trained.resize(2 * d, 0x1p127f);
+    std::fill_n(sq.trained.begin(), d, -0x1p126f);
+
+    std::array<float, d> query{};
+    query.fill(1.0f);
+    std::array<uint8_t, d> code{};
+    code.fill(127);
+    std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> dc(
+            sq.get_distance_computer(faiss::METRIC_INNER_PRODUCT));
+    dc->set_query(query.data());
+
+    // Code 127 decodes to the midpoint of the range, exactly zero.
+    EXPECT_EQ(dc->query_to_code(code.data()), 0.0f);
+    std::array<float, 4> scores{};
+    dc->query_to_codes_batch_4(
+            code.data(),
+            code.data(),
+            code.data(),
+            code.data(),
+            scores[0],
+            scores[1],
+            scores[2],
+            scores[3]);
+    EXPECT_EQ(scores, (std::array<float, 4>{}));
 }
 
 void check_tqmse_roundtrip(
@@ -914,6 +954,10 @@ TEST(ScalarQuantizer, SQ8InnerProductSimdDistancePathParity) {
     }
 
     for (faiss::SIMDLevel level : levels) {
+        if (level == faiss::SIMDLevel::ARM_NEON) {
+            ScopedSIMDLevel scoped(level);
+            check_sq8_ip_overflow();
+        }
         for (size_t d : {8, 16, 24, 64, 72, 128, 384, 400, 456}) {
             SCOPED_TRACE(
                     testing::Message()
