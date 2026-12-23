@@ -25,7 +25,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="271" column="18" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="271" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="273" column="18" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="273" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -48,7 +48,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="273" column="5" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="273" bodyend="274"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="275" column="5" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="275" bodyend="276"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1ae6a5a35f69255b5c333e14f970a849ac" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -71,7 +71,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="276" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="276" bodyend="278"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="278" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="278" bodyend="280"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a52b729b3a5318f35591f51b6222135b8" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -94,7 +94,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="280" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="280" bodyend="282"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="282" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="282" bodyend="284"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a3cd79c55671a09da417df9e0abb42ede" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>FAISS_ALWAYS_INLINE float</type>
@@ -116,7 +116,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="284" column="31" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="284" bodyend="288"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="286" column="31" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="286" bodyend="290"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -159,7 +159,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/scalar_quantizer/quantizers.h" line="270" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="270" bodyend="289"/>
+    <location file="faiss/impl/scalar_quantizer/quantizers.h" line="272" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="272" bodyend="291"/>
     <listofallmembers>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1ab5685c1603f679dc19f011412fe91cbe" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerBF16Base</scope><name>d</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a52b729b3a5318f35591f51b6222135b8" prot="public" virt="virtual"><scope>faiss::scalar_quantizer::QuantizerBF16Base</scope><name>decode_vector</name></member>

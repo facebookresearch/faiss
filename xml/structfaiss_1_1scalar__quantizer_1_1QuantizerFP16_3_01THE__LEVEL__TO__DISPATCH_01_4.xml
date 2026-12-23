@@ -76,7 +76,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="241" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="241" bodyend="245"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="243" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="243" bodyend="247"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerFP16Base_1a4eeee88b4f63f98a59832977a2961f90" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -98,7 +98,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="247" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="247" bodyend="251"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="249" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="249" bodyend="253"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerFP16Base_1aba6f2e064e5e23e565e8b886a01bd01b" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>FAISS_ALWAYS_INLINE float</type>
@@ -120,7 +120,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="253" column="31" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="253" bodyend="257"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="255" column="31" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="255" bodyend="259"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-attrib">
@@ -136,7 +136,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="236" column="18" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="236" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="238" column="18" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="238" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>

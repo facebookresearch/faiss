@@ -135,7 +135,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="228" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="228" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="230" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="230" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="sq-avx512-impl_8h_1ab1dddcca15a63182917f902b9ceef095" prot="public" static="no">
         <type><ref refid="structfaiss_1_1simd16float32__tpl" kindref="compound">faiss::simd16float32_tpl</ref>&lt; SIMDLevel::AVX512 &gt;</type>
@@ -356,7 +356,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="650" column="29" declfile="faiss/impl/scalar_quantizer/quantizers.h" declline="650" declcolumn="29"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="652" column="29" declfile="faiss/impl/scalar_quantizer/quantizers.h" declline="652" declcolumn="29"/>
       </memberdef>
       <memberdef kind="function" id="scanners_8h_1af1bd640b0cf7fcd8824123c8ab99d38c" prot="public" static="no" constexpr="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>

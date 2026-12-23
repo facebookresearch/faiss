@@ -180,7 +180,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="826" column="5" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="826" bodyend="829"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="826" column="5" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="826" bodyend="831"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275_1a03cb163feb7c7b48ef8ff1d7a85e4b84" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="virtual">
         <type>void</type>
@@ -200,7 +200,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="831" column="10" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="831" bodyend="838"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="833" column="10" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="833" bodyend="840"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275_1a2251e28af26af2ee32e44bb4c949fd00" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -230,7 +230,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="849" column="30" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="849" bodyend="890"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="851" column="30" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="851" bodyend="892"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275_1af2ab19db3f5d908979a3446ebc7fc24b" prot="public" static="no" const="yes" explicit="no" inline="yes" final="yes" virt="virtual">
         <type>float</type>
@@ -249,7 +249,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="892" column="11" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="892" bodyend="896"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="894" column="11" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="894" bodyend="898"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275_1a47a3d9d76741df09048afad1e673eaf5" prot="public" static="no" const="yes" explicit="no" inline="yes" final="yes" virt="virtual">
         <type>void</type>
@@ -297,7 +297,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="898" column="10" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="898" bodyend="916"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="900" column="10" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="900" bodyend="918"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275_1a661d08885e5308188cbb2f2a305cb8d0" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type>float</type>
@@ -321,7 +321,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="918" column="11" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="918" bodyend="929"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="920" column="11" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="920" bodyend="931"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1ScalarQuantizer_1_1SQDistanceComputer_1ae0e1a83a0ce618cc50f572c82b417e1e" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
         <type>float</type>
@@ -664,7 +664,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="840" column="39" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="840" bodyend="843"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="842" column="39" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="842" bodyend="845"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -730,7 +730,7 @@
         <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate"/>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="808" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="815" bodyend="930"/>
+    <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="808" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="815" bodyend="932"/>
     <listofallmembers>
       <member refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275_1a0a6be44104684ea477528ffe00a28125" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::DCTemplate&lt; QuantizerTemplate&lt; Codec8bit&lt; THE_LEVEL_TO_DISPATCH &gt;, QuantizerTemplateScaling::NON_UNIFORM, THE_LEVEL_TO_DISPATCH &gt;, SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;, THE_LEVEL_TO_DISPATCH, four_acc &gt;</scope><name>a</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275_1a2251e28af26af2ee32e44bb4c949fd00" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::DCTemplate&lt; QuantizerTemplate&lt; Codec8bit&lt; THE_LEVEL_TO_DISPATCH &gt;, QuantizerTemplateScaling::NON_UNIFORM, THE_LEVEL_TO_DISPATCH &gt;, SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;, THE_LEVEL_TO_DISPATCH, four_acc &gt;</scope><name>accumulate</name></member>
