@@ -44,6 +44,16 @@ def _check_dtype_uint8(codes):
     return np.ascontiguousarray(codes)
 
 
+def _check_writable(arr, name=None):
+    """Ensure a caller-supplied output buffer is a writable NumPy array."""
+    if not isinstance(arr, np.ndarray):
+        raise ValueError("input not a numpy array")
+    if not arr.flags.writeable:
+        if name is not None:
+            raise ValueError(f"output array '{name}' is read-only")
+        raise ValueError("output array is read-only")
+
+
 def _numeric_to_str(numeric_type):
     if numeric_type == faiss.Float32:
         return "float32"
@@ -72,6 +82,193 @@ def replace_method(the_class, name, replacement, ignore_missing=False):
         return
     setattr(the_class, name + "_c", orig_method)
     setattr(the_class, name, replacement)
+
+
+def handle_Dataset(the_class):
+    """NumPy adapters for the existing Dataset storage operations."""
+    numeric_types = {
+        np.dtype("float32"): faiss.Float32,
+        np.dtype("float16"): faiss.Float16,
+        np.dtype("int8"): faiss.Int8,
+        np.dtype("uint8"): faiss.UInt8,
+    }
+    dtypes = {value: key for key, value in numeric_types.items()}
+
+    def replacement_viewHost(x):
+        """View a two-dimensional NumPy array without copying it.
+
+        Supports float32, float16, int8 and uint8, with contiguous columns
+        and a positive row stride. Dimensions and strides are in elements;
+        binary vectors use uint8 with a dimension in bytes, not bits.
+        The Dataset retains the array. Keep its contents unchanged while
+        in use. For caller-managed raw pointers use viewHost_c.
+        """
+        if not isinstance(x, np.ndarray) or x.ndim != 2:
+            raise TypeError(
+                "Dataset.viewHost requires a two-dimensional NumPy array"
+            )
+        if x.dtype not in numeric_types:
+            raise TypeError("Dataset supports float32, float16, int8 and uint8")
+        n, d = x.shape
+        if x.size and (
+            x.strides[1] != x.itemsize
+            or x.strides[0] < d * x.itemsize
+            or x.strides[0] % x.itemsize
+        ):
+            raise ValueError(
+                "Dataset requires contiguous columns and nonoverlapping rows"
+            )
+        stride = x.strides[0] // x.itemsize if x.size else d
+        result = the_class.viewHost_c(
+            faiss.cast_integer_to_void_ptr(x.ctypes.data),
+            n,
+            d,
+            numeric_types[x.dtype],
+            stride,
+        )
+        result.referenced_objects = [x]
+        return result
+
+    def replacement_view(self):
+        """Return a non-owning Dataset view that retains its source Dataset."""
+        result = self.view_c()
+        result.referenced_objects = [self]
+        return result
+
+    def replacement_copyToHost(self):
+        """Return a packed NumPy copy, waiting for device work to finish.
+
+        The result owns its storage and has the Dataset's logical shape
+        and dtype. For a caller-supplied raw destination use copyToHost_c.
+        """
+        result = np.empty(
+            (self.getNumRows(), self.getDim()),
+            dtype=dtypes[self.getNumericType()],
+        )
+        self.copyToHost_c(swig_ptr(result))
+        return result
+
+    the_class.viewHost_c = staticmethod(the_class.viewHost)
+    the_class.viewHost = staticmethod(replacement_viewHost)
+    replace_method(the_class, "view", replacement_view)
+    replace_method(the_class, "copyToHost", replacement_copyToHost)
+
+
+def handle_GpuIndexCagra(the_class):
+    """Use Dataset build overloads and retain the current Dataset in Python."""
+    # Declare this attribute for handle_Index's checked __setattr__.
+    the_class._dataset = None
+
+    def replacement_train(self, dataset):
+        """Build the entire graph from a Dataset, borrowing its vector storage.
+
+        Compatible device storage makes the index search ready. Otherwise,
+        attach populated padded device storage with updateDataset before
+        searching. The index retains the Dataset until replacement or reset.
+        """
+        if not isinstance(dataset, faiss.Dataset):
+            raise TypeError(
+                "CAGRA train requires a Dataset; "
+                "use Dataset.viewHost or makeDevicePadded"
+            )
+        if self.is_trained:
+            return
+        self.train_c(dataset)
+        self._dataset = dataset
+
+    def replacement_add(self, dataset):
+        """Build from a Dataset, with the same semantics as train(dataset).
+
+        Incremental additions are unsupported; reset before rebuilding.
+        """
+        if not isinstance(dataset, faiss.Dataset):
+            raise TypeError(
+                "CAGRA add requires a Dataset; "
+                "use Dataset.viewHost or makeDevicePadded"
+            )
+        if self.is_trained:
+            return
+        self.add_c(dataset)
+        self._dataset = dataset
+
+    def replacement_updateDataset(self, dataset):
+        """Attach populated device storage and retain its Dataset."""
+        self.updateDataset_c(dataset)
+        self._dataset = dataset
+
+    def replacement_copyFrom(self, index, dataset=None):
+        """Import a CPU graph, optionally filling and retaining a Dataset.
+
+        Without a Dataset, the import is graph-only and not search ready.
+        """
+        self.copyFrom_c(index, dataset)
+        self._dataset = dataset
+
+    def replacement_reset(self):
+        """Clear the index and release its reference to the Dataset."""
+        self.reset_c()
+        self._dataset = None
+
+    # handle_Index / handle_IndexBinary already preserved the SWIG methods.
+    the_class.train = replacement_train
+    the_class.add = replacement_add
+    replace_method(the_class, "updateDataset", replacement_updateDataset)
+    replace_method(the_class, "copyFrom", replacement_copyFrom)
+    replace_method(the_class, "reset", replacement_reset)
+
+
+def handle_IndexIDMapDataset(the_class):
+    """Forward Dataset builds and keep storage alive on the wrapped index."""
+    original_train = the_class.train
+    original_add_with_ids = the_class.add_with_ids
+    the_class._dataset = None
+
+    def dataset_owner(self):
+        # Constructors retain the original Python child. Cloned IDMaps own
+        # their C++ child instead, so retain the Dataset on that IDMap.
+        owner = self
+        while isinstance(owner, (faiss.IndexIDMap, faiss.IndexBinaryIDMap)):
+            refs = getattr(owner, "referenced_objects", ())
+            if not refs or not isinstance(refs[0], (faiss.Index, faiss.IndexBinary)):
+                break
+            owner = refs[0]
+        return owner
+
+    def replacement_train(self, x, *args, **kwargs):
+        if not isinstance(x, faiss.Dataset):
+            return original_train(self, x, *args, **kwargs)
+        if args or kwargs:
+            raise TypeError("Dataset training takes no additional arguments")
+        owner = dataset_owner(self)
+        was_trained = owner.is_trained
+        self.train_dataset(x)
+        if not was_trained:
+            owner._dataset = x
+
+    def replacement_add_with_ids(self, x, ids, *args, **kwargs):
+        if not isinstance(x, faiss.Dataset):
+            return original_add_with_ids(self, x, ids, *args, **kwargs)
+        if args or kwargs:
+            raise TypeError("Dataset addition takes no additional arguments")
+        owner = dataset_owner(self)
+        was_trained = owner.is_trained
+        n = self.index.ntotal - self.ntotal if was_trained else x.getNumRows()
+        ids = np.ascontiguousarray(ids, dtype="int64")
+        if ids.shape != (n,):
+            raise ValueError("expected one ID for each unmapped vector")
+        self.add_with_ids_c(x, swig_ptr(ids))
+        if not was_trained:
+            owner._dataset = x
+
+    def replacement_reset(self):
+        owner = dataset_owner(self)
+        self.reset_c()
+        if hasattr(owner, "_dataset"):
+            owner._dataset = None
+
+    the_class.train = replacement_train
+    the_class.add_with_ids = replacement_add_with_ids
+    replace_method(the_class, "reset", replacement_reset)
 
 
 def handle_Clustering(the_class):
@@ -160,6 +357,73 @@ def handle_SuperKMeans(the_class):
             self.train_ex(n, swig_ptr(x), numeric_type)
 
     replace_method(the_class, "train", replacement_train)
+
+
+def handle_Emeans(the_class):
+
+    def replacement_init(self, d, k, **kwargs):
+        """Keyword arguments set fields of EmeansParameters, as in
+        NumpyEmeans: batch_law is "auto", "throughput" or "quality"."""
+        self.__init___c(d, k)
+        for name, value in kwargs.items():
+            # AttributeError for a misspelled name
+            getattr(faiss.EmeansParameters, name)
+            if name == "batch_law":
+                value = getattr(faiss, "EmeansBatchLaw_" + value.upper())
+            setattr(self, name, value)
+
+    def replacement_train(self, x, init_centroids=None):
+        """Train e-means on the vectors x, shape (n, self.d), from
+        init_centroids, shape (k, d), or from k random rows of x.
+
+        Returns the centroids, shape (k, d), and the label of each vector in
+        the last pass (-1 for rows it skipped), shape (n,), or None without
+        capture_assignments.
+        """
+        n, d = x.shape
+        assert d == self.d
+        x = np.ascontiguousarray(x, dtype="float32")
+        if init_centroids is not None:
+            init_centroids = np.ascontiguousarray(
+                init_centroids, dtype="float32")
+            assert init_centroids.shape == (self.k, d)
+            self.train_c(n, swig_ptr(x), swig_ptr(init_centroids))
+        else:
+            self.train_c(n, swig_ptr(x))
+        labels = (faiss.vector_to_array(self.assignments)
+                  if self.capture_assignments else None)
+        return faiss.vector_to_array(self.centroids).reshape(self.k, d), labels
+
+    def replacement_begin(self, n, init_centroids):
+        init_centroids = np.ascontiguousarray(init_centroids, dtype="float32")
+        assert init_centroids.shape == (self.k, self.d)
+        self.begin_c(n, swig_ptr(init_centroids))
+
+    def replacement_accumulate(self, x):
+        """Returns the nearest current centroid of each row of x."""
+        n, d = x.shape
+        assert d == self.d
+        x = np.ascontiguousarray(x, dtype="float32")
+        labels = np.empty(n, dtype="int64")
+        self.accumulate_c(n, swig_ptr(x), swig_ptr(labels))
+        return labels
+
+    def replacement_assign(self, x):
+        """Returns the distance to the nearest final centroid of each row of
+        x (inner product if spherical) and its id."""
+        n, d = x.shape
+        assert d == self.d
+        x = np.ascontiguousarray(x, dtype="float32")
+        distances = np.empty(n, dtype="float32")
+        labels = np.empty(n, dtype="int64")
+        self.assign_c(n, swig_ptr(x), swig_ptr(distances), swig_ptr(labels))
+        return distances, labels
+
+    replace_method(the_class, "__init__", replacement_init)
+    replace_method(the_class, "train", replacement_train)
+    replace_method(the_class, "begin", replacement_begin)
+    replace_method(the_class, "accumulate", replacement_accumulate)
+    replace_method(the_class, "assign", replacement_assign)
 
 
 def handle_Clustering1D(the_class):
@@ -366,6 +630,7 @@ def handle_Index(the_class):
         if labels is None:
             labels = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(labels, "labels")
             assert labels.shape == (n, k)
 
         self.assign_c(n, swig_ptr(x), swig_ptr(labels), k)
@@ -463,11 +728,13 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         if numeric_type == faiss.Float32:
@@ -529,16 +796,19 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         if R is None:
             R = np.empty((n, k, d), dtype=np.float32)
         else:
+            _check_writable(R, "R")
             assert R.shape == (n, k, d)
 
         self.search_and_reconstruct_c(
@@ -601,11 +871,13 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         code_size_1 = self.code_size
@@ -615,6 +887,7 @@ def handle_Index(the_class):
         if codes is None:
             codes = np.empty((n, k, code_size_1), dtype=np.uint8)
         else:
+            _check_writable(codes, "codes")
             assert codes.shape == (n, k, code_size_1)
 
         self.search_and_return_codes_c(
@@ -674,6 +947,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty(self.d, dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (self.d,)
 
         self.reconstruct_c(key, swig_ptr(x))
@@ -699,6 +973,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty((n, self.d), dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (n, self.d)
         self.reconstruct_batch_c(n, swig_ptr(key), swig_ptr(x))
         return x
@@ -727,6 +1002,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty((ni, self.d), dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (ni, self.d)
 
         self.reconstruct_n_c(n0, ni, swig_ptr(x))
@@ -829,11 +1105,13 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         Iq = np.ascontiguousarray(Iq, dtype="int64")
@@ -929,6 +1207,7 @@ def handle_Index(the_class):
         if codes is None:
             codes = np.empty((n, code_size), dtype=np.uint8)
         else:
+            _check_writable(codes, "codes")
             assert codes.shape == (n, code_size)
 
         self.sa_encode_c(n, swig_ptr(x), swig_ptr(codes))
@@ -942,6 +1221,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty((n, self.d), dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (n, self.d)
 
         self.sa_decode_c(n, swig_ptr(codes), swig_ptr(x))
@@ -964,6 +1244,21 @@ def handle_Index(the_class):
         assert n == self.ntotal
         perm = np.ascontiguousarray(perm, dtype="int64")
         self.permute_entries_c(faiss.swig_ptr(perm))
+
+    def replacement_add_level_0_links_from_sample(
+        self, x, *, params=None, numeric_type=faiss.Float32
+    ):
+        """Adds level-0 links so that the HNSW search no longer stops at
+        sinks. See IndexHNSW::add_level_0_links_from_sample.
+        """
+        n, d = x.shape
+        assert d == self.d
+        x = np.ascontiguousarray(x, dtype=_numeric_to_str(numeric_type))
+        if params is None:
+            params = faiss.HNSWLevel0LinkParameters()
+        return self.add_level_0_links_from_sample_ex(
+            n, swig_ptr(x), numeric_type, params
+        )
 
     replace_method(the_class, "add", replacement_add)
     replace_method(the_class, "add_with_ids", replacement_add_with_ids)
@@ -1016,6 +1311,12 @@ def handle_Index(the_class):
         the_class,
         "permute_entries",
         replacement_permute_entries,
+        ignore_missing=True,
+    )
+    replace_method(
+        the_class,
+        "add_level_0_links_from_sample",
+        replacement_add_level_0_links_from_sample,
         ignore_missing=True,
     )
 
@@ -1078,10 +1379,22 @@ def handle_IndexBinary(the_class):
         if x is None:
             x = np.empty((ni, self.code_size), dtype=np.uint8)
         else:
+            _check_writable(x, "x")
             assert x.shape == (ni, self.code_size)
 
         self.reconstruct_n_c(n0, ni, swig_ptr(x))
         return x
+
+    def replacement_add_level_0_links_from_sample(self, x, *, params=None):
+        """Adds level-0 links so that the HNSW search no longer stops at
+        sinks. See IndexBinaryHNSW::add_level_0_links_from_sample.
+        """
+        n, d = x.shape
+        x = _check_dtype_uint8(x)
+        assert d == self.code_size
+        if params is None:
+            params = faiss.HNSWLevel0LinkParameters()
+        return self.add_level_0_links_from_sample_c(n, swig_ptr(x), params)
 
     def replacement_search(self, x, k, *, params=None):
         x = _check_dtype_uint8(x)
@@ -1204,6 +1517,7 @@ def handle_IndexBinary(the_class):
         if labels is None:
             labels = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(labels, "labels")
             assert labels.shape == (n, k)
 
         self.assign_c(n, swig_ptr(x), swig_ptr(labels), k)
@@ -1228,6 +1542,12 @@ def handle_IndexBinary(the_class):
         the_class,
         "range_search_preassigned",
         replacement_range_search_preassigned,
+        ignore_missing=True,
+    )
+    replace_method(
+        the_class,
+        "add_level_0_links_from_sample",
+        replacement_add_level_0_links_from_sample,
         ignore_missing=True,
     )
 
@@ -1339,6 +1659,7 @@ def handle_IndexRowwiseMinMax(the_class):
             Query vectors, shape (n, d) where d is appropriate for the index.
             `dtype` must be float32.
         """
+        _check_writable(x, "x")
         n, d = x.shape
         assert d == self.d
         x = np.ascontiguousarray(x, dtype="float32")
@@ -1350,6 +1671,7 @@ def handle_IndexRowwiseMinMax(the_class):
 def handle_CodePacker(the_class):
 
     def replacement_pack_1(self, x, offset, block):
+        _check_writable(block, "block")
         assert x.shape == (self.code_size,)
         nblock, block_size = block.shape
         assert block_size == self.block_size
@@ -1497,6 +1819,7 @@ def handle_CodeSet(the_class):
         if inserted is None:
             inserted = np.empty(n, dtype=bool)
         else:
+            _check_writable(inserted, "inserted")
             assert inserted.shape == (n,)
 
         self.insert_c(n, swig_ptr(codes), swig_ptr(inserted))

@@ -232,13 +232,23 @@ binary_func(const U& a, const U& b) {
     return {a, b};
 }
 
-static inline uint16_t vmovmask_u8(const uint8x16_t& v) {
-    uint8_t d[16];
-    const auto v2 = vreinterpretq_u16_u8(vshrq_n_u8(v, 7));
-    const auto v3 = vreinterpretq_u32_u16(vsraq_n_u16(v2, v2, 7));
-    const auto v4 = vreinterpretq_u64_u32(vsraq_n_u32(v3, v3, 14));
-    vst1q_u8(d, vreinterpretq_u8_u64(vsraq_n_u64(v4, v4, 28)));
-    return d[0] | static_cast<uint16_t>(d[8]) << 8u;
+// Bit i of the result is set if byte i of lo:hi is 0xFF. Every byte must be
+// 0x00 or 0xFF. The bytes keep their bit weight after the AND, so three
+// pairwise additions pack the 32 bits without a store to memory.
+static inline uint32_t movemask_bytes_u8x2(uint8x16_t lo, uint8x16_t hi) {
+    const uint8x16_t weights = {
+            1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128};
+    uint8x16_t sum = vpaddq_u8(vandq_u8(lo, weights), vandq_u8(hi, weights));
+    sum = vpaddq_u8(sum, sum);
+    sum = vpaddq_u8(sum, sum);
+    return vgetq_lane_u32(vreinterpretq_u32_u8(sum), 0);
+}
+
+// Bit i of the result is the most significant bit of byte i of lo:hi.
+static inline uint32_t movemask_msb_u8x2(uint8x16_t lo, uint8x16_t hi) {
+    return movemask_bytes_u8x2(
+            vcltzq_s8(vreinterpretq_s8_u8(lo)),
+            vcltzq_s8(vreinterpretq_s8_u8(hi)));
 }
 
 template <uint16x8_t (*F)(uint16x8_t, uint16x8_t)>
@@ -248,11 +258,9 @@ static inline uint32_t cmp_xe32(
         const uint16x8x2_t& thr) {
     const auto d0_thr = detail::simdlib::binary_func(d0, thr).call<F>();
     const auto d1_thr = detail::simdlib::binary_func(d1, thr).call<F>();
-    const auto d0_mask = vmovmask_u8(
-            vmovn_high_u16(vmovn_u16(d0_thr.val[0]), d0_thr.val[1]));
-    const auto d1_mask = vmovmask_u8(
+    return movemask_bytes_u8x2(
+            vmovn_high_u16(vmovn_u16(d0_thr.val[0]), d0_thr.val[1]),
             vmovn_high_u16(vmovn_u16(d1_thr.val[0]), d1_thr.val[1]));
-    return d0_mask | static_cast<uint32_t>(d1_mask) << 16;
 }
 
 template <std::uint8_t Shift>
@@ -919,9 +927,7 @@ inline simd32uint8_tpl<SIMDLevel::ARM_NEON> uint16_to_uint8_saturate(
 
 /// get most significant bit of each byte
 inline uint32_t get_MSBs(const simd32uint8_tpl<SIMDLevel::ARM_NEON>& a) {
-    using detail::simdlib::vmovmask_u8;
-    return vmovmask_u8(a.data.val[0]) |
-            static_cast<uint32_t>(vmovmask_u8(a.data.val[1])) << 16u;
+    return detail::simdlib::movemask_msb_u8x2(a.data.val[0], a.data.val[1]);
 }
 
 /// use MSB of each byte of mask to select a byte between a and b
@@ -1376,7 +1382,7 @@ inline void cmplt_min_max_fast(
 namespace {
 
 // get even float32's of a and b, interleaved
-simd8float32_tpl<SIMDLevel::ARM_NEON> geteven(
+inline simd8float32_tpl<SIMDLevel::ARM_NEON> geteven(
         const simd8float32_tpl<SIMDLevel::ARM_NEON>& a,
         const simd8float32_tpl<SIMDLevel::ARM_NEON>& b) {
     return simd8float32_tpl<SIMDLevel::ARM_NEON>{
@@ -1384,7 +1390,7 @@ simd8float32_tpl<SIMDLevel::ARM_NEON> geteven(
 }
 
 // get odd float32's of a and b, interleaved
-simd8float32_tpl<SIMDLevel::ARM_NEON> getodd(
+inline simd8float32_tpl<SIMDLevel::ARM_NEON> getodd(
         const simd8float32_tpl<SIMDLevel::ARM_NEON>& a,
         const simd8float32_tpl<SIMDLevel::ARM_NEON>& b) {
     return simd8float32_tpl<SIMDLevel::ARM_NEON>{
@@ -1393,14 +1399,14 @@ simd8float32_tpl<SIMDLevel::ARM_NEON> getodd(
 
 // 3 cycles
 // if the lanes are a = [a0 a1] and b = [b0 b1], return [a0 b0]
-simd8float32_tpl<SIMDLevel::ARM_NEON> getlow128(
+inline simd8float32_tpl<SIMDLevel::ARM_NEON> getlow128(
         const simd8float32_tpl<SIMDLevel::ARM_NEON>& a,
         const simd8float32_tpl<SIMDLevel::ARM_NEON>& b) {
     return simd8float32_tpl<SIMDLevel::ARM_NEON>{
             float32x4x2_t{a.data.val[0], b.data.val[0]}};
 }
 
-simd8float32_tpl<SIMDLevel::ARM_NEON> gethigh128(
+inline simd8float32_tpl<SIMDLevel::ARM_NEON> gethigh128(
         const simd8float32_tpl<SIMDLevel::ARM_NEON>& a,
         const simd8float32_tpl<SIMDLevel::ARM_NEON>& b) {
     return simd8float32_tpl<SIMDLevel::ARM_NEON>{

@@ -14,7 +14,7 @@
 
 #include <faiss/IndexBinary.h>
 
-#include <faiss/impl/approx_topk/approx_topk.h>
+#include <faiss/impl/approx_topk/approx_topk_types.h>
 #include <faiss/impl/maybe_owned_vector.h>
 
 namespace faiss {

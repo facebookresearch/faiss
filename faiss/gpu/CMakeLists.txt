@@ -129,6 +129,10 @@ set(FAISS_GPU_HEADERS
   impl/VectorResidual.cuh
   impl/scan/IVFInterleavedImpl.cuh
   impl/IcmEncoder.cuh
+  impl/optimal_kmeans/GpuOptimalKMeans.h
+  impl/optimal_kmeans/OptimalKMeansCommon.cuh
+  impl/optimal_kmeans/OptimalKMeansDense.cuh
+  impl/optimal_kmeans/OptimalKMeansPruned.cuh
   utils/BlockSelectKernel.cuh
   utils/Comparators.cuh
   utils/ConversionOperators.cuh
@@ -169,6 +173,13 @@ set(FAISS_GPU_HEADERS
   utils/warpselect/WarpSelectImpl.cuh
 )
 
+# CUDA only (inline PTX, cooperative launches)
+if(NOT FAISS_ENABLE_ROCM)
+  list(APPEND FAISS_GPU_SRC
+    impl/optimal_kmeans/GpuOptimalKMeans.cu
+    impl/optimal_kmeans/GpuOptimalKMeansLoader.cu)
+endif()
+
 set(CUDA_LIBS CUDA::cudart CUDA::cublas)
 if(FAISS_GPU_STATIC)
   if(FAISS_ENABLE_ROCM)
@@ -188,6 +199,9 @@ function(generate_ivf_interleaved_code)
     "faiss::gpu::Codec<5, 1>"
     "faiss::gpu::Codec<6, 1>"
     "faiss::gpu::CodecFloat"
+    "faiss::gpu::Codec<0, 1, true>"
+    "faiss::gpu::Codec<1, 1, true>"
+    "faiss::gpu::Codec<6, 1, true>"
   )
 
   set(SUB_METRIC_TYPE
@@ -207,10 +221,6 @@ function(generate_ivf_interleaved_code)
     "64|2048|8"
   )
 
-  if (FAISS_ENABLE_ROCM)
-     list(TRANSFORM FAISS_GPU_SRC REPLACE cu$ hip)
-  endif()
-
   # Traverse through the Cartesian product of X and Y
   foreach(sub_codec ${SUB_CODEC_TYPE})
   foreach(metric_type ${SUB_METRIC_TYPE})
@@ -219,6 +229,11 @@ function(generate_ivf_interleaved_code)
     list(GET threads_and_warps 0 sub_threads)
     list(GET threads_and_warps 1 sub_num_warp_q)
     list(GET threads_and_warps 2 sub_num_thread_q)
+
+    # The interleaved scan uses the shared memory codecs only for k <= 512
+    if(sub_codec MATCHES "true>$" AND sub_num_warp_q GREATER 512)
+      continue()
+    endif()
 
     # Define the output file name
     set(filename "template_${sub_codec}_${metric_type}_${sub_threads}_${sub_num_warp_q}_${sub_num_thread_q}")
@@ -252,6 +267,7 @@ generate_ivf_interleaved_code()
 
 if(FAISS_ENABLE_CUVS)
   list(APPEND FAISS_GPU_HEADERS
+          Dataset.h
           GpuIndexBinaryCagra.h
           GpuIndexCagra.h
           impl/BinaryCuvsCagra.cuh
@@ -263,6 +279,7 @@ if(FAISS_ENABLE_CUVS)
           utils/CuvsFilterConvert.h
           utils/CuvsUtils.h)
   list(APPEND FAISS_GPU_SRC
+          Dataset.cu
           GpuIndexBinaryCagra.cu
           GpuIndexCagra.cu
           impl/BinaryCuvsCagra.cu
@@ -273,6 +290,10 @@ if(FAISS_ENABLE_CUVS)
           impl/CuvsIVFSQ.cu
           utils/CuvsFilterConvert.cu
           utils/CuvsUtils.cu)
+endif()
+
+if (FAISS_ENABLE_ROCM)
+  list(TRANSFORM FAISS_GPU_SRC REPLACE cu$ hip)
 endif()
 
 add_library(faiss_gpu_objs OBJECT ${FAISS_GPU_SRC})
@@ -320,10 +341,6 @@ if(FAISS_ENABLE_CUVS)
   target_compile_definitions(faiss_gpu_objs PUBLIC USE_NVIDIA_CUVS=1)
 endif()
 
-if (FAISS_ENABLE_ROCM)
-  list(TRANSFORM FAISS_GPU_SRC REPLACE cu$ hip)
-endif()
-
 # Export FAISS_GPU_HEADERS variable to parent scope.
 set(FAISS_GPU_HEADERS ${FAISS_GPU_HEADERS} PARENT_SCOPE)
 
@@ -343,7 +360,18 @@ foreach(header ${FAISS_GPU_HEADERS})
 endforeach()
 
 if (FAISS_ENABLE_ROCM)
-  target_link_libraries(faiss_gpu_objs PRIVATE hip::host roc::hipblas)
+  target_link_libraries(faiss_gpu_objs PRIVATE hip::host roc::hipblas
+    $<$<BOOL:${FAISS_ENABLE_CUVS}>:cuvs::cuvs>
+    $<$<BOOL:${FAISS_ENABLE_CUVS}>:rmm::rmm>
+    $<$<BOOL:${FAISS_ENABLE_CUVS}>:OpenMP::OpenMP_CXX>)
+  if(FAISS_ENABLE_CUVS)
+    # cuvs exports bare hipblas/hipsolver/... link names, and CMake drops the
+    # ROCm lib dir from link_directories as an implicit directory.
+    target_link_options(faiss_gpu_objs INTERFACE -L$<TARGET_LINKER_FILE_DIR:roc::hipblas>)
+    # GpuResources.h and StandardGpuResources.h expose libhipcxx and rmm types
+    # that only parse as HIP. The other sources are already .hip files.
+    set_source_files_properties(${FAISS_GPU_SRC} PROPERTIES LANGUAGE HIP)
+  endif()
   target_compile_options(faiss_gpu_objs PRIVATE)
 else()
   # Prepares a host linker script and enables host linker to support
@@ -368,4 +396,14 @@ else()
     $<$<COMPILE_LANGUAGE:CUDA>:-Xfatbin=-compress-all
     --expt-extended-lambda --expt-relaxed-constexpr
     $<$<BOOL:${FAISS_ENABLE_CUVS}>:-Xcompiler=${OpenMP_CXX_FLAGS}>>)
+endif()
+
+# Optimal k-means: the bounds round in a chosen direction and the T1 formulas
+# must be evaluated without fused multiply-adds (contrib/optimal_kmeans/06_gpu.md)
+if(NOT FAISS_ENABLE_ROCM)
+  set_property(SOURCE
+      impl/optimal_kmeans/GpuOptimalKMeans.cu
+      impl/optimal_kmeans/GpuOptimalKMeansLoader.cu
+    TARGET_DIRECTORY faiss_gpu_objs
+    APPEND PROPERTY COMPILE_OPTIONS $<$<COMPILE_LANGUAGE:CUDA>:--fmad=false>)
 endif()

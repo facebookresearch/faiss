@@ -6,6 +6,7 @@
  */
 
 #include <faiss/utils/distances.h>
+#include <faiss/utils/simd_impl/masked_sum-avx512.h>
 
 #include <immintrin.h>
 
@@ -13,9 +14,9 @@
 
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/ResultHandler.h>
+#include <faiss/impl/simdlib/simdlib_avx512.h>
 #include <faiss/utils/distances_fused/distances_fused.h>
 #include <faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h>
-#include <faiss/utils/simd_impl/fp16_kernels.h>
 
 #ifndef FINTEGER
 #define FINTEGER long
@@ -49,46 +50,6 @@ int sgemm_(
 
 namespace faiss {
 
-namespace detail {
-
-template <>
-void fp16_madd<SIMDLevel::AVX512>(
-        size_t d,
-        const uint16_t* x,
-        float w,
-        float* c) {
-    const __m512 wv = _mm512_set1_ps(w);
-    size_t j = 0;
-    for (; j + 16 <= d; j += 16) {
-        const __m512 xv = _mm512_cvtph_ps(
-                _mm256_loadu_si256(reinterpret_cast<const __m256i*>(x + j)));
-        _mm512_storeu_ps(
-                c + j,
-                _mm512_add_ps(_mm512_loadu_ps(c + j), _mm512_mul_ps(xv, wv)));
-    }
-    for (; j < d; ++j) {
-        c[j] += decode_fp16(x[j]) * w;
-    }
-}
-
-template <>
-void fp16_to_fp32_kernel<SIMDLevel::AVX512>(
-        size_t n,
-        const uint16_t* x,
-        float* out) {
-    size_t j = 0;
-    for (; j + 16 <= n; j += 16) {
-        const __m256i h =
-                _mm256_loadu_si256(reinterpret_cast<const __m256i*>(x + j));
-        _mm512_storeu_ps(out + j, _mm512_cvtph_ps(h));
-    }
-    for (; j < n; ++j) {
-        out[j] = decode_fp16(x[j]);
-    }
-}
-
-} // namespace detail
-
 template <>
 void fvec_madd<SIMDLevel::AVX512>(
         const size_t n,
@@ -118,6 +79,19 @@ void fvec_madd<SIMDLevel::AVX512>(
         _mm512_mask_storeu_ps(c + idx, mask, abmul);
     }
 }
+
+template <>
+float fvec_masked_sum<SIMDLevel::AVX512>(
+        const float* x,
+        const uint8_t* bits,
+        size_t d) {
+    return masked_sum<SIMDLevel::AVX512>(x, bits, d);
+}
+
+// Internal linkage: the same template is compiled with other -m flags in
+// the other per-SIMD distances TU, and a shared symbol would let the linker
+// hand one level the other's code.
+namespace {
 
 template <size_t DIM>
 void fvec_L2sqr_ny_y_transposed_D(
@@ -192,6 +166,35 @@ void fvec_L2sqr_ny_y_transposed_D(
     }
 }
 
+template <typename LambdaType>
+auto with_transposed_kernel_dim(size_t d, size_t ny, LambdaType&& action) {
+    switch (d) {
+        case 1:
+            return action.template operator()<1>();
+        case 2:
+            return action.template operator()<2>();
+        case 3:
+            return action.template operator()<3>();
+        case 4:
+            return action.template operator()<4>();
+        case 6:
+            return action.template operator()<6>();
+        case 8:
+            return action.template operator()<8>();
+        case 12:
+            return action.template operator()<12>();
+        case 16:
+            if (ny < transposed_l2_block_size) {
+                return action.template operator()<16>();
+            }
+            return action.template operator()<0>();
+        default:
+            return action.template operator()<0>();
+    }
+}
+
+} // namespace
+
 template <>
 void fvec_L2sqr_ny_transposed<SIMDLevel::AVX512>(
         float* dis,
@@ -202,21 +205,19 @@ void fvec_L2sqr_ny_transposed<SIMDLevel::AVX512>(
         size_t d_offset,
         size_t ny) {
     // optimized for a few special cases
-#define DISPATCH(dval)                             \
-    case dval:                                     \
-        return fvec_L2sqr_ny_y_transposed_D<dval>( \
-                dis, x, y, y_sqlen, d_offset, ny);
+    with_transposed_kernel_dim(d, ny, [&]<size_t DIM>() {
+        if constexpr (DIM != 0) {
+            fvec_L2sqr_ny_y_transposed_D<DIM>(dis, x, y, y_sqlen, d_offset, ny);
+        } else {
+            fvec_L2sqr_ny_transposed_simd<simd16float32_tpl<SL>>(
+                    dis, x, y, d, d_offset, ny);
+        }
+    });
+}
 
-    switch (d) {
-        DISPATCH(1)
-        DISPATCH(2)
-        DISPATCH(4)
-        DISPATCH(8)
-        default:
-            return fvec_L2sqr_ny_transposed<SIMDLevel::NONE>(
-                    dis, x, y, y_sqlen, d, d_offset, ny);
-    }
-#undef DISPATCH
+template <>
+bool fvec_L2sqr_ny_transposed_preferred<SIMDLevel::AVX512>(size_t d) {
+    return d < 64;
 }
 
 struct AVX512ElementOpIP : public ElementOpIP {
@@ -698,7 +699,7 @@ void fvec_L2sqr_ny<SIMDLevel::AVX512>(
 
 template <>
 size_t fvec_L2sqr_ny_nearest_D2<SIMDLevel::AVX512>(
-        float* distances_tmp_buffer,
+        float* /*distances_tmp_buffer*/,
         const float* x,
         const float* y,
         size_t ny) {
@@ -790,7 +791,7 @@ size_t fvec_L2sqr_ny_nearest_D2<SIMDLevel::AVX512>(
 
 template <>
 size_t fvec_L2sqr_ny_nearest_D4<SIMDLevel::AVX512>(
-        float* distances_tmp_buffer,
+        float* /*distances_tmp_buffer*/,
         const float* x,
         const float* y,
         size_t ny) {
@@ -887,7 +888,7 @@ size_t fvec_L2sqr_ny_nearest_D4<SIMDLevel::AVX512>(
 
 template <>
 size_t fvec_L2sqr_ny_nearest_D8<SIMDLevel::AVX512>(
-        float* distances_tmp_buffer,
+        float* /*distances_tmp_buffer*/,
         const float* x,
         const float* y,
         size_t ny) {
@@ -1024,6 +1025,11 @@ size_t fvec_L2sqr_ny_nearest<SIMDLevel::AVX512>(
             &fvec_L2sqr_ny_nearest_D8<SIMDLevel::AVX512>);
 }
 
+// Internal linkage: the same template is compiled with other -m flags in
+// the other per-SIMD distances TU, and a shared symbol would let the linker
+// hand one level the other's code.
+namespace {
+
 template <size_t DIM>
 size_t fvec_L2sqr_ny_nearest_y_transposed_D(
         float* /* distances_tmp_buffer */,
@@ -1137,6 +1143,8 @@ size_t fvec_L2sqr_ny_nearest_y_transposed_D(
     return current_min_index;
 }
 
+} // namespace
+
 template <>
 size_t fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::AVX512>(
         float* distances_tmp_buffer,
@@ -1158,8 +1166,9 @@ size_t fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::AVX512>(
         DISPATCH(4)
         DISPATCH(8)
         default:
-            return fvec_L2sqr_ny_nearest_y_transposed<SIMDLevel::NONE>(
-                    distances_tmp_buffer, x, y, y_sqlen, d, d_offset, ny);
+            return fvec_L2sqr_ny_nearest_y_transposed_simd<
+                    simd16float32_tpl<SL>>(
+                    distances_tmp_buffer, x, y, d, d_offset, ny);
     }
 #undef DISPATCH
 }
@@ -1184,15 +1193,14 @@ void exhaustive_L2sqr_blas_cmax_avx512(
         size_t nx,
         size_t ny,
         Top1BlockResultHandler<CMax<float, int64_t>>& res,
-        const float* y_norms) {
+        const float* y_norms,
+        size_t bs_x,
+        size_t bs_y) {
     // BLAS does not like empty matrices
     if (nx == 0 || ny == 0) {
         return;
     }
 
-    /* block sizes */
-    const size_t bs_x = distance_compute_blas_query_bs;
-    const size_t bs_y = distance_compute_blas_database_bs;
     std::unique_ptr<float[]> ip_block(new float[bs_x * bs_y]);
     std::unique_ptr<float[]> x_norms(new float[nx]);
     std::unique_ptr<float[]> del2;
@@ -1395,9 +1403,41 @@ void exhaustive_L2sqr_blas_cmax<SIMDLevel::AVX512>(
         size_t nx,
         size_t ny,
         Top1BlockResultHandler<CMax<float, int64_t>>& res,
-        const float* y_norms) {
+        const float* y_norms,
+        size_t query_block_size,
+        size_t database_block_size) {
     Fp32QueryTiles queries{x, d};
-    exhaustive_L2sqr_blas_cmax_avx512(queries, y, d, nx, ny, res, y_norms);
+    exhaustive_L2sqr_blas_cmax_avx512(
+            queries,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            query_block_size,
+            database_block_size);
+}
+
+template <>
+void exhaustive_L2sqr_blas_cmax<SIMDLevel::AVX512>(
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t nx,
+        size_t ny,
+        Top1BlockResultHandler<CMax<float, int64_t>>& res,
+        const float* y_norms) {
+    exhaustive_L2sqr_blas_cmax<SIMDLevel::AVX512>(
+            x,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            distance_compute_blas_query_bs,
+            distance_compute_blas_database_bs);
 }
 
 template <>
@@ -1410,7 +1450,16 @@ void exhaustive_L2sqr_blas_cmax_fp16<SIMDLevel::AVX512>(
         Top1BlockResultHandler<CMax<float, int64_t>>& res,
         const float* y_norms) {
     Fp16QueryTiles queries(x, d, nx);
-    exhaustive_L2sqr_blas_cmax_avx512(queries, y, d, nx, ny, res, y_norms);
+    exhaustive_L2sqr_blas_cmax_avx512(
+            queries,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            distance_compute_blas_query_bs,
+            distance_compute_blas_database_bs);
 }
 
 } // namespace faiss

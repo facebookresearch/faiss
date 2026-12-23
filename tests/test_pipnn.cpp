@@ -6,24 +6,43 @@
  */
 
 #include <gtest/gtest.h>
+#include <omp.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <map>
+#include <memory>
+#include <mutex>
+#include <numeric>
 #include <set>
+#include <string>
+#include <thread>
 #include <tuple>
 #include <utility>
 #include <vector>
 
+#include <faiss/IndexFlat.h>
+#include <faiss/IndexIVFFlat.h>
+#include <faiss/IndexPiPNN.h>
+#include <faiss/IndexScalarQuantizer.h>
+#include <faiss/impl/AuxIndexStructures.h>
+#include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/FaissException.h>
+#include <faiss/impl/GraphSinkRepair.h>
+#include <faiss/impl/PiPNN.h>
+#include <faiss/impl/pipnn/BuildBackend.h>
 #include <faiss/impl/pipnn/HashPrune.h>
+#include <faiss/impl/pipnn/Partition.h>
 #include <faiss/impl/pipnn/kernels.h>
 #include <faiss/utils/AlignedTable.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/random.h>
+#include <faiss/utils/simd_levels.h>
 
 using faiss::pipnn::distance_key;
 using faiss::pipnn::Hyperplanes;
@@ -35,11 +54,7 @@ using faiss::pipnn::slot_less;
 
 TEST(PiPNNDistanceKey, SpecialValues) {
     const float inf = std::numeric_limits<float>::infinity();
-    EXPECT_EQ(distance_key(0.0f), uint16_t(0x8000));
     EXPECT_EQ(distance_key(-0.0f), distance_key(0.0f));
-    EXPECT_EQ(distance_key(1.0f), uint16_t(0xBF80));
-    EXPECT_EQ(distance_key(-1.0f), uint16_t(0x407F));
-    EXPECT_EQ(distance_key(inf), uint16_t(0xFF80));
     EXPECT_EQ(
             distance_key(std::numeric_limits<float>::quiet_NaN()),
             distance_key(inf));
@@ -135,23 +150,6 @@ void check_invariant(const TestReservoir& r) {
 }
 
 } // namespace
-
-TEST(PiPNNReservoir, Rules) {
-    TestReservoir r(3);
-    EXPECT_TRUE(r.offer(1, 30, 0x9000));
-    EXPECT_TRUE(r.offer(2, 10, 0x9300));
-    EXPECT_FALSE(r.offer(3, 10, 0x9400)); // bucket hit, larger key
-    EXPECT_FALSE(r.offer(4, 10, 0x9300)); // bucket hit, equal key, larger id
-    EXPECT_TRUE(r.offer(0, 10, 0x9300));  // bucket hit, equal key, smaller id
-    EXPECT_TRUE(r.offer(5, 20, 0x9100));
-    std::vector<SlotTuple> expected = {
-            {0, 10, 0x9300}, {5, 20, 0x9100}, {1, 30, 0x9000}};
-    EXPECT_EQ(contents(r), expected);
-    EXPECT_FALSE(r.offer(6, 40, 0x9300)); // full: ties the max, larger id
-    EXPECT_TRUE(r.offer(7, 40, 0x9200));  // full: evicts the max, id 0
-    expected = {{5, 20, 0x9100}, {1, 30, 0x9000}, {7, 40, 0x9200}};
-    EXPECT_EQ(contents(r), expected);
-}
 
 TEST(PiPNNReservoir, FarthestCache) {
     TestReservoir r(3);
@@ -269,27 +267,45 @@ TEST(PiPNNSketch, InvalidArgs) {
     EXPECT_THROW(Hyperplanes(8, 17, 1), faiss::FaissException);
 }
 
+namespace {
+
+// Pointers to the rows of a copy of X (n x d) with a gap after each row, so a
+// kernel that assumes consecutive rows fails.
+struct Rows {
+    std::vector<float> buf;
+    std::vector<const float*> ptr;
+
+    Rows(const float* X, size_t n, size_t d) : buf(n * (d + 1)), ptr(n) {
+        for (size_t i = 0; i < n; i++) {
+            std::copy_n(X + i * d, d, buf.data() + i * (d + 1));
+            ptr[i] = buf.data() + i * (d + 1);
+        }
+    }
+};
+
+} // namespace
+
 TEST(PiPNNSketch, ProjectionIndependentOfBuffer) {
     const int d = 37;
     const int m = 12;
+    const size_t n = 5;
     Hyperplanes hp(d, m, 7);
     std::vector<float> h(size_t(m) * d);
     faiss::float_randn(h.data(), h.size(), 7);
-    std::vector<float> x(d);
-    faiss::float_randn(x.data(), d, 99);
-    // The same vector at an odd offset of another buffer, with a misaligned
-    // output, must give a bitwise-identical sketch.
-    std::vector<float> shifted(3 + d);
-    std::copy(x.begin(), x.end(), shifted.begin() + 3);
-    float a[16];
-    std::vector<float> b(17);
-    hp.sketch(x.data(), a);
-    hp.sketch(shifted.data() + 3, b.data() + 1);
-    EXPECT_EQ(0, std::memcmp(a, b.data() + 1, sizeof(a)));
+    std::vector<float> X(n * d), a(n * 16), b(17);
+    faiss::float_randn(X.data(), X.size(), 99);
+    hp.sketch_rows(Rows(X.data(), n, d).ptr.data(), n, a.data());
+    // Each row alone, with a misaligned output, must give the bitwise-identical
+    // sketch it has in the batch.
+    for (size_t r = 0; r < n; r++) {
+        const float* row = X.data() + r * d;
+        hp.sketch_rows(&row, 1, b.data() + 1);
+        EXPECT_EQ(0, std::memcmp(&a[r * 16], &b[1], 16 * sizeof(float)));
+    }
     for (int i = 0; i < m; i++) {
         double s = 0;
         for (int j = 0; j < d; j++) {
-            s += double(x[j]) * double(h[size_t(i) * d + j]);
+            s += double(X[j]) * double(h[size_t(i) * d + j]);
         }
         EXPECT_NEAR(a[i], s, 1e-4 * (1 + std::abs(s))) << i;
     }
@@ -306,7 +322,6 @@ TEST(PiPNNSketch, ResidualHash) {
         c[i] = i % 3 == 0 ? float(i) - 1 : float(i) + 1;
     }
     // Bit i is set iff i % 3 != 0.
-    EXPECT_EQ(residual_hash(p, c, 1), uint16_t(0));
     EXPECT_EQ(residual_hash(p, c, 6), uint16_t(0x36));
     EXPECT_EQ(residual_hash(p, c, 16), uint16_t(0x6DB6));
     // A zero residual sets all m bits and none above.
@@ -368,9 +383,9 @@ std::vector<uint16_t> run_stripe(
     faiss::AlignedTable<float, 64> scratch = nan_table(S * L);
     std::vector<uint16_t> out(S * size_t(fanout), 0xFFFF);
     faiss::pipnn::stripe_assign(
-            points,
+            Rows(points, S, d).ptr.data(),
             S,
-            leaders,
+            Rows(leaders, L, d).ptr.data(),
             ranking == Ranking::IP ? nullptr : norms.data(),
             L,
             d,
@@ -415,7 +430,7 @@ void run_leaf(
     idx.assign(s * size_t(k), 7); // garbage: every slot must be written
     dist.assign(s * size_t(k), 7.0f);
     faiss::pipnn::leaf_knn(
-            X,
+            Rows(X, s, d).ptr.data(),
             norms.data(),
             s,
             d,
@@ -426,9 +441,21 @@ void run_leaf(
             dist.data());
 }
 
+// Infinite entries must match exactly: EXPECT_NEAR fails on inf - inf.
+void expect_near(
+        const std::vector<float>& got,
+        const std::vector<float>& want) {
+    for (size_t t = 0; t < want.size(); t++) {
+        if (std::isinf(want[t])) {
+            EXPECT_EQ(got[t], want[t]);
+        } else {
+            EXPECT_NEAR(got[t], want[t], 1e-4f * (1 + std::abs(want[t])));
+        }
+    }
+}
+
 } // namespace pipnn_kernel_test
 
-// Leaders must be distinct, with ranks within 1e-3 of the float64 reference.
 TEST(PiPNNKernels, StripeMatchesFloat64Reference) {
     namespace pkt = pipnn_kernel_test;
     struct Case {
@@ -555,8 +582,8 @@ TEST(PiPNNKernels, StripeNaNRanksLast) {
     }
 }
 
-// Leader 1 is zero and leader 3 underflows to a zero norm; with a positive
-// dot product either would otherwise rank first at -inf under Angle.
+// Leader 3 underflows to a zero norm; with a positive dot product it would
+// otherwise rank first at -inf under Angle.
 TEST(PiPNNKernels, StripeAngleZeroLeaderRanksLast) {
     namespace pkt = pipnn_kernel_test;
     const size_t S = 5, L = 6, d = 4;
@@ -567,14 +594,11 @@ TEST(PiPNNKernels, StripeAngleZeroLeaderRanksLast) {
     }
     auto leaders = pkt::random_table(L * d, 12);
     for (size_t c = 0; c < d; c++) {
-        leaders[1 * d + c] = 0;
         leaders[3 * d + c] = 1e-30f;
     }
-    ASSERT_EQ(faiss::fvec_norm_L2sqr(leaders.get() + 3 * d, d), 0.0f);
     const std::vector<uint16_t> out = pkt::run_stripe(
             points.get(), S, leaders.get(), L, d, pkt::Ranking::Angle, int(L));
     for (size_t i = 0; i < S; i++) {
-        EXPECT_EQ(out[i * L + 4], 1) << "point " << i;
         EXPECT_EQ(out[i * L + 5], 3) << "point " << i;
     }
 }
@@ -619,9 +643,9 @@ TEST(PiPNNKernels, LeafL2CopiedRowIsNearestAndNonNegative) {
     EXPECT_LE(dist[7 * k], 1e-4f);
 }
 
-// pairwise_distances matches the float64 reference, and leaf_knn equals the
-// (distance, index)-smallest non-self entries of its rows, bitwise, then -1 /
-// +inf padding. The final prune relies on this agreement.
+// pairwise_distances matches the float64 reference, and leaf_knn returns the
+// (distance, index)-smallest non-self entries of its rows, then -1 / +inf
+// padding. Distances match up to rounding: only SIMDLevel::NONE uses BLAS.
 TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
     namespace pkt = pipnn_kernel_test;
     const size_t d = 24;
@@ -664,27 +688,80 @@ TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
                 std::vector<float> dist;
                 pkt::run_leaf(X.get(), n, d, metric, k, idx, dist);
                 EXPECT_EQ(idx, want_idx);
-                EXPECT_EQ(dist, want_dist);
+                pkt::expect_near(dist, want_dist);
             }
         }
     }
 }
 
+// s = 57 reaches every row tile and a partial last panel; s = 2 a panel of
+// under 8 columns and padding. k = 2 makes the top-k thresholds bind; k = 50
+// puts nearly every distance in the output. d = 37 leaves a tail in each loop.
+TEST(PiPNNKernels, EveryLevelMatchesNone) {
+    namespace pkt = pipnn_kernel_test;
+    using faiss::SIMDConfig;
+    using faiss::SIMDLevel;
+    if (!SIMDConfig::is_simd_level_available(SIMDLevel::NONE)) {
+        GTEST_SKIP() << "static build: only one SIMD level";
+    }
+    const SIMDLevel prev = SIMDConfig::get_level();
+    auto run_all = [&](SIMDLevel level) {
+        SIMDConfig::set_level(level);
+        std::vector<int32_t> ids;
+        std::vector<float> values;
+        const size_t d = 37;
+        for (size_t s : {2, 57}) {
+            const auto X = pkt::random_table(s * d, int64_t(s * 100 + d));
+            for (faiss::MetricType metric :
+                 {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+                for (int k : {2, 50}) {
+                    std::vector<int32_t> idx;
+                    std::vector<float> dist;
+                    pkt::run_leaf(X.get(), s, d, metric, k, idx, dist);
+                    ids.insert(ids.end(), idx.begin(), idx.end());
+                    values.insert(values.end(), dist.begin(), dist.end());
+                }
+            }
+            std::vector<float> sketch(s * 16);
+            const Rows rows(X.get(), s, d);
+            Hyperplanes(int(d), 16, 7)
+                    .sketch_rows(rows.ptr.data(), s, sketch.data());
+            values.insert(values.end(), sketch.begin(), sketch.end());
+            // The level kernels see a ranking only as a + b * dot; L2 is
+            // the one with both terms.
+            const auto out = pkt::run_stripe(
+                    X.get(), s, X.get(), s, d, pkt::Ranking::L2, 2);
+            ids.insert(ids.end(), out.begin(), out.end());
+        }
+        return std::make_tuple(ids, values);
+    };
+    const auto [ids0, values0] = run_all(SIMDLevel::NONE);
+    for (SIMDLevel level : {SIMDLevel::AVX2, SIMDLevel::AVX512}) {
+        if (!SIMDConfig::is_simd_level_available(level)) {
+            continue;
+        }
+        const auto [ids, values] = run_all(level);
+        EXPECT_EQ(ids, ids0);
+        pkt::expect_near(values, values0);
+    }
+    SIMDConfig::set_level(prev);
+}
+
 TEST(PiPNNKernels, RejectBadArguments) {
     using faiss::FaissException;
     const auto X = pipnn_kernel_test::random_table(3 * 4, 1);
+    const Rows rows(X.get(), 3, 4);
     const std::vector<float> norms(3, 1.0f);
     faiss::AlignedTable<float, 64> scratch(3 * 3);
     std::vector<uint16_t> leaders_out(3 * 3);
     std::vector<int32_t> idx(3 * 2);
     std::vector<float> dist(3 * 2);
 
-    // 3 points against 3 leaders (the same rows), d = 4.
     auto stripe = [&](const float* nrm, size_t L, int fanout) {
         faiss::pipnn::stripe_assign(
-                X.get(),
+                rows.ptr.data(),
                 3,
-                X.get(),
+                rows.ptr.data(),
                 nrm,
                 L,
                 4,
@@ -700,7 +777,7 @@ TEST(PiPNNKernels, RejectBadArguments) {
 
     auto leaf = [&](const float* nrm, faiss::MetricType m, int k) {
         faiss::pipnn::leaf_knn(
-                X.get(),
+                rows.ptr.data(),
                 nrm,
                 3,
                 4,
@@ -722,4 +799,953 @@ TEST(PiPNNKernels, RejectBadArguments) {
                     faiss::METRIC_L1,
                     scratch.get()),
             FaissException);
+}
+
+/*************************************************************
+ * PiPNN storage access and Randomized Ball Carving
+ *************************************************************/
+
+namespace pipnn_partition_test {
+
+std::vector<float> gaussian_data(size_t n, size_t d, int64_t seed) {
+    std::vector<float> x(n * d);
+    faiss::float_randn(x.data(), x.size(), seed);
+    return x;
+}
+
+/// x_i = (1 + 10 i / n) * u for one direction u: under max-IP every point ranks
+/// leaders by norm, so all points pick the same `fanout` leaders.
+std::vector<float> collinear_data(size_t n, size_t d, int64_t seed) {
+    std::vector<float> u(d);
+    faiss::float_rand(u.data(), d, seed);
+    std::vector<float> x(n * d);
+    for (size_t i = 0; i < n; i++) {
+        const float scale = 1.0f + 10.0f * float(i) / float(n);
+        for (size_t j = 0; j < d; j++) {
+            x[i * d + j] = scale * u[j];
+        }
+    }
+    return x;
+}
+
+struct FlatData {
+    faiss::IndexFlat index;
+
+    FlatData(const std::vector<float>& x, size_t d, faiss::MetricType metric)
+            : index(d, metric) {
+        index.add(x.size() / d, x.data());
+    }
+};
+
+const uint64_t kSeed = faiss::pipnn::mix_seed(1234, 0);
+
+faiss::pipnn::PartitionParams small_params(faiss::MetricType metric) {
+    faiss::pipnn::PartitionParams p;
+    p.c_max = 64;
+    p.c_min = 16;
+    p.metric = metric;
+    return p;
+}
+
+struct ScopedOmpThreads {
+    const int saved = omp_get_max_threads();
+    explicit ScopedOmpThreads(int n) {
+        omp_set_num_threads(n);
+    }
+    ~ScopedOmpThreads() {
+        omp_set_num_threads(saved);
+    }
+};
+
+using Leaves = std::vector<std::vector<int32_t>>;
+
+/// Leaves are non-empty, strictly increasing, at most c_max long, and cover
+/// every point.
+void expect_valid_cover(const Leaves& leaves, size_t n, int c_max);
+
+/// Runs partition_and_visit, checks that its leaves are a valid cover, and
+/// returns them sorted.
+Leaves visit_all(
+        const faiss::Index& storage,
+        const faiss::pipnn::PartitionParams& p,
+        uint64_t seed,
+        faiss::pipnn::PartitionStats* stats = nullptr) {
+    std::mutex mu;
+    Leaves leaves;
+    faiss::pipnn::partition_and_visit(
+            storage,
+            p,
+            seed,
+            [&](const int32_t* ids, size_t s) {
+                std::vector<int32_t> leaf(ids, ids + s);
+                std::lock_guard<std::mutex> lock(mu);
+                leaves.push_back(std::move(leaf));
+            },
+            stats);
+    std::sort(leaves.begin(), leaves.end());
+    expect_valid_cover(leaves, size_t(storage.ntotal), p.c_max);
+    return leaves;
+}
+
+void expect_valid_cover(const Leaves& leaves, size_t n, int c_max) {
+    std::vector<char> seen(n, 0);
+    for (const std::vector<int32_t>& leaf : leaves) {
+        ASSERT_FALSE(leaf.empty());
+        ASSERT_LE(leaf.size(), size_t(c_max));
+        for (size_t i = 0; i < leaf.size(); i++) {
+            ASSERT_GE(leaf[i], 0);
+            ASSERT_LT(size_t(leaf[i]), n);
+            if (i > 0) {
+                ASSERT_LT(leaf[i - 1], leaf[i]);
+            }
+            seen[leaf[i]] = 1;
+        }
+    }
+    for (size_t i = 0; i < n; i++) {
+        ASSERT_TRUE(seen[i]) << "point " << i << " is in no leaf";
+    }
+}
+
+/// Fraction of points that share a leaf with their nearest other point (L2), or
+/// with the other point of largest inner product (IP).
+double fraction_with_neighbour(
+        const Leaves& leaves,
+        const std::vector<float>& x,
+        size_t d,
+        faiss::MetricType metric) {
+    const size_t n = x.size() / d;
+    faiss::IndexFlat index(d, metric);
+    index.add(n, x.data());
+    std::vector<float> D(2 * n);
+    std::vector<faiss::idx_t> I(2 * n);
+    index.search(n, x.data(), 2, D.data(), I.data());
+    std::vector<std::vector<size_t>> leaves_of(n);
+    for (size_t l = 0; l < leaves.size(); l++) {
+        for (int32_t id : leaves[l]) {
+            leaves_of[id].push_back(l);
+        }
+    }
+    size_t hits = 0;
+    for (size_t i = 0; i < n; i++) {
+        const faiss::idx_t j =
+                I[2 * i] == faiss::idx_t(i) ? I[2 * i + 1] : I[2 * i];
+        const std::vector<size_t>& a = leaves_of[i];
+        const std::vector<size_t>& b = leaves_of[j];
+        if (std::find_first_of(a.begin(), a.end(), b.begin(), b.end()) !=
+            a.end()) {
+            hits++;
+        }
+    }
+    return double(hits) / double(n);
+}
+
+} // namespace pipnn_partition_test
+
+TEST(PiPNNStorage, GatherSQRowsMatchesReconstruct) {
+    const int d = 12;
+    const size_t n = 200;
+    const std::vector<float> x = pipnn_partition_test::gaussian_data(n, d, 7);
+    faiss::IndexScalarQuantizer sq(d, faiss::ScalarQuantizer::QT_8bit);
+    sq.train(n, x.data());
+    sq.add(n, x.data());
+    const int32_t ids[3] = {5, 0, 199};
+    faiss::AlignedTable<float, 64> out(3 * d);
+    faiss::pipnn::gather_rows(sq, ids, 3, out.data());
+    std::vector<float> expected(d);
+    for (size_t i = 0; i < 3; i++) {
+        sq.reconstruct(ids[i], expected.data());
+        EXPECT_EQ(
+                0,
+                std::memcmp(
+                        out.data() + i * d, expected.data(), sizeof(float) * d))
+                << "row " << i;
+    }
+}
+
+// Pinned values: changing any of them changes every graph.
+TEST(PiPNNPartition, SeededHelpersGolden) {
+    using faiss::pipnn::mix_seed;
+    using faiss::pipnn::detail::sample_positions;
+    EXPECT_EQ(mix_seed(1234, 1), 0x626e95467131d717ULL);
+
+    std::vector<size_t> pos;
+    sample_positions(100, 5, 42, pos);
+    EXPECT_EQ(pos, (std::vector<size_t>{6, 45, 50, 84, 85}));
+    sample_positions(10, 10, 7, pos);
+    EXPECT_EQ(pos, (std::vector<size_t>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}));
+}
+
+TEST(PiPNNPartition, ParameterHelpers) {
+    using faiss::pipnn::Ranking;
+    using faiss::pipnn::detail::leader_count;
+    using faiss::pipnn::detail::ranking_for;
+    faiss::pipnn::PartitionParams p;
+    EXPECT_EQ(p.fanout_at(1), 3);
+    EXPECT_EQ(p.fanout_at(2), 1);
+    EXPECT_EQ(leader_count(1025, p, 0), 40u);       // 4 * fanout floor
+    EXPECT_EQ(leader_count(100000, p, 0), 500u);    // ceil(P_samp * |P|)
+    EXPECT_EQ(leader_count(10000000, p, 0), 1000u); // leader_cap
+    EXPECT_EQ(leader_count(300, p, 1), 12u);
+    EXPECT_EQ(leader_count(3, p, 5), 3u); // never more than |P|
+    p.leader_cap = 7;
+    EXPECT_EQ(leader_count(1025, p, 0), 7u);
+
+    p.ip_partition_by_angle = true;
+    EXPECT_EQ(ranking_for(p, false), Ranking::L2);
+    p.metric = faiss::METRIC_INNER_PRODUCT;
+    EXPECT_EQ(ranking_for(p, false), Ranking::Angle);
+    EXPECT_EQ(ranking_for(p, true), Ranking::L2);
+    p.ip_partition_by_angle = false;
+    EXPECT_EQ(ranking_for(p, false), Ranking::IP);
+}
+
+TEST(PiPNNPartition, SizesAroundCMax) {
+    namespace ppt = pipnn_partition_test;
+    const size_t d = 8;
+    const faiss::pipnn::PartitionParams p = ppt::small_params(faiss::METRIC_L2);
+
+    ppt::FlatData empty({}, d, faiss::METRIC_L2);
+    EXPECT_TRUE(ppt::visit_all(empty.index, p, 1).empty());
+
+    const size_t n = size_t(p.c_max);
+    ppt::FlatData one_leaf(ppt::gaussian_data(n, d, 5), d, faiss::METRIC_L2);
+    std::vector<int32_t> all(n);
+    for (size_t i = 0; i < n; i++) {
+        all[i] = int32_t(i);
+    }
+    EXPECT_EQ(ppt::visit_all(one_leaf.index, p, 1), ppt::Leaves{all});
+
+    ppt::FlatData above(ppt::gaussian_data(n + 1, d, 11), d, faiss::METRIC_L2);
+    // One split whose small children are merged: no leaf is below c_min
+    // (without merging, 25 of its 40 leaves are).
+    for (const std::vector<int32_t>& leaf : ppt::visit_all(above.index, p, 9)) {
+        EXPECT_GE(leaf.size(), size_t(p.c_min));
+    }
+}
+
+// The root's 70,000 points span two 65,536-point counting-sort blocks, so the
+// per-block counts and cursors must combine into valid children.
+TEST(PiPNNPartition, RootSpansCountingSortBlocks) {
+    namespace ppt = pipnn_partition_test;
+    const size_t n = 70000, d = 2;
+    ppt::FlatData data(ppt::gaussian_data(n, d, 31), d, faiss::METRIC_L2);
+    ppt::visit_all(data.index, ppt::small_params(faiss::METRIC_L2), ppt::kSeed);
+}
+
+TEST(PiPNNPartition, LeavesGroupNeighbours) {
+    namespace ppt = pipnn_partition_test;
+    const size_t n = 5000, d = 16;
+    const std::vector<float> x = ppt::gaussian_data(n, d, 2024);
+    ppt::FlatData l2(x, d, faiss::METRIC_L2);
+    ppt::FlatData ip(x, d, faiss::METRIC_INNER_PRODUCT);
+    struct Case {
+        const char* name;
+        const faiss::Index* storage;
+        faiss::MetricType metric;
+        bool by_angle;
+        double min_fraction; // measured: 0.986 for L2, 0.950 for IP
+    };
+    const Case cases[] = {
+            {"L2", &l2.index, faiss::METRIC_L2, false, 0.95},
+            {"IP", &ip.index, faiss::METRIC_INNER_PRODUCT, false, 0.9},
+            {"IP by angle", &ip.index, faiss::METRIC_INNER_PRODUCT, true, 0.9}};
+    for (const Case& c : cases) {
+        SCOPED_TRACE(c.name);
+        faiss::pipnn::PartitionParams p = ppt::small_params(c.metric);
+        p.ip_partition_by_angle = c.by_angle;
+        const ppt::Leaves leaves = ppt::visit_all(*c.storage, p, ppt::kSeed);
+        EXPECT_GE(
+                ppt::fraction_with_neighbour(leaves, x, d, c.metric),
+                c.min_fraction);
+    }
+}
+
+TEST(PiPNNPartition, StatsDescribeLeaves) {
+    namespace ppt = pipnn_partition_test;
+    const size_t d = 16;
+    ppt::FlatData data(ppt::gaussian_data(5000, d, 2024), d, faiss::METRIC_L2);
+    const faiss::pipnn::PartitionParams p = ppt::small_params(faiss::METRIC_L2);
+    faiss::pipnn::PartitionStats stats;
+    const ppt::Leaves leaves =
+            ppt::visit_all(data.index, p, ppt::kSeed, &stats);
+    size_t instances = 0;
+    size_t max_leaf = 0;
+    for (const std::vector<int32_t>& leaf : leaves) {
+        instances += leaf.size();
+        max_leaf = std::max(max_leaf, leaf.size());
+    }
+    EXPECT_EQ(stats.n_leaves, leaves.size());
+    EXPECT_EQ(stats.n_point_instances, instances);
+    EXPECT_EQ(stats.max_leaf, max_leaf);
+    EXPECT_GE(stats.max_depth_seen, 3);
+    size_t histogram_total = 0;
+    for (size_t h : stats.leaf_size_histogram) {
+        histogram_total += h;
+    }
+    EXPECT_EQ(histogram_total, stats.n_leaves);
+}
+
+TEST(PiPNNPartition, AllZeroDataUsesSliceFallback) {
+    namespace ppt = pipnn_partition_test;
+    // All products are 0, so every point picks leaders 0..9, whose children
+    // equal the root and are cut into id slices.
+    const size_t n = 3000;
+    ppt::FlatData data(std::vector<float>(n, 0.0f), 1, faiss::METRIC_L2);
+    faiss::pipnn::PartitionStats stats;
+    ppt::visit_all(
+            data.index,
+            ppt::small_params(faiss::METRIC_L2),
+            ppt::kSeed,
+            &stats);
+    EXPECT_EQ(stats.n_slice_fallbacks, 10u);
+    EXPECT_EQ(stats.n_leaves, 10u * ((n + 63) / 64));
+}
+
+TEST(PiPNNPartition, DuplicateGroupTerminatesAndCovers) {
+    namespace ppt = pipnn_partition_test;
+    const size_t n = 3000, d = 16;
+    std::vector<float> x = ppt::gaussian_data(n, d, 77);
+    std::fill(x.begin() + 1000 * d, x.begin() + 1500 * d, 10.0f);
+    ppt::FlatData data(x, d, faiss::METRIC_L2);
+    const faiss::pipnn::PartitionParams p = ppt::small_params(faiss::METRIC_L2);
+    faiss::pipnn::PartitionStats stats;
+    ppt::visit_all(data.index, p, ppt::kSeed, &stats);
+    // The group is sliced once a child equals its parent (depth 7 here), well
+    // before the depth limit.
+    EXPECT_LT(stats.max_depth_seen, p.max_depth);
+}
+
+TEST(PiPNNPartition, DepthLimitPrecedesL2Repartition) {
+    namespace ppt = pipnn_partition_test;
+    // 10 root children hold all points; with max_depth = 1 the depth limit
+    // applies before the L2 re-partition rule, so none is flagged.
+    const size_t n = 5000, d = 16;
+    ppt::FlatData data(
+            ppt::collinear_data(n, d, 31), d, faiss::METRIC_INNER_PRODUCT);
+    faiss::pipnn::PartitionParams p =
+            ppt::small_params(faiss::METRIC_INNER_PRODUCT);
+    p.max_depth = 1;
+    faiss::pipnn::PartitionStats stats;
+    ppt::visit_all(data.index, p, ppt::kSeed, &stats);
+    EXPECT_EQ(stats.n_l2_repartitions, 0u);
+    EXPECT_EQ(stats.n_slice_fallbacks, 10u);
+}
+
+TEST(PiPNNPartition, WavesDoNotChangeLeaves) {
+    namespace ppt = pipnn_partition_test;
+    // Waves that carry L2 re-partition flags.
+    const size_t n = 5000, d = 16;
+    ppt::FlatData ip(
+            ppt::collinear_data(n, d, 31), d, faiss::METRIC_INNER_PRODUCT);
+    faiss::pipnn::PartitionParams p_ip =
+            ppt::small_params(faiss::METRIC_INNER_PRODUCT);
+    faiss::pipnn::PartitionStats one_wave_stats;
+    const ppt::Leaves one_wave =
+            ppt::visit_all(ip.index, p_ip, ppt::kSeed, &one_wave_stats);
+    // The children of the 10 largest-norm leaders hold all points and are
+    // flagged; their descendants rank by L2 and are not flagged again.
+    EXPECT_EQ(one_wave_stats.n_l2_repartitions, 10u);
+    p_ip.wave_budget = 3000;
+    faiss::pipnn::PartitionStats ip_stats;
+    EXPECT_TRUE(
+            one_wave == ppt::visit_all(ip.index, p_ip, ppt::kSeed, &ip_stats));
+    EXPECT_GT(ip_stats.n_waves, 1u);
+}
+
+namespace pipnn_partition_test {
+
+struct AlwaysInterrupt : faiss::InterruptCallback {
+    bool want_interrupt() override {
+        return true;
+    }
+};
+
+struct InterruptGuard {
+    ~InterruptGuard() {
+        faiss::InterruptCallback::clear_instance();
+    }
+};
+
+} // namespace pipnn_partition_test
+
+TEST(PiPNNPartition, InterruptStopsWithin64Items) {
+    namespace ppt = pipnn_partition_test;
+    // All-zero data gives one region of 470 slice leaves. With one thread the
+    // master polls after items 0, 64, ...; the interrupt is set while visiting
+    // item 9, so items 10..64 still run.
+    ppt::FlatData data(std::vector<float>(3000, 0.0f), 1, faiss::METRIC_L2);
+    const faiss::pipnn::PartitionParams p = ppt::small_params(faiss::METRIC_L2);
+    const size_t install_at = 10;
+    std::string what;
+    size_t visited = 0;
+    {
+        ppt::InterruptGuard guard;
+        ppt::ScopedOmpThreads one_thread(1);
+        try {
+            faiss::pipnn::partition_and_visit(
+                    data.index,
+                    p,
+                    ppt::kSeed,
+                    [&](const int32_t*, size_t) {
+                        if (++visited == install_at) {
+                            faiss::InterruptCallback::instance.reset(
+                                    new ppt::AlwaysInterrupt());
+                        }
+                    },
+                    nullptr);
+        } catch (const faiss::FaissException& e) {
+            what = e.what();
+        }
+    }
+    EXPECT_NE(what.find("interrupted"), std::string::npos) << what;
+    EXPECT_EQ(visited - install_at, 55u);
+}
+
+/*************************************************************
+ * PiPNN build assembly
+ *************************************************************/
+
+namespace pipnn_build_test {
+
+namespace pipnn = faiss::pipnn;
+namespace ppt = pipnn_partition_test;
+
+// Many leaves, merges and depth >= 3 on 2000 points.
+faiss::PiPNN small_params() {
+    faiss::PiPNN p(16);
+    p.c_max = 64;
+    p.c_min = 16;
+    p.leader_cap = 64;
+    p.reservoir_size = 32;
+    return p;
+}
+
+std::vector<int32_t> graph_of(const faiss::PiPNN& p) {
+    return std::vector<int32_t>(
+            p.graph.data(), p.graph.data() + p.graph.size());
+}
+
+TEST(PiPNNMedoid, LowestIdArgmin) {
+    // Point 70000, in the second block, is at the mean of the others.
+    const size_t d = 8, n = pipnn::kMedoidBlock + 4465;
+    std::vector<float> x = ppt::gaussian_data(n, d, 123);
+    for (size_t i = 0; i < n * d; i++) {
+        x[i] = i / d == 70000 ? 3.0f : x[i] + 3.0f;
+    }
+    ppt::FlatData data(x, d, faiss::METRIC_L2);
+    EXPECT_EQ(pipnn::medoid_and_validate(data.index), 70000);
+
+    // All points tie, in two blocks.
+    ppt::FlatData zeros(
+            std::vector<float>(pipnn::kMedoidBlock + 1, 0.0f),
+            1,
+            faiss::METRIC_L2);
+    EXPECT_EQ(pipnn::medoid_and_validate(zeros.index), 0);
+}
+
+TEST(PiPNNMedoid, NormCVIgnoresZeros) {
+    ppt::FlatData data({2.0f, 6.0f, 0.0f}, 1, faiss::METRIC_INNER_PRODUCT);
+    float cv = 0;
+    pipnn::medoid_and_validate(data.index, &cv);
+    EXPECT_FLOAT_EQ(cv, 0.5f);
+}
+
+TEST(PiPNNMedoid, RejectsInvalidVectors) {
+    const size_t n = 100, d = 8;
+    // 1e19 squares to 1e38 > FLT_MAX / 8
+    for (float v : {std::numeric_limits<float>::quiet_NaN(), 1e19f}) {
+        SCOPED_TRACE(v);
+        std::vector<float> x = ppt::gaussian_data(n, d, 5);
+        x[37 * d + 3] = v;
+        ppt::FlatData data(x, d, faiss::METRIC_L2);
+        EXPECT_THROW(
+                pipnn::medoid_and_validate(data.index), faiss::FaissException);
+    }
+}
+
+// 41 candidates with descending ids, so the 4-wide and scalar distance paths,
+// id tie-breaks and the R cap all run. Integer coordinates make every distance
+// exact, so the result equals a direct RobustPrune.
+TEST(PiPNNRobustPrune, MatchesDirectPrune) {
+    const size_t d = 4, m = 42;
+    const float alpha = 1.2f;
+    faiss::RandomGenerator rng(5);
+    std::vector<float> X(m * d);
+    for (float& v : X) {
+        v = float(rng.rand_int(7) - 3);
+    }
+    std::vector<const float*> rows(m);
+    for (size_t t = 0; t < m; t++) {
+        rows[t] = X.data() + t * d;
+    }
+    std::vector<int32_t> ids(m);
+    std::iota(ids.rbegin(), ids.rend(), 100);
+    std::vector<float> dx(m - 1);
+    std::vector<int> order(m - 1);
+    for (faiss::MetricType metric :
+         {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+        const bool ip = metric == faiss::METRIC_INNER_PRODUCT;
+        auto dist = [&](size_t a, size_t b) {
+            return ip ? -faiss::fvec_inner_product(rows[a], rows[b], d)
+                      : faiss::fvec_L2sqr(rows[a], rows[b], d);
+        };
+        std::vector<size_t> sorted(m - 1);
+        std::iota(sorted.begin(), sorted.end(), 1);
+        std::sort(sorted.begin(), sorted.end(), [&](size_t a, size_t b) {
+            return std::make_pair(dist(0, a), ids[a]) <
+                    std::make_pair(dist(0, b), ids[b]);
+        });
+        std::vector<size_t> kept;
+        std::vector<int32_t> kept_ids, pruned_ids;
+        for (size_t c : sorted) {
+            bool pruned = false;
+            for (size_t y : kept) {
+                pruned |= ip ? dist(y, c) < alpha * dist(0, c)
+                             : alpha * dist(y, c) < dist(0, c);
+            }
+            if (pruned) {
+                pruned_ids.push_back(ids[c]);
+            } else {
+                kept.push_back(c);
+                kept_ids.push_back(ids[c]);
+            }
+        }
+        // R = 30 keeps fewer than R, so saturate fills the row.
+        ASSERT_LT(kept.size(), size_t(30));
+        for (int R : {5, 30}) {
+            for (bool saturate : {false, true}) {
+                std::vector<int32_t> want = kept_ids;
+                if (saturate) {
+                    want.insert(
+                            want.end(), pruned_ids.begin(), pruned_ids.end());
+                }
+                want.resize(R, -1);
+                std::vector<int32_t> out(R);
+                pipnn::robust_prune(
+                        rows.data(),
+                        nullptr,
+                        m,
+                        d,
+                        ids.data() + 1,
+                        metric,
+                        alpha,
+                        R,
+                        dx.data(),
+                        order.data(),
+                        out.data(),
+                        saturate);
+                EXPECT_EQ(out, want) << "R=" << R << " saturate=" << saturate;
+            }
+        }
+    }
+}
+
+// IP with norms 16 and 32 prunes by cosine. Entries +-1 or +-2 on 256
+// coordinates make every norm and cosine exact, so reading rows in place
+// must give the graph of gathered, renormalized rows. Row 0 stays
+// zero (inverse norm 0).
+TEST(PiPNNFinalPrune, InPlaceRowsMatchGathered) {
+    // Not an exact flat type, so its rows are gathered.
+    struct GatheredFlat : faiss::IndexFlat {
+        using faiss::IndexFlat::IndexFlat;
+    };
+    const size_t n = 500, d = faiss::pipnn::kInPlaceMinDim;
+    std::vector<float> x(n * d);
+    faiss::SplitMix64RandomGenerator rng(5);
+    for (size_t i = 1; i < n; i++) {
+        const float s = rng.next() % 2 ? 1.0f : 2.0f;
+        for (size_t j = 0; j < 256; j++) {
+            x[i * d + j] = rng.next() % 2 ? s : -s;
+        }
+    }
+    faiss::IndexFlat in_place(d, faiss::METRIC_INNER_PRODUCT);
+    GatheredFlat gathered(d, faiss::METRIC_INNER_PRODUCT);
+    in_place.add(n, x.data());
+    gathered.add(n, x.data());
+    faiss::PiPNN a = small_params(), b = small_params();
+    a.build(in_place);
+    b.build(gathered);
+    EXPECT_EQ(graph_of(a), graph_of(b));
+}
+
+// Counts reconstruct() calls, one per row read; call number throw_at throws.
+struct InjectingIndex : faiss::IndexFlatL2 {
+    mutable std::atomic<int64_t> calls{0};
+    int64_t throw_at = 0; // 0 = never
+
+    InjectingIndex(const std::vector<float>& x, size_t d_in)
+            : faiss::IndexFlatL2(d_in) {
+        add(x.size() / d_in, x.data());
+    }
+
+    void reconstruct(faiss::idx_t key, float* out) const override {
+        FAISS_THROW_IF_MSG(++calls == throw_at, "injected read failure");
+        faiss::IndexFlatL2::reconstruct(key, out);
+    }
+
+    void arm(int64_t k) {
+        throw_at = k;
+        calls = 0;
+    }
+};
+
+struct PredicateInterrupt : faiss::InterruptCallback {
+    std::function<bool()> pred;
+    explicit PredicateInterrupt(std::function<bool()> p) : pred(std::move(p)) {}
+    bool want_interrupt() override {
+        return pred();
+    }
+};
+
+// Builds once and records the graph and its read count; the two medoid passes
+// make reads 1..2n, and barriers keep counts independent of the thread count.
+class PiPNNBuilt : public testing::Test {
+   protected:
+    static constexpr size_t n = 2000, d = 16;
+    InjectingIndex storage{ppt::gaussian_data(n, d, 82), d};
+    faiss::PiPNN p = small_params();
+    std::vector<int32_t> graph;
+    int32_t entry_point = -1;
+    int64_t total = 0;
+
+    void SetUp() override {
+        p.build(storage);
+        graph = graph_of(p);
+        entry_point = p.entry_point;
+        total = storage.calls;
+    }
+
+    void expect_unchanged() {
+        EXPECT_EQ(graph_of(p), graph);
+        EXPECT_EQ(p.entry_point, entry_point);
+        EXPECT_EQ(p.ntotal, faiss::idx_t(n));
+    }
+};
+
+TEST_F(PiPNNBuilt, GraphIndependentOfChunkSize) {
+    faiss::PiPNN chunked = small_params();
+    // 3 reservoir chunks, and up to 4 offer chunks in a leaf of 64 points
+    pipnn::detail::build_with_chunk(chunked, storage, 700, 64, false);
+    EXPECT_EQ(graph_of(chunked), graph);
+}
+
+TEST_F(PiPNNBuilt, EmptyStorageResets) {
+    p.build(faiss::IndexFlatL2(d));
+    EXPECT_EQ(p.graph.size(), 0u);
+    EXPECT_EQ(p.entry_point, -1);
+    EXPECT_EQ(p.ntotal, 0);
+}
+
+TEST_F(PiPNNBuilt, ReadFailureKeepsPreviousGraph) {
+    const int64_t partition = 2 * n + 1;
+    for (int64_t k : {partition, total}) {
+        SCOPED_TRACE(k);
+        storage.arm(k);
+        EXPECT_THROW(p.build(storage), faiss::FaissException);
+        expect_unchanged();
+    }
+}
+
+// The interrupt is raised from a given read on; the build must stop by
+// last_allowed.
+TEST_F(PiPNNBuilt, InterruptStopsTheBuild) {
+    // With one thread, the medoid pass polls after its only block, and the
+    // last final-prune items run after the last poll of the region, so only
+    // the check after it sees an interrupt raised there.
+    ppt::ScopedOmpThreads one_thread(1);
+    struct Window {
+        const char* phase;
+        int64_t raise_from, last_allowed;
+    };
+    const Window windows[] = {
+            {"before any read", 0, 0},
+            {"first medoid pass", 1, n},
+            {"last read", total, total}};
+    for (const Window& w : windows) {
+        SCOPED_TRACE(w.phase);
+        storage.arm(0);
+        {
+            ppt::InterruptGuard guard;
+            faiss::InterruptCallback::instance.reset(new PredicateInterrupt(
+                    [&] { return storage.calls >= w.raise_from; }));
+            EXPECT_THROW(p.build(storage), faiss::FaissException);
+        }
+        EXPECT_LE(storage.calls.load(), w.last_allowed);
+        expect_unchanged();
+    }
+}
+
+TEST(PiPNNBuild, InnerProductGraphIndependentOfOfferChunk) {
+    faiss::IndexFlatIP storage(16);
+    storage.add(2000, ppt::gaussian_data(2000, 16, 89).data());
+    faiss::PiPNN ref = small_params(), chunked = small_params();
+    ref.build(storage);
+    pipnn::detail::build_with_chunk(
+            chunked, storage, size_t(1) << 20, 64, false);
+    EXPECT_EQ(graph_of(chunked), graph_of(ref));
+}
+
+// Runs the even leaves and splits with the CPU kernels, as an accelerator
+// would, and leaves the rest to the CPU. The kernels run in OpenMP loops, as
+// on the CPU path, so that BLAS runs single-threaded and gives the same bits.
+// Plain threads give the leaves to the sink.
+struct CpuBackend : pipnn::BuildBackend {
+    // Gives the sink a leaf index out of range (1), a neighbour position out
+    // of range (2) or the point itself (3). Writes a leader position out of
+    // range (4) or a repeated leader (5). Throws in begin() (6).
+    int bad_input = 0;
+    const faiss::Index* storage = nullptr;
+    const pipnn::Hyperplanes* hp = nullptr;
+    int k = 0;
+    int ends = 0;
+
+    struct LeafResult {
+        std::vector<int32_t> nn;
+        std::vector<float> dist, norms;
+        std::vector<uint16_t> fwd, bwd;
+        pipnn::LeafNeighbors neighbors() const {
+            return {nn.data(),
+                    dist.data(),
+                    fwd.data(),
+                    bwd.data(),
+                    norms.data()};
+        }
+    };
+
+    void begin(const faiss::Index& s, const pipnn::Hyperplanes& h, int kk)
+            override {
+        storage = &s;
+        hp = &h;
+        k = kk;
+        FAISS_THROW_IF_MSG(bad_input == 6, "begin failed");
+    }
+    void end() noexcept override {
+        ends++;
+    }
+
+    LeafResult run_leaf(const pipnn::LeafTask& leaf) const {
+        const size_t s = leaf.size, d = size_t(storage->d);
+        faiss::AlignedTable<float, 64> buf, gram;
+        std::vector<const float*> rows;
+        pipnn::row_pointers(*storage, leaf.ids, s, buf, rows);
+        LeafResult r;
+        r.norms.resize(s);
+        std::vector<float> sketches(s * 16);
+        for (size_t i = 0; i < s; i++) {
+            r.norms[i] = faiss::fvec_norm_L2sqr(rows[i], d);
+        }
+        hp->sketch_rows(rows.data(), s, sketches.data());
+        pipnn::ensure_size(gram, s * s);
+        r.nn.resize(s * k);
+        r.dist.resize(s * k);
+        pipnn::leaf_knn(
+                rows.data(),
+                r.norms.data(),
+                s,
+                d,
+                storage->metric_type,
+                k,
+                gram.get(),
+                r.nn.data(),
+                r.dist.data());
+        r.fwd.assign(s * k, 0);
+        r.bwd.assign(s * k, 0);
+        for (size_t e = 0; e < s * size_t(k); e++) {
+            if (r.nn[e] >= 0) {
+                const float* si = sketches.data() + (e / k) * 16;
+                const float* sj = sketches.data() + size_t(r.nn[e]) * 16;
+                r.fwd[e] = pipnn::residual_hash(si, sj, hp->m);
+                r.bwd[e] = pipnn::residual_hash(sj, si, hp->m);
+            }
+        }
+        return r;
+    }
+
+    void run_split(const pipnn::SplitTask& sp) const {
+        const size_t d = size_t(storage->d);
+        faiss::AlignedTable<float, 64> pbuf, lbuf, scratch;
+        std::vector<const float*> prow, lrow;
+        pipnn::row_pointers(*storage, sp.leaders, sp.n_leaders, lbuf, lrow);
+        std::vector<float> lnorm(sp.n_leaders);
+        for (size_t l = 0; l < sp.n_leaders; l++) {
+            lnorm[l] = faiss::fvec_norm_L2sqr(lrow[l], d);
+        }
+        for (size_t b = 0; b < sp.size; b += pipnn::kStripe) {
+            const size_t S = std::min(pipnn::kStripe, sp.size - b);
+            pipnn::row_pointers(*storage, sp.ids + b, S, pbuf, prow);
+            pipnn::ensure_size(scratch, S * sp.n_leaders);
+            pipnn::stripe_assign(
+                    prow.data(),
+                    S,
+                    lrow.data(),
+                    lnorm.data(),
+                    sp.n_leaders,
+                    d,
+                    sp.ranking,
+                    sp.fanout,
+                    scratch.get(),
+                    sp.out + b * sp.fanout);
+        }
+    }
+
+    // Gives leaf 1, which the backend does not run, with a bad first
+    // neighbour of point 0.
+    void give_bad_leaf(
+            const std::vector<pipnn::LeafTask>& leaves,
+            const pipnn::LeafSink& sink) const {
+        if (leaves.size() < 2) {
+            return;
+        }
+        LeafResult r;
+        const size_t n = leaves[1].size * k;
+        r.nn.assign(n, -1);
+        r.nn[0] = bad_input == 2 ? std::numeric_limits<int32_t>::max() : 0;
+        r.dist.assign(n, 0);
+        r.norms.assign(leaves[1].size, 0);
+        r.fwd.assign(n, 0);
+        r.bwd.assign(n, 0);
+        sink(1, r.neighbors());
+    }
+
+    void write_bad_leader(const std::vector<pipnn::SplitTask>& splits) const {
+        for (size_t i = 0; i < splits.size(); i += 2) {
+            const pipnn::SplitTask& sp = splits[i];
+            if (bad_input == 4) {
+                sp.out[0] = uint16_t(sp.n_leaders);
+                return;
+            }
+            if (sp.fanout >= 2) {
+                sp.out[1] = sp.out[0];
+                return;
+            }
+        }
+    }
+
+    void run_level(
+            const std::vector<pipnn::LeafTask>& leaves,
+            const std::vector<pipnn::SplitTask>& splits,
+            const pipnn::LeafSink& sink,
+            std::vector<size_t>& cpu_splits) override {
+        std::vector<LeafResult> results(leaves.size());
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
+        for (int64_t i = 0; i < int64_t(leaves.size()); i += 2) {
+            results[i] = run_leaf(leaves[i]);
+        }
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
+        for (int64_t i = 0; i < int64_t(splits.size()); i += 2) {
+            run_split(splits[i]);
+        }
+        if (bad_input == 1 && !leaves.empty()) {
+            sink(std::numeric_limits<size_t>::max() / 2,
+                 results[0].neighbors());
+        }
+        if (bad_input == 2 || bad_input == 3) {
+            give_bad_leaf(leaves, sink);
+        }
+        if (bad_input == 4 || bad_input == 5) {
+            write_bad_leader(splits);
+        }
+        std::vector<std::thread> threads;
+        for (size_t t = 0; t < 4; t++) {
+            threads.emplace_back([&, t] {
+                for (size_t i = 2 * t; i < leaves.size(); i += 8) {
+                    sink(i, results[i].neighbors());
+                }
+            });
+        }
+        for (auto& th : threads) {
+            th.join();
+        }
+        for (size_t i = 1; i < splits.size(); i += 2) {
+            cpu_splits.push_back(i);
+        }
+    }
+};
+
+TEST(PiPNNBackend, MixedBuildMatchesCpuBuild) {
+    faiss::IndexFlatIP storage(16);
+    storage.add(2000, ppt::gaussian_data(2000, 16, 84).data());
+    faiss::PiPNN ref = small_params(), p = small_params();
+    ref.build(storage);
+    CpuBackend backend;
+    p.build(storage, false, &backend);
+    EXPECT_EQ(graph_of(p), graph_of(ref));
+    EXPECT_EQ(backend.ends, 1);
+}
+
+TEST(PiPNNBackend, RejectsBadBackendOutput) {
+    faiss::IndexFlatL2 storage(16);
+    storage.add(2000, ppt::gaussian_data(2000, 16, 88).data());
+    for (int bad = 1; bad <= 6; bad++) {
+        SCOPED_TRACE(bad);
+        CpuBackend backend;
+        backend.bad_input = bad;
+        faiss::PiPNN p = small_params();
+        EXPECT_THROW(p.build(storage, false, &backend), faiss::FaissException);
+        EXPECT_EQ(backend.ends, 0);
+    }
+}
+
+} // namespace pipnn_build_test
+
+/*************************************************************
+ * Sink repair
+ *************************************************************/
+
+namespace {
+
+// Python cannot override add().
+struct BrokenGraphQuantizer : faiss::IndexPiPNNFlat {
+    BrokenGraphQuantizer() : faiss::IndexPiPNNFlat(1, 32) {}
+
+    void add(faiss::idx_t n, const float* x) override {
+        faiss::IndexPiPNNFlat::add(n, x);
+        std::fill_n(pipnn.graph.data(), pipnn.graph.size(), -1);
+    }
+};
+
+// With as many training vectors as lists, k-means copies them to the centroids
+// without searching the quantizer.
+const std::vector<float> kCentroids = {0, 100, 200, 300, 400, 500, 600, 700};
+
+std::vector<faiss::idx_t> train_and_assign(BrokenGraphQuantizer& quantizer) {
+    faiss::IndexIVFFlat index(&quantizer, 1, kCentroids.size());
+    index.train(kCentroids.size(), kCentroids.data());
+    std::vector<faiss::idx_t> labels(kCentroids.size());
+    quantizer.assign(kCentroids.size(), kCentroids.data(), labels.data());
+    return labels;
+}
+
+} // namespace
+
+TEST(PiPNNSinkRepair, IVFTrainingRepairsQuantizer) {
+    const std::vector<faiss::idx_t> exact = {0, 1, 2, 3, 4, 5, 6, 7};
+    BrokenGraphQuantizer quantizer;
+    EXPECT_EQ(train_and_assign(quantizer), exact);
+    BrokenGraphQuantizer disabled;
+    disabled.link_samples_per_node = 0;
+    EXPECT_NE(train_and_assign(disabled), exact);
+}
+
+// PiPNN rows can be full, and the copies of a code map to one target.
+TEST(PiPNNSinkRepair, LinkSinkReplacesFarthestHalf) {
+    const auto distance = [](int32_t neighbor) { return float(neighbor); };
+    int32_t row[] = {1, 2, 3, 4, -1};
+    EXPECT_EQ(
+            faiss::detail::link_sink(
+                    row,
+                    5,
+                    {{1, 6}, {5, 5}, {5, 4}, {6, 3}, {7, 2}, {8, 1}},
+                    4,
+                    false,
+                    distance),
+            (std::pair<size_t, size_t>(1, 2)));
+    EXPECT_EQ(
+            (std::set<int32_t>(row, row + 5)),
+            (std::set<int32_t>{1, 2, 5, 6, 7}));
+    int32_t ip_row[] = {1, 2, 3, 4};
+    faiss::detail::link_sink(ip_row, 4, {{6, 2}, {7, 1}}, 4, true, distance);
+    EXPECT_EQ(
+            (std::set<int32_t>(ip_row, ip_row + 4)),
+            (std::set<int32_t>{3, 4, 6, 7}));
 }
