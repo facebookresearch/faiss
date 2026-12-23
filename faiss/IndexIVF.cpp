@@ -989,7 +989,7 @@ void IndexIVF::range_search_preassigned(
     cur_nprobe = std::min((idx_t)nlist, cur_nprobe);
     FAISS_THROW_IF_NOT(cur_nprobe > 0);
 
-    idx_t cur_max_codes = params ? params->max_codes : this->max_codes;
+    const size_t cur_max_codes = params ? params->max_codes : this->max_codes;
     // Range-search early-stop budget. 0 disables the empty-bucket stop.
     const size_t max_empty_result_buckets =
             params ? params->max_empty_result_buckets : 0;
@@ -1003,6 +1003,12 @@ void IndexIVF::range_search_preassigned(
     FAISS_THROW_IF_NOT_MSG(
             max_empty_result_buckets == 0 || parallel_mode == 0,
             "max_empty_result_buckets supported only for parallel_mode = 0");
+
+    FAISS_THROW_IF_MSG(
+            params && cur_max_codes != 0 && parallel_mode != 0,
+            "max_codes supported only for parallel_mode = 0");
+
+    const size_t scan_budget = parallel_mode == 0 ? cur_max_codes : 0;
 
     size_t nlistv = 0, ndis = 0;
 
@@ -1065,6 +1071,10 @@ void IndexIVF::range_search_preassigned(
                     InvertedLists::ScopedCodes scodes(invlists, key);
                     InvertedLists::ScopedIds ids(invlists, key);
                     size_t list_size = invlists->list_size(key);
+                    if (scan_budget != 0) {
+                        list_size = std::min(
+                                list_size, scan_budget - qres.stats.scan_cnt);
+                    }
 
                     scanner->scan_codes_range(
                             list_size, scodes.get(), ids.get(), radius, qres);
@@ -1086,6 +1096,10 @@ void IndexIVF::range_search_preassigned(
                         size_t ndup = 0;
                         for (idx_t ik = 0; ik < cur_nprobe; ik++) {
                             scan_list_func(i, ik, qres);
+                            if (scan_budget != 0 &&
+                                qres.stats.scan_cnt >= scan_budget) {
+                                break;
+                            }
                             if (max_empty_result_buckets > 0) {
                                 // Early-stop check: stop range search after
                                 // enough consecutive empty probes.
