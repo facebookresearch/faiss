@@ -1177,6 +1177,68 @@ faiss::Quantizer * downcast_Quantizer (faiss::Quantizer *aq)
 %ignore faiss::read_ProductQuantizer_up;
 %ignore faiss::read_InvertedLists_up;
 
+#ifdef SWIGWIN
+// Python str is UTF-8 in the wrapper. Don't reinterpret native C++ callers'
+// char* filenames, which may use the Windows active code page.
+%ignore faiss::read_index(const char*, int = 0);
+%ignore faiss::read_index_binary(const char*, int = 0);
+%ignore faiss::write_index(const Index*, const char*, int = 0);
+%ignore faiss::write_index_binary(const IndexBinary*, const char*);
+
+%{
+#include <filesystem>
+
+namespace {
+template <class IO>
+struct PythonIndexFile : IO {
+    PythonIndexFile(const std::string& fname, const wchar_t* mode)
+            : IO(static_cast<FILE*>(nullptr)) {
+        const std::u8string utf8(fname.begin(), fname.end());
+        this->name = fname;
+        this->f = _wfopen(std::filesystem::path(utf8).c_str(), mode);
+        FAISS_THROW_IF_NOT_FMT(
+                this->f,
+                "could not open %s for %s: %s",
+                fname.c_str(),
+                *mode == L'r' ? "reading" : "writing",
+                strerror(errno));
+        this->need_close = true;
+    }
+};
+} // namespace
+%}
+
+%inline %{
+namespace faiss {
+Index* read_index(const std::string& fname, int io_flags = 0) {
+    PythonIndexFile<FileIOReader> reader(fname, L"rb");
+    if (io_flags & IO_FLAG_MMAP_IFC) {
+        return read_index(reader.f, io_flags);
+    }
+    return read_index(&reader, io_flags);
+}
+
+IndexBinary* read_index_binary(const std::string& fname, int io_flags = 0) {
+    PythonIndexFile<FileIOReader> reader(fname, L"rb");
+    if (io_flags & IO_FLAG_MMAP_IFC) {
+        return read_index_binary(reader.f, io_flags);
+    }
+    return read_index_binary(&reader, io_flags);
+}
+
+void write_index(const Index* idx, const std::string& fname, int io_flags = 0) {
+    PythonIndexFile<FileIOWriter> writer(fname, L"wb");
+    write_index(idx, &writer, io_flags);
+}
+
+void write_index_binary(const IndexBinary* idx, const std::string& fname) {
+    PythonIndexFile<FileIOWriter> writer(fname, L"wb");
+    write_index_binary(idx, &writer);
+}
+} // namespace faiss
+%}
+#endif
+
 %include  <faiss/index_io.h>
 %include  <faiss/clone_index.h>
 %newobject index_factory;
