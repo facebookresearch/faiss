@@ -1266,6 +1266,56 @@ class TestReadIndexDeserialize(FaissTestCase):
         push_val(buf, BOOL, True)  # is_trained
         self.expect_vt_read_throws(buf, "RemapDimensionsTransform map size")
 
+    def remap_dimensions_buf(self, remap, d_in, d_out):
+        buf = bytearray()
+        push_fourcc(buf, "RmDT")
+        push_vector(buf, INT, remap)
+        push_val(buf, INT, d_in)
+        push_val(buf, INT, d_out)
+        push_val(buf, BOOL, True)  # is_trained
+        return buf
+
+    def check_remap_dimensions_value_rejected(self, remap, d_in, bad_index):
+        # the constructor rejects these; the reader must too, since
+        # apply_noalloc and reverse_transform index with the map values
+        buf = self.remap_dimensions_buf(remap, d_in, len(remap))
+        self.expect_vt_read_throws(
+            buf, "RemapDimensionsTransform map[%d]=%d" % (
+                bad_index, remap[bad_index]))
+
+    def test_remap_dimensions_transform_map_value_far_out_of_range(self):
+        self.check_remap_dimensions_value_rejected(
+            [0, 1, 2, 3, 4, 5, 6, 64], 8, 7)
+
+    def test_remap_dimensions_transform_map_value_equals_d_in(self):
+        self.check_remap_dimensions_value_rejected(
+            [0, 1, 2, 3, 4, 5, 6, 8], 8, 7)
+
+    def test_remap_dimensions_transform_map_value_below_minus_one(self):
+        self.check_remap_dimensions_value_rejected(
+            [0, 1, 2, 3, 4, 5, 6, -2], 8, 7)
+
+    def test_remap_dimensions_transform_in_pre_transform(self):
+        # a crafted map must be rejected by read_index too, before
+        # IndexPreTransform::search or reconstruct can index with it
+        buf = bytearray()
+        push_fourcc(buf, "IxPT")
+        push_index_header(buf, 8, 1)
+        push_val(buf, INT, 1)  # nt = 1 transform
+        buf += self.remap_dimensions_buf([0, 1, 2, 3, 4, 5, 6, 64], 8, 8)
+        push_minimal_flat(buf, 8, ntotal=1)
+        self.expect_read_throws(buf, "RemapDimensionsTransform map[7]=64")
+
+    def test_remap_dimensions_transform_valid_map(self):
+        # -1 (output 0) and in-range values, including d_in - 1, are kept
+        buf = self.remap_dimensions_buf([3, -1, 0, 2], 4, 4)
+        vt = read_vector_transform(buf)
+        x = make_random_data(4, 5)
+        expected = x[:, [3, 0, 2]]
+        xt = vt.apply(x)
+        np.testing.assert_array_equal(xt[:, [0, 2, 3]], expected)
+        np.testing.assert_array_equal(xt[:, 1], np.zeros(5, dtype="float32"))
+
     def test_centering_transform_mean_too_small(self):
         buf = bytearray()
         push_fourcc(buf, "VCnt")
