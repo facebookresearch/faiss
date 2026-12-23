@@ -120,6 +120,7 @@ struct IndexIVFFlatDedup : IndexIVFFlat {
     /// also dedups the training set
     void train(idx_t n, const float* x) override;
 
+    void reset() override;
     /// Encoded training cannot preserve the byte-exact deduplication contract.
     void train_encoded(idx_t n, const uint8_t* x, const Index* codec) override;
 
