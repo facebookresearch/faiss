@@ -197,6 +197,7 @@ set(FAISS_SRC
   impl/ProductQuantizer.cpp
   impl/pq_code_distance/pq_code_distance-generic.cpp
   impl/pq_code_distance/IVFPQ_QueryTables.cpp
+  impl/pq_code_distance/pq8_decode_gemm.cpp
   impl/AdditiveQuantizer.cpp
   impl/scalar_quantizer/EDENQuantizer.cpp
   impl/RaBitQuantizer.cpp
@@ -422,6 +423,8 @@ set(FAISS_HEADERS
   impl/pq_code_distance/IVFPQ_QueryTables.h
   impl/pq_code_distance/IVFPQScanner_impl.h
   impl/pq_code_distance/PQDistanceComputer_impl.h
+  impl/pq_code_distance/pq8_decode_common.h
+  impl/pq_code_distance/pq8_decode_gemm.h
   invlists/BlockInvertedLists.h
   invlists/DirectMap.h
   invlists/InvertedLists.h
@@ -524,6 +527,60 @@ if(COMPILER_SUPPORTS_BMI2)
   set(FAISS_BMI2_FLAGS "-mbmi2")
 else()
   set(FAISS_BMI2_FLAGS "")
+endif()
+
+# =============================================================================
+# Optional x86_64 AVX-512 and AMX-BF16 / AMX-FP16 kernels for
+# IndexIVFPQ::decode_gemm_mode. Compiled unconditionally into every faiss
+# library variant with per-file flags and dispatched via runtime CPUID +
+# XCR0 + Linux XTILEDATA permission in pq8_decode_gemm.cpp, so
+# decode_gemm_mode works regardless of FAISS_OPT_LEVEL. Non-x86 or older
+# compilers fall back cleanly to the portable scalar path in
+# pq8_decode_gemm.cpp.
+# =============================================================================
+if(NOT WIN32 AND CMAKE_SYSTEM_PROCESSOR MATCHES "(x86_64|amd64|AMD64)")
+  set(FAISS_PQ8_DECODE_GEMM_DEFS "")
+  check_cxx_compiler_flag("-mavx512vl" FAISS_COMPILER_SUPPORTS_PQ8_AVX512)
+  if(FAISS_COMPILER_SUPPORTS_PQ8_AVX512)
+    list(APPEND FAISS_SRC impl/pq_code_distance/pq8_decode_gemm_avx512.cpp)
+    set(FAISS_PQ8_AVX512_FLAGS "-mavx512f;-mavx512bw;-mavx512vl;-mf16c;-mfma")
+    list(APPEND FAISS_PQ8_DECODE_GEMM_DEFS "FAISS_PQ8_AVX512_COMPILED=1")
+
+    check_cxx_compiler_flag("-mavx512bf16" FAISS_COMPILER_SUPPORTS_AVX512_BF16)
+    if(FAISS_COMPILER_SUPPORTS_AVX512_BF16)
+      list(APPEND FAISS_PQ8_AVX512_FLAGS "-mavx512bf16")
+      list(APPEND FAISS_PQ8_DECODE_GEMM_DEFS "FAISS_PQ8_AVX512_BF16_COMPILED=1")
+      set_source_files_properties(
+        impl/pq_code_distance/pq8_decode_gemm_avx512.cpp PROPERTIES
+        COMPILE_DEFINITIONS "FAISS_PQ8_AVX512_BF16_COMPILED=1")
+    endif()
+    set_source_files_properties(
+      impl/pq_code_distance/pq8_decode_gemm_avx512.cpp PROPERTIES
+      COMPILE_OPTIONS "${FAISS_PQ8_AVX512_FLAGS}")
+
+    check_cxx_compiler_flag("-mamx-bf16" FAISS_COMPILER_SUPPORTS_AMX_BF16)
+    if(FAISS_COMPILER_SUPPORTS_AMX_BF16)
+      list(APPEND FAISS_SRC impl/pq_code_distance/pq8_decode_gemm_amx_bf16.cpp)
+      set_source_files_properties(
+        impl/pq_code_distance/pq8_decode_gemm_amx_bf16.cpp PROPERTIES
+        COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mavx512vl;-mamx-tile;-mamx-bf16")
+      list(APPEND FAISS_PQ8_DECODE_GEMM_DEFS "FAISS_PQ8_AMX_BF16_COMPILED=1")
+    endif()
+
+    check_cxx_compiler_flag("-mamx-fp16" FAISS_COMPILER_SUPPORTS_AMX_FP16)
+    if(FAISS_COMPILER_SUPPORTS_AMX_FP16)
+      list(APPEND FAISS_SRC impl/pq_code_distance/pq8_decode_gemm_amx_fp16.cpp)
+      set_source_files_properties(
+        impl/pq_code_distance/pq8_decode_gemm_amx_fp16.cpp PROPERTIES
+        COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mavx512vl;-mamx-tile;-mamx-fp16")
+      list(APPEND FAISS_PQ8_DECODE_GEMM_DEFS "FAISS_PQ8_AMX_FP16_COMPILED=1")
+    endif()
+  endif()
+  if(FAISS_PQ8_DECODE_GEMM_DEFS)
+    set_source_files_properties(
+      impl/pq_code_distance/pq8_decode_gemm.cpp PROPERTIES
+      COMPILE_DEFINITIONS "${FAISS_PQ8_DECODE_GEMM_DEFS}")
+  endif()
 endif()
 
 add_library(faiss ${FAISS_SRC})

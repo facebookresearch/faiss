@@ -17,7 +17,9 @@
 #include <omp.h>
 
 #include <algorithm>
+#include <typeinfo>
 
+#include <faiss/IndexFlat.h>
 #include <faiss/utils/distances_dispatch.h>
 #include <faiss/utils/utils.h>
 
@@ -31,6 +33,7 @@
 #include <faiss/impl/ProductQuantizer.h>
 #include <faiss/impl/ResultHandler.h>
 // NOLINTNEXTLINE(facebook-hte-InlineHeader,facebook-unused-include-check)
+#include <faiss/impl/pq_code_distance/pq8_decode_gemm.h>
 #include <faiss/impl/pq_code_distance/pq_code_distance-generic.h>
 #include <faiss/impl/simd_dispatch.h>
 
@@ -68,6 +71,8 @@ IndexIVFPQ::IndexIVFPQ(
     polysemous_training = nullptr;
     do_polysemous_training = false;
     polysemous_ht = 0;
+    decode_gemm_mode = IVFPQDecodeGemmMode::NONE;
+    decode_gemm_min_queries = 4;
 }
 
 /****************************************************************
@@ -77,6 +82,7 @@ void IndexIVFPQ::train_encoder(
         idx_t n,
         const float* x,
         const idx_t* /*assign*/) {
+    invalidate_decode_gemm_cache();
     pq.train(n, x);
 
     if (do_polysemous_training) {
@@ -92,6 +98,11 @@ void IndexIVFPQ::train_encoder(
     if (by_residual) {
         precompute_table();
     }
+}
+
+void IndexIVFPQ::reset() {
+    IndexIVF::reset();
+    invalidate_decode_gemm_cache();
 }
 
 idx_t IndexIVFPQ::train_encoder_num_vectors() const {
@@ -522,6 +533,188 @@ void IndexIVFPQ::precompute_table() {
             verbose);
 }
 
+void IndexIVFPQ::invalidate_decode_gemm_cache() {
+    std::lock_guard<std::mutex> lock(decode_gemm_cache_.mutex);
+    decode_gemm_cache_.codebooks.reset();
+    decode_gemm_cache_.idle_workspace.reset();
+}
+
+std::shared_ptr<const pq_code_distance::Pq8DecodeGemmCodebooks> IndexIVFPQ::
+        get_or_build_decode_gemm_codebooks() const {
+    std::lock_guard<std::mutex> lock(decode_gemm_cache_.mutex);
+    const auto& cached = decode_gemm_cache_.codebooks;
+    if (cached && cached->M == pq.M && cached->dsub == pq.dsub &&
+        cached->centroids_ptr == pq.centroids.data() &&
+        cached->centroids_size == pq.centroids.size()) {
+        return cached;
+    }
+    decode_gemm_cache_.codebooks =
+            pq_code_distance::build_pq8_decode_gemm_codebooks(pq);
+    return decode_gemm_cache_.codebooks;
+}
+
+std::shared_ptr<pq_code_distance::Pq8DecodeGemmWorkspace> IndexIVFPQ::
+        checkout_decode_gemm_workspace() const {
+    std::lock_guard<std::mutex> lock(decode_gemm_cache_.mutex);
+    if (decode_gemm_cache_.idle_workspace) {
+        return std::move(decode_gemm_cache_.idle_workspace);
+    }
+    return nullptr;
+}
+
+void IndexIVFPQ::checkin_decode_gemm_workspace(
+        std::shared_ptr<pq_code_distance::Pq8DecodeGemmWorkspace> ws) const {
+    if (!ws) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(decode_gemm_cache_.mutex);
+    if (!decode_gemm_cache_.idle_workspace) {
+        decode_gemm_cache_.idle_workspace = std::move(ws);
+    }
+}
+
+void IndexIVFPQ::search(
+        idx_t n,
+        const float* x,
+        idx_t k,
+        float* distances,
+        idx_t* labels,
+        const SearchParameters* params_in) const {
+    const IVFSearchParameters* params = nullptr;
+    if (params_in) {
+        params = dynamic_cast<const IVFSearchParameters*>(params_in);
+        FAISS_THROW_IF_NOT_MSG(params, "IndexIVF params have incorrect type");
+    }
+
+    if (!pq_code_distance::can_use_pq8_decode_gemm(*this, n, false, params)) {
+        IndexIVF::search(n, x, k, distances, labels, params_in);
+        return;
+    }
+
+    FAISS_THROW_IF_NOT(k > 0);
+    FAISS_THROW_IF_NOT_MSG(quantizer, "IVF quantizer must not be null");
+    FAISS_THROW_IF_NOT_MSG(is_trained, "IVF index is not trained");
+    FAISS_THROW_IF_NOT_MSG(invlists, "IVF index has no inverted lists");
+    const size_t cur_nprobe =
+            std::min(nlist, params ? params->nprobe : this->nprobe);
+    FAISS_THROW_IF_NOT(cur_nprobe > 0);
+
+    std::unique_ptr<idx_t[]> idx(new idx_t[n * cur_nprobe]);
+    std::unique_ptr<float[]> coarse_dis(new float[n * cur_nprobe]);
+
+    double t0 = getmillisecs();
+    SearchParameters* q_params = params ? params->quantizer_params : nullptr;
+    const int pmode = parallel_mode & ~PARALLEL_MODE_NO_HEAP_INIT;
+    if (pmode == 0 && n > 1 && omp_get_max_threads() > 1) {
+        const int nt = std::min(omp_get_max_threads(), static_cast<int>(n));
+        std::exception_ptr ex;
+#pragma omp parallel for if (nt > 1)
+        for (int slice = 0; slice < nt; ++slice) {
+            try {
+                const idx_t i0 = n * slice / nt;
+                const idx_t i1 = n * (slice + 1) / nt;
+                if (i1 > i0) {
+                    quantizer->search(
+                            i1 - i0,
+                            x + i0 * d,
+                            cur_nprobe,
+                            coarse_dis.get() + i0 * cur_nprobe,
+                            idx.get() + i0 * cur_nprobe,
+                            q_params);
+                }
+            } catch (...) {
+                omp_capture_exception(ex);
+            }
+        }
+        omp_rethrow_if_exception(ex);
+    } else {
+        quantizer->search(
+                n, x, cur_nprobe, coarse_dis.get(), idx.get(), q_params);
+    }
+    double t1 = getmillisecs();
+
+    invlists->prefetch_lists(idx.get(), static_cast<int>(n * cur_nprobe));
+
+    IndexIVFStats search_stats;
+    if (typeid(*this) == typeid(IndexIVFPQ)) {
+        const bool coarse_dis_is_exact_ip = by_residual &&
+                quantizer->metric_type == METRIC_INNER_PRODUCT &&
+                dynamic_cast<const IndexFlat*>(quantizer) != nullptr;
+        pq_code_distance::pq8_decode_gemm_search_preassigned(
+                *this,
+                n,
+                x,
+                k,
+                idx.get(),
+                coarse_dis.get(),
+                coarse_dis_is_exact_ip,
+                distances,
+                labels,
+                false,
+                params,
+                &search_stats);
+    } else {
+        this->search_preassigned(
+                n,
+                x,
+                k,
+                idx.get(),
+                coarse_dis.get(),
+                distances,
+                labels,
+                false,
+                params,
+                &search_stats);
+    }
+
+    double t2 = getmillisecs();
+    search_stats.quantization_time += t1 - t0;
+    search_stats.search_time += t2 - t0;
+    indexIVF_stats.add(search_stats);
+}
+
+void IndexIVFPQ::search_preassigned(
+        idx_t n,
+        const float* x,
+        idx_t k,
+        const idx_t* keys,
+        const float* coarse_dis,
+        float* distances,
+        idx_t* labels,
+        bool store_pairs,
+        const IVFSearchParameters* params,
+        IndexIVFStats* ivf_stats) const {
+    if (!pq_code_distance::can_use_pq8_decode_gemm(
+                *this, n, store_pairs, params)) {
+        IndexIVF::search_preassigned(
+                n,
+                x,
+                k,
+                keys,
+                coarse_dis,
+                distances,
+                labels,
+                store_pairs,
+                params,
+                ivf_stats);
+        return;
+    }
+
+    pq_code_distance::pq8_decode_gemm_search_preassigned(
+            *this,
+            n,
+            x,
+            k,
+            keys,
+            coarse_dis,
+            /*coarse_dis_is_exact_ip=*/false,
+            distances,
+            labels,
+            store_pairs,
+            params,
+            ivf_stats);
+}
+
 InvertedListScanner* IndexIVFPQ::get_InvertedListScanner(
         bool store_pairs,
         const IDSelector* sel,
@@ -553,6 +746,8 @@ IndexIVFPQ::IndexIVFPQ() {
     do_polysemous_training = false;
     polysemous_ht = 0;
     polysemous_training = nullptr;
+    decode_gemm_mode = IVFPQDecodeGemmMode::NONE;
+    decode_gemm_min_queries = 4;
 }
 
 struct CodeCmp {
