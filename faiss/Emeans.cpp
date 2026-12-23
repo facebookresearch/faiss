@@ -11,11 +11,14 @@
 #include <bit>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <limits>
 #include <numbers>
 #include <numeric>
+#include <unordered_map>
 
 #include <faiss/impl/AuxIndexStructures.h>
+#include <faiss/impl/ClusteringHelpers.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/random.h>
@@ -314,6 +317,70 @@ void apply_splits(Emeans& em, const Splits& s) {
 }
 
 /*********************************************************
+ * Row source (Float32, Float16, or codec-encoded, with optional subset)
+ *********************************************************/
+
+struct RowSource {
+    size_t d = 0;
+    size_t line_size = 0;
+    const uint8_t* base = nullptr;
+    bool fp16 = false;
+    const Index* codec = nullptr;
+    const int* subset = nullptr;
+    size_t decode_block_size = 0;
+
+    size_t physical_row(int64_t i) const {
+        return subset ? static_cast<size_t>(subset[i]) : static_cast<size_t>(i);
+    }
+
+    const float* raw_f32() const {
+        return (!codec && !fp16) ? reinterpret_cast<const float*>(base)
+                                 : nullptr;
+    }
+
+    template <class Id>
+    void gather(
+            const Id* ids,
+            size_t m,
+            float* out,
+            std::vector<uint8_t>& code_scratch) const {
+        if (m == 0) {
+            return;
+        }
+        if (codec) {
+            const size_t blk = std::min(m, decode_block_size);
+            FAISS_THROW_IF_NOT_MSG(
+                    blk <= std::numeric_limits<size_t>::max() / line_size,
+                    "encoded decode block byte size overflow");
+            code_scratch.resize(blk * line_size);
+            for (size_t b0 = 0; b0 < m; b0 += blk) {
+                const size_t mb = std::min(blk, m - b0);
+                for (size_t r = 0; r < mb; r++) {
+                    std::memcpy(
+                            code_scratch.data() + r * line_size,
+                            base + physical_row(ids[b0 + r]) * line_size,
+                            line_size);
+                }
+                codec->sa_decode(
+                        static_cast<idx_t>(mb),
+                        code_scratch.data(),
+                        out + b0 * d);
+            }
+        } else if (fp16) {
+            const uint16_t* x16 = reinterpret_cast<const uint16_t*>(base);
+            for (size_t r = 0; r < m; r++) {
+                fp16_to_fp32(d, x16 + physical_row(ids[r]) * d, out + r * d);
+            }
+        } else {
+            const float* xf = reinterpret_cast<const float*>(base);
+            for (size_t r = 0; r < m; r++) {
+                std::copy_n(xf + physical_row(ids[r]) * d, d, out + r * d);
+            }
+        }
+    }
+};
+
+/*********************************************************
  * Closing handover (train() with captured labels and cost-based revival)
  *********************************************************/
 
@@ -323,10 +390,12 @@ void apply_splits(Emeans& em, const Splits& s) {
  * relabelled. */
 std::vector<bool> hand_over_rows(
         const Emeans& em,
-        const float* x,
+        const RowSource& src,
         const std::vector<int>& order,
         std::vector<int64_t>& labels,
-        const std::vector<int32_t>& second_labels) {
+        const std::vector<int32_t>& second_labels,
+        std::vector<float>& rows,
+        std::vector<uint8_t>& code_scratch) {
     std::vector<bool> stale(labels.size());
     std::vector<int64_t> search;
     for (int64_t rank = 0; rank < int64_t(order.size()); rank++) {
@@ -343,13 +412,14 @@ std::vector<bool> hand_over_rows(
         }
     }
     const size_t d = em.d, chunk = kAssignmentChunkSize;
+    std::vector<float> dis;
+    std::vector<int64_t> lab;
     for (size_t begin = 0; begin < search.size(); begin += chunk) {
         const size_t m = std::min(chunk, search.size() - begin);
-        std::vector<float> rows(m * d), dis(m);
-        std::vector<int64_t> lab(m);
-        for (size_t r = 0; r < m; r++) {
-            std::copy_n(x + search[begin + r] * d, d, rows.data() + r * d);
-        }
+        rows.resize(m * d);
+        dis.resize(m);
+        lab.resize(m);
+        src.gather(search.data() + begin, m, rows.data(), code_scratch);
         assign_rows(
                 em,
                 m,
@@ -380,58 +450,121 @@ double l2sqr(size_t d, const float* a, const float* b) {
  * every centroid whose rows changed. */
 void close_split_centroids(
         Emeans& em,
-        const float* x,
+        const RowSource& src,
         const std::vector<int>& order,
         std::vector<int64_t>& labels,
-        const std::vector<bool>& stale) {
+        const std::vector<bool>& stale,
+        std::vector<float>& rows,
+        std::vector<uint8_t>& code_scratch) {
     const size_t k = em.k, d = em.d;
     std::sort(em.split_events.begin(), em.split_events.end());
     std::vector<bool> rebuild(k);
-    for (const auto& [src, born, dst] : em.split_events) {
-        rebuild[src] = rebuild[dst] = true;
+    for (const auto& [src_c, born, dst_c] : em.split_events) {
+        rebuild[src_c] = rebuild[dst_c] = true;
     }
-    const float* c = current_centroids(em);
-    for (int64_t rank = 0; rank < int64_t(order.size()); rank++) {
-        const int64_t i = order[rank], own = labels[i];
+    FAISS_THROW_IF_NOT(
+            labels.size() >= order.size() && em.pass_counts.size() >= k &&
+            em.pass_sums.size() >= k * d && em.moved_at.size() >= k);
+    int64_t* labels_ptr = labels.data();
+    double* pass_counts = em.pass_counts.data();
+    for (int64_t i : order) {
         if (stale[i]) {
-            rebuild[own] = true;
-            continue;
+            rebuild[labels_ptr[i]] = true;
+        }
+    }
+    for (size_t j = 0; j < k; j++) {
+        if (rebuild[j]) {
+            std::fill_n(em.pass_sums.begin() + j * d, d, 0.0);
+            pass_counts[j] = 0;
+        }
+    }
+    // Every relabel moves a row from a split donor (in rebuild) to its split
+    // child (also in rebuild), so initial_label in rebuild <=> final_label in
+    // rebuild. A single rank-ordered pass decides relabels and rebuilds
+    // pass_sums in exact visitation order; raw Float32 reads directly to avoid
+    // allocating a full chunk buffer, while Float16 and codecs gather in
+    // chunks so each rebuilt row is decoded at most once.
+    const float* c = current_centroids(em);
+    auto find_split_child = [&](int64_t rank, int64_t i, int64_t own) {
+        if (stale[i]) {
+            return int64_t{-1};
         }
         // first split of own after rank
         const auto next = std::lower_bound(
                 em.split_events.begin(),
                 em.split_events.end(),
                 std::array<int64_t, 3>{own, rank + 1, 0});
-        if (next == em.split_events.end()) {
-            continue;
-        }
-        const auto [donor, born, child] = *next;
-        if (donor != own || em.moved_at[child] != born) {
-            continue;
-        }
-        const float* row = x + i * d;
-        const double to_child = l2sqr(d, row, c + child * d);
-        const double to_own = l2sqr(d, row, c + own * d);
-        if (to_child < to_own || (to_child == to_own && child < own)) {
-            labels[i] = child;
-        }
-    }
-    for (size_t j = 0; j < k; j++) {
-        if (rebuild[j]) {
-            std::fill_n(em.pass_sums.begin() + j * d, d, 0.0);
-            em.pass_counts[j] = 0;
-        }
-    }
-    for (int64_t i : order) {
-        const int64_t j = labels[i];
-        if (rebuild[j]) {
-            double* sum = em.pass_sums.data() + j * d;
-            for (size_t t = 0; t < d; t++) {
-                sum[t] += x[i * d + t];
+        if (next != em.split_events.end()) {
+            const auto [donor, born, child] = *next;
+            if (donor == own && em.moved_at[child] == born) {
+                return child;
             }
-            em.pass_counts[j] += 1;
+        }
+        return int64_t{-1};
+    };
+
+    auto apply_row = [&](int64_t i, int64_t child_cand, const float* row) {
+        int64_t j = labels_ptr[i];
+        if (child_cand >= 0) {
+            const double to_child = l2sqr(d, row, c + child_cand * d);
+            const double to_own = l2sqr(d, row, c + j * d);
+            if (to_child < to_own || (to_child == to_own && child_cand < j)) {
+                labels_ptr[i] = j = child_cand;
+            }
+        }
+        double* sum = em.pass_sums.data() + j * d;
+        for (size_t t = 0; t < d; t++) {
+            sum[t] += row[t];
+        }
+        pass_counts[j] += 1;
+    };
+
+    if (const float* raw_x = src.raw_f32()) {
+        for (int64_t rank = 0; rank < int64_t(order.size()); rank++) {
+            const int64_t i = order[rank], own = labels_ptr[i];
+            if (!rebuild[own]) {
+                continue;
+            }
+            apply_row(
+                    i,
+                    find_split_child(rank, i, own),
+                    raw_x + src.physical_row(i) * d);
+        }
+        return;
+    }
+
+    const size_t chunk = kAssignmentChunkSize;
+    std::vector<int64_t> chunk_ids;
+    std::vector<int64_t> chunk_child;
+    chunk_ids.reserve(std::min(chunk, order.size()));
+    chunk_child.reserve(std::min(chunk, order.size()));
+
+    auto flush = [&]() {
+        const size_t m = chunk_ids.size();
+        if (m == 0) {
+            return;
+        }
+        rows.resize(m * d);
+        src.gather(chunk_ids.data(), m, rows.data(), code_scratch);
+        for (size_t r = 0; r < m; r++) {
+            apply_row(chunk_ids[r], chunk_child[r], rows.data() + r * d);
+        }
+        chunk_ids.clear();
+        chunk_child.clear();
+    };
+
+    for (int64_t rank = 0; rank < int64_t(order.size()); rank++) {
+        const int64_t i = order[rank], own = labels_ptr[i];
+        if (!rebuild[own]) {
+            continue;
+        }
+        chunk_ids.push_back(i);
+        chunk_child.push_back(find_split_child(rank, i, own));
+        if (chunk_ids.size() == chunk) {
+            flush();
         }
     }
+    flush();
 }
 
 /*********************************************************
@@ -774,33 +907,39 @@ void Emeans::finalize() {
 
 namespace {
 
-/// gather the rows order[0:m] of x in chunks of kAssignmentChunkSize,
+/// gather the rows order[0:m] of src in chunks of kAssignmentChunkSize,
 /// accumulate them and, if requested, capture their labels by row and their
 /// second-nearest labels in visiting order
 void accumulate_batch(
         Emeans& em,
-        const float* x,
+        const RowSource& src,
         const int* order,
         size_t m,
         int64_t* labels,
-        int32_t* second_labels) {
+        int32_t* second_labels,
+        std::vector<float>& rows,
+        std::vector<uint8_t>& code_scratch,
+        std::vector<int64_t>& lab) {
     const size_t d = em.d, chunk = kAssignmentChunkSize;
-    std::vector<float> rows;
-    std::vector<int64_t> lab(labels ? std::min(chunk, m) : 0);
+    if (labels) {
+        lab.resize(std::min(chunk, m));
+    }
     for (size_t c0 = 0; c0 < m; c0 += chunk) {
         const size_t mc = std::min(chunk, m - c0);
         rows.resize(mc * d);
-        for (size_t r = 0; r < mc; r++) {
-            std::copy_n(x + order[c0 + r] * d, d, rows.data() + r * d);
-        }
+        src.gather(order + c0, mc, rows.data(), code_scratch);
         accumulate_rows(
                 em,
                 mc,
                 rows.data(),
                 labels ? lab.data() : nullptr,
                 second_labels ? second_labels + c0 : nullptr);
-        for (size_t r = 0; labels && r < mc; r++) {
-            labels[order[c0 + r]] = lab[r];
+        if (labels) {
+            FAISS_THROW_IF_NOT(lab.size() >= mc);
+            const int64_t* lab_ptr = lab.data();
+            for (size_t r = 0; r < mc; r++) {
+                labels[order[c0 + r]] = lab_ptr[r];
+            }
         }
     }
 }
@@ -808,19 +947,20 @@ void accumulate_batch(
 void train_rows(
         Emeans& em,
         size_t n,
-        const float* x,
+        const RowSource& src,
         const float* init_centroids,
         std::vector<int64_t>& labels) {
     const size_t k = em.k, d = em.d;
+    std::vector<float> rows;
+    std::vector<uint8_t> code_scratch;
+    std::vector<int64_t> batch_lab;
     std::vector<float> init;
     if (!init_centroids) {
         FAISS_THROW_IF_NOT_FMT(n >= k, "need at least k=%zd rows", k);
         std::vector<int> perm(n);
         rand_perm(perm.data(), n, em.seed);
         init.resize(k * d);
-        for (size_t j = 0; j < k; j++) {
-            std::copy_n(x + perm[j] * d, d, init.data() + j * d);
-        }
+        src.gather(perm.data(), k, init.data(), code_scratch);
         init_centroids = init.data();
     }
     em.begin(n, init_centroids);
@@ -838,13 +978,16 @@ void train_rows(
         while (const size_t m = next_batch_size(em)) {
             accumulate_batch(
                     em,
-                    x,
+                    src,
                     order.data() + em.epoch_rows_done,
                     m,
                     last && !labels.empty() ? labels.data() : nullptr,
                     last && !second_labels.empty()
                             ? second_labels.data() + em.epoch_rows_done
-                            : nullptr);
+                            : nullptr,
+                    rows,
+                    code_scratch,
+                    batch_lab);
             em.update();
             InterruptCallback::check();
         }
@@ -853,52 +996,204 @@ void train_rows(
     if (!em.split_events.empty()) {
         // below one epoch, the last pass covers a prefix of order
         order.resize(em.recipe.epoch_rows.back());
-        const std::vector<bool> stale =
-                hand_over_rows(em, x, order, labels, second_labels);
-        close_split_centroids(em, x, order, labels, stale);
+        const std::vector<bool> stale = hand_over_rows(
+                em, src, order, labels, second_labels, rows, code_scratch);
+        close_split_centroids(
+                em, src, order, labels, stale, rows, code_scratch);
     }
     em.finalize();
 }
 
-} // namespace
+/// Exact sorted first limit entries of rand_perm(n_in, seed). Uses sparse
+/// displaced-slot tracking when limit << n_in to keep memory O(limit) instead
+/// of O(n_in).
+std::vector<int> emeans_sample_subset(size_t n_in, size_t limit, int64_t seed) {
+    RandomGenerator rng(seed);
+    std::vector<int> subset;
+    if (limit <= n_in / 16) {
+        subset.resize(limit);
+        std::unordered_map<int, int> displaced;
+        displaced.reserve(limit);
+        for (size_t i = 0; i < limit; i++) {
+            const int ii = static_cast<int>(i);
+            const int j = ii + rng.rand_int(static_cast<int>(n_in - i));
+            auto it_i = displaced.find(ii);
+            const int val_i = (it_i != displaced.end()) ? it_i->second : ii;
+            if (it_i != displaced.end()) {
+                displaced.erase(it_i);
+            }
+            if (j == ii) {
+                subset[i] = val_i;
+            } else {
+                auto it_j = displaced.find(j);
+                const int val_j = (it_j != displaced.end()) ? it_j->second : j;
+                subset[i] = val_j;
+                displaced[j] = val_i;
+            }
+        }
+    } else {
+        subset.resize(n_in);
+        std::iota(subset.begin(), subset.end(), 0);
+        for (size_t i = 0; i < limit; i++) {
+            std::swap(subset[i], subset[i + rng.rand_int(int(n_in - i))]);
+        }
+        subset.resize(limit);
+    }
+    std::sort(subset.begin(), subset.end());
+    return subset;
+}
 
-void Emeans::train(idx_t n_in, const float* x, const float* init_centroids) {
+void train_impl(
+        Emeans& em,
+        idx_t n_in,
+        const uint8_t* x,
+        NumericType numeric_type,
+        const Index* codec,
+        const float* init_centroids,
+        bool export_assignments = true) {
     FAISS_THROW_IF_MSG(
             n_in < 0 || n_in > std::numeric_limits<int>::max(),
             "train() takes 0 to 2^31 - 1 rows: subsample them, or use "
             "begin() and accumulate()");
-    const size_t limit = size_t(max_points_per_centroid) * k;
-    if (max_points_per_centroid <= 0 || size_t(n_in) <= limit) {
-        train_rows(*this, n_in, x, init_centroids, assignments);
+    size_t code_size = 0;
+    if (codec) {
+        FAISS_THROW_IF_NOT_FMT(
+                static_cast<size_t>(codec->d) == em.d,
+                "Codec dimension %d not the same as data dimension %zu",
+                codec->d,
+                em.d);
+        FAISS_THROW_IF_NOT_MSG(
+                codec->is_trained, "codec must be trained before decoding");
+        code_size = codec->sa_code_size();
+        FAISS_THROW_IF_NOT_MSG(
+                code_size > 0, "codec must have positive sa_code_size()");
+        FAISS_THROW_IF_NOT_MSG(
+                static_cast<size_t>(n_in) <=
+                        std::numeric_limits<size_t>::max() / code_size,
+                "encoded training input byte size overflow");
+        FAISS_THROW_IF_NOT_MSG(
+                em.decode_block_size > 0, "decode_block_size must be positive");
+    } else {
+        FAISS_THROW_IF_NOT_FMT(
+                numeric_type == NumericType::Float32 ||
+                        numeric_type == NumericType::Float16,
+                "Emeans::train_ex: unsupported numeric type %d",
+                static_cast<int>(numeric_type));
+    }
+    FAISS_THROW_IF_NOT_MSG(
+            n_in == 0 || x != nullptr, "training data must not be null");
+    if (init_centroids != nullptr) {
+        for (size_t i = 0; i < em.k * em.d; i++) {
+            FAISS_THROW_IF_NOT_MSG(
+                    std::isfinite(init_centroids[i]),
+                    "init_centroids contains NaN or Inf");
+        }
+    }
+    const bool fp16 = !codec && numeric_type == NumericType::Float16;
+    if (fp16 && n_in > 0) {
+        FAISS_THROW_IF_NOT_MSG(
+                detail::fp16_all_finite(
+                        static_cast<size_t>(n_in) * em.d,
+                        reinterpret_cast<const uint16_t*>(x)),
+                "input contains NaN's or Inf's");
+    }
+
+    RowSource src;
+    src.d = em.d;
+    src.base = x;
+    src.fp16 = fp16;
+    src.codec = codec;
+    src.line_size = codec ? code_size
+            : fp16        ? sizeof(uint16_t) * em.d
+                          : sizeof(float) * em.d;
+    src.decode_block_size = em.decode_block_size;
+
+    const size_t limit = em.max_points_per_centroid > 0
+            ? static_cast<size_t>(em.max_points_per_centroid) * em.k
+            : 0;
+    if (em.max_points_per_centroid <= 0 || static_cast<size_t>(n_in) <= limit) {
+        if (export_assignments) {
+            train_rows(em, n_in, src, init_centroids, em.assignments);
+        } else {
+            std::vector<int64_t> labels;
+            train_rows(em, n_in, src, init_centroids, labels);
+            em.assignments.clear();
+        }
         return;
     }
-    if (verbose) {
+    if (em.verbose) {
         printf("WARNING clustering %zd points to %zd centroids: sampling %zd "
                "points (max_points_per_centroid=%d)\n",
                size_t(n_in),
-               k,
+               em.k,
                limit,
-               max_points_per_centroid);
+               em.max_points_per_centroid);
     }
-    // the first limit entries of rand_perm(n, seed), without the rest
-    std::vector<int> subset(n_in);
-    std::iota(subset.begin(), subset.end(), 0);
-    RandomGenerator rng(seed);
-    for (size_t i = 0; i < limit; i++) {
-        std::swap(subset[i], subset[i + rng.rand_int(int(n_in - i))]);
-    }
-    subset.resize(limit);
-    std::sort(subset.begin(), subset.end());
-    std::vector<float> xs(limit * d);
-    for (size_t i = 0; i < limit; i++) {
-        std::copy_n(x + subset[i] * d, d, xs.data() + i * d);
-    }
+    std::vector<int> subset = emeans_sample_subset(n_in, limit, em.seed);
+    src.subset = subset.data();
     std::vector<int64_t> labels;
-    train_rows(*this, limit, xs.data(), init_centroids, labels);
-    assignments.assign(labels.empty() ? 0 : n_in, -1);
-    for (size_t i = 0; i < labels.size(); i++) {
-        assignments[subset[i]] = labels[i];
+    train_rows(em, limit, src, init_centroids, labels);
+    if (!export_assignments || labels.empty()) {
+        em.assignments.clear();
+        return;
     }
+    em.assignments.assign(n_in, -1);
+    FAISS_THROW_IF_NOT(labels.size() <= subset.size());
+    const int* subset_ptr = subset.data();
+    const int64_t* labels_ptr = labels.data();
+    for (size_t i = 0; i < labels.size(); i++) {
+        em.assignments[static_cast<size_t>(subset_ptr[i])] = labels_ptr[i];
+    }
+}
+
+} // namespace
+
+namespace emeans_detail {
+
+void train_emeans_centroids(
+        Emeans& em,
+        idx_t n_in,
+        const uint8_t* x,
+        NumericType numeric_type,
+        const Index* codec) {
+    train_impl(
+            em,
+            n_in,
+            x,
+            numeric_type,
+            codec,
+            /*init_centroids=*/nullptr,
+            /*export_assignments=*/false);
+}
+
+} // namespace emeans_detail
+
+void Emeans::train(idx_t n_in, const float* x, const float* init_centroids) {
+    train_ex(n_in, x, NumericType::Float32, init_centroids);
+}
+
+void Emeans::train_ex(
+        idx_t n_in,
+        const void* x,
+        NumericType numeric_type,
+        const float* init_centroids) {
+    train_impl(
+            *this,
+            n_in,
+            static_cast<const uint8_t*>(x),
+            numeric_type,
+            nullptr,
+            init_centroids);
+}
+
+void Emeans::train_encoded(
+        idx_t n_in,
+        const uint8_t* x,
+        const Index* codec,
+        const float* init_centroids) {
+    FAISS_THROW_IF_NOT_MSG(
+            codec != nullptr, "encoded training requires a codec");
+    train_impl(*this, n_in, x, NumericType::Float32, codec, init_centroids);
 }
 
 void Emeans::assign(
