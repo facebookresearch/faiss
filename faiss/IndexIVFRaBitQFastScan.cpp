@@ -762,10 +762,16 @@ void IndexIVFRaBitQFastScan::reconstruct_from_offset(
     const size_t bit_pattern_size = (d + 7) / 8;
     std::vector<uint8_t> fastscan_code(bit_pattern_size, 0);
 
+    const size_t storage_size = compute_per_vector_storage_size();
+    const size_t packed_block_size = ((M2 + 1) / 2) * bbs;
+    const size_t full_block_size = get_block_stride();
+
     InvertedLists::ScopedCodes list_codes(invlists, list_no);
+    // Blocks also hold the auxiliary data, so pq4_get_packed_element cannot
+    // locate the block itself.
+    const uint8_t* block = list_codes.get() + (offset / bbs) * full_block_size;
     for (size_t m = 0; m < M; m++) {
-        uint8_t c =
-                pq4_get_packed_element(list_codes.get(), bbs, M2, offset, m);
+        uint8_t c = pq4_get_packed_element(block, bbs, M2, offset % bbs, m);
 
         size_t byte_idx = m / 2;
         if (m % 2 == 0) {
@@ -777,13 +783,8 @@ void IndexIVFRaBitQFastScan::reconstruct_from_offset(
         }
     }
 
-    const size_t storage_size = compute_per_vector_storage_size();
-    const size_t packed_block_size = ((M2 + 1) / 2) * bbs;
-    const size_t full_block_size = get_block_stride();
-
-    InvertedLists::ScopedCodes list_block_codes(invlists, list_no);
     const uint8_t* aux_ptr = rabitq_utils::get_block_aux_ptr(
-            list_block_codes.get(),
+            list_codes.get(),
             offset,
             bbs,
             packed_block_size,
