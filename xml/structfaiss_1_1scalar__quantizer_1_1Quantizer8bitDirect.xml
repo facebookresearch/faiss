@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirect" kind="struct" language="C++" prot="public">
     <compoundname>faiss::scalar_quantizer::Quantizer8bitDirect</compoundname>
     <basecompoundref refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectBase" prot="public" virt="non-virtual">faiss::scalar_quantizer::Quantizer8bitDirectBase&lt; SL &gt;</basecompoundref>

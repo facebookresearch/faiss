@@ -1,56 +1,57 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1scalar__quantizer" kind="namespace" language="C++">
     <compoundname>faiss::scalar_quantizer</compoundname>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec4bit" prot="public">faiss::scalar_quantizer::Codec4bit</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec4bit_3_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::Codec4bit&lt; SIMDLevel::NONE &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec4bit_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::Codec4bit&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec6bit" prot="public">faiss::scalar_quantizer::Codec6bit</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec6bit_3_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::Codec6bit&lt; SIMDLevel::NONE &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec6bit_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::Codec6bit&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
     <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec8bit" prot="public">faiss::scalar_quantizer::Codec8bit</innerclass>
     <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec8bit_3_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::Codec8bit&lt; SIMDLevel::NONE &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec8bit_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::Codec8bit&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec4bit" prot="public">faiss::scalar_quantizer::Codec4bit</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec4bit_3_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::Codec4bit&lt; SIMDLevel::NONE &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec6bit" prot="public">faiss::scalar_quantizer::Codec6bit</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec6bit_3_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::Codec6bit&lt; SIMDLevel::NONE &gt;</innerclass>
     <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate" prot="public">faiss::scalar_quantizer::DCTemplate</innerclass>
     <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01Quantizer_00_01Similarity_00_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::DCTemplate&lt; Quantizer, Similarity, SIMDLevel::NONE &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByte" prot="public">faiss::scalar_quantizer::DistanceComputerByte</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByteSigned" prot="public">faiss::scalar_quantizer::DistanceComputerByteSigned</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerBF16Dot" prot="public">faiss::scalar_quantizer::DistanceComputerBF16Dot</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByte_3_01Similarity_00_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::DistanceComputerByte&lt; Similarity, SIMDLevel::NONE &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate" prot="public">faiss::scalar_quantizer::QuantizerTemplate</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3" prot="public">faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, QuantizerTemplateScaling::UNIFORM, SIMDLevel::NONE &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733" prot="public">faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, QuantizerTemplateScaling::NON_UNIFORM, SIMDLevel::NONE &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase" prot="public">faiss::scalar_quantizer::QuantizerLloydMaxBase</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax" prot="public">faiss::scalar_quantizer::QuantizerLloydMax</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerFP16Base" prot="public">faiss::scalar_quantizer::QuantizerFP16Base</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerFP16" prot="public">faiss::scalar_quantizer::QuantizerFP16</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base" prot="public">faiss::scalar_quantizer::QuantizerBF16Base</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16" prot="public">faiss::scalar_quantizer::QuantizerBF16</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectBase" prot="public">faiss::scalar_quantizer::Quantizer8bitDirectBase</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirect" prot="public">faiss::scalar_quantizer::Quantizer8bitDirect</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectSignedBase" prot="public">faiss::scalar_quantizer::Quantizer8bitDirectSignedBase</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectSigned" prot="public">faiss::scalar_quantizer::Quantizer8bitDirectSigned</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SQTurboQFactors" prot="public">faiss::scalar_quantizer::SQTurboQFactors</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull" prot="public">faiss::scalar_quantizer::QuantizerTurboQuantFull</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1IVFSQScannerIP" prot="public">faiss::scalar_quantizer::IVFSQScannerIP</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1IVFSQScannerL2" prot="public">faiss::scalar_quantizer::IVFSQScannerL2</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1IVFCoarseDistanceScanner" prot="public">faiss::scalar_quantizer::IVFCoarseDistanceScanner</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityL2" prot="public">faiss::scalar_quantizer::SimilarityL2</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityL2_3_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::SimilarityL2&lt; SIMDLevel::NONE &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP" prot="public">faiss::scalar_quantizer::SimilarityIP</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::SimilarityIP&lt; SIMDLevel::NONE &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec8bit_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::Codec8bit&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec4bit_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::Codec4bit&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Codec6bit_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::Codec6bit&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01scalar__quantizer_1_1Quantibe194374188cfea6534993ff04ff6737" prot="public">faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, scalar_quantizer::QuantizerTemplateScaling::UNIFORM, THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01scalar__quantizer_1_1Quantid1109e617b02bf3f7be1ccaa972cdd73" prot="public">faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, scalar_quantizer::QuantizerTemplateScaling::NON_UNIFORM, THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_011_00_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::QuantizerLloydMax&lt; 1, THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerFP16_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::QuantizerFP16&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirect_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::Quantizer8bitDirect&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectSigned_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::Quantizer8bitDirectSigned&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityL2_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::SimilarityL2&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
     <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01Quantizer_00_01Similarity_00_01THE__LEVEL__TO__DISPATCH_00_01four__acc_01_4" prot="public">faiss::scalar_quantizer::DCTemplate&lt; Quantizer, Similarity, THE_LEVEL_TO_DISPATCH, four_acc &gt;</innerclass>
     <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275" prot="public">faiss::scalar_quantizer::DCTemplate&lt; QuantizerTemplate&lt; Codec8bit&lt; THE_LEVEL_TO_DISPATCH &gt;, QuantizerTemplateScaling::NON_UNIFORM, THE_LEVEL_TO_DISPATCH &gt;, SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;, THE_LEVEL_TO_DISPATCH, four_acc &gt;</innerclass>
     <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DCTurboQuantFull" prot="public">faiss::scalar_quantizer::DCTurboQuantFull</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByte" prot="public">faiss::scalar_quantizer::DistanceComputerByte</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByte_3_01Similarity_00_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::DistanceComputerByte&lt; Similarity, SIMDLevel::NONE &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByteSigned" prot="public">faiss::scalar_quantizer::DistanceComputerByteSigned</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1IVFCoarseDistanceScanner" prot="public">faiss::scalar_quantizer::IVFCoarseDistanceScanner</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1IVFSQScannerIP" prot="public">faiss::scalar_quantizer::IVFSQScannerIP</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1IVFSQScannerL2" prot="public">faiss::scalar_quantizer::IVFSQScannerL2</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirect" prot="public">faiss::scalar_quantizer::Quantizer8bitDirect</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirect_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::Quantizer8bitDirect&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectBase" prot="public">faiss::scalar_quantizer::Quantizer8bitDirectBase</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectSigned" prot="public">faiss::scalar_quantizer::Quantizer8bitDirectSigned</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectSigned_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::Quantizer8bitDirectSigned&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectSignedBase" prot="public">faiss::scalar_quantizer::Quantizer8bitDirectSignedBase</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16" prot="public">faiss::scalar_quantizer::QuantizerBF16</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base" prot="public">faiss::scalar_quantizer::QuantizerBF16Base</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerFP16" prot="public">faiss::scalar_quantizer::QuantizerFP16</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerFP16_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::QuantizerFP16&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerFP16Base" prot="public">faiss::scalar_quantizer::QuantizerFP16Base</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax" prot="public">faiss::scalar_quantizer::QuantizerLloydMax</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_011_00_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::QuantizerLloydMax&lt; 1, THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase" prot="public">faiss::scalar_quantizer::QuantizerLloydMaxBase</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate" prot="public">faiss::scalar_quantizer::QuantizerTemplate</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733" prot="public">faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, QuantizerTemplateScaling::NON_UNIFORM, SIMDLevel::NONE &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3" prot="public">faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, QuantizerTemplateScaling::UNIFORM, SIMDLevel::NONE &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01scalar__quantizer_1_1Quantid1109e617b02bf3f7be1ccaa972cdd73" prot="public">faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, scalar_quantizer::QuantizerTemplateScaling::NON_UNIFORM, THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01scalar__quantizer_1_1Quantibe194374188cfea6534993ff04ff6737" prot="public">faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, scalar_quantizer::QuantizerTemplateScaling::UNIFORM, THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull" prot="public">faiss::scalar_quantizer::QuantizerTurboQuantFull</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP" prot="public">faiss::scalar_quantizer::SimilarityIP</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::SimilarityIP&lt; SIMDLevel::NONE &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityL2" prot="public">faiss::scalar_quantizer::SimilarityL2</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityL2_3_01SIMDLevel_1_1NONE_01_4" prot="public">faiss::scalar_quantizer::SimilarityL2&lt; SIMDLevel::NONE &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SimilarityL2_3_01THE__LEVEL__TO__DISPATCH_01_4" prot="public">faiss::scalar_quantizer::SimilarityL2&lt; THE_LEVEL_TO_DISPATCH &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1scalar__quantizer_1_1SQTurboQFactors" prot="public">faiss::scalar_quantizer::SQTurboQFactors</innerclass>
     <sectiondef kind="enum">
       <memberdef kind="enum" id="quantizers_8h_1a6e9b2ef1b045f70ed7889944c7e114e9" prot="public" static="no" strong="yes">
         <type></type>
@@ -82,9 +83,9 @@
       </memberdef>
     </sectiondef>
     <sectiondef kind="typedef">
-      <memberdef kind="typedef" id="distance__computers_8h_1a2bb1cab8888757c59810340371f44c46" prot="public" static="no">
+      <memberdef kind="typedef" id="distance__computers_8h_1ae7be9ab45199e48f34c381fa87e76eb9" prot="public" static="no">
         <type><ref refid="structfaiss_1_1ScalarQuantizer_1_1SQDistanceComputer" kindref="compound">ScalarQuantizer::SQDistanceComputer</ref></type>
-        <definition>typedef ScalarQuantizer::SQDistanceComputer faiss::scalar_quantizer::SQDistanceComputer</definition>
+        <definition>using faiss::scalar_quantizer::SQDistanceComputer =  ScalarQuantizer::SQDistanceComputer</definition>
         <argsstring></argsstring>
         <name>SQDistanceComputer</name>
         <qualifiedname>faiss::scalar_quantizer::SQDistanceComputer</qualifiedname>
@@ -96,9 +97,9 @@
         </inbodydescription>
         <location file="faiss/impl/scalar_quantizer/distance_computers.h" line="18" column="1" bodyfile="faiss/impl/scalar_quantizer/distance_computers.h" bodystart="18" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="typedef" id="quantizers_8h_1a07f0c77733be666772cfc68c33fe8368" prot="public" static="no">
+      <memberdef kind="typedef" id="quantizers_8h_1a806975dedfe74b79424ff1b49fd72a22" prot="public" static="no">
         <type><ref refid="structfaiss_1_1ScalarQuantizer_1a1201dbd1611fa5c10782ade5d0e4952e" kindref="member">ScalarQuantizer::QuantizerType</ref></type>
-        <definition>typedef ScalarQuantizer::QuantizerType faiss::scalar_quantizer::QuantizerType</definition>
+        <definition>using faiss::scalar_quantizer::QuantizerType =  ScalarQuantizer::QuantizerType</definition>
         <argsstring></argsstring>
         <name>QuantizerType</name>
         <qualifiedname>faiss::scalar_quantizer::QuantizerType</qualifiedname>
@@ -110,7 +111,7 @@
         </inbodydescription>
         <location file="faiss/impl/scalar_quantizer/quantizers.h" line="53" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="53" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="typedef" id="quantizers_8h_1a424688d1b589dc3451062c5c04cbab45" prot="public" static="no">
+      <memberdef kind="typedef" id="quantizers_8h_1a6814a644810764caa619a0ebbeaf792e" prot="public" static="no">
         <templateparamlist>
           <param>
             <type>int</type>
@@ -124,7 +125,7 @@
           </param>
         </templateparamlist>
         <type><ref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax" kindref="compound">QuantizerLloydMax</ref>&lt; NBits, SL &gt;</type>
-        <definition>using faiss::scalar_quantizer::QuantizerTurboQuantMSE = typedef QuantizerLloydMax&lt;NBits, SL&gt;</definition>
+        <definition>using faiss::scalar_quantizer::QuantizerTurboQuantMSE =  QuantizerLloydMax&lt;NBits, SL&gt;</definition>
         <argsstring></argsstring>
         <name>QuantizerTurboQuantMSE</name>
         <qualifiedname>faiss::scalar_quantizer::QuantizerTurboQuantMSE</qualifiedname>
@@ -136,9 +137,9 @@
         </inbodydescription>
         <location file="faiss/impl/scalar_quantizer/quantizers.h" line="228" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="228" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="typedef" id="sq-avx512-impl_8h_1a048aafabaf393116e10f61b51bd0d907" prot="public" static="no">
+      <memberdef kind="typedef" id="sq-avx512-impl_8h_1ab1dddcca15a63182917f902b9ceef095" prot="public" static="no">
         <type><ref refid="structfaiss_1_1simd16float32__tpl" kindref="compound">faiss::simd16float32_tpl</ref>&lt; SIMDLevel::AVX512 &gt;</type>
-        <definition>using faiss::scalar_quantizer::simd16float32 = typedef faiss::simd16float32_tpl&lt;SIMDLevel::AVX512&gt;</definition>
+        <definition>using faiss::scalar_quantizer::simd16float32 =  faiss::simd16float32_tpl&lt;SIMDLevel::AVX512&gt;</definition>
         <argsstring></argsstring>
         <name>simd16float32</name>
         <qualifiedname>faiss::scalar_quantizer::simd16float32</qualifiedname>
@@ -150,9 +151,9 @@
         </inbodydescription>
         <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="22" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="22" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="typedef" id="training_8h_1af10cb6aadb4adfe0e2c4272449500ec7" prot="public" static="no">
+      <memberdef kind="typedef" id="training_8h_1a61fb6acd951e8b43d6c5f24af10d97e3" prot="public" static="no">
         <type><ref refid="structfaiss_1_1ScalarQuantizer_1a867ad0000e4ccfd40bbb1e01e7882d06" kindref="member">ScalarQuantizer::RangeStat</ref></type>
-        <definition>using faiss::scalar_quantizer::RangeStat = typedef ScalarQuantizer::RangeStat</definition>
+        <definition>using faiss::scalar_quantizer::RangeStat =  ScalarQuantizer::RangeStat</definition>
         <argsstring></argsstring>
         <name>RangeStat</name>
         <qualifiedname>faiss::scalar_quantizer::RangeStat</qualifiedname>
@@ -167,8 +168,8 @@
     </sectiondef>
     <sectiondef kind="var">
       <memberdef kind="variable" id="sq-dispatch_8h_1a58eb810b8acdea1d6740da050ae0d9c1" prot="public" static="no" constexpr="yes" mutable="no">
-        <type>constexpr SIMDLevel</type>
-        <definition>constexpr SIMDLevel faiss::scalar_quantizer::SL</definition>
+        <type>SIMDLevel</type>
+        <definition>SIMDLevel faiss::scalar_quantizer::SL</definition>
         <argsstring></argsstring>
         <name>SL</name>
         <qualifiedname>faiss::scalar_quantizer::SL</qualifiedname>
@@ -189,8 +190,8 @@
             <defname>SL0</defname>
           </param>
         </templateparamlist>
-        <type>constexpr SIMDLevel</type>
-        <definition>constexpr SIMDLevel faiss::scalar_quantizer::rabitq_popcount_level</definition>
+        <type>SIMDLevel</type>
+        <definition>SIMDLevel faiss::scalar_quantizer::rabitq_popcount_level</definition>
         <argsstring></argsstring>
         <name>rabitq_popcount_level</name>
         <qualifiedname>faiss::scalar_quantizer::rabitq_popcount_level</qualifiedname>
@@ -212,8 +213,8 @@
             <defname>SL2</defname>
           </param>
         </templateparamlist>
-        <type>constexpr bool</type>
-        <definition>constexpr bool faiss::scalar_quantizer::is_avx512_family</definition>
+        <type>bool</type>
+        <definition>bool faiss::scalar_quantizer::is_avx512_family</definition>
         <argsstring></argsstring>
         <name>is_avx512_family</name>
         <qualifiedname>faiss::scalar_quantizer::is_avx512_family</qualifiedname>
@@ -227,8 +228,66 @@
         </inbodydescription>
         <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="335" column="16" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="335" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="sq-dispatch_8h_1aa7c7c1f38936900d9545e49e106672d0" prot="public" static="no" constexpr="yes" mutable="no">
+        <templateparamlist>
+          <param>
+            <type>SIMDLevel</type>
+            <declname>SL2</declname>
+            <defname>SL2</defname>
+          </param>
+        </templateparamlist>
+        <type>bool</type>
+        <definition>bool faiss::scalar_quantizer::supports_float16_masked_tail</definition>
+        <argsstring></argsstring>
+        <name>supports_float16_masked_tail</name>
+        <qualifiedname>faiss::scalar_quantizer::supports_float16_masked_tail</qualifiedname>
+        <initializer>=
+        SL2 == SIMDLevel::AVX512 || SL2 == SIMDLevel::AVX2</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="353" column="16" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="353" bodyend="-1"/>
+      </memberdef>
     </sectiondef>
     <sectiondef kind="func">
+      <memberdef kind="function" id="distance__computers_8h_1a3a455880f38f1976316e6a29d8df8227" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>class Simd</type>
+          </param>
+          <param>
+            <type>class F</type>
+          </param>
+        </templateparamlist>
+        <type>FAISS_ALWAYS_INLINE Simd</type>
+        <definition>FAISS_ALWAYS_INLINE Simd faiss::scalar_quantizer::load_partial</definition>
+        <argsstring>(size_t i, size_t d, F f)</argsstring>
+        <name>load_partial</name>
+        <qualifiedname>faiss::scalar_quantizer::load_partial</qualifiedname>
+        <param>
+          <type>size_t</type>
+          <declname>i</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>d</declname>
+        </param>
+        <param>
+          <type>F</type>
+          <declname>f</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Returns components i to d - 1 of a vector, padded with zeros to the width of Simd. f(j) returns component j. The SIMD distance computers use it for the partial last block. The zero lanes add 0 to the L2 and inner product sums. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/scalar_quantizer/distance_computers.h" line="36" column="26" bodyfile="faiss/impl/scalar_quantizer/distance_computers.h" bodystart="36" bodyend="42"/>
+      </memberdef>
       <memberdef kind="function" id="distance__computers_8h_1ac6f2ec5777abf6638c5ae71909b0691f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
           <param>
@@ -237,7 +296,7 @@
             <defname>SL</defname>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1ScalarQuantizer_1_1SQDistanceComputer" kindref="compound">SQDistanceComputer</ref> *</type>
+        <type>SQDistanceComputer *</type>
         <definition>SQDistanceComputer * faiss::scalar_quantizer::sq_select_distance_computer</definition>
         <argsstring>(MetricType metric, ScalarQuantizer::QuantizerType qtype, size_t d, const std::vector&lt; float &gt; &amp;trained)</argsstring>
         <name>sq_select_distance_computer</name>
@@ -264,7 +323,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/distance_computers.h" line="140" column="20" declfile="faiss/impl/scalar_quantizer/distance_computers.h" declline="140" declcolumn="20"/>
+        <location file="faiss/impl/scalar_quantizer/distance_computers.h" line="160" column="20" declfile="faiss/impl/scalar_quantizer/distance_computers.h" declline="160" declcolumn="20"/>
       </memberdef>
       <memberdef kind="function" id="quantizers_8h_1a58372b4312405a8863e41082b9bd9c92" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -305,8 +364,8 @@
             <type>class DC</type>
           </param>
         </templateparamlist>
-        <type>constexpr bool</type>
-        <definition>constexpr bool faiss::scalar_quantizer::sq_batch_4_is_exact</definition>
+        <type>bool</type>
+        <definition>bool faiss::scalar_quantizer::sq_batch_4_is_exact</definition>
         <argsstring>()</argsstring>
         <name>sq_batch_4_is_exact</name>
         <qualifiedname>faiss::scalar_quantizer::sq_batch_4_is_exact</qualifiedname>
@@ -316,7 +375,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/scanners.h" line="43" column="16" bodyfile="faiss/impl/scalar_quantizer/scanners.h" bodystart="43" bodyend="49"/>
+        <location file="faiss/impl/scalar_quantizer/scanners.h" line="41" column="16" bodyfile="faiss/impl/scalar_quantizer/scanners.h" bodystart="41" bodyend="47"/>
       </memberdef>
       <memberdef kind="function" id="scanners_8h_1a93720e4ec0d8f806eb62c46db3e0ab04" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -373,7 +432,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/scanners.h" line="204" column="21" declfile="faiss/impl/scalar_quantizer/scanners.h" declline="204" declcolumn="21"/>
+        <location file="faiss/impl/scalar_quantizer/scanners.h" line="202" column="21" declfile="faiss/impl/scalar_quantizer/scanners.h" declline="202" declcolumn="21"/>
       </memberdef>
       <memberdef kind="function" id="sq-avx512-impl_8h_1aabbded773fa78bbbba0a2d0f8e8875cf" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -443,8 +502,8 @@
             <defname>SL2</defname>
           </param>
         </templateparamlist>
-        <type>constexpr bool</type>
-        <definition>constexpr bool faiss::scalar_quantizer::is_dimension_compatible</definition>
+        <type>bool</type>
+        <definition>bool faiss::scalar_quantizer::is_dimension_compatible</definition>
         <argsstring>(size_t d)</argsstring>
         <name>is_dimension_compatible</name>
         <qualifiedname>faiss::scalar_quantizer::is_dimension_compatible</qualifiedname>
@@ -468,8 +527,8 @@
             <defname>SL2</defname>
           </param>
         </templateparamlist>
-        <type>constexpr bool</type>
-        <definition>constexpr bool faiss::scalar_quantizer::is_dimension_compatible</definition>
+        <type>bool</type>
+        <definition>bool faiss::scalar_quantizer::is_dimension_compatible</definition>
         <argsstring>(size_t d, ScalarQuantizer::QuantizerType qtype)</argsstring>
         <name>is_dimension_compatible</name>
         <qualifiedname>faiss::scalar_quantizer::is_dimension_compatible</qualifiedname>
@@ -487,7 +546,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="353" column="16" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="353" bodyend="360"/>
+        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="359" column="16" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="359" bodyend="369"/>
       </memberdef>
       <memberdef kind="function" id="sq-dispatch_8h_1a6dedabe334413536cf705364f97a5f8b" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -526,7 +585,45 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="368" column="6" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="368" bodyend="377"/>
+        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="377" column="6" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="377" bodyend="386"/>
+      </memberdef>
+      <memberdef kind="function" id="sq-dispatch_8h_1ac86adeed97d3ef08e3ebf0df5c30db9e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>class Quantizer</type>
+          </param>
+          <param>
+            <type>class Sim</type>
+          </param>
+          <param>
+            <type>SIMDLevel</type>
+            <declname>SL2</declname>
+            <defname>SL2</defname>
+          </param>
+          <param>
+            <type>class F</type>
+          </param>
+        </templateparamlist>
+        <type>auto</type>
+        <definition>auto faiss::scalar_quantizer::with_float16_dc_template</definition>
+        <argsstring>(size_t d, F f)</argsstring>
+        <name>with_float16_dc_template</name>
+        <qualifiedname>faiss::scalar_quantizer::with_float16_dc_template</qualifiedname>
+        <param>
+          <type>size_t</type>
+          <declname>d</declname>
+        </param>
+        <param>
+          <type>F</type>
+          <declname>f</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="389" column="6" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="389" bodyend="395"/>
       </memberdef>
       <memberdef kind="function" id="sq-dispatch_8h_1ab3138bff79a76f60906109e6d2f21202" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -562,7 +659,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="382" column="6" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="382" bodyend="392"/>
+        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="400" column="6" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="400" bodyend="410"/>
       </memberdef>
       <memberdef kind="function" id="sq-dispatch_8h_1abe3d240b2efb670c775e45054fa874f7" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -590,7 +687,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="399" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="399" bodyend="495"/>
+        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="417" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="417" bodyend="513"/>
       </memberdef>
       <memberdef kind="function" id="sq-dispatch_8h_1abe2e7ac2fd556dfc65f3c4633b25d231" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -603,7 +700,7 @@
             <defname>SL2</defname>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1ScalarQuantizer_1_1SQDistanceComputer" kindref="compound">SQDistanceComputer</ref> *</type>
+        <type>SQDistanceComputer *</type>
         <definition>SQDistanceComputer * faiss::scalar_quantizer::select_distance_computer_body</definition>
         <argsstring>(ScalarQuantizer::QuantizerType qtype, size_t d, const std::vector&lt; float &gt; &amp;trained)</argsstring>
         <name>select_distance_computer_body</name>
@@ -626,12 +723,12 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="502" column="20" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="502" bodyend="664"/>
+        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="520" column="20" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="520" bodyend="688"/>
       </memberdef>
       <memberdef kind="function" id="sq-dispatch_8h_1a633a0625bc3ff5fb2e8a0f9813990208" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1ScalarQuantizer_1_1SQDistanceComputer" kindref="compound">SQDistanceComputer</ref> *</type>
+        <type>SQDistanceComputer *</type>
         <definition>SQDistanceComputer * faiss::scalar_quantizer::sq_select_distance_computer&lt; THE_LEVEL_TO_DISPATCH &gt;</definition>
         <argsstring>(MetricType metric, ScalarQuantizer::QuantizerType qtype, size_t d, const std::vector&lt; float &gt; &amp;trained)</argsstring>
         <name>sq_select_distance_computer&lt; THE_LEVEL_TO_DISPATCH &gt;</name>
@@ -658,7 +755,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="671" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="671" bodyend="683"/>
+        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="695" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="695" bodyend="707"/>
       </memberdef>
       <memberdef kind="function" id="sq-dispatch_8h_1a18cda87f7f14bce99d80b0b2cf695df5" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -710,7 +807,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="690" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="690" bodyend="912"/>
+        <location file="faiss/impl/scalar_quantizer/sq-dispatch.h" line="714" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-dispatch.h" bodystart="714" bodyend="945"/>
       </memberdef>
       <memberdef kind="function" id="training_8h_1a7832c78df26bd9df1561e07d4da31891" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -727,7 +824,7 @@
           <declname>rs_arg</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -765,7 +862,7 @@
           <declname>rs_arg</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>

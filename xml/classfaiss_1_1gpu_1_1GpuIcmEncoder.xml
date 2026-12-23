@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="classfaiss_1_1gpu_1_1GpuIcmEncoder" kind="class" language="C++" prot="public">
     <compoundname>faiss::gpu::GpuIcmEncoder</compoundname>
     <basecompoundref refid="structfaiss_1_1lsq_1_1IcmEncoder" prot="public" virt="non-virtual">faiss::lsq::IcmEncoder</basecompoundref>
@@ -68,7 +68,7 @@
         <name>GpuIcmEncoder</name>
         <qualifiedname>faiss::gpu::GpuIcmEncoder::GpuIcmEncoder</qualifiedname>
         <param>
-          <type>const <ref refid="classfaiss_1_1gpu_1_1GpuIcmEncoder" kindref="compound">GpuIcmEncoder</ref> &amp;</type>
+          <type>const GpuIcmEncoder &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -79,13 +79,13 @@
         <location file="faiss/gpu/GpuIcmEncoder.h" line="34" column="5"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1GpuIcmEncoder_1a982fa041115836fd5799c985109e776a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1GpuIcmEncoder" kindref="compound">GpuIcmEncoder</ref> &amp;</type>
+        <type>GpuIcmEncoder &amp;</type>
         <definition>GpuIcmEncoder &amp; faiss::gpu::GpuIcmEncoder::operator=</definition>
         <argsstring>(const GpuIcmEncoder &amp;)=delete</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::gpu::GpuIcmEncoder::operator=</qualifiedname>
         <param>
-          <type>const <ref refid="classfaiss_1_1gpu_1_1GpuIcmEncoder" kindref="compound">GpuIcmEncoder</ref> &amp;</type>
+          <type>const GpuIcmEncoder &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -252,10 +252,6 @@
       </node>
     </inheritancegraph>
     <collaborationgraph>
-      <node id="11">
-        <label>faiss::MaybeOwnedVector&lt; uint8_t &gt;</label>
-        <link refid="structfaiss_1_1MaybeOwnedVector"/>
-      </node>
       <node id="4">
         <label>faiss::AdditiveQuantizer</label>
         <link refid="structfaiss_1_1AdditiveQuantizer"/>
@@ -304,6 +300,10 @@
         <childnode refid="12" relation="usage">
           <edgelabel>icm_encoder_factory</edgelabel>
         </childnode>
+      </node>
+      <node id="11">
+        <label>faiss::MaybeOwnedVector&lt; uint8_t &gt;</label>
+        <link refid="structfaiss_1_1MaybeOwnedVector"/>
       </node>
       <node id="5">
         <label>faiss::Quantizer</label>

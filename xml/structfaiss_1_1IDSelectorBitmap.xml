@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1IDSelectorBitmap" kind="struct" language="C++" prot="public">
     <compoundname>faiss::IDSelectorBitmap</compoundname>
     <basecompoundref refid="structfaiss_1_1IDSelector" prot="public" virt="non-virtual">faiss::IDSelector</basecompoundref>
@@ -17,7 +17,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="146" column="12" bodyfile="faiss/impl/IDSelector.h" bodystart="146" bodyend="-1"/>
+        <location file="faiss/impl/IDSelector.h" line="147" column="12" bodyfile="faiss/impl/IDSelector.h" bodystart="147" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IDSelectorBitmap_1a923eabd0cda5a7f26a72651f469941b1" prot="public" static="no" mutable="no">
         <type>const uint8_t *</type>
@@ -31,7 +31,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="147" column="19" bodyfile="faiss/impl/IDSelector.h" bodystart="147" bodyend="-1"/>
+        <location file="faiss/impl/IDSelector.h" line="148" column="19" bodyfile="faiss/impl/IDSelector.h" bodystart="148" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -74,7 +74,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="155" column="5"/>
+        <location file="faiss/impl/IDSelector.h" line="156" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IDSelectorBitmap_1a3c5bdfc7f2377cf569def3bb681b9d0d" prot="public" static="no" const="yes" explicit="no" inline="no" final="yes" virt="virtual">
         <type>bool</type>
@@ -84,7 +84,7 @@
         <qualifiedname>faiss::IDSelectorBitmap::is_member</qualifiedname>
         <reimplements refid="structfaiss_1_1IDSelector_1a57119188b2d81dcdeee8db5a08348fc0">is_member</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>id</declname>
         </param>
         <briefdescription>
@@ -93,7 +93,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="156" column="10"/>
+        <location file="faiss/impl/IDSelector.h" line="157" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IDSelectorBitmap_1a5d5f32287ff1d2318fac1305b375057c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -107,7 +107,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="157" column="5" bodyfile="faiss/impl/IDSelector.h" bodystart="157" bodyend="157"/>
+        <location file="faiss/impl/IDSelector.h" line="158" column="5" bodyfile="faiss/impl/IDSelector.h" bodystart="158" bodyend="158"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -139,7 +139,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/IDSelector.h" line="145" column="1" bodyfile="faiss/impl/IDSelector.h" bodystart="145" bodyend="158"/>
+    <location file="faiss/impl/IDSelector.h" line="146" column="1" bodyfile="faiss/impl/IDSelector.h" bodystart="146" bodyend="159"/>
     <listofallmembers>
       <member refid="structfaiss_1_1IDSelectorBitmap_1a923eabd0cda5a7f26a72651f469941b1" prot="public" virt="non-virtual"><scope>faiss::IDSelectorBitmap</scope><name>bitmap</name></member>
       <member refid="structfaiss_1_1IDSelectorBitmap_1ac18b21efb8b1b39bface352b8772d73c" prot="public" virt="non-virtual"><scope>faiss::IDSelectorBitmap</scope><name>IDSelectorBitmap</name></member>

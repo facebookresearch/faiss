@@ -1,9 +1,10 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1InvertedListsIOHook" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::InvertedListsIOHook</compoundname>
     <derivedcompoundref refid="structfaiss_1_1BlockInvertedListsIOHook" prot="public" virt="non-virtual">faiss::BlockInvertedListsIOHook</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1OnDiskInvertedListsIOHook" prot="public" virt="non-virtual">faiss::OnDiskInvertedListsIOHook</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1RaBitQSSDInvertedListsIOHook" prot="public" virt="non-virtual">faiss::RaBitQSSDInvertedListsIOHook</derivedcompoundref>
     <includes refid="InvertedListsIOHook_8h" local="no">InvertedListsIOHook.h</includes>
     <sectiondef kind="public-attrib">
       <memberdef kind="variable" id="structfaiss_1_1InvertedListsIOHook_1a81292158052e31c66fc0f175310113ae" prot="public" static="no" mutable="no">
@@ -68,6 +69,7 @@
         <qualifiedname>faiss::InvertedListsIOHook::write</qualifiedname>
         <reimplementedby refid="structfaiss_1_1BlockInvertedListsIOHook_1aeedbfa2077ea85b271fd015561c6194c">write</reimplementedby>
         <reimplementedby refid="structfaiss_1_1OnDiskInvertedListsIOHook_1ab1acdd64fa8a9cb97fafbd5902122ddd">write</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedListsIOHook_1a17e73e4f759ad433ac4e349de559d919">write</reimplementedby>
         <param>
           <type>const <ref refid="structfaiss_1_1InvertedLists" kindref="compound">InvertedLists</ref> *</type>
           <declname>ils</declname>
@@ -93,6 +95,7 @@
         <qualifiedname>faiss::InvertedListsIOHook::read</qualifiedname>
         <reimplementedby refid="structfaiss_1_1BlockInvertedListsIOHook_1a56234de6bb5e0a87dff4af8307a4ee57">read</reimplementedby>
         <reimplementedby refid="structfaiss_1_1OnDiskInvertedListsIOHook_1a7b4a8f8b8accdb9c5127e3180e77ddcd">read</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedListsIOHook_1a0d2baa2fb67ac6a42bdacab7840b9f3f">read</reimplementedby>
         <param>
           <type><ref refid="structfaiss_1_1IOReader" kindref="compound">IOReader</ref> *</type>
           <declname>f</declname>
@@ -170,7 +173,7 @@
         <name>add_callback</name>
         <qualifiedname>faiss::InvertedListsIOHook::add_callback</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1InvertedListsIOHook" kindref="compound">InvertedListsIOHook</ref> *</type>
+          <type>InvertedListsIOHook *</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -195,7 +198,7 @@
         <location file="faiss/invlists/InvertedListsIOHook.h" line="57" column="17"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedListsIOHook_1a9505b4864c04e8c6645139fb21c352b1" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1InvertedListsIOHook" kindref="compound">InvertedListsIOHook</ref> *</type>
+        <type>InvertedListsIOHook *</type>
         <definition>static InvertedListsIOHook * faiss::InvertedListsIOHook::lookup</definition>
         <argsstring>(int h)</argsstring>
         <name>lookup</name>
@@ -213,7 +216,7 @@
         <location file="faiss/invlists/InvertedListsIOHook.h" line="58" column="32"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedListsIOHook_1a2f737877c32b09bbef87f6a37a1c0f52" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1InvertedListsIOHook" kindref="compound">InvertedListsIOHook</ref> *</type>
+        <type>InvertedListsIOHook *</type>
         <definition>static InvertedListsIOHook * faiss::InvertedListsIOHook::lookup_classname</definition>
         <argsstring>(const std::string &amp;classname)</argsstring>
         <name>lookup_classname</name>
@@ -256,6 +259,12 @@
       <node id="3">
         <label>faiss::OnDiskInvertedListsIOHook</label>
         <link refid="structfaiss_1_1OnDiskInvertedListsIOHook"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="4">
+        <label>faiss::RaBitQSSDInvertedListsIOHook</label>
+        <link refid="structfaiss_1_1RaBitQSSDInvertedListsIOHook"/>
         <childnode refid="1" relation="public-inheritance">
         </childnode>
       </node>

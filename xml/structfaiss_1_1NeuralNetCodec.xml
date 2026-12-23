@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1NeuralNetCodec" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::NeuralNetCodec</compoundname>
     <derivedcompoundref refid="structfaiss_1_1QINCo" prot="public" virt="non-virtual">faiss::QINCo</derivedcompoundref>
@@ -57,14 +57,14 @@
         <location file="faiss/utils/NeuralNet.h" line="121" column="5" bodyfile="faiss/utils/NeuralNet.h" bodystart="121" bodyend="121"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NeuralNetCodec_1ae0be71b6ac01d05c8fbe866ee70b1db9" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
-        <type><ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Tensor2D</ref></type>
+        <type>nn::Tensor2D</type>
         <definition>virtual nn::Tensor2D faiss::NeuralNetCodec::decode</definition>
         <argsstring>(const nn::Int32Tensor2D &amp;codes) const =0</argsstring>
         <name>decode</name>
         <qualifiedname>faiss::NeuralNetCodec::decode</qualifiedname>
         <reimplementedby refid="structfaiss_1_1QINCo_1ab414b534e68ed382680065fe5eaf05bb">decode</reimplementedby>
         <param>
-          <type>const <ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Int32Tensor2D</ref> &amp;</type>
+          <type>const nn::Int32Tensor2D &amp;</type>
           <declname>codes</declname>
         </param>
         <briefdescription>
@@ -76,14 +76,14 @@
         <location file="faiss/utils/NeuralNet.h" line="123" column="26"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NeuralNetCodec_1aa88836faaca529db2783938ce16e3208" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
-        <type><ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Int32Tensor2D</ref></type>
+        <type>nn::Int32Tensor2D</type>
         <definition>virtual nn::Int32Tensor2D faiss::NeuralNetCodec::encode</definition>
         <argsstring>(const nn::Tensor2D &amp;x) const =0</argsstring>
         <name>encode</name>
         <qualifiedname>faiss::NeuralNetCodec::encode</qualifiedname>
         <reimplementedby refid="structfaiss_1_1QINCo_1aeb42b4ded979a726a15fad6ef8725042">encode</reimplementedby>
         <param>
-          <type>const <ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Tensor2D</ref> &amp;</type>
+          <type>const nn::Tensor2D &amp;</type>
           <declname>x</declname>
         </param>
         <briefdescription>

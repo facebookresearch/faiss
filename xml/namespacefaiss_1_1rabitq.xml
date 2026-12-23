@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1rabitq" kind="namespace" language="C++">
     <compoundname>faiss::rabitq</compoundname>
     <innerclass refid="structfaiss_1_1rabitq_1_1BitwiseAndDotProductResult" prot="public">faiss::rabitq::BitwiseAndDotProductResult</innerclass>
     <innernamespace refid="namespacefaiss_1_1rabitq_1_1multibit">faiss::rabitq::multibit</innernamespace>
     <sectiondef kind="var">
       <memberdef kind="variable" id="rabitq__simd_8h_1a118df7fcf4a81315cc4f1244b95a0c30" prot="public" static="no" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::rabitq::RABITQ_QUANTIZATION_SIMD_LEVELS</definition>
+        <type>int</type>
+        <definition>int faiss::rabitq::RABITQ_QUANTIZATION_SIMD_LEVELS</definition>
         <argsstring></argsstring>
         <name>RABITQ_QUANTIZATION_SIMD_LEVELS</name>
         <qualifiedname>faiss::rabitq::RABITQ_QUANTIZATION_SIMD_LEVELS</qualifiedname>
@@ -285,6 +285,85 @@ size) in one pass over data. </para>
         </inbodydescription>
         <location file="faiss/utils/rabitq_simd.h" line="88" column="10" declfile="faiss/utils/rabitq_simd.h" declline="88" declcolumn="10"/>
       </memberdef>
+      <memberdef kind="function" id="rabitq__simd_8h_1a5ed30116a539a30daf07280c91b02d52" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>SIMDLevel</type>
+            <declname>SL</declname>
+            <defname>SL</defname>
+            <defval>SINGLE_SIMD_LEVEL</defval>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void faiss::rabitq::bitwise_xor_batch_4</definition>
+        <argsstring>(const uint8_t *query, const uint8_t *const *data, size_t size, size_t qb, uint64_t *results)</argsstring>
+        <name>bitwise_xor_batch_4</name>
+        <qualifiedname>faiss::rabitq::bitwise_xor_batch_4</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>query</declname>
+        </param>
+        <param>
+          <type>const uint8_t *const *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>size</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>qb</declname>
+        </param>
+        <param>
+          <type>uint64_t *</type>
+          <declname>results</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Four independent bitwise_xor_dot_product(query, data[i], size, qb) results. Each data pointer contains <computeroutput>size</computeroutput> bytes. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/rabitq_simd.h" line="97" column="13" bodyfile="faiss/utils/rabitq_simd.h" bodystart="97" bodyend="106"/>
+      </memberdef>
+      <memberdef kind="function" id="rabitq__simd_8h_1a245e0c968872e19a2fd6236efd43c331" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void faiss::rabitq::bitwise_xor_batch_4&lt; SIMDLevel::AVX512_VPOPCNT &gt;</definition>
+        <argsstring>(const uint8_t *query, const uint8_t *const *data, size_t size, size_t qb, uint64_t *results)</argsstring>
+        <name>bitwise_xor_batch_4&lt; SIMDLevel::AVX512_VPOPCNT &gt;</name>
+        <qualifiedname>faiss::rabitq::bitwise_xor_batch_4&lt; SIMDLevel::AVX512_VPOPCNT &gt;</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>query</declname>
+        </param>
+        <param>
+          <type>const uint8_t *const *</type>
+          <declname>data</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>size</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>qb</declname>
+        </param>
+        <param>
+          <type>uint64_t *</type>
+          <declname>results</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/rabitq_simd.h" line="109" column="1" declfile="faiss/utils/rabitq_simd.h" declline="109" declcolumn="1"/>
+      </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1af659144f46f1e1972f1283b537778619" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
           <param>
@@ -334,7 +413,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="102" column="10" declfile="faiss/utils/rabitq_simd.h" declline="102" declcolumn="10"/>
+        <location file="faiss/utils/rabitq_simd.h" line="124" column="10" declfile="faiss/utils/rabitq_simd.h" declline="124" declcolumn="10"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1a6d8a5bc919e7415ab435c0d88ba021c7" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -408,7 +487,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="118" column="6" declfile="faiss/utils/rabitq_simd.h" declline="118" declcolumn="6"/>
+        <location file="faiss/utils/rabitq_simd.h" line="140" column="6" declfile="faiss/utils/rabitq_simd.h" declline="140" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1ac49c671f3e8b64c40faa7498d886ee0d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -443,7 +522,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="126" column="6" declfile="faiss/utils/rabitq_simd.h" declline="126" declcolumn="6"/>
+        <location file="faiss/utils/rabitq_simd.h" line="148" column="6" declfile="faiss/utils/rabitq_simd.h" declline="148" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1ae46378896c8b5c8765a78f15bc4aef61" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -482,7 +561,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="131" column="6" declfile="faiss/utils/rabitq_simd.h" declline="131" declcolumn="6"/>
+        <location file="faiss/utils/rabitq_simd.h" line="153" column="6" declfile="faiss/utils/rabitq_simd.h" declline="153" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1a45c198aaf4d2d4c579719734e38ca541" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -521,7 +600,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="135" column="6" declfile="faiss/utils/rabitq_simd.h" declline="135" declcolumn="6"/>
+        <location file="faiss/utils/rabitq_simd.h" line="157" column="6" declfile="faiss/utils/rabitq_simd.h" declline="157" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1a71892d20a16ee1dc022f21ffe00683e3" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -580,7 +659,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="143" column="6" declfile="faiss/utils/rabitq_simd.h" declline="143" declcolumn="6"/>
+        <location file="faiss/utils/rabitq_simd.h" line="165" column="6" declfile="faiss/utils/rabitq_simd.h" declline="165" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1a5745fa8520d0e2fb3e6aba23d168c6cc" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -612,7 +691,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="157" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="157" bodyend="181"/>
+        <location file="faiss/utils/rabitq_simd.h" line="179" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="179" bodyend="203"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1a31d16783ab69cc9abe91f808435719ae" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -644,7 +723,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="184" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="185" bodyend="212"/>
+        <location file="faiss/utils/rabitq_simd.h" line="206" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="207" bodyend="234"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1a290007a2ca46073a49129d7d73f0768a" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -676,7 +755,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="215" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="215" bodyend="239"/>
+        <location file="faiss/utils/rabitq_simd.h" line="237" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="237" bodyend="261"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1ac0999cb30c3f92f1dda521134802811c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -700,7 +779,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="242" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="242" bodyend="255"/>
+        <location file="faiss/utils/rabitq_simd.h" line="264" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="264" bodyend="277"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1a01e0454f0fcdb6ba34c6473e7857bbd7" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -732,7 +811,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="258" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="258" bodyend="271"/>
+        <location file="faiss/utils/rabitq_simd.h" line="280" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="280" bodyend="293"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1aa09e68ccc53e807225e891908baac33d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>uint8_t</type>
@@ -754,7 +833,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="273" column="16" bodyfile="faiss/utils/rabitq_simd.h" bodystart="273" bodyend="281"/>
+        <location file="faiss/utils/rabitq_simd.h" line="295" column="16" bodyfile="faiss/utils/rabitq_simd.h" bodystart="295" bodyend="303"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1acee2e8ac9e6aebcfc260b257b3ba26a4" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>uint8_t</type>
@@ -772,7 +851,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="283" column="16" bodyfile="faiss/utils/rabitq_simd.h" bodystart="283" bodyend="285"/>
+        <location file="faiss/utils/rabitq_simd.h" line="305" column="16" bodyfile="faiss/utils/rabitq_simd.h" bodystart="305" bodyend="307"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1a3ed184fb77525863d65007de4fc8ecbf" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -800,7 +879,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="288" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="288" bodyend="298"/>
+        <location file="faiss/utils/rabitq_simd.h" line="310" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="310" bodyend="320"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1afddf04a7933c2645e4dd5f9b2aabf038" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -832,7 +911,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="301" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="301" bodyend="315"/>
+        <location file="faiss/utils/rabitq_simd.h" line="323" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="323" bodyend="337"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1abae8d9869b100c40824eff42cce922d0" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -864,7 +943,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="318" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="318" bodyend="326"/>
+        <location file="faiss/utils/rabitq_simd.h" line="340" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="340" bodyend="348"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1a155318c732eb70ac09830ca16cae36e9" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -916,7 +995,7 @@ size) in one pass over data. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="329" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="329" bodyend="357"/>
+        <location file="faiss/utils/rabitq_simd.h" line="351" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="351" bodyend="379"/>
       </memberdef>
     </sectiondef>
     <briefdescription>

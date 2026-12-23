@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="rq__beam__search__tab-inl_8h" kind="file" language="C++">
     <compoundname>rq_beam_search_tab-inl.h</compoundname>
     <includes local="no">cstddef</includes>
@@ -16,7 +16,7 @@
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="10" relation="include">
+        <childnode refid="12" relation="include">
         </childnode>
       </node>
       <node id="4">
@@ -34,31 +34,35 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="8" relation="include">
         </childnode>
-        <childnode refid="3" relation="include">
-        </childnode>
         <childnode refid="9" relation="include">
         </childnode>
-      </node>
-      <node id="10">
-        <label>faiss/impl/simdlib/simdlib.h</label>
-        <link refid="simdlib_8h_source"/>
-        <childnode refid="5" relation="include">
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="10" relation="include">
         </childnode>
         <childnode refid="11" relation="include">
         </childnode>
       </node>
-      <node id="11">
-        <label>faiss/impl/simdlib/simdlib_emulated.h</label>
-        <link refid="simdlib__emulated_8h_source"/>
-        <childnode refid="12" relation="include">
-        </childnode>
-        <childnode refid="3" relation="include">
+      <node id="12">
+        <label>faiss/impl/simdlib/simdlib.h</label>
+        <link refid="simdlib_8h_source"/>
+        <childnode refid="5" relation="include">
         </childnode>
         <childnode refid="13" relation="include">
         </childnode>
+      </node>
+      <node id="13">
+        <label>faiss/impl/simdlib/simdlib_emulated.h</label>
+        <link refid="simdlib__emulated_8h_source"/>
+        <childnode refid="14" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="15" relation="include">
+        </childnode>
         <childnode refid="6" relation="include">
         </childnode>
-        <childnode refid="10" relation="include">
+        <childnode refid="12" relation="include">
         </childnode>
       </node>
       <node id="5">
@@ -71,11 +75,14 @@
         <childnode refid="7" relation="include">
         </childnode>
       </node>
-      <node id="12">
+      <node id="14">
         <label>algorithm</label>
       </node>
       <node id="8">
         <label>atomic</label>
+      </node>
+      <node id="9">
+        <label>cerrno</label>
       </node>
       <node id="2">
         <label>cstddef</label>
@@ -83,14 +90,17 @@
       <node id="3">
         <label>cstdint</label>
       </node>
-      <node id="9">
+      <node id="10">
         <label>cstdio</label>
       </node>
-      <node id="13">
+      <node id="15">
         <label>cstring</label>
       </node>
       <node id="6">
         <label>string</label>
+      </node>
+      <node id="11">
+        <label>type_traits</label>
       </node>
     </incdepgraph>
     <innernamespace refid="namespacefaiss">faiss</innernamespace>

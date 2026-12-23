@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1pq__code__distance_1_1IVFPQScanner" kind="struct" language="C++" prot="public">
     <compoundname>faiss::pq_code_distance::IVFPQScanner</compoundname>
     <basecompoundref refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT" prot="public" virt="non-virtual">faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;</basecompoundref>
@@ -35,7 +35,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="493" column="9" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="493" bodyend="-1"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="496" column="9" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="496" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1ab5d167c487a84221045ec123cd69e3af" prot="public" static="no" mutable="no">
         <type>const <ref refid="structfaiss_1_1IDSelector" kindref="compound">IDSelector</ref> *</type>
@@ -49,11 +49,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="494" column="22" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="494" bodyend="-1"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="497" column="22" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="497" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a3608482faa8e7b3a6c5a7f1beec54047" prot="public" static="no" mutable="no">
         <type>const uint8_t *</type>
-        <definition>const uint8_t* faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::list_codes</definition>
+        <definition>const uint8_t* faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::list_codes</definition>
         <argsstring></argsstring>
         <name>list_codes</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::list_codes</qualifiedname>
@@ -63,11 +63,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="128" column="19" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="128" bodyend="-1"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="132" column="19" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="132" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a207c7ff8a340bd6b617db92a068222af" prot="public" static="no" mutable="no">
-        <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
-        <definition>const idx_t * faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::list_ids</definition>
+        <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
+        <definition>const idx_t* faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::list_ids</definition>
         <argsstring></argsstring>
         <name>list_ids</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::list_ids</qualifiedname>
@@ -77,11 +77,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="129" column="18" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="129" bodyend="-1"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="133" column="18" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="133" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1ad244a914949bdaf2626d6df76b262263" prot="public" static="no" mutable="no">
         <type>size_t</type>
-        <definition>size_t faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::list_size</definition>
+        <definition>size_t faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::list_size</definition>
         <argsstring></argsstring>
         <name>list_size</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::list_size</qualifiedname>
@@ -91,11 +91,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="130" column="12" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="130" bodyend="-1"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="134" column="12" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="134" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a5966393133c0879e7db11ac936cd519f" prot="public" static="no" mutable="no">
         <type>float</type>
-        <definition>float faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::on_the_fly_dis0</definition>
+        <definition>float faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::on_the_fly_dis0</definition>
         <argsstring></argsstring>
         <name>on_the_fly_dis0</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::on_the_fly_dis0</qualifiedname>
@@ -105,7 +105,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="266" column="11" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="266" bodyend="-1"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="270" column="11" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="270" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1pq__code__distance_1_1QueryTables_1a9f4c8bf4642f5639cbcd101d0b778766" prot="public" static="no" mutable="no">
         <type>const <ref refid="structfaiss_1_1IndexIVFPQ" kindref="compound">IndexIVFPQ</ref> &amp;</type>
@@ -122,7 +122,7 @@
         <location file="faiss/impl/pq_code_distance/IVFPQ_QueryTables.h" line="36" column="22" bodyfile="faiss/impl/pq_code_distance/IVFPQ_QueryTables.h" bodystart="36" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1pq__code__distance_1_1QueryTables_1aadfa3dfce72e11b6eac20d7540147c95" prot="public" static="no" mutable="no">
-        <type>const <ref refid="structfaiss_1_1SearchParametersIVF" kindref="compound">IVFSearchParameters</ref> *</type>
+        <type>const IVFSearchParameters *</type>
         <definition>const IVFSearchParameters* faiss::pq_code_distance::QueryTables::params</definition>
         <argsstring></argsstring>
         <name>params</name>
@@ -319,7 +319,7 @@
         <location file="faiss/impl/pq_code_distance/IVFPQ_QueryTables.h" line="66" column="17" bodyfile="faiss/impl/pq_code_distance/IVFPQ_QueryTables.h" bodystart="66" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1pq__code__distance_1_1QueryTables_1a1fffc40a6522aaf7dac7a13b429e0e37" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::pq_code_distance::QueryTables::key</definition>
         <argsstring></argsstring>
         <name>key</name>
@@ -392,7 +392,7 @@
         <location file="faiss/impl/pq_code_distance/IVFPQ_QueryTables.h" line="93" column="11" bodyfile="faiss/impl/pq_code_distance/IVFPQ_QueryTables.h" bodystart="93" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a843a53d7df43c6dd9f6c550708e3a7fc" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::InvertedListScanner::list_no</definition>
         <argsstring></argsstring>
         <name>list_no</name>
@@ -405,7 +405,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="544" column="11" bodyfile="faiss/IndexIVF.h" bodystart="544" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="562" column="11" bodyfile="faiss/IndexIVF.h" bodystart="562" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a00cb1d807f47fe2a21077919e3458db7" prot="public" static="no" mutable="no">
         <type>bool</type>
@@ -421,7 +421,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="545" column="10" bodyfile="faiss/IndexIVF.h" bodystart="545" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="563" column="10" bodyfile="faiss/IndexIVF.h" bodystart="563" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a005618e4c8d1198d8cd55a520778344e" prot="public" static="no" mutable="no">
         <type>bool</type>
@@ -436,7 +436,23 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="547" column="10" bodyfile="faiss/IndexIVF.h" bodystart="547" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="565" column="10" bodyfile="faiss/IndexIVF.h" bodystart="565" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a42d16c426db1a8337fadf07ab6815eee" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::InvertedListScanner::sel_after_distance</definition>
+        <argsstring></argsstring>
+        <name>sel_after_distance</name>
+        <qualifiedname>faiss::InvertedListScanner::sel_after_distance</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+<para>see <ref refid="structfaiss_1_1SearchParametersIVF_1aaa60f054f435057ccb9738c86bf31bd6" kindref="member">SearchParametersIVF::sel_after_distance</ref> </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVF.h" line="571" column="10" bodyfile="faiss/IndexIVF.h" bodystart="571" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a5f1aeb6b7f06f79c3a2b2fc9e1404b3c" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -452,7 +468,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="558" column="12" bodyfile="faiss/IndexIVF.h" bodystart="558" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="579" column="12" bodyfile="faiss/IndexIVF.h" bodystart="579" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -484,7 +500,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="496" column="5" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="496" bodyend="507"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="499" column="5" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="499" bodyend="510"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a2d07fec4013aff537e760f8f5a5f6e2b" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -504,7 +520,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="509" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="509" bodyend="515"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="512" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="512" bodyend="518"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a8132a080a79a5432c7be481d6693f34d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -514,7 +530,7 @@
         <qualifiedname>faiss::pq_code_distance::IVFPQScanner::set_list</qualifiedname>
         <reimplements refid="structfaiss_1_1InvertedListScanner_1a19e1c4d0e237eae9e24cad0a7b34e4b0">set_list</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>list_no</declname>
         </param>
         <param>
@@ -528,7 +544,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="517" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="517" bodyend="523"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="520" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="520" bodyend="526"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a017f80ea597db3ceaf0f2ad910910ab9" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>float</type>
@@ -548,7 +564,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="525" column="11" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="525" bodyend="533"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="528" column="11" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="528" bodyend="536"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1aff2dc69f4e0296e2e788577b8e4b341b" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -576,7 +592,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="535" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="535" bodyend="556"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="538" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="538" bodyend="559"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a3b87583e9686b4251b4b29ca682f7178" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>size_t</type>
@@ -594,11 +610,11 @@
           <declname>codes</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>ids</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref> &amp;</type>
+          <type>ResultHandler &amp;</type>
           <declname>handler</declname>
         </param>
         <briefdescription>
@@ -607,7 +623,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="558" column="12" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="558" bodyend="583"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="561" column="12" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="561" bodyend="586"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a223ad1cbc52c397f55dc3ad70a7c9643" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>size_t</type>
@@ -624,7 +640,7 @@
           <declname>codes</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>ids</declname>
         </param>
         <param>
@@ -632,7 +648,7 @@
           <declname>distances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>labels</declname>
         </param>
         <param>
@@ -698,42 +714,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="492" column="5"/>
-      </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a9f01f56555294a395bd527f761f32ab0" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
-        <type>size_t</type>
-        <definition>virtual size_t faiss::InvertedListScanner::scan_codes</definition>
-        <argsstring>(size_t n, const uint8_t *codes, const idx_t *ids, ResultHandler &amp;handler) const</argsstring>
-        <name>scan_codes</name>
-        <qualifiedname>faiss::pq_code_distance::IVFPQScanner::scan_codes</qualifiedname>
-        <reimplements refid="structfaiss_1_1InvertedListScanner_1a9f01f56555294a395bd527f761f32ab0">scan_codes</reimplements>
-        <param>
-          <type>size_t</type>
-          <declname>n</declname>
-        </param>
-        <param>
-          <type>const uint8_t *</type>
-          <declname>codes</declname>
-        </param>
-        <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
-          <declname>ids</declname>
-        </param>
-        <param>
-          <type><ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref> &amp;</type>
-          <declname>handler</declname>
-        </param>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="492" column="5"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="495" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a707d0ae0caf7e3abb72bbe908514068c" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
-        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::scan_list_with_table</definition>
+        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::scan_list_with_table</definition>
         <argsstring>(size_t ncode, const uint8_t *codes, SearchResultType &amp;res) const</argsstring>
         <name>scan_list_with_table</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::scan_list_with_table</qualifiedname>
@@ -756,11 +741,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="169" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="169" bodyend="240"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="173" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="173" bodyend="244"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a20c699fb036bf5bb4987fe3144d092d2" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
-        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::scan_list_with_pointer</definition>
+        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::scan_list_with_pointer</definition>
         <argsstring>(size_t ncode, const uint8_t *codes, SearchResultType &amp;res) const</argsstring>
         <name>scan_list_with_pointer</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::scan_list_with_pointer</qualifiedname>
@@ -783,11 +768,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="245" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="245" bodyend="264"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="249" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="249" bodyend="268"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1aa952d1db606a7a277fdf4ec61d813c6d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
-        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::prepare_on_the_fly_distance</definition>
+        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::prepare_on_the_fly_distance</definition>
         <argsstring>()</argsstring>
         <name>prepare_on_the_fly_distance</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::prepare_on_the_fly_distance</qualifiedname>
@@ -797,11 +782,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="268" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="268" bodyend="279"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="272" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="272" bodyend="283"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a022568aac24e404f9c26725c434f3490" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>float</type>
-        <definition>float faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::distance_to_code_on_the_fly</definition>
+        <definition>float faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::distance_to_code_on_the_fly</definition>
         <argsstring>(const uint8_t *code) const</argsstring>
         <name>distance_to_code_on_the_fly</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::distance_to_code_on_the_fly</qualifiedname>
@@ -815,11 +800,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="281" column="11" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="281" bodyend="289"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="285" column="11" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="285" bodyend="292"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a3df4fee8862e6189a74e32fc70944be0" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
-        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::scan_on_the_fly_dist</definition>
+        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::scan_on_the_fly_dist</definition>
         <argsstring>(size_t ncode, const uint8_t *codes, SearchResultType &amp;res) const</argsstring>
         <name>scan_on_the_fly_dist</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::scan_on_the_fly_dist</qualifiedname>
@@ -842,11 +827,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="293" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="293" bodyend="302"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="296" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="296" bodyend="305"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1ae059184099f1d223969fd65bedad8465" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
-        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::scan_list_polysemous_hc</definition>
+        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::scan_list_polysemous_hc</definition>
         <argsstring>(size_t ncode, const uint8_t *codes, SearchResultType &amp;res) const</argsstring>
         <name>scan_list_polysemous_hc</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::scan_list_polysemous_hc</qualifiedname>
@@ -868,11 +853,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="349" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="349" bodyend="463"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="352" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="352" bodyend="466"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a4e0fc9a619671dbce5cdc4013611e15b" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
-        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::scan_list_polysemous</definition>
+        <definition>void faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::scan_list_polysemous</definition>
         <argsstring>(size_t ncode, const uint8_t *codes, SearchResultType &amp;res) const</argsstring>
         <name>scan_list_polysemous</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::scan_list_polysemous</qualifiedname>
@@ -894,7 +879,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="466" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="466" bodyend="476"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="469" column="10" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="469" bodyend="479"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1pq__code__distance_1_1QueryTables_1a4066b26450a4dc08677b99b4f26acb25" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -978,7 +963,7 @@
         <name>init_list</name>
         <qualifiedname>faiss::pq_code_distance::QueryTables::init_list</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>list_no</declname>
         </param>
         <param>
@@ -1054,7 +1039,7 @@
           <declname>distances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>labels</declname>
         </param>
         <param>
@@ -1071,7 +1056,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="597" column="20"/>
+        <location file="faiss/IndexIVF.h" line="618" column="20"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedListScanner_1a7c9489c951e682c72930b7a26b5418b2" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -1088,7 +1073,7 @@
           <declname>codes</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>ids</declname>
         </param>
         <param>
@@ -1107,7 +1092,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="608" column="18"/>
+        <location file="faiss/IndexIVF.h" line="629" column="18"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedListScanner_1a173186ff4f20b144f0066571fa2a50e4" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -1137,13 +1122,13 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="616" column="18"/>
+        <location file="faiss/IndexIVF.h" line="637" column="18"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-type">
       <memberdef kind="typedef" id="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a95aecd9fda64993237bb065ee5af679f" prot="public" static="no">
         <type>typename PQCodeDist::PQDecoder</type>
-        <definition>using faiss::pq_code_distance::IVFPQScannerT&lt; idx_t , METRIC_TYPE, PQCodeDist &gt;::PQDecoder =  typename PQCodeDist::PQDecoder</definition>
+        <definition>using faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::PQDecoder = </definition>
         <argsstring></argsstring>
         <name>PQDecoder</name>
         <qualifiedname>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;::PQDecoder</qualifiedname>
@@ -1153,7 +1138,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="127" column="5" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="127" bodyend="-1"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="131" column="5" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="131" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -1161,12 +1146,6 @@
     <detaileddescription>
     </detaileddescription>
     <inheritancegraph>
-      <node id="2">
-        <label>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;</label>
-        <link refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT"/>
-        <childnode refid="3" relation="public-inheritance">
-        </childnode>
-      </node>
       <node id="4">
         <label>faiss::InvertedListScanner</label>
         <link refid="structfaiss_1_1InvertedListScanner"/>
@@ -1177,6 +1156,12 @@
         <childnode refid="2" relation="public-inheritance">
         </childnode>
         <childnode refid="4" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;</label>
+        <link refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT"/>
+        <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
       <node id="3">
@@ -1195,12 +1180,6 @@
       <node id="17">
         <label>faiss::AlignedTableTightAlloc&lt; float, 32 &gt;</label>
         <link refid="structfaiss_1_1AlignedTableTightAlloc"/>
-      </node>
-      <node id="2">
-        <label>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;</label>
-        <link refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT"/>
-        <childnode refid="3" relation="public-inheritance">
-        </childnode>
       </node>
       <node id="9">
         <label>faiss::ClusteringParameters</label>
@@ -1328,6 +1307,12 @@
           <edgelabel>sel</edgelabel>
         </childnode>
       </node>
+      <node id="2">
+        <label>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;</label>
+        <link refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT"/>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+      </node>
       <node id="3">
         <label>faiss::pq_code_distance::QueryTables</label>
         <link refid="structfaiss_1_1pq__code__distance_1_1QueryTables"/>
@@ -1342,7 +1327,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="490" column="1" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="491" bodyend="584"/>
+    <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="493" column="1" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="494" bodyend="587"/>
     <listofallmembers>
       <member refid="structfaiss_1_1pq__code__distance_1_1QueryTables_1a6cd7203ba440e80bb5d8189340846ef9" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>by_residual</name></member>
       <member refid="structfaiss_1_1pq__code__distance_1_1QueryTables_1a0dc6128a30ee72ea68a319319b2ec6d5" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>coarse_dis</name></member>
@@ -1390,7 +1375,6 @@
       <member refid="structfaiss_1_1pq__code__distance_1_1QueryTables_1a7b5c7921221254da40b8b5b4875ba9f6" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>residual_vec</name></member>
       <member refid="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a3b87583e9686b4251b4b29ca682f7178" prot="public" virt="virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>scan_codes</name></member>
       <member refid="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a223ad1cbc52c397f55dc3ad70a7c9643" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>scan_codes</name></member>
-      <member refid="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a9f01f56555294a395bd527f761f32ab0" prot="public" virt="virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>scan_codes</name></member>
       <member refid="structfaiss_1_1InvertedListScanner_1a7c9489c951e682c72930b7a26b5418b2" prot="public" virt="virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>scan_codes_range</name></member>
       <member refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a4e0fc9a619671dbce5cdc4013611e15b" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>scan_list_polysemous</name></member>
       <member refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1ae059184099f1d223969fd65bedad8465" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>scan_list_polysemous_hc</name></member>
@@ -1398,6 +1382,7 @@
       <member refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a707d0ae0caf7e3abb72bbe908514068c" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>scan_list_with_table</name></member>
       <member refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT_1a3df4fee8862e6189a74e32fc70944be0" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>scan_on_the_fly_dist</name></member>
       <member refid="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1ab5d167c487a84221045ec123cd69e3af" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>sel</name></member>
+      <member refid="structfaiss_1_1InvertedListScanner_1a42d16c426db1a8337fadf07ab6815eee" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>sel_after_distance</name></member>
       <member refid="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a8132a080a79a5432c7be481d6693f34d" prot="public" virt="virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>set_list</name></member>
       <member refid="structfaiss_1_1pq__code__distance_1_1IVFPQScanner_1a2d07fec4013aff537e760f8f5a5f6e2b" prot="public" virt="virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>set_query</name></member>
       <member refid="structfaiss_1_1pq__code__distance_1_1QueryTables_1abe9ce88e206b1f2f8fa1a485d9aa6d7d" prot="public" virt="non-virtual"><scope>faiss::pq_code_distance::IVFPQScanner</scope><name>sim_table</name></member>

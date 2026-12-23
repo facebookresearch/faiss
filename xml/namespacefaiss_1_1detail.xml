@@ -1,8 +1,54 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1detail" kind="namespace" language="C++">
     <compoundname>faiss::detail</compoundname>
+    <innerclass refid="structfaiss_1_1detail_1_1SinkScan" prot="public">faiss::detail::SinkScan</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1IndexGraphLinkSample" prot="public">faiss::detail::IndexGraphLinkSample</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1GenHammingComputer16__x86" prot="public">faiss::detail::GenHammingComputer16_x86</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1GenHammingComputer32__x86" prot="public">faiss::detail::GenHammingComputer32_x86</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1GenHammingComputerM8__x86" prot="public">faiss::detail::GenHammingComputerM8_x86</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1HammingComputer16__scalar" prot="public">faiss::detail::HammingComputer16_scalar</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1HammingComputer20__scalar" prot="public">faiss::detail::HammingComputer20_scalar</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1HammingComputer32__scalar" prot="public">faiss::detail::HammingComputer32_scalar</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1GenHammingComputer8__scalar" prot="public">faiss::detail::GenHammingComputer8_scalar</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1HammingComputer64__scalar" prot="public">faiss::detail::HammingComputer64_scalar</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1HammingComputerDefault__scalar" prot="public">faiss::detail::HammingComputerDefault_scalar</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1GenHammingComputer16__scalar" prot="public">faiss::detail::GenHammingComputer16_scalar</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1GenHammingComputer32__scalar" prot="public">faiss::detail::GenHammingComputer32_scalar</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1GenHammingComputerM8__scalar" prot="public">faiss::detail::GenHammingComputerM8_scalar</innerclass>
     <innernamespace refid="namespacefaiss_1_1detail_1_1simdlib">faiss::detail::simdlib</innernamespace>
+    <sectiondef kind="var">
+      <memberdef kind="variable" id="namespacefaiss_1_1detail_1ae421488f3076210b6be968f677008d0c" prot="public" static="no" constexpr="yes" mutable="no">
+        <type>float</type>
+        <definition>float faiss::detail::kSinkDistanceTolerance</definition>
+        <argsstring></argsstring>
+        <name>kSinkDistanceTolerance</name>
+        <qualifiedname>faiss::detail::kSinkDistanceTolerance</qualifiedname>
+        <initializer>= 1e-5f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="22" column="24" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="22" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="namespacefaiss_1_1detail_1a6a3900a7ac8759844eb4cc149772b9a3" prot="public" static="no" constexpr="yes" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::detail::kSinkChunk</definition>
+        <argsstring></argsstring>
+        <name>kSinkChunk</name>
+        <qualifiedname>faiss::detail::kSinkChunk</qualifiedname>
+        <initializer>= 16384</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="32" column="25" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="32" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
     <sectiondef kind="func">
       <memberdef kind="function" id="namespacefaiss_1_1detail_1a84acaa8966ac6161b02386b195120848" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>double</type>
@@ -103,7 +149,7 @@
         <location file="faiss/impl/ClusteringHelpers.h" line="27" column="10" declfile="faiss/impl/ClusteringHelpers.h" declline="27" declcolumn="10"/>
       </memberdef>
       <memberdef kind="function" id="namespacefaiss_1_1detail_1aa596c6f97973243c643a260861c838de" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::detail::subsample_training_set</definition>
         <argsstring>(const Clustering &amp;clus, idx_t nx, const uint8_t *x, size_t line_size, const float *weights, uint8_t **x_out, float **weights_out)</argsstring>
         <name>subsample_training_set</name>
@@ -113,7 +159,7 @@
           <declname>clus</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>nx</declname>
         </param>
         <param>
@@ -492,6 +538,144 @@
         </inbodydescription>
         <location file="faiss/impl/ClusteringHelpers.h" line="121" column="5" declfile="faiss/impl/ClusteringHelpers.h" declline="121" declcolumn="5"/>
       </memberdef>
+      <memberdef kind="function" id="namespacefaiss_1_1detail_1aba2cbd4802017ce49f4a968ab1d6a844" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool faiss::detail::is_better</definition>
+        <argsstring>(float a, float b, bool similarity)</argsstring>
+        <name>is_better</name>
+        <qualifiedname>faiss::detail::is_better</qualifiedname>
+        <param>
+          <type>float</type>
+          <declname>a</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>b</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>similarity</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="26" column="13" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="26" bodyend="30"/>
+      </memberdef>
+      <memberdef kind="function" id="namespacefaiss_1_1detail_1aa351e7c230e810c9964cbd049037f08d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type><ref refid="structfaiss_1_1detail_1_1SinkScan" kindref="compound">SinkScan</ref></type>
+        <definition>SinkScan faiss::detail::find_sinks</definition>
+        <argsstring>(size_t ntotal, const HNSWLinkSampleSearch &amp;sample, const HNSWLevel0LinkParameters &amp;params, const std::vector&lt; idx_t &gt; &amp;labels, std::vector&lt; idx_t &gt; &amp;exact)</argsstring>
+        <name>find_sinks</name>
+        <qualifiedname>faiss::detail::find_sinks</qualifiedname>
+        <param>
+          <type>size_t</type>
+          <declname>ntotal</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1HNSWLinkSampleSearch" kindref="compound">HNSWLinkSampleSearch</ref> &amp;</type>
+          <declname>sample</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1HNSWLevel0LinkParameters" kindref="compound">HNSWLevel0LinkParameters</ref> &amp;</type>
+          <declname>params</declname>
+        </param>
+        <param>
+          <type>const std::vector&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt; &amp;</type>
+          <declname>labels</declname>
+        </param>
+        <param>
+          <type>std::vector&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt; &amp;</type>
+          <declname>exact</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="46" column="17" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="46" bodyend="130"/>
+      </memberdef>
+      <memberdef kind="function" id="namespacefaiss_1_1detail_1a10b68d653c4730c6451d3bfdf22181fd" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>class Distance</type>
+          </param>
+        </templateparamlist>
+        <type>std::pair&lt; size_t, size_t &gt;</type>
+        <definition>std::pair&lt; size_t, size_t &gt; faiss::detail::link_sink</definition>
+        <argsstring>(int32_t *row, size_t capacity, const std::vector&lt; std::pair&lt; idx_t, idx_t &gt; &gt; &amp;targets, int max_links, bool similarity, Distance distance)</argsstring>
+        <name>link_sink</name>
+        <qualifiedname>faiss::detail::link_sink</qualifiedname>
+        <param>
+          <type>int32_t *</type>
+          <declname>row</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>capacity</declname>
+        </param>
+        <param>
+          <type>const std::vector&lt; std::pair&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>, <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt; &gt; &amp;</type>
+          <declname>targets</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>max_links</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>similarity</declname>
+        </param>
+        <param>
+          <type>Distance</type>
+          <declname>distance</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="136" column="11" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="136" bodyend="187"/>
+      </memberdef>
+      <memberdef kind="function" id="namespacefaiss_1_1detail_1a097824b97d51ad99efa2200d6892fad6" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>class Link</type>
+          </param>
+        </templateparamlist>
+        <type><ref refid="structfaiss_1_1HNSWLevel0LinkStats" kindref="compound">HNSWLevel0LinkStats</ref></type>
+        <definition>HNSWLevel0LinkStats faiss::detail::repair_graph_sinks</definition>
+        <argsstring>(size_t ntotal, const HNSWLinkSampleSearch &amp;sample, const HNSWLevel0LinkParameters &amp;params, Link link)</argsstring>
+        <name>repair_graph_sinks</name>
+        <qualifiedname>faiss::detail::repair_graph_sinks</qualifiedname>
+        <param>
+          <type>size_t</type>
+          <declname>ntotal</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1HNSWLinkSampleSearch" kindref="compound">HNSWLinkSampleSearch</ref> &amp;</type>
+          <declname>sample</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1HNSWLevel0LinkParameters" kindref="compound">HNSWLevel0LinkParameters</ref> &amp;</type>
+          <declname>params</declname>
+        </param>
+        <param>
+          <type>Link</type>
+          <declname>link</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="322" column="21" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="322" bodyend="377"/>
+      </memberdef>
       <memberdef kind="function" id="namespacefaiss_1_1detail_1ace450562f499446f88cfc5596a421e9d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
           <param>
@@ -664,7 +848,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/platform_macros.h" line="139" column="13" bodyfile="faiss/impl/platform_macros.h" bodystart="139" bodyend="145"/>
+        <location file="faiss/impl/platform_macros.h" line="141" column="13" bodyfile="faiss/impl/platform_macros.h" bodystart="141" bodyend="164"/>
       </memberdef>
       <memberdef kind="function" id="namespacefaiss_1_1detail_1aaf43e25f27c3867e9b4b2468a79fee70" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>

@@ -1,0 +1,359 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1DiskIOBackend" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::DiskIOBackend</compoundname>
+    <includes refid="DiskIOBackend_8h" local="no">DiskIOBackend.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1DiskIOBackend_1abf7c8ff348c397c6fa8aa12ea5c6c2aa" prot="public" static="no" mutable="no">
+        <type>io_context_t</type>
+        <definition>io_context_t faiss::DiskIOBackend::ctx</definition>
+        <argsstring></argsstring>
+        <name>ctx</name>
+        <qualifiedname>faiss::DiskIOBackend::ctx</qualifiedname>
+        <initializer>= nullptr</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="26" column="18" bodyfile="faiss/invlists/DiskIOBackend.h" bodystart="26" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1DiskIOBackend_1a2e7e6f34d55811084b804f87335ae5b7" prot="public" static="no" mutable="no">
+        <type>pid_t</type>
+        <definition>pid_t faiss::DiskIOBackend::pid</definition>
+        <argsstring></argsstring>
+        <name>pid</name>
+        <qualifiedname>faiss::DiskIOBackend::pid</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>process that created ctx </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="27" column="11" bodyfile="faiss/invlists/DiskIOBackend.h" bodystart="27" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1DiskIOBackend_1aaa8f84ab721ed158a7b18b6410b34bf2" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::DiskIOBackend::max_events</definition>
+        <argsstring></argsstring>
+        <name>max_events</name>
+        <qualifiedname>faiss::DiskIOBackend::max_events</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>at most max_events reads can be in flight </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="28" column="9" bodyfile="faiss/invlists/DiskIOBackend.h" bodystart="28" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1DiskIOBackend_1aa3cc479f4b096e9f6386b1bd6bf8616b" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::DiskIOBackend::n_staged</definition>
+        <argsstring></argsstring>
+        <name>n_staged</name>
+        <qualifiedname>faiss::DiskIOBackend::n_staged</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>reads staged for the next <ref refid="structfaiss_1_1DiskIOBackend_1adf2399fe70b9aeea8f092fc33e17110d" kindref="member">submit()</ref> </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="29" column="9" bodyfile="faiss/invlists/DiskIOBackend.h" bodystart="29" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1DiskIOBackend_1adc6964eb6a4d74609d53bfcd0a32dbe3" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::DiskIOBackend::n_in_flight</definition>
+        <argsstring></argsstring>
+        <name>n_in_flight</name>
+        <qualifiedname>faiss::DiskIOBackend::n_in_flight</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>submitted and not reaped </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="30" column="9" bodyfile="faiss/invlists/DiskIOBackend.h" bodystart="30" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1DiskIOBackend_1a6aebafd2a9e62dc5678a0449fa9fa728" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; iocb &gt;</type>
+        <definition>std::vector&lt;iocb&gt; faiss::DiskIOBackend::iocbs</definition>
+        <argsstring></argsstring>
+        <name>iocbs</name>
+        <qualifiedname>faiss::DiskIOBackend::iocbs</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="31" column="17" bodyfile="faiss/invlists/DiskIOBackend.h" bodystart="31" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1DiskIOBackend_1aaba76fff39e6da018748e7fe14aa4b13" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; iocb * &gt;</type>
+        <definition>std::vector&lt;iocb*&gt; faiss::DiskIOBackend::iocb_ptrs</definition>
+        <argsstring></argsstring>
+        <name>iocb_ptrs</name>
+        <qualifiedname>faiss::DiskIOBackend::iocb_ptrs</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="32" column="17" bodyfile="faiss/invlists/DiskIOBackend.h" bodystart="32" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1DiskIOBackend_1add6693d88b8f2b0dc4ef407a50e39101" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; io_event &gt;</type>
+        <definition>std::vector&lt;io_event&gt; faiss::DiskIOBackend::events</definition>
+        <argsstring></argsstring>
+        <name>events</name>
+        <qualifiedname>faiss::DiskIOBackend::events</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="33" column="17" bodyfile="faiss/invlists/DiskIOBackend.h" bodystart="33" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1DiskIOBackend_1ad07477c627341c9ee7f654941cc99740" prot="public" static="no" const="no" explicit="yes" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::DiskIOBackend::DiskIOBackend</definition>
+        <argsstring>(int max_events)</argsstring>
+        <name>DiskIOBackend</name>
+        <qualifiedname>faiss::DiskIOBackend::DiskIOBackend</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>max_events</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="35" column="14"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1DiskIOBackend_1a00ad4aeee47d77527aa3451580a8b95a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::DiskIOBackend::~DiskIOBackend</definition>
+        <argsstring>()</argsstring>
+        <name>~DiskIOBackend</name>
+        <qualifiedname>faiss::DiskIOBackend::~DiskIOBackend</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="36" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1DiskIOBackend_1a43f206a84a09e55f6832a7131b54ad44" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::DiskIOBackend::DiskIOBackend</definition>
+        <argsstring>(const DiskIOBackend &amp;)=delete</argsstring>
+        <name>DiskIOBackend</name>
+        <qualifiedname>faiss::DiskIOBackend::DiskIOBackend</qualifiedname>
+        <param>
+          <type>const DiskIOBackend &amp;</type>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="38" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1DiskIOBackend_1aaaf55a0721efef076d7ceff03328c987" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>DiskIOBackend &amp;</type>
+        <definition>DiskIOBackend &amp; faiss::DiskIOBackend::operator=</definition>
+        <argsstring>(const DiskIOBackend &amp;)=delete</argsstring>
+        <name>operator=</name>
+        <qualifiedname>faiss::DiskIOBackend::operator=</qualifiedname>
+        <param>
+          <type>const DiskIOBackend &amp;</type>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="39" column="19"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1DiskIOBackend_1a78decac91d05f96d45914256520c188d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::DiskIOBackend::stage</definition>
+        <argsstring>(int fd, void *buf, size_t len, size_t offset, void *user_data)</argsstring>
+        <name>stage</name>
+        <qualifiedname>faiss::DiskIOBackend::stage</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>fd</declname>
+        </param>
+        <param>
+          <type>void *</type>
+          <declname>buf</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>len</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>offset</declname>
+        </param>
+        <param>
+          <type>void *</type>
+          <declname>user_data</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>add a read of len bytes at offset into buf to the next <ref refid="structfaiss_1_1DiskIOBackend_1adf2399fe70b9aeea8f092fc33e17110d" kindref="member">submit()</ref>; user_data identifies it in <ref refid="structfaiss_1_1DiskIOBackend_1ab7a372a1611be47677d8ef9e312f947f" kindref="member">reap()</ref> </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="43" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1DiskIOBackend_1adf2399fe70b9aeea8f092fc33e17110d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::DiskIOBackend::submit</definition>
+        <argsstring>()</argsstring>
+        <name>submit</name>
+        <qualifiedname>faiss::DiskIOBackend::submit</qualifiedname>
+        <briefdescription>
+<para>send the staged reads to the kernel </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="46" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1DiskIOBackend_1ab7a372a1611be47677d8ef9e312f947f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>int</type>
+        <definition>int faiss::DiskIOBackend::reap</definition>
+        <argsstring>(void **user_data, long *res, int max, int min_nr=0)</argsstring>
+        <name>reap</name>
+        <qualifiedname>faiss::DiskIOBackend::reap</qualifiedname>
+        <param>
+          <type>void **</type>
+          <declname>user_data</declname>
+        </param>
+        <param>
+          <type>long *</type>
+          <declname>res</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>max</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>min_nr</declname>
+          <defval>0</defval>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Collect up to max completed reads, waiting until at least min_nr have completed (without waiting if min_nr is 0). min_nr is capped by max and by the reads in flight, and a signal can end the wait early.</para>
+<para><parameterlist kind="param"><parameteritem>
+<parameternamelist>
+<parametername>user_data</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>output, the user_data of each completed read </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>res</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>output, the bytes read, or a negative errno </para>
+</parameterdescription>
+</parameteritem>
+</parameterlist>
+<simplesect kind="return"><para>number of completed reads </para>
+</simplesect>
+</para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="56" column="9"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1DiskIOBackend_1a0c4592f16b7a9c122297803244a9cbaf" prot="public" static="no" const="no" explicit="no" inline="no" noexcept="yes" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool faiss::DiskIOBackend::wait_all</definition>
+        <argsstring>() noexcept</argsstring>
+        <name>wait_all</name>
+        <qualifiedname>faiss::DiskIOBackend::wait_all</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Drop the staged reads and wait for the submitted ones to complete, ignoring their results, so that their buffers can be freed and the context reused.</para>
+<para><simplesect kind="return"><para>false if waiting failed: reads may still be in flight </para>
+</simplesect>
+</para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="64" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1DiskIOBackend_1a666f384b30affce719108224662c886a" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool faiss::DiskIOBackend::owned_by_this_process</definition>
+        <argsstring>() const</argsstring>
+        <name>owned_by_this_process</name>
+        <qualifiedname>faiss::DiskIOBackend::owned_by_this_process</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>false in a process forked after the context was created: the context belongs to the parent process and cannot be used </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/DiskIOBackend.h" line="68" column="10"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Asynchronous reads with Linux libaio, for one thread.</para>
+<para>Reads are staged with <ref refid="structfaiss_1_1DiskIOBackend_1a78decac91d05f96d45914256520c188d" kindref="member">stage()</ref>, sent to the kernel together with <ref refid="structfaiss_1_1DiskIOBackend_1adf2399fe70b9aeea8f092fc33e17110d" kindref="member">submit()</ref>, and collected with <ref refid="structfaiss_1_1DiskIOBackend_1ab7a372a1611be47677d8ef9e312f947f" kindref="member">reap()</ref>. With a file opened with O_DIRECT, the buffer address, offset and length of every read must be multiples of the device sector size. </para>
+    </detaileddescription>
+    <location file="faiss/invlists/DiskIOBackend.h" line="25" column="1" bodyfile="faiss/invlists/DiskIOBackend.h" bodystart="25" bodyend="69"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1DiskIOBackend_1abf7c8ff348c397c6fa8aa12ea5c6c2aa" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>ctx</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1ad07477c627341c9ee7f654941cc99740" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>DiskIOBackend</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1a43f206a84a09e55f6832a7131b54ad44" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>DiskIOBackend</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1add6693d88b8f2b0dc4ef407a50e39101" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>events</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1aaba76fff39e6da018748e7fe14aa4b13" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>iocb_ptrs</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1a6aebafd2a9e62dc5678a0449fa9fa728" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>iocbs</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1aaa8f84ab721ed158a7b18b6410b34bf2" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>max_events</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1adc6964eb6a4d74609d53bfcd0a32dbe3" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>n_in_flight</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1aa3cc479f4b096e9f6386b1bd6bf8616b" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>n_staged</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1aaaf55a0721efef076d7ceff03328c987" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>operator=</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1a666f384b30affce719108224662c886a" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>owned_by_this_process</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1a2e7e6f34d55811084b804f87335ae5b7" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>pid</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1ab7a372a1611be47677d8ef9e312f947f" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>reap</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1a78decac91d05f96d45914256520c188d" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>stage</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1adf2399fe70b9aeea8f092fc33e17110d" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>submit</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1a0c4592f16b7a9c122297803244a9cbaf" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>wait_all</name></member>
+      <member refid="structfaiss_1_1DiskIOBackend_1a00ad4aeee47d77527aa3451580a8b95a" prot="public" virt="non-virtual"><scope>faiss::DiskIOBackend</scope><name>~DiskIOBackend</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

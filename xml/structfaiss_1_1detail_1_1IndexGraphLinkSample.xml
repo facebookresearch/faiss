@@ -1,0 +1,314 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1detail_1_1IndexGraphLinkSample" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::detail::IndexGraphLinkSample</compoundname>
+    <basecompoundref refid="structfaiss_1_1HNSWLinkSampleSearch" prot="public" virt="non-virtual">faiss::HNSWLinkSampleSearch</basecompoundref>
+    <templateparamlist>
+      <param>
+        <type>class IndexT</type>
+      </param>
+    </templateparamlist>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a479bc294f7caa7cd7458d9fa317f802b" prot="public" static="no" mutable="no">
+        <type>const IndexT &amp;</type>
+        <definition>const IndexT&amp; faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;::index</definition>
+        <argsstring></argsstring>
+        <name>index</name>
+        <qualifiedname>faiss::detail::IndexGraphLinkSample::index</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="193" column="18" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="193" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a2dc1c9868932938f150c447581bf2572" prot="public" static="no" mutable="no">
+        <type>const uint8_t *</type>
+        <definition>const uint8_t* faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;::x</definition>
+        <argsstring></argsstring>
+        <name>x</name>
+        <qualifiedname>faiss::detail::IndexGraphLinkSample::x</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="194" column="19" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="194" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a7e7a643cc1d69c1b2443f1ad357d7432" prot="public" static="no" mutable="no">
+        <type>NumericType</type>
+        <definition>NumericType faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;::numeric_type</definition>
+        <argsstring></argsstring>
+        <name>numeric_type</name>
+        <qualifiedname>faiss::detail::IndexGraphLinkSample::numeric_type</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="195" column="17" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="195" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a8a5429c9c8a81cc891bd2088f7ad053f" prot="public" static="no" mutable="no">
+        <type>const <ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> *</type>
+        <definition>const Index* faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;::codec</definition>
+        <argsstring></argsstring>
+        <name>codec</name>
+        <qualifiedname>faiss::detail::IndexGraphLinkSample::codec</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="196" column="17" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="196" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1HNSWLinkSampleSearch_1aaaff638fda859e0c8448b983d3fe908d" prot="public" static="no" mutable="no">
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
+        <definition>idx_t faiss::HNSWLinkSampleSearch::n</definition>
+        <argsstring></argsstring>
+        <name>n</name>
+        <qualifiedname>faiss::HNSWLinkSampleSearch::n</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>number of sample vectors </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/HNSW.h" line="337" column="11" bodyfile="faiss/impl/HNSW.h" bodystart="337" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a7775ba82e964c9c2bd3d139bd6934644" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;::IndexGraphLinkSample</definition>
+        <argsstring>(const IndexT &amp;index_in, idx_t n_in, const uint8_t *x_in, NumericType numeric_type_in, const Index *codec_in)</argsstring>
+        <name>IndexGraphLinkSample</name>
+        <qualifiedname>faiss::detail::IndexGraphLinkSample::IndexGraphLinkSample</qualifiedname>
+        <param>
+          <type>const IndexT &amp;</type>
+          <declname>index_in</declname>
+        </param>
+        <param>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
+          <declname>n_in</declname>
+        </param>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>x_in</declname>
+        </param>
+        <param>
+          <type>NumericType</type>
+          <declname>numeric_type_in</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> *</type>
+          <declname>codec_in</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="198" column="5" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="198" bodyend="209"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a27962b4556022143558544f39a7bf6fe" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>size_t</type>
+        <definition>size_t faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;::line_size</definition>
+        <argsstring>() const</argsstring>
+        <name>line_size</name>
+        <qualifiedname>faiss::detail::IndexGraphLinkSample::line_size</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="211" column="12" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="211" bodyend="214"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1IndexGraphLinkSample_1add5a781ec90b70edeeeb6cd5d8d06a3b" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;::decode</definition>
+        <argsstring>(size_t m, const uint8_t *rows, float *out) const</argsstring>
+        <name>decode</name>
+        <qualifiedname>faiss::detail::IndexGraphLinkSample::decode</qualifiedname>
+        <param>
+          <type>size_t</type>
+          <declname>m</declname>
+        </param>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>rows</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>out</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="217" column="10" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="217" bodyend="226"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1IndexGraphLinkSample_1aeaf3cfd62c84858c6efbd49d35eaffb8" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;::decode_rows</definition>
+        <argsstring>(size_t begin, size_t m, const idx_t *ids, std::vector&lt; uint8_t &gt; &amp;rows, float *out) const</argsstring>
+        <name>decode_rows</name>
+        <qualifiedname>faiss::detail::IndexGraphLinkSample::decode_rows</qualifiedname>
+        <param>
+          <type>size_t</type>
+          <declname>begin</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>m</declname>
+        </param>
+        <param>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
+          <declname>ids</declname>
+        </param>
+        <param>
+          <type>std::vector&lt; uint8_t &gt; &amp;</type>
+          <declname>rows</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>out</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="228" column="10" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="228" bodyend="250"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a8936f017e2f3a44d4c772c601d18057b" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
+        <type>void</type>
+        <definition>void faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;::search</definition>
+        <argsstring>(const SearchParametersHNSW *params, size_t m_total, const idx_t *ids, idx_t *labels) const override</argsstring>
+        <name>search</name>
+        <qualifiedname>faiss::detail::IndexGraphLinkSample::search</qualifiedname>
+        <reimplements refid="structfaiss_1_1HNSWLinkSampleSearch_1ac7a3ce4d4874eed0308d40bf216f321a">search</reimplements>
+        <param>
+          <type>const <ref refid="structfaiss_1_1SearchParametersHNSW" kindref="compound">SearchParametersHNSW</ref> *</type>
+          <declname>params</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>m</declname>
+        </param>
+        <param>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
+          <declname>ids</declname>
+        </param>
+        <param>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
+          <declname>labels</declname>
+        </param>
+        <briefdescription>
+<para><ref refid="structfaiss_1_1HNSW" kindref="compound">HNSW</ref> search (k = 1) of the m sample vectors <computeroutput>ids</computeroutput> (null: the first m). </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="253" column="10" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="253" bodyend="278"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a19cbaf7b9133369190b92648dcb1f35b" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
+        <type>void</type>
+        <definition>void faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;::search_exact</definition>
+        <argsstring>(size_t m_total, const idx_t *ids, const idx_t *found, idx_t *exact, uint8_t *nearer) const override</argsstring>
+        <name>search_exact</name>
+        <qualifiedname>faiss::detail::IndexGraphLinkSample::search_exact</qualifiedname>
+        <reimplements refid="structfaiss_1_1HNSWLinkSampleSearch_1a13f061b9c96d444f445f982d999759b5">search_exact</reimplements>
+        <param>
+          <type>size_t</type>
+          <declname>m</declname>
+        </param>
+        <param>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
+          <declname>ids</declname>
+        </param>
+        <param>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
+          <declname>found</declname>
+        </param>
+        <param>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
+          <declname>exact</declname>
+        </param>
+        <param>
+          <type>uint8_t *</type>
+          <declname>nearer</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Exact search (k = 1) of the m sample vectors <computeroutput>ids</computeroutput>. nearer[j] is 1 when exact[j] is nearer than found[j] by more than rounding differences. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="280" column="10" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="280" bodyend="318"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <inheritancegraph>
+      <node id="2">
+        <label>faiss::HNSWLinkSampleSearch</label>
+        <link refid="structfaiss_1_1HNSWLinkSampleSearch"/>
+      </node>
+      <node id="1">
+        <label>faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;</label>
+        <link refid="structfaiss_1_1detail_1_1IndexGraphLinkSample"/>
+        <childnode refid="2" relation="public-inheritance">
+        </childnode>
+      </node>
+    </inheritancegraph>
+    <collaborationgraph>
+      <node id="2">
+        <label>faiss::HNSWLinkSampleSearch</label>
+        <link refid="structfaiss_1_1HNSWLinkSampleSearch"/>
+      </node>
+      <node id="3">
+        <label>faiss::Index</label>
+        <link refid="structfaiss_1_1Index"/>
+      </node>
+      <node id="1">
+        <label>faiss::detail::IndexGraphLinkSample&lt; IndexT &gt;</label>
+        <link refid="structfaiss_1_1detail_1_1IndexGraphLinkSample"/>
+        <childnode refid="2" relation="public-inheritance">
+        </childnode>
+        <childnode refid="3" relation="usage">
+          <edgelabel>codec</edgelabel>
+        </childnode>
+      </node>
+    </collaborationgraph>
+    <location file="faiss/impl/GraphSinkRepair.h" line="192" column="1" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="192" bodyend="319"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a8a5429c9c8a81cc891bd2088f7ad053f" prot="public" virt="non-virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>codec</name></member>
+      <member refid="structfaiss_1_1detail_1_1IndexGraphLinkSample_1add5a781ec90b70edeeeb6cd5d8d06a3b" prot="public" virt="non-virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>decode</name></member>
+      <member refid="structfaiss_1_1detail_1_1IndexGraphLinkSample_1aeaf3cfd62c84858c6efbd49d35eaffb8" prot="public" virt="non-virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>decode_rows</name></member>
+      <member refid="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a479bc294f7caa7cd7458d9fa317f802b" prot="public" virt="non-virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>index</name></member>
+      <member refid="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a7775ba82e964c9c2bd3d139bd6934644" prot="public" virt="non-virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>IndexGraphLinkSample</name></member>
+      <member refid="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a27962b4556022143558544f39a7bf6fe" prot="public" virt="non-virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>line_size</name></member>
+      <member refid="structfaiss_1_1HNSWLinkSampleSearch_1aaaff638fda859e0c8448b983d3fe908d" prot="public" virt="non-virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>n</name></member>
+      <member refid="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a7e7a643cc1d69c1b2443f1ad357d7432" prot="public" virt="non-virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>numeric_type</name></member>
+      <member refid="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a8936f017e2f3a44d4c772c601d18057b" prot="public" virt="virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>search</name></member>
+      <member refid="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a19cbaf7b9133369190b92648dcb1f35b" prot="public" virt="virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>search_exact</name></member>
+      <member refid="structfaiss_1_1detail_1_1IndexGraphLinkSample_1a2dc1c9868932938f150c447581bf2572" prot="public" virt="non-virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>x</name></member>
+      <member refid="structfaiss_1_1HNSWLinkSampleSearch_1ab7a622ebcb699cd5a9b80f4d4bfde0bf" prot="public" virt="virtual"><scope>faiss::detail::IndexGraphLinkSample</scope><name>~HNSWLinkSampleSearch</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

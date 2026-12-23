@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kind="struct" language="C++" prot="public">
     <compoundname>faiss::gpu_metal::StandardMetalResourcesHolder</compoundname>
     <includes refid="MetalPythonBridge_8h" local="no">MetalPythonBridge.h</includes>
@@ -56,7 +56,7 @@
         <name>StandardMetalResourcesHolder</name>
         <qualifiedname>faiss::gpu_metal::StandardMetalResourcesHolder::StandardMetalResourcesHolder</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref> &amp;</type>
+          <type>const StandardMetalResourcesHolder &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -67,13 +67,13 @@
         <location file="faiss/gpu_metal/MetalPythonBridge.h" line="25" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder_1a4c4bfa2701ac23b36a299e2b26f609a9" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref> &amp;</type>
+        <type>StandardMetalResourcesHolder &amp;</type>
         <definition>StandardMetalResourcesHolder &amp; faiss::gpu_metal::StandardMetalResourcesHolder::operator=</definition>
         <argsstring>(const StandardMetalResourcesHolder &amp;)=delete</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::gpu_metal::StandardMetalResourcesHolder::operator=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref> &amp;</type>
+          <type>const StandardMetalResourcesHolder &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1SIMDConfig" kind="struct" language="C++" prot="public">
     <compoundname>faiss::SIMDConfig</compoundname>
     <includes refid="simd__levels_8h" local="no">simd_levels.h</includes>
@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="238" column="22" bodyfile="faiss/utils/simd_levels.h" bodystart="238" bodyend="-1"/>
+        <location file="faiss/utils/simd_levels.h" line="249" column="22" bodyfile="faiss/utils/simd_levels.h" bodystart="249" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDConfig_1a4f8f48e1019fe365f93073ad85ccd5d1" prot="public" static="yes" mutable="no">
         <type>uint64_t</type>
@@ -31,7 +31,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="241" column="21" bodyfile="faiss/utils/simd_levels.h" bodystart="241" bodyend="-1"/>
+        <location file="faiss/utils/simd_levels.h" line="252" column="21" bodyfile="faiss/utils/simd_levels.h" bodystart="252" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDConfig_1afe75eb1264aea8745fe15c9d211d4bfb" prot="public" static="yes" mutable="no">
         <type>bool</type>
@@ -46,7 +46,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="247" column="17" bodyfile="faiss/utils/simd_levels.h" bodystart="247" bodyend="-1"/>
+        <location file="faiss/utils/simd_levels.h" line="258" column="17" bodyfile="faiss/utils/simd_levels.h" bodystart="258" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDConfig_1afa3c432ca843e2fa759d77b9ae0a6788" prot="public" static="yes" mutable="no">
         <type>bool</type>
@@ -61,7 +61,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="252" column="17" bodyfile="faiss/utils/simd_levels.h" bodystart="252" bodyend="-1"/>
+        <location file="faiss/utils/simd_levels.h" line="263" column="17" bodyfile="faiss/utils/simd_levels.h" bodystart="263" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDConfig_1adcca99e2366c0057ffe978d23575563f" prot="public" static="yes" mutable="no">
         <type>bool</type>
@@ -76,7 +76,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="257" column="17" bodyfile="faiss/utils/simd_levels.h" bodystart="257" bodyend="-1"/>
+        <location file="faiss/utils/simd_levels.h" line="268" column="17" bodyfile="faiss/utils/simd_levels.h" bodystart="268" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-func">
@@ -92,7 +92,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="259" column="22"/>
+        <location file="faiss/utils/simd_levels.h" line="270" column="22"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1SIMDConfig_1af7f78b3cb0f5b34c3d36e7421936725b" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>bool</type>
@@ -107,7 +107,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="262" column="17"/>
+        <location file="faiss/utils/simd_levels.h" line="273" column="17"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1SIMDConfig_1ada43d1f1f09ce0d26f1862d74ace3b45" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -126,7 +126,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="267" column="17"/>
+        <location file="faiss/utils/simd_levels.h" line="278" column="17"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1SIMDConfig_1a90c13d194c6ce46da285958431f95088" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>SIMDLevel</type>
@@ -140,7 +140,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="268" column="22"/>
+        <location file="faiss/utils/simd_levels.h" line="279" column="22"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1SIMDConfig_1af84f73c7ca9fb6657c270d2743da3e07" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>std::string</type>
@@ -154,7 +154,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="269" column="24"/>
+        <location file="faiss/utils/simd_levels.h" line="280" column="24"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1SIMDConfig_1a4bb8ce7524ec223c1bd261a21bbbc5ba" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>bool</type>
@@ -173,7 +173,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="272" column="17"/>
+        <location file="faiss/utils/simd_levels.h" line="283" column="17"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1SIMDConfig_1afa48eb3a0135156f8d10a0e82e3f77b4" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>SIMDLevel</type>
@@ -188,7 +188,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="278" column="22"/>
+        <location file="faiss/utils/simd_levels.h" line="289" column="22"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -209,7 +209,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_levels.h" line="264" column="5"/>
+        <location file="faiss/utils/simd_levels.h" line="275" column="5"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -230,7 +230,7 @@
 </listitem></itemizedlist>
 </para>
     </detaileddescription>
-    <location file="faiss/utils/simd_levels.h" line="237" column="1" bodyfile="faiss/utils/simd_levels.h" bodystart="237" bodyend="279"/>
+    <location file="faiss/utils/simd_levels.h" line="248" column="1" bodyfile="faiss/utils/simd_levels.h" bodystart="248" bodyend="290"/>
     <listofallmembers>
       <member refid="structfaiss_1_1SIMDConfig_1a37dc9382bb32ae1da760d67807a930a5" prot="public" virt="non-virtual"><scope>faiss::SIMDConfig</scope><name>auto_detect_simd_level</name></member>
       <member refid="structfaiss_1_1SIMDConfig_1afe75eb1264aea8745fe15c9d211d4bfb" prot="public" virt="non-virtual"><scope>faiss::SIMDConfig</scope><name>avx512_split</name></member>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="codecs_8h" kind="file" language="C++">
     <compoundname>codecs.h</compoundname>
     <includes refid="ScalarQuantizer_8h" local="no">faiss/impl/ScalarQuantizer.h</includes>
@@ -9,7 +9,7 @@
     <includedby refid="sq-avx512-impl_8h" local="no">faiss/impl/scalar_quantizer/sq-avx512-impl.h</includedby>
     <includedby refid="sq-dispatch_8h" local="no">faiss/impl/scalar_quantizer/sq-dispatch.h</includedby>
     <incdepgraph>
-      <node id="25">
+      <node id="27">
         <label>faiss/Index.h</label>
         <link refid="Index_8h_source"/>
         <childnode refid="11" relation="include">
@@ -51,10 +51,10 @@
         <childnode refid="20" relation="include">
         </childnode>
       </node>
-      <node id="24">
+      <node id="26">
         <label>faiss/impl/DistanceComputer.h</label>
         <link refid="DistanceComputer_8h_source"/>
-        <childnode refid="25" relation="include">
+        <childnode refid="27" relation="include">
         </childnode>
       </node>
       <node id="15">
@@ -64,7 +64,7 @@
         </childnode>
         <childnode refid="20" relation="include">
         </childnode>
-        <childnode refid="22" relation="include">
+        <childnode refid="24" relation="include">
         </childnode>
         <childnode refid="13" relation="include">
         </childnode>
@@ -72,7 +72,7 @@
         </childnode>
         <childnode refid="18" relation="include">
         </childnode>
-        <childnode refid="23" relation="include">
+        <childnode refid="25" relation="include">
         </childnode>
       </node>
       <node id="16">
@@ -93,7 +93,7 @@
         <childnode refid="10" relation="include">
         </childnode>
       </node>
-      <node id="26">
+      <node id="28">
         <label>faiss/impl/Quantizer.h</label>
         <link refid="Quantizer_8h_source"/>
         <childnode refid="5" relation="include">
@@ -106,9 +106,9 @@
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="24" relation="include">
-        </childnode>
         <childnode refid="26" relation="include">
+        </childnode>
+        <childnode refid="28" relation="include">
         </childnode>
       </node>
       <node id="20">
@@ -116,9 +116,13 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="21" relation="include">
         </childnode>
+        <childnode refid="22" relation="include">
+        </childnode>
         <childnode refid="12" relation="include">
         </childnode>
         <childnode refid="13" relation="include">
+        </childnode>
+        <childnode refid="23" relation="include">
         </childnode>
       </node>
       <node id="1">
@@ -126,31 +130,31 @@
         <link refid="codecs_8h"/>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="27" relation="include">
-        </childnode>
         <childnode refid="29" relation="include">
         </childnode>
-      </node>
-      <node id="28">
-        <label>faiss/impl/simdlib/simdlib.h</label>
-        <link refid="simdlib_8h_source"/>
-        <childnode refid="29" relation="include">
-        </childnode>
-        <childnode refid="30" relation="include">
-        </childnode>
-      </node>
-      <node id="27">
-        <label>faiss/impl/simdlib/simdlib_dispatch.h</label>
-        <link refid="simdlib__dispatch_8h_source"/>
-        <childnode refid="28" relation="include">
-        </childnode>
-        <childnode refid="29" relation="include">
+        <childnode refid="31" relation="include">
         </childnode>
       </node>
       <node id="30">
+        <label>faiss/impl/simdlib/simdlib.h</label>
+        <link refid="simdlib_8h_source"/>
+        <childnode refid="31" relation="include">
+        </childnode>
+        <childnode refid="32" relation="include">
+        </childnode>
+      </node>
+      <node id="29">
+        <label>faiss/impl/simdlib/simdlib_dispatch.h</label>
+        <link refid="simdlib__dispatch_8h_source"/>
+        <childnode refid="30" relation="include">
+        </childnode>
+        <childnode refid="31" relation="include">
+        </childnode>
+      </node>
+      <node id="32">
         <label>faiss/impl/simdlib/simdlib_emulated.h</label>
         <link refid="simdlib__emulated_8h_source"/>
-        <childnode refid="31" relation="include">
+        <childnode refid="33" relation="include">
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
@@ -158,10 +162,10 @@
         </childnode>
         <childnode refid="18" relation="include">
         </childnode>
-        <childnode refid="28" relation="include">
+        <childnode refid="30" relation="include">
         </childnode>
       </node>
-      <node id="29">
+      <node id="31">
         <label>faiss/utils/simd_levels.h</label>
         <link refid="simd__levels_8h_source"/>
         <childnode refid="12" relation="include">
@@ -171,13 +175,16 @@
         <childnode refid="20" relation="include">
         </childnode>
       </node>
-      <node id="31">
+      <node id="33">
         <label>algorithm</label>
       </node>
       <node id="21">
         <label>atomic</label>
       </node>
       <node id="22">
+        <label>cerrno</label>
+      </node>
+      <node id="24">
         <label>cinttypes</label>
       </node>
       <node id="10">
@@ -198,7 +205,7 @@
       <node id="17">
         <label>exception</label>
       </node>
-      <node id="23">
+      <node id="25">
         <label>limits</label>
       </node>
       <node id="6">
@@ -212,6 +219,9 @@
       </node>
       <node id="18">
         <label>string</label>
+      </node>
+      <node id="23">
+        <label>type_traits</label>
       </node>
       <node id="19">
         <label>utility</label>

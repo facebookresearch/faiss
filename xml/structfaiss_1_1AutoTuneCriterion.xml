@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1AutoTuneCriterion" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::AutoTuneCriterion</compoundname>
     <derivedcompoundref refid="structfaiss_1_1IntersectionCriterion" prot="public" virt="non-virtual">faiss::IntersectionCriterion</derivedcompoundref>
@@ -7,7 +7,7 @@
     <includes refid="AutoTune_8h" local="no">AutoTune.h</includes>
     <sectiondef kind="public-attrib">
       <memberdef kind="variable" id="structfaiss_1_1AutoTuneCriterion_1adcfaafb3f1b3449e2cfd553f0f603a5b" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::AutoTuneCriterion::nq</definition>
         <argsstring></argsstring>
         <name>nq</name>
@@ -22,7 +22,7 @@
         <location file="faiss/AutoTune.h" line="26" column="11" bodyfile="faiss/AutoTune.h" bodystart="26" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1AutoTuneCriterion_1a3bb11e873707a812999f8391869aafab" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::AutoTuneCriterion::nnn</definition>
         <argsstring></argsstring>
         <name>nnn</name>
@@ -37,7 +37,7 @@
         <location file="faiss/AutoTune.h" line="27" column="11" bodyfile="faiss/AutoTune.h" bodystart="27" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1AutoTuneCriterion_1a9b3a2242729a0873d255c1684881bbd4" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::AutoTuneCriterion::gt_nnn</definition>
         <argsstring></argsstring>
         <name>gt_nnn</name>
@@ -58,7 +58,7 @@
         <name>gt_D</name>
         <qualifiedname>faiss::AutoTuneCriterion::gt_D</qualifiedname>
         <briefdescription>
-<para>Ground-truth distances (size nq * gt_nnn) </para>
+<para>Ground-truth distances (size nq * gt_nnn). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -67,13 +67,13 @@
         <location file="faiss/AutoTune.h" line="30" column="17" bodyfile="faiss/AutoTune.h" bodystart="30" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1AutoTuneCriterion_1af915fc4df215e3c8d9f71ff42d526144" prot="public" static="no" mutable="no">
-        <type>std::vector&lt; <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> &gt;</type>
+        <type>std::vector&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt;</type>
         <definition>std::vector&lt;idx_t&gt; faiss::AutoTuneCriterion::gt_I</definition>
         <argsstring></argsstring>
         <name>gt_I</name>
         <qualifiedname>faiss::AutoTuneCriterion::gt_I</qualifiedname>
         <briefdescription>
-<para>Ground-truth indexes (size nq * gt_nnn) </para>
+<para>Ground-truth indexes (size nq * gt_nnn). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -90,11 +90,11 @@
         <name>AutoTuneCriterion</name>
         <qualifiedname>faiss::AutoTuneCriterion::AutoTuneCriterion</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>nq</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>nnn</declname>
         </param>
         <briefdescription>
@@ -120,7 +120,7 @@
           <declname>gt_D_in</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>gt_I_in</declname>
         </param>
         <briefdescription>
@@ -156,14 +156,14 @@
         <argsstring>(const float *D, const idx_t *I) const =0</argsstring>
         <name>evaluate</name>
         <qualifiedname>faiss::AutoTuneCriterion::evaluate</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1OneRecallAtRCriterion_1afe472c2ae38534c293b02feebf87988d">evaluate</reimplementedby>
         <reimplementedby refid="structfaiss_1_1IntersectionCriterion_1a6f7aef25852931b22298f7bb4c358791">evaluate</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1OneRecallAtRCriterion_1afe472c2ae38534c293b02feebf87988d">evaluate</reimplementedby>
         <param>
           <type>const float *</type>
           <declname>D</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>I</declname>
         </param>
         <briefdescription>

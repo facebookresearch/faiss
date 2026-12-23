@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="Level2-avx2-inl_8h" kind="file" language="C++">
     <compoundname>Level2-avx2-inl.h</compoundname>
     <includes local="no">immintrin.h</includes>
@@ -32,13 +32,20 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="7" relation="include">
         </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="8" relation="include">
+        <childnode refid="9" relation="include">
+        </childnode>
+        <childnode refid="10" relation="include">
         </childnode>
       </node>
       <node id="7">
         <label>atomic</label>
+      </node>
+      <node id="8">
+        <label>cerrno</label>
       </node>
       <node id="3">
         <label>cstddef</label>
@@ -46,11 +53,14 @@
       <node id="4">
         <label>cstdint</label>
       </node>
-      <node id="8">
+      <node id="9">
         <label>cstdio</label>
       </node>
       <node id="2">
         <label>immintrin.h</label>
+      </node>
+      <node id="10">
+        <label>type_traits</label>
       </node>
     </incdepgraph>
     <innerclass refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder" prot="public">faiss::cppcontrib::Index2LevelDecoder</innerclass>
@@ -83,8 +93,8 @@
 <codeline lineno="20"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="21"><highlight class="comment">////////////////////////////////////////////////////////////////////////////////////</highlight></codeline>
 <codeline lineno="22"><highlight class="comment">///<sp/>Index2LevelDecoder</highlight></codeline>
-<codeline lineno="23"><highlight class="comment">////////////////////////////////////////////////////////////////////////////////////</highlight></codeline>
-<codeline lineno="24"><highlight class="comment"></highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="23"><highlight class="comment">////////////////////////////////////////////////////////////////////////////////////</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="24"><highlight class="normal"></highlight></codeline>
 <codeline lineno="25"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">{</highlight></codeline>
 <codeline lineno="26"><highlight class="normal"></highlight></codeline>
 <codeline lineno="27"><highlight class="normal"></highlight><highlight class="comment">//<sp/>Processes<sp/>8<sp/>float<sp/>values.</highlight><highlight class="normal"></highlight></codeline>

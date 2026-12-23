@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="MetalPythonBridge_8h" kind="file" language="C++">
     <compoundname>MetalPythonBridge.h</compoundname>
     <includes refid="Index_8h" local="no">faiss/Index.h</includes>
@@ -15,7 +15,7 @@
         <childnode refid="5" relation="include">
         </childnode>
       </node>
-      <node id="17">
+      <node id="19">
         <label>faiss/IndexBinary.h</label>
         <link refid="IndexBinary_8h_source"/>
         <childnode refid="4" relation="include">
@@ -42,7 +42,7 @@
         <link refid="MetalPythonBridge_8h"/>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="17" relation="include">
+        <childnode refid="19" relation="include">
         </childnode>
       </node>
       <node id="7">
@@ -52,7 +52,7 @@
         </childnode>
         <childnode refid="13" relation="include">
         </childnode>
-        <childnode refid="15" relation="include">
+        <childnode refid="17" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
         </childnode>
@@ -60,7 +60,7 @@
         </childnode>
         <childnode refid="10" relation="include">
         </childnode>
-        <childnode refid="16" relation="include">
+        <childnode refid="18" relation="include">
         </childnode>
       </node>
       <node id="8">
@@ -80,15 +80,22 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="14" relation="include">
         </childnode>
+        <childnode refid="15" relation="include">
+        </childnode>
         <childnode refid="4" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
         </childnode>
       </node>
       <node id="14">
         <label>atomic</label>
       </node>
       <node id="15">
+        <label>cerrno</label>
+      </node>
+      <node id="17">
         <label>cinttypes</label>
       </node>
       <node id="4">
@@ -103,11 +110,14 @@
       <node id="9">
         <label>exception</label>
       </node>
-      <node id="16">
+      <node id="18">
         <label>limits</label>
       </node>
       <node id="10">
         <label>string</label>
+      </node>
+      <node id="16">
+        <label>type_traits</label>
       </node>
       <node id="11">
         <label>utility</label>
@@ -126,7 +136,7 @@
     <programlisting>
 <codeline lineno="1"><highlight class="comment">//<sp/>@lint-ignore-every<sp/>LICENSELINT</highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="2"><highlight class="comment">/**</highlight></codeline>
-<codeline lineno="3"><highlight class="comment"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>its<sp/>affiliates.</highlight></codeline>
+<codeline lineno="3"><highlight class="comment"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>affiliates.</highlight></codeline>
 <codeline lineno="4"><highlight class="comment"><sp/>*</highlight></codeline>
 <codeline lineno="5"><highlight class="comment"><sp/>*<sp/>This<sp/>source<sp/>code<sp/>is<sp/>licensed<sp/>under<sp/>the<sp/>MIT<sp/>license<sp/>found<sp/>in<sp/>the</highlight></codeline>
 <codeline lineno="6"><highlight class="comment"><sp/>*<sp/>LICENSE<sp/>file<sp/>in<sp/>the<sp/>root<sp/>directory<sp/>of<sp/>this<sp/>source<sp/>tree.</highlight></codeline>
@@ -143,39 +153,39 @@
 <codeline lineno="17"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
 <codeline lineno="18"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">gpu_metal<sp/>{</highlight></codeline>
 <codeline lineno="19"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="20"><highlight class="comment">///<sp/>Opaque<sp/>holder<sp/>for<sp/>Metal<sp/>resources.</highlight></codeline>
-<codeline lineno="21" refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" refkind="compound"><highlight class="comment"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref><sp/>{</highlight></codeline>
+<codeline lineno="20"><highlight class="comment">///<sp/>Opaque<sp/>holder<sp/>for<sp/>Metal<sp/>resources.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="21" refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">StandardMetalResourcesHolder<sp/>{</highlight></codeline>
 <codeline lineno="22"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/>impl<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">;</highlight></codeline>
-<codeline lineno="23"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref>();</highlight></codeline>
-<codeline lineno="24"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">~StandardMetalResourcesHolder</ref>();</highlight></codeline>
-<codeline lineno="25"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref>&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
-<codeline lineno="26"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref>&amp;<sp/>operator=(</highlight></codeline>
-<codeline lineno="27"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref>&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="23"><highlight class="normal"><sp/><sp/><sp/><sp/>StandardMetalResourcesHolder();</highlight></codeline>
+<codeline lineno="24"><highlight class="normal"><sp/><sp/><sp/><sp/>~StandardMetalResourcesHolder();</highlight></codeline>
+<codeline lineno="25"><highlight class="normal"><sp/><sp/><sp/><sp/>StandardMetalResourcesHolder(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>StandardMetalResourcesHolder&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="26"><highlight class="normal"><sp/><sp/><sp/><sp/>StandardMetalResourcesHolder&amp;<sp/>operator=(</highlight></codeline>
+<codeline lineno="27"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>StandardMetalResourcesHolder&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="28"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="29"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="30"><highlight class="comment">///<sp/>Same<sp/>names<sp/>as<sp/>GPU<sp/>API<sp/>for<sp/>unified<sp/>Python<sp/>binding.</highlight></codeline>
-<codeline lineno="31"><highlight class="comment"></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>get_num_gpus();</highlight></codeline>
+<codeline lineno="30"><highlight class="comment">///<sp/>Same<sp/>names<sp/>as<sp/>GPU<sp/>API<sp/>for<sp/>unified<sp/>Python<sp/>binding.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="31"><highlight class="normal"></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>get_num_gpus();</highlight></codeline>
 <codeline lineno="32"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>gpu_profiler_start();</highlight></codeline>
 <codeline lineno="33"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>gpu_profiler_stop();</highlight></codeline>
 <codeline lineno="34"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>gpu_sync_all_devices();</highlight></codeline>
 <codeline lineno="35"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="36"><highlight class="comment">///<sp/>Clone<sp/>CPU<sp/>index<sp/>to<sp/>Metal<sp/>GPU.<sp/>Caller<sp/>owns<sp/>returned<sp/>index.</highlight></codeline>
-<codeline lineno="37"><highlight class="comment"></highlight><highlight class="normal"><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>index_cpu_to_gpu(</highlight></codeline>
+<codeline lineno="36"><highlight class="comment">///<sp/>Clone<sp/>CPU<sp/>index<sp/>to<sp/>Metal<sp/>GPU.<sp/>Caller<sp/>owns<sp/>returned<sp/>index.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="37"><highlight class="normal"><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>index_cpu_to_gpu(</highlight></codeline>
 <codeline lineno="38"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref>*<sp/>res,</highlight></codeline>
 <codeline lineno="39"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>device,</highlight></codeline>
 <codeline lineno="40"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>index);</highlight></codeline>
 <codeline lineno="41"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="42"><highlight class="comment">///<sp/>Copy<sp/>Metal<sp/>index<sp/>back<sp/>to<sp/>CPU.<sp/>Caller<sp/>owns<sp/>returned<sp/>index.</highlight></codeline>
-<codeline lineno="43"><highlight class="comment"></highlight><highlight class="normal"><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>index_gpu_to_cpu(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>index);</highlight></codeline>
+<codeline lineno="42"><highlight class="comment">///<sp/>Copy<sp/>Metal<sp/>index<sp/>back<sp/>to<sp/>CPU.<sp/>Caller<sp/>owns<sp/>returned<sp/>index.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="43"><highlight class="normal"><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>index_gpu_to_cpu(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>index);</highlight></codeline>
 <codeline lineno="44"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="45"><highlight class="comment">///<sp/>Clone<sp/>CPU<sp/>IndexBinaryFlat<sp/>to<sp/>Metal.<sp/>Caller<sp/>owns<sp/>the<sp/>returned<sp/>index.</highlight></codeline>
-<codeline lineno="46"><highlight class="comment"></highlight><highlight class="normal"><ref refid="structfaiss_1_1IndexBinary" kindref="compound">faiss::IndexBinary</ref>*<sp/>index_binary_cpu_to_gpu(</highlight></codeline>
+<codeline lineno="45"><highlight class="comment">///<sp/>Clone<sp/>CPU<sp/>IndexBinaryFlat<sp/>to<sp/>Metal.<sp/>Caller<sp/>owns<sp/>the<sp/>returned<sp/>index.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="46"><highlight class="normal"><ref refid="structfaiss_1_1IndexBinary" kindref="compound">faiss::IndexBinary</ref>*<sp/>index_binary_cpu_to_gpu(</highlight></codeline>
 <codeline lineno="47"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1gpu__metal_1_1StandardMetalResourcesHolder" kindref="compound">StandardMetalResourcesHolder</ref>*<sp/>res,</highlight></codeline>
 <codeline lineno="48"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>device,</highlight></codeline>
 <codeline lineno="49"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexBinary" kindref="compound">faiss::IndexBinary</ref>*<sp/>index);</highlight></codeline>
 <codeline lineno="50"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="51"><highlight class="comment">///<sp/>Clone<sp/>MetalIndexBinaryFlat<sp/>back<sp/>to<sp/>CPU.<sp/>Caller<sp/>owns<sp/>the<sp/>returned<sp/>index.</highlight></codeline>
-<codeline lineno="52"><highlight class="comment"></highlight><highlight class="normal"><ref refid="structfaiss_1_1IndexBinary" kindref="compound">faiss::IndexBinary</ref>*<sp/>index_binary_gpu_to_cpu(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexBinary" kindref="compound">faiss::IndexBinary</ref>*<sp/>index);</highlight></codeline>
+<codeline lineno="51"><highlight class="comment">///<sp/>Clone<sp/>MetalIndexBinaryFlat<sp/>back<sp/>to<sp/>CPU.<sp/>Caller<sp/>owns<sp/>the<sp/>returned<sp/>index.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="52"><highlight class="normal"><ref refid="structfaiss_1_1IndexBinary" kindref="compound">faiss::IndexBinary</ref>*<sp/>index_binary_gpu_to_cpu(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexBinary" kindref="compound">faiss::IndexBinary</ref>*<sp/>index);</highlight></codeline>
 <codeline lineno="53"><highlight class="normal"></highlight></codeline>
 <codeline lineno="54"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>gpu_metal</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="55"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="classfaiss_1_1gpu__metal_1_1MetalIVFFlatImpl" kind="class" language="C++" prot="public">
     <compoundname>faiss::gpu_metal::MetalIVFFlatImpl</compoundname>
     <includes refid="MetalIVFFlat_8h" local="no">MetalIVFFlat.h</includes>
@@ -35,7 +35,7 @@
         <location file="faiss/gpu_metal/impl/MetalIVFFlat.h" line="158" column="9" bodyfile="faiss/gpu_metal/impl/MetalIVFFlat.h" bodystart="158" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="classfaiss_1_1gpu__metal_1_1MetalIVFFlatImpl_1ac777c5f4a2d610a6ec1b78b606e685d4" prot="private" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::gpu_metal::MetalIVFFlatImpl::nlist_</definition>
         <argsstring></argsstring>
         <name>nlist_</name>
@@ -161,7 +161,7 @@
         <location file="faiss/gpu_metal/impl/MetalIVFFlat.h" line="171" column="17" bodyfile="faiss/gpu_metal/impl/MetalIVFFlat.h" bodystart="171" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="classfaiss_1_1gpu__metal_1_1MetalIVFFlatImpl_1a4872b1c163421981769a2dfe150a558c" prot="private" static="no" mutable="no">
-        <type>std::vector&lt; <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> &gt;</type>
+        <type>std::vector&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt;</type>
         <definition>std::vector&lt;idx_t&gt; faiss::gpu_metal::MetalIVFFlatImpl::hostIds_</definition>
         <argsstring></argsstring>
         <name>hostIds_</name>
@@ -332,8 +332,8 @@
     </sectiondef>
     <sectiondef kind="private-static-attrib">
       <memberdef kind="variable" id="classfaiss_1_1gpu__metal_1_1MetalIVFFlatImpl_1ac09b16360a21b1fa4e2db671e8689202" prot="private" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::gpu_metal::MetalIVFFlatImpl::kInterleavedGroupSize</definition>
+        <type>int</type>
+        <definition>int faiss::gpu_metal::MetalIVFFlatImpl::kInterleavedGroupSize</definition>
         <argsstring></argsstring>
         <name>kInterleavedGroupSize</name>
         <qualifiedname>faiss::gpu_metal::MetalIVFFlatImpl::kInterleavedGroupSize</qualifiedname>
@@ -363,7 +363,7 @@
           <declname>dim</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>nlist</declname>
         </param>
         <param>
@@ -426,7 +426,7 @@
         <name>reserveMemory</name>
         <qualifiedname>faiss::gpu_metal::MetalIVFFlatImpl::reserveMemory</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>totalVecs</declname>
         </param>
         <briefdescription>
@@ -445,7 +445,7 @@
         <name>appendVectors</name>
         <qualifiedname>faiss::gpu_metal::MetalIVFFlatImpl::appendVectors</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -453,11 +453,11 @@
           <declname>x</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>list_nos</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>xids</declname>
         </param>
         <briefdescription>
@@ -490,7 +490,7 @@
         <location file="faiss/gpu_metal/impl/MetalIVFFlat.h" line="74" column="9" bodyfile="faiss/gpu_metal/impl/MetalIVFFlat.h" bodystart="74" bodyend="76"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu__metal_1_1MetalIVFFlatImpl_1a39ac5f22f3dca49f7e7238a66b8b51fe" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::gpu_metal::MetalIVFFlatImpl::nlist</definition>
         <argsstring>() const</argsstring>
         <name>nlist</name>

@@ -1,0 +1,170 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::gpu::GpuOptimalKMeansParams</compoundname>
+    <includes refid="GpuOptimalKMeans_8h" local="no">GpuOptimalKMeans.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a00d530aa75017df090e4823f10f643e6" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::gpu::GpuOptimalKMeansParams::mode</definition>
+        <argsstring></argsstring>
+        <name>mode</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansParams::mode</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>0: automatic, 1: every pair dense (no pruning), 2: pruned engine for every pair that is not skipped </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="31" column="9" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="31" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a6a558c3e059ca45dcebce2c6edd56be0" prot="public" static="no" mutable="no">
+        <type>float</type>
+        <definition>float faiss::gpu::GpuOptimalKMeansParams::dense_rate</definition>
+        <argsstring></argsstring>
+        <name>dense_rate</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansParams::dense_rate</qualifiedname>
+        <initializer>= 0.06f</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>a pair is dense if the sampled fraction of its level-3 nodes that survive the bound test exceeds dense_rate </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="34" column="11" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="34" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1aefb12bdcdfea5373685fd65235b5c0f3" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::gpu::GpuOptimalKMeansParams::dense_work_log2</definition>
+        <argsstring></argsstring>
+        <name>dense_work_log2</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansParams::dense_work_log2</qualifiedname>
+        <initializer>= 34</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>blocks with fewer than 2^dense_work_log2 candidates are evaluated densely (the pruning setup costs more) </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="37" column="9" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="37" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a87e0a44f9c23a8a1fb06b0eddec8923b" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::gpu::GpuOptimalKMeansParams::guess_low</definition>
+        <argsstring></argsstring>
+        <name>guess_low</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansParams::guess_low</qualifiedname>
+        <initializer>= true</initializer>
+        <briefdescription>
+<para>guess pass over the block points (leave one point out) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="39" column="10" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="39" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a7f10ad16e21de46ce31203d7009e1627" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::gpu::GpuOptimalKMeansParams::guess_bits_ctx</definition>
+        <argsstring></argsstring>
+        <name>guess_bits_ctx</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansParams::guess_bits_ctx</qualifiedname>
+        <initializer>= 64</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>guess pass over the context points: at most this many points per group (needs the context split table) </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="42" column="9" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="42" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a7893518fa20e540c1b8d1b7c8ce96187" prot="public" static="no" mutable="no">
+        <type>float</type>
+        <definition>float faiss::gpu::GpuOptimalKMeansParams::offset_scale</definition>
+        <argsstring></argsstring>
+        <name>offset_scale</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansParams::offset_scale</qualifiedname>
+        <initializer>= 1.0f</initializer>
+        <briefdescription>
+<para>scale of the global offsets </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="44" column="11" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="44" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1abb563b8ba87f82de5acfade3d52b0de4" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::gpu::GpuOptimalKMeansParams::root9</definition>
+        <argsstring></argsstring>
+        <name>root9</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansParams::root9</qualifiedname>
+        <initializer>= true</initializer>
+        <briefdescription>
+<para>test the 9 level-9 descendants of a root before loading its tiles </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="46" column="10" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="46" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a3440e51be4ad8a3671056e1e047cf604" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::gpu::GpuOptimalKMeansParams::group_bits</definition>
+        <argsstring></argsstring>
+        <name>group_bits</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansParams::group_bits</qualifiedname>
+        <initializer>= 32</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>split bits held by the 64-bit keys; n &gt; group_bits processes the pairs by groups of equal high split bits (tests use small values) </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="49" column="9" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="49" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a4acefb7d00967618aa8ba5baefd4b245" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>faiss::gpu::GpuOptimalKMeansParams::GpuOptimalKMeansParams</definition>
+        <argsstring>()</argsstring>
+        <name>GpuOptimalKMeansParams</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansParams::GpuOptimalKMeansParams</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="51" column="5" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="51" bodyend="51"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Parameters of the GPU engine (all of them change only the speed). </para>
+    </detaileddescription>
+    <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="28" column="1" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="28" bodyend="52"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a6a558c3e059ca45dcebce2c6edd56be0" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansParams</scope><name>dense_rate</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1aefb12bdcdfea5373685fd65235b5c0f3" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansParams</scope><name>dense_work_log2</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a4acefb7d00967618aa8ba5baefd4b245" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansParams</scope><name>GpuOptimalKMeansParams</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a3440e51be4ad8a3671056e1e047cf604" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansParams</scope><name>group_bits</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a7f10ad16e21de46ce31203d7009e1627" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansParams</scope><name>guess_bits_ctx</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a87e0a44f9c23a8a1fb06b0eddec8923b" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansParams</scope><name>guess_low</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a00d530aa75017df090e4823f10f643e6" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansParams</scope><name>mode</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1a7893518fa20e540c1b8d1b7c8ce96187" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansParams</scope><name>offset_scale</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams_1abb563b8ba87f82de5acfade3d52b0de4" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansParams</scope><name>root9</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

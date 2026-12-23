@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1NNDescentShard" kind="struct" language="C++" prot="public">
     <compoundname>faiss::NNDescentShard</compoundname>
     <basecompoundref refid="structfaiss_1_1NNDescentParams" prot="public" virt="non-virtual">faiss::NNDescentParams</basecompoundref>
@@ -231,7 +231,7 @@
         <location file="faiss/impl/DeterministicNNDescent.h" line="270" column="17" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="270" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1NNDescentShard_1a87da530b74abaf0eca6432c14a91a21a" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::NNDescentShard::selected_begin</definition>
         <argsstring></argsstring>
         <name>selected_begin</name>
@@ -247,7 +247,7 @@
         <location file="faiss/impl/DeterministicNNDescent.h" line="271" column="11" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="271" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1NNDescentShard_1a440e719593b66b2b75779fee953ea8c3" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::NNDescentShard::selected_end</definition>
         <argsstring></argsstring>
         <name>selected_end</name>
@@ -363,7 +363,7 @@
         <location file="faiss/impl/DeterministicNNDescent.h" line="150" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NNDescentShard_1ab4270c2e7611bb82ea3ce74f4fbd67c3" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::NNDescentShard::nhome</definition>
         <argsstring>() const</argsstring>
         <name>nhome</name>
@@ -453,11 +453,11 @@
         <name>select_rows</name>
         <qualifiedname>faiss::NNDescentShard::select_rows</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>begin</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>end</declname>
         </param>
         <briefdescription>
@@ -687,7 +687,7 @@
         <location file="faiss/impl/DeterministicNNDescent.h" line="245" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NNDescentShard_1aae139eb8c1784092cc5ec14e658b7617" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::NNDescentShard::end_round</definition>
         <argsstring>()</argsstring>
         <name>end_round</name>
@@ -746,7 +746,7 @@
         <name>has_new_member</name>
         <qualifiedname>faiss::NNDescentShard::has_new_member</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>t</declname>
         </param>
         <briefdescription>
@@ -769,11 +769,11 @@
           <declname>with_reverse</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>begin</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>end</declname>
         </param>
         <briefdescription>

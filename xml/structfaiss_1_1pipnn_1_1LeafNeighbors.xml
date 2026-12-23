@@ -1,0 +1,97 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1pipnn_1_1LeafNeighbors" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::pipnn::LeafNeighbors</compoundname>
+    <includes refid="BuildBackend_8h" local="no">BuildBackend.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1pipnn_1_1LeafNeighbors_1a58210c898c3950a729d86867cd037f77" prot="public" static="no" mutable="no">
+        <type>const int32_t *</type>
+        <definition>const int32_t* faiss::pipnn::LeafNeighbors::nn</definition>
+        <argsstring></argsstring>
+        <name>nn</name>
+        <qualifiedname>faiss::pipnn::LeafNeighbors::nn</qualifiedname>
+        <briefdescription>
+<para>neighbour positions in the leaf, never i itself; -1 pads a short row </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/BuildBackend.h" line="30" column="19" bodyfile="faiss/impl/pipnn/BuildBackend.h" bodystart="30" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1pipnn_1_1LeafNeighbors_1a47ac35173ad24467fed40438fa35c9ee" prot="public" static="no" mutable="no">
+        <type>const float *</type>
+        <definition>const float* faiss::pipnn::LeafNeighbors::dist</definition>
+        <argsstring></argsstring>
+        <name>dist</name>
+        <qualifiedname>faiss::pipnn::LeafNeighbors::dist</qualifiedname>
+        <briefdescription>
+<para>squared L2 distance, or -dot for the inner product </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/BuildBackend.h" line="32" column="17" bodyfile="faiss/impl/pipnn/BuildBackend.h" bodystart="32" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1pipnn_1_1LeafNeighbors_1aed53a9b0acb6d4ca30d3fd42ea8892d6" prot="public" static="no" mutable="no">
+        <type>const uint16_t *</type>
+        <definition>const uint16_t* faiss::pipnn::LeafNeighbors::hash_fwd</definition>
+        <argsstring></argsstring>
+        <name>hash_fwd</name>
+        <qualifiedname>faiss::pipnn::LeafNeighbors::hash_fwd</qualifiedname>
+        <briefdescription>
+<para>HashPrune hash for the reservoir of point i. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/BuildBackend.h" line="34" column="20" bodyfile="faiss/impl/pipnn/BuildBackend.h" bodystart="34" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1pipnn_1_1LeafNeighbors_1a338a40f35ad8bf8550fbf3ad53814d3b" prot="public" static="no" mutable="no">
+        <type>const uint16_t *</type>
+        <definition>const uint16_t* faiss::pipnn::LeafNeighbors::hash_bwd</definition>
+        <argsstring></argsstring>
+        <name>hash_bwd</name>
+        <qualifiedname>faiss::pipnn::LeafNeighbors::hash_bwd</qualifiedname>
+        <briefdescription>
+<para>HashPrune hash for the reservoir of the neighbour. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/BuildBackend.h" line="36" column="20" bodyfile="faiss/impl/pipnn/BuildBackend.h" bodystart="36" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1pipnn_1_1LeafNeighbors_1ae605636a3aab0947d8a89c6d0c9ebfea" prot="public" static="no" mutable="no">
+        <type>const float *</type>
+        <definition>const float* faiss::pipnn::LeafNeighbors::norms</definition>
+        <argsstring></argsstring>
+        <name>norms</name>
+        <qualifiedname>faiss::pipnn::LeafNeighbors::norms</qualifiedname>
+        <briefdescription>
+<para>squared norm of each leaf point (inner product only) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/BuildBackend.h" line="38" column="17" bodyfile="faiss/impl/pipnn/BuildBackend.h" bodystart="38" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>The k nearest neighbours of each point of one leaf, with the k given to <ref refid="structfaiss_1_1pipnn_1_1BuildBackend_1a1fc13a594bc1e278647dca562ef25b32" kindref="member">BuildBackend::begin</ref>. Row i (entries i * k to i * k + k - 1) belongs to leaf point i. </para>
+    </detaileddescription>
+    <location file="faiss/impl/pipnn/BuildBackend.h" line="28" column="1" bodyfile="faiss/impl/pipnn/BuildBackend.h" bodystart="28" bodyend="39"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1pipnn_1_1LeafNeighbors_1a47ac35173ad24467fed40438fa35c9ee" prot="public" virt="non-virtual"><scope>faiss::pipnn::LeafNeighbors</scope><name>dist</name></member>
+      <member refid="structfaiss_1_1pipnn_1_1LeafNeighbors_1a338a40f35ad8bf8550fbf3ad53814d3b" prot="public" virt="non-virtual"><scope>faiss::pipnn::LeafNeighbors</scope><name>hash_bwd</name></member>
+      <member refid="structfaiss_1_1pipnn_1_1LeafNeighbors_1aed53a9b0acb6d4ca30d3fd42ea8892d6" prot="public" virt="non-virtual"><scope>faiss::pipnn::LeafNeighbors</scope><name>hash_fwd</name></member>
+      <member refid="structfaiss_1_1pipnn_1_1LeafNeighbors_1a58210c898c3950a729d86867cd037f77" prot="public" virt="non-virtual"><scope>faiss::pipnn::LeafNeighbors</scope><name>nn</name></member>
+      <member refid="structfaiss_1_1pipnn_1_1LeafNeighbors_1ae605636a3aab0947d8a89c6d0c9ebfea" prot="public" virt="non-virtual"><scope>faiss::pipnn::LeafNeighbors</scope><name>norms</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

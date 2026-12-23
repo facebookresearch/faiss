@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="Level2-neon-inl_8h" kind="file" language="C++">
     <compoundname>Level2-neon-inl.h</compoundname>
     <includes local="no">arm_neon.h</includes>
@@ -32,9 +32,13 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="7" relation="include">
         </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="8" relation="include">
+        <childnode refid="9" relation="include">
+        </childnode>
+        <childnode refid="10" relation="include">
         </childnode>
       </node>
       <node id="2">
@@ -43,14 +47,20 @@
       <node id="7">
         <label>atomic</label>
       </node>
+      <node id="8">
+        <label>cerrno</label>
+      </node>
       <node id="3">
         <label>cstddef</label>
       </node>
       <node id="4">
         <label>cstdint</label>
       </node>
-      <node id="8">
+      <node id="9">
         <label>cstdio</label>
+      </node>
+      <node id="10">
+        <label>type_traits</label>
       </node>
     </incdepgraph>
     <innerclass refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder" prot="public">faiss::cppcontrib::Index2LevelDecoder</innerclass>
@@ -2914,7 +2924,7 @@
 <codeline lineno="2851"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>intptr_t<sp/>FINE_SIZE,</highlight></codeline>
 <codeline lineno="2852"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>intptr_t<sp/>COARSE_BITS<sp/>=<sp/>8,</highlight></codeline>
 <codeline lineno="2853"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>intptr_t<sp/>FINE_BITS<sp/>=<sp/>8&gt;</highlight></codeline>
-<codeline lineno="2854"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">Index2LevelDecoder<sp/>{</highlight></codeline>
+<codeline lineno="2854"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder" kindref="compound">Index2LevelDecoder</ref><sp/>{</highlight></codeline>
 <codeline lineno="2855"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static_assert</highlight><highlight class="normal">(</highlight></codeline>
 <codeline lineno="2856"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>COARSE_BITS<sp/>==<sp/>8<sp/>||<sp/>COARSE_BITS<sp/>==<sp/>10<sp/>||<sp/>COARSE_BITS<sp/>==<sp/>12<sp/>||</highlight></codeline>
 <codeline lineno="2857"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>COARSE_BITS<sp/>==<sp/>16,</highlight></codeline>

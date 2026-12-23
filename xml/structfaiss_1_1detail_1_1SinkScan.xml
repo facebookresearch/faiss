@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1detail_1_1SinkScan" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::detail::SinkScan</compoundname>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1SinkScan_1a6e4c8452860dc784ac9ea9652bae6afa" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::detail::SinkScan::n_exact_searches</definition>
+        <argsstring></argsstring>
+        <name>n_exact_searches</name>
+        <qualifiedname>faiss::detail::SinkScan::n_exact_searches</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="35" column="12" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="35" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1SinkScan_1a9e9e2bb7ecb29c13a758a0da471a3bcd" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt;</type>
+        <definition>std::vector&lt;idx_t&gt; faiss::detail::SinkScan::sinks</definition>
+        <argsstring></argsstring>
+        <name>sinks</name>
+        <qualifiedname>faiss::detail::SinkScan::sinks</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="36" column="17" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="36" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1SinkScan_1aaca8bd61be3455de4d88fa4adf14b8bc" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; std::vector&lt; std::pair&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>, <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt; &gt; &gt;</type>
+        <definition>std::vector&lt;std::vector&lt;std::pair&lt;idx_t, idx_t&gt; &gt; &gt; faiss::detail::SinkScan::targets</definition>
+        <argsstring></argsstring>
+        <name>targets</name>
+        <qualifiedname>faiss::detail::SinkScan::targets</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/GraphSinkRepair.h" line="39" column="17" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="39" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/impl/GraphSinkRepair.h" line="34" column="1" bodyfile="faiss/impl/GraphSinkRepair.h" bodystart="34" bodyend="40"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1detail_1_1SinkScan_1a6e4c8452860dc784ac9ea9652bae6afa" prot="public" virt="non-virtual"><scope>faiss::detail::SinkScan</scope><name>n_exact_searches</name></member>
+      <member refid="structfaiss_1_1detail_1_1SinkScan_1a9e9e2bb7ecb29c13a758a0da471a3bcd" prot="public" virt="non-virtual"><scope>faiss::detail::SinkScan</scope><name>sinks</name></member>
+      <member refid="structfaiss_1_1detail_1_1SinkScan_1aaca8bd61be3455de4d88fa4adf14b8bc" prot="public" virt="non-virtual"><scope>faiss::detail::SinkScan</scope><name>targets</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

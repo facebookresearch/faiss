@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="InterleavedCodes_8h" kind="file" language="C++">
     <compoundname>InterleavedCodes.h</compoundname>
     <includes local="no">stdint.h</includes>
@@ -42,7 +42,7 @@
 <codeline lineno="13"><highlight class="normal"></highlight><highlight class="comment">//<sp/>Utilities<sp/>for<sp/>bit<sp/>packing<sp/>and<sp/>unpacking<sp/>CPU<sp/>non-interleaved<sp/>and<sp/>GPU</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="14"><highlight class="normal"></highlight><highlight class="comment">//<sp/>interleaved<sp/>by<sp/>32<sp/>encodings</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="15"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
-<codeline lineno="16"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">gpu<sp/>{</highlight></codeline>
+<codeline lineno="16"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss_1_1gpu" kindref="compound">gpu</ref><sp/>{</highlight></codeline>
 <codeline lineno="17"><highlight class="normal"></highlight></codeline>
 <codeline lineno="18"><highlight class="normal"></highlight><highlight class="comment">//<sp/>Unpacks<sp/>arbitrary<sp/>bitwidth<sp/>codes<sp/>to<sp/>a<sp/>whole<sp/>number<sp/>of<sp/>bytes<sp/>per<sp/>code</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="19"><highlight class="normal"></highlight><highlight class="comment">//<sp/>The<sp/>layout<sp/>of<sp/>the<sp/>input<sp/>is<sp/>(v0<sp/>d0)(v0<sp/>d1)<sp/>...<sp/>(v0<sp/>dD)(v1<sp/>d0)<sp/>...</highlight><highlight class="normal"></highlight></codeline>

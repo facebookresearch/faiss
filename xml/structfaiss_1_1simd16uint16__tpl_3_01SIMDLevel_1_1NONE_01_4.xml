@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;</compoundname>
+    <basecompoundref refid="structfaiss_1_1simd256bit__tpl" prot="public" virt="non-virtual">faiss::simd256bit_tpl&lt; SL &gt;</basecompoundref>
     <basecompoundref refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4" prot="public" virt="non-virtual">faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</basecompoundref>
     <basecompoundref refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4" prot="public" virt="non-virtual">faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</basecompoundref>
     <includes refid="simdlib__emulated_8h" local="no">simdlib_emulated.h</includes>
@@ -65,7 +66,7 @@
         <name>simd16uint16_tpl</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::simd16uint16_tpl</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt; &amp;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;</type>
           <declname>x</declname>
         </param>
         <briefdescription>
@@ -237,13 +238,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="177" column="10" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="177" bodyend="181"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1afdbb9349bdb8758a294829a4cc0661c6" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator*</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator*</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator*</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -255,7 +256,7 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="183" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="183" bodyend="186"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1ac2863592ef03512f04e5dff8f600f84c" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator&gt;&gt;</definition>
         <argsstring>(const int shift) const</argsstring>
         <name>operator&gt;&gt;</name>
@@ -273,7 +274,7 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="189" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="189" bodyend="191"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1aaaefa6f63750b448e95d1beb4e7fe2c8" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator&lt;&lt;</definition>
         <argsstring>(const int shift) const</argsstring>
         <name>operator&lt;&lt;</name>
@@ -291,13 +292,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="194" column="5" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="194" bodyend="196"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a8f283db77f20bfc28c44b19e337a595f" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+        <type>simd16uint16_tpl &amp;</type>
         <definition>simd16uint16_tpl &amp; faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator+=</definition>
         <argsstring>(const simd16uint16_tpl &amp;other)</argsstring>
         <name>operator+=</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator+=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -309,13 +310,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="198" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="198" bodyend="201"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a6880fd5b7ad62d7c0d9bf31d568dc19b" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+        <type>simd16uint16_tpl &amp;</type>
         <definition>simd16uint16_tpl &amp; faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator-=</definition>
         <argsstring>(const simd16uint16_tpl &amp;other)</argsstring>
         <name>operator-=</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator-=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -327,13 +328,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="203" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="203" bodyend="206"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a7b41ca25e9a483987dcc426c06bb64d0" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator+</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator+</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator+</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -345,13 +346,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="208" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="208" bodyend="211"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1abd4b1f2ffd115767c62b8e60c8299e0f" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator-</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator-</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator-</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -363,13 +364,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="213" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="213" bodyend="216"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1ab6582fa07dbeea4d8b85fb260b0bb9bf" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator&amp;</definition>
         <argsstring>(const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;other) const</argsstring>
         <name>operator&amp;</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator&amp;</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt; &amp;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -381,13 +382,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="218" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="218" bodyend="224"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a61d9479ea2124cc1f3bb27d2303e5acc" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator|</definition>
         <argsstring>(const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;other) const</argsstring>
         <name>operator|</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator|</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt; &amp;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -399,13 +400,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="226" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="226" bodyend="232"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a5c3aaac6b0cc968936ccc694ef02d4db" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator^</definition>
         <argsstring>(const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;other) const</argsstring>
         <name>operator^</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator^</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt; &amp;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -417,13 +418,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="234" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="234" bodyend="240"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1acbd12a472cc10cc68a28005863cfbf76" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator==</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator==</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator==</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -435,7 +436,7 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="243" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="243" bodyend="247"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a37a1ea2834d1fd29a13a17a793892da3" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator~</definition>
         <argsstring>() const</argsstring>
         <name>operator~</name>
@@ -469,7 +470,7 @@
         <name>ge_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::ge_mask</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -487,7 +488,7 @@
         <name>le_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::le_mask</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -505,7 +506,7 @@
         <name>gt_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::gt_mask</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -523,7 +524,7 @@
         <name>all_gt</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::all_gt</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -559,7 +560,7 @@
         <name>accu_min</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::accu_min</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>incoming</declname>
         </param>
         <briefdescription>
@@ -577,7 +578,7 @@
         <name>accu_max</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::accu_max</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>incoming</declname>
         </param>
         <briefdescription>
@@ -645,7 +646,7 @@
         <name>simd16uint16_tpl</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::simd16uint16_tpl</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt; &amp;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;</type>
           <declname>x</declname>
         </param>
         <briefdescription>
@@ -817,13 +818,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="169" column="10" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="169" bodyend="173"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1afdbb9349bdb8758a294829a4cc0661c6" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator*</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator*</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator*</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -835,7 +836,7 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="175" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="175" bodyend="178"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1ac2863592ef03512f04e5dff8f600f84c" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator&gt;&gt;</definition>
         <argsstring>(const int shift) const</argsstring>
         <name>operator&gt;&gt;</name>
@@ -853,7 +854,7 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="181" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="181" bodyend="183"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1aaaefa6f63750b448e95d1beb4e7fe2c8" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator&lt;&lt;</definition>
         <argsstring>(const int shift) const</argsstring>
         <name>operator&lt;&lt;</name>
@@ -871,13 +872,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="186" column="5" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="186" bodyend="188"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a8f283db77f20bfc28c44b19e337a595f" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+        <type>simd16uint16_tpl &amp;</type>
         <definition>simd16uint16_tpl &amp; faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator+=</definition>
         <argsstring>(const simd16uint16_tpl &amp;other)</argsstring>
         <name>operator+=</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator+=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -889,13 +890,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="190" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="190" bodyend="193"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a6880fd5b7ad62d7c0d9bf31d568dc19b" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+        <type>simd16uint16_tpl &amp;</type>
         <definition>simd16uint16_tpl &amp; faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator-=</definition>
         <argsstring>(const simd16uint16_tpl &amp;other)</argsstring>
         <name>operator-=</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator-=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -907,13 +908,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="195" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="195" bodyend="198"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a7b41ca25e9a483987dcc426c06bb64d0" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator+</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator+</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator+</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -925,13 +926,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="200" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="200" bodyend="203"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1abd4b1f2ffd115767c62b8e60c8299e0f" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator-</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator-</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator-</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -943,13 +944,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="205" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="205" bodyend="208"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1ab6582fa07dbeea4d8b85fb260b0bb9bf" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator&amp;</definition>
         <argsstring>(const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;other) const</argsstring>
         <name>operator&amp;</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator&amp;</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt; &amp;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -961,13 +962,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="210" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="210" bodyend="216"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a61d9479ea2124cc1f3bb27d2303e5acc" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator|</definition>
         <argsstring>(const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;other) const</argsstring>
         <name>operator|</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator|</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt; &amp;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -979,13 +980,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="218" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="218" bodyend="224"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a5c3aaac6b0cc968936ccc694ef02d4db" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator^</definition>
         <argsstring>(const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;other) const</argsstring>
         <name>operator^</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator^</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt; &amp;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -997,13 +998,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="226" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="226" bodyend="232"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1acbd12a472cc10cc68a28005863cfbf76" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator==</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator==</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator==</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -1015,7 +1016,7 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="235" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="235" bodyend="239"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4_1a37a1ea2834d1fd29a13a17a793892da3" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::operator~</definition>
         <argsstring>() const</argsstring>
         <name>operator~</name>
@@ -1049,7 +1050,7 @@
         <name>ge_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::ge_mask</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -1067,7 +1068,7 @@
         <name>le_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::le_mask</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -1085,7 +1086,7 @@
         <name>gt_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::gt_mask</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -1103,7 +1104,7 @@
         <name>all_gt</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::all_gt</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -1139,7 +1140,7 @@
         <name>accu_min</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::accu_min</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>incoming</declname>
         </param>
         <briefdescription>
@@ -1157,7 +1158,7 @@
         <name>accu_max</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::accu_max</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>incoming</declname>
         </param>
         <briefdescription>
@@ -1377,7 +1378,7 @@
         <name>is_same_as</name>
         <qualifiedname>faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;::is_same_as</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref></type>
+          <type>simd256bit_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -1395,7 +1396,7 @@
         <name>is_same_as</name>
         <qualifiedname>faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;::is_same_as</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref></type>
+          <type>simd256bit_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -1414,13 +1415,13 @@
             <type>typename F</type>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>static simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::unary_func</definition>
         <argsstring>(const simd16uint16_tpl &amp;a, F &amp;&amp;f)</argsstring>
         <name>unary_func</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::unary_func</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>a</declname>
         </param>
         <param>
@@ -1441,17 +1442,17 @@
             <type>typename F</type>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>static simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::binary_func</definition>
         <argsstring>(const simd16uint16_tpl &amp;a, const simd16uint16_tpl &amp;b, F &amp;&amp;f)</argsstring>
         <name>binary_func</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::binary_func</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>a</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>b</declname>
         </param>
         <param>
@@ -1472,13 +1473,13 @@
             <type>typename F</type>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>static simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::unary_func</definition>
         <argsstring>(const simd16uint16_tpl &amp;a, F &amp;&amp;f)</argsstring>
         <name>unary_func</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::unary_func</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>a</declname>
         </param>
         <param>
@@ -1499,17 +1500,17 @@
             <type>typename F</type>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>static simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::binary_func</definition>
         <argsstring>(const simd16uint16_tpl &amp;a, const simd16uint16_tpl &amp;b, F &amp;&amp;f)</argsstring>
         <name>binary_func</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::NONE &gt;::binary_func</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>a</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>b</declname>
         </param>
         <param>
@@ -1582,7 +1583,7 @@
         </inbodydescription>
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="25" column="15" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="25" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4_1ac4da2c8772b770d059de8d300ea2cdc1" prot="public" static="no" mutable="no">
+      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4_1ac91ce31c569a977a7e33c1aaeef6e60c" prot="public" static="no" mutable="no">
         <type>union <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">faiss::simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt;</type>
         <definition>union faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt; faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</definition>
         <argsstring></argsstring>
@@ -1596,7 +1597,7 @@
         </inbodydescription>
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="26" column="5"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4_1a9e26613f0973e1dc13c0b805336b8270" prot="public" static="no" mutable="no">
+      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4_1ab08335e807c78a85e6e29c635a3475fc" prot="public" static="no" mutable="no">
         <type>union <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">faiss::simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt;</type>
         <definition>union faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt; faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</definition>
         <argsstring></argsstring>
@@ -1622,12 +1623,18 @@
         <link refid="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
-        <childnode refid="2" relation="public-inheritance">
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+        <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="2">
+      <node id="3">
         <label>faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</label>
         <link refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4"/>
+      </node>
+      <node id="2">
+        <label>faiss::simd256bit_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd256bit__tpl"/>
       </node>
     </inheritancegraph>
     <collaborationgraph>
@@ -1636,16 +1643,22 @@
         <link refid="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1NONE_01_4"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
-        <childnode refid="2" relation="public-inheritance">
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="3">
+        <label>faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</label>
+        <link refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4"/>
+        <childnode refid="3" relation="usage">
+          <edgelabel>@005002334233006051327041270305337122335311203063</edgelabel>
+          <edgelabel>@064122130057236266301107355210147300205237020335</edgelabel>
         </childnode>
       </node>
       <node id="2">
-        <label>faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</label>
-        <link refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4"/>
-        <childnode refid="2" relation="usage">
-          <edgelabel>@5</edgelabel>
-          <edgelabel>@7</edgelabel>
-        </childnode>
+        <label>faiss::simd256bit_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd256bit__tpl"/>
       </node>
     </collaborationgraph>
     <location file="faiss/impl/simdlib/simdlib_emulated.h" line="78" column="1" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="78" bodyend="302"/>

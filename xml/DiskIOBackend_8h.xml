@@ -1,0 +1,116 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="DiskIOBackend_8h" kind="file" language="C++">
+    <compoundname>DiskIOBackend.h</compoundname>
+    <includes local="no">libaio.h</includes>
+    <includes local="no">sys/types.h</includes>
+    <includes local="no">cstddef</includes>
+    <includes local="no">vector</includes>
+    <incdepgraph>
+      <node id="1">
+        <label>faiss/invlists/DiskIOBackend.h</label>
+        <link refid="DiskIOBackend_8h"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="5" relation="include">
+        </childnode>
+      </node>
+      <node id="4">
+        <label>cstddef</label>
+      </node>
+      <node id="2">
+        <label>libaio.h</label>
+      </node>
+      <node id="3">
+        <label>sys/types.h</label>
+      </node>
+      <node id="5">
+        <label>vector</label>
+      </node>
+    </incdepgraph>
+    <innerclass refid="structfaiss_1_1DiskIOBackend" prot="public">faiss::DiskIOBackend</innerclass>
+    <innernamespace refid="namespacefaiss">faiss</innernamespace>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <programlisting>
+<codeline lineno="1"><highlight class="comment">/*</highlight></codeline>
+<codeline lineno="2"><highlight class="comment"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>affiliates.</highlight></codeline>
+<codeline lineno="3"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="4"><highlight class="comment"><sp/>*<sp/>This<sp/>source<sp/>code<sp/>is<sp/>licensed<sp/>under<sp/>the<sp/>MIT<sp/>license<sp/>found<sp/>in<sp/>the</highlight></codeline>
+<codeline lineno="5"><highlight class="comment"><sp/>*<sp/>LICENSE<sp/>file<sp/>in<sp/>the<sp/>root<sp/>directory<sp/>of<sp/>this<sp/>source<sp/>tree.</highlight></codeline>
+<codeline lineno="6"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="7"><highlight class="normal"></highlight></codeline>
+<codeline lineno="8"><highlight class="normal"></highlight><highlight class="preprocessor">#pragma<sp/>once</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="9"><highlight class="normal"></highlight></codeline>
+<codeline lineno="10"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;libaio.h&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="11"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;sys/types.h&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="12"><highlight class="normal"></highlight></codeline>
+<codeline lineno="13"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;cstddef&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="14"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;vector&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="15"><highlight class="normal"></highlight></codeline>
+<codeline lineno="16"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
+<codeline lineno="17"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="18"><highlight class="comment">/**<sp/>Asynchronous<sp/>reads<sp/>with<sp/>Linux<sp/>libaio,<sp/>for<sp/>one<sp/>thread.</highlight></codeline>
+<codeline lineno="19"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="20"><highlight class="comment"><sp/>*<sp/>Reads<sp/>are<sp/>staged<sp/>with<sp/>stage(),<sp/>sent<sp/>to<sp/>the<sp/>kernel<sp/>together<sp/>with<sp/>submit(),</highlight></codeline>
+<codeline lineno="21"><highlight class="comment"><sp/>*<sp/>and<sp/>collected<sp/>with<sp/>reap().<sp/>With<sp/>a<sp/>file<sp/>opened<sp/>with</highlight></codeline>
+<codeline lineno="22"><highlight class="comment"><sp/>*<sp/>O_DIRECT,<sp/>the<sp/>buffer<sp/>address,<sp/>offset<sp/>and<sp/>length<sp/>of<sp/>every<sp/>read<sp/>must<sp/>be</highlight></codeline>
+<codeline lineno="23"><highlight class="comment"><sp/>*<sp/>multiples<sp/>of<sp/>the<sp/>device<sp/>sector<sp/>size.</highlight></codeline>
+<codeline lineno="24"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="25" refid="structfaiss_1_1DiskIOBackend" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">DiskIOBackend<sp/>{</highlight></codeline>
+<codeline lineno="26"><highlight class="normal"><sp/><sp/><sp/><sp/>io_context_t<sp/>ctx<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="27" refid="structfaiss_1_1DiskIOBackend_1a2e7e6f34d55811084b804f87335ae5b7" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>pid_t<sp/><ref refid="structfaiss_1_1DiskIOBackend_1a2e7e6f34d55811084b804f87335ae5b7" kindref="member">pid</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>process<sp/>that<sp/>created<sp/>ctx</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="28" refid="structfaiss_1_1DiskIOBackend_1aaa8f84ab721ed158a7b18b6410b34bf2" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1DiskIOBackend_1aaa8f84ab721ed158a7b18b6410b34bf2" kindref="member">max_events</ref><sp/>=<sp/>0;<sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>at<sp/>most<sp/>max_events<sp/>reads<sp/>can<sp/>be<sp/>in<sp/>flight</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="29" refid="structfaiss_1_1DiskIOBackend_1aa3cc479f4b096e9f6386b1bd6bf8616b" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1DiskIOBackend_1aa3cc479f4b096e9f6386b1bd6bf8616b" kindref="member">n_staged</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>reads<sp/>staged<sp/>for<sp/>the<sp/>next<sp/>submit()</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="30" refid="structfaiss_1_1DiskIOBackend_1adc6964eb6a4d74609d53bfcd0a32dbe3" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1DiskIOBackend_1adc6964eb6a4d74609d53bfcd0a32dbe3" kindref="member">n_in_flight</ref><sp/>=<sp/>0;<sp/></highlight><highlight class="comment">///&lt;<sp/>submitted<sp/>and<sp/>not<sp/>reaped</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="31"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;iocb&gt;<sp/>iocbs;</highlight></codeline>
+<codeline lineno="32"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;iocb*&gt;<sp/>iocb_ptrs;</highlight></codeline>
+<codeline lineno="33"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;io_event&gt;<sp/>events;</highlight></codeline>
+<codeline lineno="34"><highlight class="normal"></highlight></codeline>
+<codeline lineno="35"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/>DiskIOBackend(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1DiskIOBackend_1aaa8f84ab721ed158a7b18b6410b34bf2" kindref="member">max_events</ref>);</highlight></codeline>
+<codeline lineno="36"><highlight class="normal"><sp/><sp/><sp/><sp/>~DiskIOBackend();</highlight></codeline>
+<codeline lineno="37"><highlight class="normal"></highlight></codeline>
+<codeline lineno="38"><highlight class="normal"><sp/><sp/><sp/><sp/>DiskIOBackend(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>DiskIOBackend&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="39"><highlight class="normal"><sp/><sp/><sp/><sp/>DiskIOBackend&amp;<sp/>operator=(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>DiskIOBackend&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="40"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="41"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>add<sp/>a<sp/>read<sp/>of<sp/>len<sp/>bytes<sp/>at<sp/>offset<sp/>into<sp/>buf<sp/>to<sp/>the<sp/>next<sp/>submit();</highlight></codeline>
+<codeline lineno="42"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>user_data<sp/>identifies<sp/>it<sp/>in<sp/>reap()</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="43" refid="structfaiss_1_1DiskIOBackend_1a78decac91d05f96d45914256520c188d" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1DiskIOBackend_1a78decac91d05f96d45914256520c188d" kindref="member">stage</ref>(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>fd,<sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/>buf,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>len,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>offset,<sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/>user_data);</highlight></codeline>
+<codeline lineno="44"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="45"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>send<sp/>the<sp/>staged<sp/>reads<sp/>to<sp/>the<sp/>kernel</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="46" refid="structfaiss_1_1DiskIOBackend_1adf2399fe70b9aeea8f092fc33e17110d" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1DiskIOBackend_1adf2399fe70b9aeea8f092fc33e17110d" kindref="member">submit</ref>();</highlight></codeline>
+<codeline lineno="47"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="48"><highlight class="comment"><sp/><sp/><sp/><sp/>/**<sp/>Collect<sp/>up<sp/>to<sp/>max<sp/>completed<sp/>reads,<sp/>waiting<sp/>until<sp/>at<sp/>least<sp/>min_nr</highlight></codeline>
+<codeline lineno="49"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>have<sp/>completed<sp/>(without<sp/>waiting<sp/>if<sp/>min_nr<sp/>is<sp/>0).<sp/>min_nr<sp/>is<sp/>capped<sp/>by</highlight></codeline>
+<codeline lineno="50"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>max<sp/>and<sp/>by<sp/>the<sp/>reads<sp/>in<sp/>flight,<sp/>and<sp/>a<sp/>signal<sp/>can<sp/>end<sp/>the<sp/>wait<sp/>early.</highlight></codeline>
+<codeline lineno="51"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*</highlight></codeline>
+<codeline lineno="52"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>user_data<sp/><sp/>output,<sp/>the<sp/>user_data<sp/>of<sp/>each<sp/>completed<sp/>read</highlight></codeline>
+<codeline lineno="53"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>res<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>output,<sp/>the<sp/>bytes<sp/>read,<sp/>or<sp/>a<sp/>negative<sp/>errno</highlight></codeline>
+<codeline lineno="54"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@return<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>number<sp/>of<sp/>completed<sp/>reads</highlight></codeline>
+<codeline lineno="55"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="56" refid="structfaiss_1_1DiskIOBackend_1ab7a372a1611be47677d8ef9e312f947f" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1DiskIOBackend_1ab7a372a1611be47677d8ef9e312f947f" kindref="member">reap</ref>(</highlight><highlight class="keywordtype">void</highlight><highlight class="normal">**<sp/>user_data,<sp/></highlight><highlight class="keywordtype">long</highlight><highlight class="normal">*<sp/>res,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>max,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>min_nr<sp/>=<sp/>0);</highlight></codeline>
+<codeline lineno="57"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="58"><highlight class="comment"><sp/><sp/><sp/><sp/>/**<sp/>Drop<sp/>the<sp/>staged<sp/>reads<sp/>and<sp/>wait<sp/>for<sp/>the<sp/>submitted<sp/>ones<sp/>to<sp/>complete,</highlight></codeline>
+<codeline lineno="59"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>ignoring<sp/>their<sp/>results,<sp/>so<sp/>that<sp/>their<sp/>buffers<sp/>can<sp/>be<sp/>freed<sp/>and<sp/>the</highlight></codeline>
+<codeline lineno="60"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>context<sp/>reused.</highlight></codeline>
+<codeline lineno="61"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*</highlight></codeline>
+<codeline lineno="62"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@return<sp/>false<sp/>if<sp/>waiting<sp/>failed:<sp/>reads<sp/>may<sp/>still<sp/>be<sp/>in<sp/>flight</highlight></codeline>
+<codeline lineno="63"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="64" refid="structfaiss_1_1DiskIOBackend_1a0c4592f16b7a9c122297803244a9cbaf" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1DiskIOBackend_1a0c4592f16b7a9c122297803244a9cbaf" kindref="member">wait_all</ref>()<sp/>noexcept;</highlight></codeline>
+<codeline lineno="65"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="66"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>false<sp/>in<sp/>a<sp/>process<sp/>forked<sp/>after<sp/>the<sp/>context<sp/>was<sp/>created:<sp/>the<sp/>context</highlight></codeline>
+<codeline lineno="67"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>belongs<sp/>to<sp/>the<sp/>parent<sp/>process<sp/>and<sp/>cannot<sp/>be<sp/>used</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="68" refid="structfaiss_1_1DiskIOBackend_1a666f384b30affce719108224662c886a" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1DiskIOBackend_1a666f384b30affce719108224662c886a" kindref="member">owned_by_this_process</ref>()<sp/>const;</highlight></codeline>
+<codeline lineno="69"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="70"><highlight class="normal"></highlight></codeline>
+<codeline lineno="71"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
+    </programlisting>
+    <location file="faiss/invlists/DiskIOBackend.h"/>
+  </compounddef>
+</doxygen>

@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="classfaiss_1_1gpu__metal_1_1MetalKernels" kind="class" language="C++" prot="public">
     <compoundname>faiss::gpu_metal::MetalKernels</compoundname>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="classfaiss_1_1gpu__metal_1_1MetalKernels_1ac44330fbd8f40115da0e98889f25d060" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::gpu_metal::MetalKernels::kMaxK</definition>
+        <type>int</type>
+        <definition>int faiss::gpu_metal::MetalKernels::kMaxK</definition>
         <argsstring></argsstring>
         <name>kMaxK</name>
         <qualifiedname>faiss::gpu_metal::MetalKernels::kMaxK</qualifiedname>
@@ -65,8 +65,8 @@
     </sectiondef>
     <sectiondef kind="private-static-attrib">
       <memberdef kind="variable" id="classfaiss_1_1gpu__metal_1_1MetalKernels_1aada9fc2faac6498bfa14606f8e04a386" prot="private" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::gpu_metal::MetalKernels::kTopKVariantSizes[]</definition>
+        <type>int</type>
+        <definition>int faiss::gpu_metal::MetalKernels::kTopKVariantSizes[]</definition>
         <argsstring>[]</argsstring>
         <name>kTopKVariantSizes</name>
         <qualifiedname>faiss::gpu_metal::MetalKernels::kTopKVariantSizes</qualifiedname>
@@ -81,8 +81,8 @@
         <location file="faiss/gpu_metal/MetalKernels.h" line="209" column="26" bodyfile="faiss/gpu_metal/MetalKernels.h" bodystart="209" bodyend="210"/>
       </memberdef>
       <memberdef kind="variable" id="classfaiss_1_1gpu__metal_1_1MetalKernels_1ae1c610902f2da67a4ff97da3931752f1" prot="private" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::gpu_metal::MetalKernels::kNumTopKVariants</definition>
+        <type>int</type>
+        <definition>int faiss::gpu_metal::MetalKernels::kNumTopKVariants</definition>
         <argsstring></argsstring>
         <name>kNumTopKVariants</name>
         <qualifiedname>faiss::gpu_metal::MetalKernels::kNumTopKVariants</qualifiedname>

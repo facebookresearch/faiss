@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37" kind="struct" language="C++" prot="public">
     <compoundname>faiss::InputBufferConverter&lt; T, U, std::enable_if_t&lt; std::is_same_v&lt; T, U &gt;||(std::is_integral_v&lt; T &gt; &amp;&amp;std::is_integral_v&lt; U &gt; &amp;&amp;sizeof(T)==sizeof(U))&gt; &gt;</compoundname>
     <templateparamlist>
@@ -10,8 +10,8 @@
         <type>typename U</type>
       </param>
     </templateparamlist>
-    <sectiondef kind="private-attrib">
-      <memberdef kind="variable" id="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1a6a1a359d5116e34a952b975c612ed556" prot="private" static="no" mutable="no">
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1a6a1a359d5116e34a952b975c612ed556" prot="public" static="no" mutable="no">
         <type>std::span&lt; const U &gt;</type>
         <definition>std::span&lt;const U&gt; faiss::InputBufferConverter&lt; T, U, std::enable_if_t&lt; std::is_same_v&lt; T, U &gt;||(std::is_integral_v&lt; T &gt; &amp;&amp;std::is_integral_v&lt; U &gt; &amp;&amp;sizeof(T)==sizeof(U))&gt; &gt;::data_span</definition>
         <argsstring></argsstring>
@@ -23,7 +23,21 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="138" column="15" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="138" bodyend="-1"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="135" column="15" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="135" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1InputBufferConverter_1ae3f2f5a9ecc6493681f7cd466e4cbdd5" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; T &gt;</type>
+        <definition>std::vector&lt;T&gt; faiss::InputBufferConverter&lt; T, U, typename &gt;::buffer</definition>
+        <argsstring></argsstring>
+        <name>buffer</name>
+        <qualifiedname>faiss::InputBufferConverter&lt; T, U, std::enable_if_t&lt; std::is_same_v&lt; T, U &gt;||(std::is_integral_v&lt; T &gt; &amp;&amp;std::is_integral_v&lt; U &gt; &amp;&amp;sizeof(T)==sizeof(U))&gt; &gt;::buffer</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="106" column="17" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="106" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -44,7 +58,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="121" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="121" bodyend="121"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="119" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="119" bodyend="119"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1ac09e429d618ecf02c58d16c1640e1ce4" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -58,7 +72,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="122" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="122" bodyend="124"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="120" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="120" bodyend="122"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1ac2e353a7009eab27f2d659f882411ecf" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -72,7 +86,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="125" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="125" bodyend="127"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="123" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="123" bodyend="125"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1a22389928e6cfeeda7db256858c9e9cd8" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -86,7 +100,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="128" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="128" bodyend="131"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="126" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="126" bodyend="129"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1aed0e70b2475c2933b10c2e52be1150d3" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -100,16 +114,17 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="132" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="132" bodyend="135"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="130" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="130" bodyend="133"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/svs/IndexSVSFaissUtils.h" line="114" column="1" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="120" bodyend="139"/>
+    <location file="faiss/svs/IndexSVSFaissUtils.h" line="112" column="1" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="118" bodyend="136"/>
     <listofallmembers>
-      <member refid="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1a6a1a359d5116e34a952b975c612ed556" prot="private" virt="non-virtual"><scope>faiss::InputBufferConverter&lt; T, U, std::enable_if_t&lt; std::is_same_v&lt; T, U &gt;||(std::is_integral_v&lt; T &gt; &amp;&amp;std::is_integral_v&lt; U &gt; &amp;&amp;sizeof(T)==sizeof(U))&gt; &gt;</scope><name>data_span</name></member>
+      <member refid="structfaiss_1_1InputBufferConverter_1ae3f2f5a9ecc6493681f7cd466e4cbdd5" prot="public" virt="non-virtual"><scope>faiss::InputBufferConverter&lt; T, U, std::enable_if_t&lt; std::is_same_v&lt; T, U &gt;||(std::is_integral_v&lt; T &gt; &amp;&amp;std::is_integral_v&lt; U &gt; &amp;&amp;sizeof(T)==sizeof(U))&gt; &gt;</scope><name>buffer</name></member>
+      <member refid="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1a6a1a359d5116e34a952b975c612ed556" prot="public" virt="non-virtual"><scope>faiss::InputBufferConverter&lt; T, U, std::enable_if_t&lt; std::is_same_v&lt; T, U &gt;||(std::is_integral_v&lt; T &gt; &amp;&amp;std::is_integral_v&lt; U &gt; &amp;&amp;sizeof(T)==sizeof(U))&gt; &gt;</scope><name>data_span</name></member>
       <member refid="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1a15ecb6e7006fcf88a4eac818d107a884" prot="public" virt="non-virtual"><scope>faiss::InputBufferConverter&lt; T, U, std::enable_if_t&lt; std::is_same_v&lt; T, U &gt;||(std::is_integral_v&lt; T &gt; &amp;&amp;std::is_integral_v&lt; U &gt; &amp;&amp;sizeof(T)==sizeof(U))&gt; &gt;</scope><name>InputBufferConverter</name></member>
       <member refid="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1ac2e353a7009eab27f2d659f882411ecf" prot="public" virt="non-virtual"><scope>faiss::InputBufferConverter&lt; T, U, std::enable_if_t&lt; std::is_same_v&lt; T, U &gt;||(std::is_integral_v&lt; T &gt; &amp;&amp;std::is_integral_v&lt; U &gt; &amp;&amp;sizeof(T)==sizeof(U))&gt; &gt;</scope><name>operator const T *</name></member>
       <member refid="structfaiss_1_1InputBufferConverter_3_01T_00_01U_00_01std_1_1enable__if__t_3_01std_1_1is__same__eaebc806d160ba449b6838fb37663a37_1aed0e70b2475c2933b10c2e52be1150d3" prot="public" virt="non-virtual"><scope>faiss::InputBufferConverter&lt; T, U, std::enable_if_t&lt; std::is_same_v&lt; T, U &gt;||(std::is_integral_v&lt; T &gt; &amp;&amp;std::is_integral_v&lt; U &gt; &amp;&amp;sizeof(T)==sizeof(U))&gt; &gt;</scope><name>operator std::span&lt; const T &gt;</name></member>

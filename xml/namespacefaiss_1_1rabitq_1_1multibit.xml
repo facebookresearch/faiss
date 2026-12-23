@@ -1,7 +1,26 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1rabitq_1_1multibit" kind="namespace" language="C++">
     <compoundname>faiss::rabitq::multibit</compoundname>
+    <sectiondef kind="var">
+      <memberdef kind="variable" id="rabitq__simd_8h_1a2b5eafb8b2942c7cce34df9670ed8ae3" prot="public" static="no" constexpr="yes" mutable="no">
+        <type>int</type>
+        <definition>int faiss::rabitq::multibit::RABITQ_SPLIT_IP_SIMD_LEVELS</definition>
+        <argsstring></argsstring>
+        <name>RABITQ_SPLIT_IP_SIMD_LEVELS</name>
+        <qualifiedname>faiss::rabitq::multibit::RABITQ_SPLIT_IP_SIMD_LEVELS</qualifiedname>
+        <initializer>= (1 &lt;&lt; int(SIMDLevel::NONE)) |
+        (1 &lt;&lt; int(SIMDLevel::AVX2)) | (1 &lt;&lt; int(SIMDLevel::AVX512))</initializer>
+        <briefdescription>
+<para>SIMD levels with a split inner-product kernel. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/rabitq_simd.h" line="502" column="15" bodyfile="faiss/utils/rabitq_simd.h" bodystart="502" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
     <sectiondef kind="func">
       <memberdef kind="function" id="rabitq__simd_8h_1a7fc63cb7b1c8ae1167d5c595adff0103" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>float</type>
@@ -44,7 +63,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="376" column="14" bodyfile="faiss/utils/rabitq_simd.h" bodystart="376" bodyend="409"/>
+        <location file="faiss/utils/rabitq_simd.h" line="398" column="14" bodyfile="faiss/utils/rabitq_simd.h" bodystart="398" bodyend="431"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1a61b6bf14620f5ba6dcd1a913419a1a0f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -143,7 +162,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="423" column="7" declfile="faiss/utils/rabitq_simd.h" declline="423" declcolumn="7"/>
+        <location file="faiss/utils/rabitq_simd.h" line="445" column="7" declfile="faiss/utils/rabitq_simd.h" declline="445" declcolumn="7"/>
       </memberdef>
       <memberdef kind="function" id="rabitq__simd_8h_1ad22df7716dfd83e0fe96a8809f2124d0" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -183,13 +202,268 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/rabitq_simd.h" line="433" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="433" bodyend="441"/>
+        <location file="faiss/utils/rabitq_simd.h" line="455" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="455" bodyend="463"/>
+      </memberdef>
+      <memberdef kind="function" id="rabitq__simd_8h_1afcda6e8f657703cc2cb8656cbf388f03" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>SIMDLevel</type>
+            <declname>SL</declname>
+            <defname>SL</defname>
+            <defval>SINGLE_SIMD_LEVEL</defval>
+          </param>
+        </templateparamlist>
+        <type>float</type>
+        <definition>float faiss::rabitq::multibit::compute_inner_product_with_sign_ip</definition>
+        <argsstring>(const uint8_t *__restrict ex_code, const float *__restrict rotated_q, size_t d, size_t ex_bits, float cb, float sign_ip, float q_sum)</argsstring>
+        <name>compute_inner_product_with_sign_ip</name>
+        <qualifiedname>faiss::rabitq::multibit::compute_inner_product_with_sign_ip</qualifiedname>
+        <param>
+          <type>const uint8_t *__restrict</type>
+          <declname>ex_code</declname>
+        </param>
+        <param>
+          <type>const float *__restrict</type>
+          <declname>rotated_q</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>d</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>ex_bits</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>cb</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>sign_ip</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>q_sum</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>compute_inner_product with the sign term supplied by the caller:</para>
+<para>(1 &lt;&lt; ex_bits) * sign_ip + sum_i rotated_q[i] * ex_i + cb * q_sum</para>
+<para>With sign_ip = fvec_masked_sum(rotated_q, sign_bits, d) and q_sum = sum_i rotated_q[i], this equals compute_inner_product(sign_bits, ex_code, rotated_q, d, ex_bits, cb) up to float rounding. It serves codes whose sign bits are not stored next to ex_code, e.g. split between memory and disk: the caller accumulates the sign term piece by piece with fvec_masked_sum. q_sum depends on the query only, so it can be computed once per query.</para>
+<para>Unlike compute_inner_product, this reads only the (d * ex_bits + 7) / 8 bytes of ex_code and never the bytes after them.</para>
+<para><parameterlist kind="param"><parameteritem>
+<parameternamelist>
+<parametername>ex_code</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>packed extra-bit codes (ex_bits bits/dim); may be null when ex_bits == 0 </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>rotated_q</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>rotated query vector (float[d]) </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>d</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>dimensionality </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>ex_bits</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>number of extra bits per dimension, in [0, 8] </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>cb</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>constant bias: -(2^ex_bits - 0.5) </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>sign_ip</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>sum_i rotated_q[i] * sign_i </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>q_sum</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>sum_i rotated_q[i] </para>
+</parameterdescription>
+</parameteritem>
+</parameterlist>
+<simplesect kind="return"><para>inner product value </para>
+</simplesect>
+</para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/rabitq_simd.h" line="492" column="7" declfile="faiss/utils/rabitq_simd.h" declline="492" declcolumn="7"/>
+      </memberdef>
+      <memberdef kind="function" id="rabitq__simd_8h_1ac201fb212d4bd3877f680b7821883a5f" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>uint64_t</type>
+        <definition>static uint64_t faiss::rabitq::multibit::load_ex_code_window</definition>
+        <argsstring>(const uint8_t *ex_code, size_t offset, size_t total_bytes)</argsstring>
+        <name>load_ex_code_window</name>
+        <qualifiedname>faiss::rabitq::multibit::load_ex_code_window</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>ex_code</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>offset</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>total_bytes</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Load the code bytes at ex_code + offset into the low bytes of a uint64, reading 8 bytes when they all lie within the first total_bytes bytes of ex_code and only the remaining ones otherwise. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/rabitq_simd.h" line="508" column="24" bodyfile="faiss/utils/rabitq_simd.h" bodystart="508" bodyend="519"/>
+      </memberdef>
+      <memberdef kind="function" id="rabitq__simd_8h_1af13c2cf37d92b083f985c66f45225042" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>float</type>
+        <definition>static float faiss::rabitq::multibit::ex_ip_scalar</definition>
+        <argsstring>(const uint8_t *__restrict ex_code, const float *__restrict rotated_q, size_t start, size_t d, size_t ex_bits)</argsstring>
+        <name>ex_ip_scalar</name>
+        <qualifiedname>faiss::rabitq::multibit::ex_ip_scalar</qualifiedname>
+        <param>
+          <type>const uint8_t *__restrict</type>
+          <declname>ex_code</declname>
+        </param>
+        <param>
+          <type>const float *__restrict</type>
+          <declname>rotated_q</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>start</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>d</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>ex_bits</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Scalar sum over [start, d) of rotated_q[i] * ex_i, for ex_bits in [1, 8]. Reads only the (d * ex_bits + 7) / 8 bytes of ex_code. Also serves as the tail handler of the SIMD kernels. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/rabitq_simd.h" line="524" column="21" bodyfile="faiss/utils/rabitq_simd.h" bodystart="524" bodyend="551"/>
+      </memberdef>
+      <memberdef kind="function" id="rabitq__simd_8h_1a0d7a9246d3b910c8cb474c56a16848e3" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>float</type>
+        <definition>static float faiss::rabitq::multibit::add_sign_and_bias_terms</definition>
+        <argsstring>(float ex_ip, size_t ex_bits, float cb, float sign_ip, float q_sum)</argsstring>
+        <name>add_sign_and_bias_terms</name>
+        <qualifiedname>faiss::rabitq::multibit::add_sign_and_bias_terms</qualifiedname>
+        <param>
+          <type>float</type>
+          <declname>ex_ip</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>ex_bits</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>cb</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>sign_ip</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>q_sum</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>The terms compute_inner_product_with_sign_ip adds to the extra-bit inner product ex_ip. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/rabitq_simd.h" line="555" column="21" bodyfile="faiss/utils/rabitq_simd.h" bodystart="555" bodyend="562"/>
+      </memberdef>
+      <memberdef kind="function" id="rabitq__simd_8h_1a23d12353a76ca4b0b8bc6ac9e11c4f46" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <templateparamlist>
+        </templateparamlist>
+        <type>float</type>
+        <definition>float faiss::rabitq::multibit::compute_inner_product_with_sign_ip&lt; SIMDLevel::NONE &gt;</definition>
+        <argsstring>(const uint8_t *__restrict ex_code, const float *__restrict rotated_q, size_t d, size_t ex_bits, float cb, float sign_ip, float q_sum)</argsstring>
+        <name>compute_inner_product_with_sign_ip&lt; SIMDLevel::NONE &gt;</name>
+        <qualifiedname>faiss::rabitq::multibit::compute_inner_product_with_sign_ip&lt; SIMDLevel::NONE &gt;</qualifiedname>
+        <param>
+          <type>const uint8_t *__restrict</type>
+          <declname>ex_code</declname>
+        </param>
+        <param>
+          <type>const float *__restrict</type>
+          <declname>rotated_q</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>d</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>ex_bits</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>cb</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>sign_ip</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>q_sum</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/rabitq_simd.h" line="565" column="8" bodyfile="faiss/utils/rabitq_simd.h" bodystart="565" bodyend="577"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/utils/rabitq_simd.h" line="371" column="1"/>
+    <location file="faiss/utils/rabitq_simd.h" line="393" column="1"/>
   </compounddef>
 </doxygen>

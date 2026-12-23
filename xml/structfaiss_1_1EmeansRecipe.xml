@@ -1,0 +1,81 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1EmeansRecipe" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::EmeansRecipe</compoundname>
+    <includes refid="Emeans_8h" local="no">Emeans.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1EmeansRecipe_1ad250b3f96e3532fc7641d57771b7533f" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::EmeansRecipe::batch_size</definition>
+        <argsstring></argsstring>
+        <name>batch_size</name>
+        <qualifiedname>faiss::EmeansRecipe::batch_size</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Emeans.h" line="50" column="12" bodyfile="faiss/Emeans.h" bodystart="50" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansRecipe_1abf7954d881418ebb4524534cbdc41365" prot="public" static="no" mutable="no">
+        <type>double</type>
+        <definition>double faiss::EmeansRecipe::alpha0</definition>
+        <argsstring></argsstring>
+        <name>alpha0</name>
+        <qualifiedname>faiss::EmeansRecipe::alpha0</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Emeans.h" line="51" column="12" bodyfile="faiss/Emeans.h" bodystart="51" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansRecipe_1a179828d510f7f7eed833b89b54b5beb4" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; size_t &gt;</type>
+        <definition>std::vector&lt;size_t&gt; faiss::EmeansRecipe::epoch_rows</definition>
+        <argsstring></argsstring>
+        <name>epoch_rows</name>
+        <qualifiedname>faiss::EmeansRecipe::epoch_rows</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>rows of each pass: nepochs = 2.3 gives {n, 0.3 n, n}; below 1 pass, {nepochs * n} </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Emeans.h" line="54" column="17" bodyfile="faiss/Emeans.h" bodystart="54" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansRecipe_1a813b3af297b69c20157542d546ec0407" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::EmeansRecipe::total_steps</definition>
+        <argsstring></argsstring>
+        <name>total_steps</name>
+        <qualifiedname>faiss::EmeansRecipe::total_steps</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Emeans.h" line="55" column="12" bodyfile="faiss/Emeans.h" bodystart="55" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+<para>Training plan, set by begin(). </para>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/Emeans.h" line="49" column="1" bodyfile="faiss/Emeans.h" bodystart="49" bodyend="56"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1EmeansRecipe_1abf7954d881418ebb4524534cbdc41365" prot="public" virt="non-virtual"><scope>faiss::EmeansRecipe</scope><name>alpha0</name></member>
+      <member refid="structfaiss_1_1EmeansRecipe_1ad250b3f96e3532fc7641d57771b7533f" prot="public" virt="non-virtual"><scope>faiss::EmeansRecipe</scope><name>batch_size</name></member>
+      <member refid="structfaiss_1_1EmeansRecipe_1a179828d510f7f7eed833b89b54b5beb4" prot="public" virt="non-virtual"><scope>faiss::EmeansRecipe</scope><name>epoch_rows</name></member>
+      <member refid="structfaiss_1_1EmeansRecipe_1a813b3af297b69c20157542d546ec0407" prot="public" virt="non-virtual"><scope>faiss::EmeansRecipe</scope><name>total_steps</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

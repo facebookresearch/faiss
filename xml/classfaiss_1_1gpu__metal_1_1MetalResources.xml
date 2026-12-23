@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="classfaiss_1_1gpu__metal_1_1MetalResources" kind="class" language="C++" prot="public">
     <compoundname>faiss::gpu_metal::MetalResources</compoundname>
     <includes refid="MetalResources_8h" local="no">MetalResources.h</includes>
@@ -69,7 +69,7 @@
         <name>MetalResources</name>
         <qualifiedname>faiss::gpu_metal::MetalResources::MetalResources</qualifiedname>
         <param>
-          <type>const <ref refid="classfaiss_1_1gpu__metal_1_1MetalResources" kindref="compound">MetalResources</ref> &amp;</type>
+          <type>const MetalResources &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -80,13 +80,13 @@
         <location file="faiss/gpu_metal/MetalResources.h" line="42" column="5"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu__metal_1_1MetalResources_1ac8791c801e04096db21ed909ffaceb66" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu__metal_1_1MetalResources" kindref="compound">MetalResources</ref> &amp;</type>
+        <type>MetalResources &amp;</type>
         <definition>MetalResources &amp; faiss::gpu_metal::MetalResources::operator=</definition>
         <argsstring>(const MetalResources &amp;)=delete</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::gpu_metal::MetalResources::operator=</qualifiedname>
         <param>
-          <type>const <ref refid="classfaiss_1_1gpu__metal_1_1MetalResources" kindref="compound">MetalResources</ref> &amp;</type>
+          <type>const MetalResources &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>

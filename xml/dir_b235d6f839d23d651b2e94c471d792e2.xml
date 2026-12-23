@@ -1,8 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="dir_b235d6f839d23d651b2e94c471d792e2" kind="dir">
     <compoundname>faiss/impl/approx_topk</compoundname>
     <innerfile refid="approx__topk_8h">approx_topk.h</innerfile>
+    <innerfile refid="approx__topk__types_8h">approx_topk_types.h</innerfile>
     <innerfile refid="generic_8h">generic.h</innerfile>
     <innerfile refid="rq__beam__search__tab-inl_8h">rq_beam_search_tab-inl.h</innerfile>
     <innerfile refid="rq__beam__search__tab_8h">rq_beam_search_tab.h</innerfile>

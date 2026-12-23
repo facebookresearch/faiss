@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1nn_1_1Embedding" kind="struct" language="C++" prot="public">
     <compoundname>faiss::nn::Embedding</compoundname>
     <includes refid="NeuralNet_8h" local="no">NeuralNet.h</includes>
@@ -71,13 +71,13 @@
         <location file="faiss/utils/NeuralNet.h" line="64" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1nn_1_1Embedding_1af1e58dee67f4a34636fbff7c2c0bf7f3" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">Tensor2D</ref></type>
+        <type>Tensor2D</type>
         <definition>Tensor2D faiss::nn::Embedding::operator()</definition>
         <argsstring>(const Int32Tensor2D &amp;) const</argsstring>
         <name>operator()</name>
         <qualifiedname>faiss::nn::Embedding::operator()</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">Int32Tensor2D</ref> &amp;</type>
+          <type>const Int32Tensor2D &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>

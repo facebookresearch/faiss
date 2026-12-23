@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1FlatCodesDistanceComputer" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::FlatCodesDistanceComputer</compoundname>
     <basecompoundref refid="structfaiss_1_1DistanceComputer" prot="public" virt="non-virtual">faiss::DistanceComputer</basecompoundref>
@@ -120,7 +120,7 @@
         <qualifiedname>faiss::FlatCodesDistanceComputer::operator()</qualifiedname>
         <reimplements refid="structfaiss_1_1DistanceComputer_1a4d71be87bbd904043f6bc2fae03d037f">operator()</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>i</declname>
         </param>
         <briefdescription>
@@ -140,19 +140,19 @@
         <qualifiedname>faiss::FlatCodesDistanceComputer::distances_batch_4</qualifiedname>
         <reimplements refid="structfaiss_1_1DistanceComputer_1af6e114e82ca59caa7040d0bd3ba1c4ff">distances_batch_4</reimplements>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx0</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx1</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx2</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx3</declname>
         </param>
         <param>
@@ -187,7 +187,7 @@
         <name>partial_dot_product</name>
         <qualifiedname>faiss::FlatCodesDistanceComputer::partial_dot_product</qualifiedname>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         </param>
         <param>
           <type>const uint32_t</type>
@@ -202,7 +202,7 @@
 <para>Components refer to raw dimensions of the flat (uncompressed) query vector.</para>
 <para>By default, this method throws an error, as it is only implemented in specific subclasses such as <computeroutput>FlatL2Dis</computeroutput>. Other flat distance computers may override this when partial dot product support is needed.</para>
 <para>Over time, this method might be changed to a pure virtual function (<computeroutput>= 0</computeroutput>) to enforce implementation in subclasses that require this functionality.</para>
-<para>This method is not part of the generic <computeroutput><ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref></computeroutput> interface because for compressed representations (e.g., product quantization), calling <computeroutput>partial_dot_product</computeroutput> repeatedly is often less efficient than computing the full distance at once.</para>
+<para>This method is not part of the generic <computeroutput><ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref></computeroutput> interface because for compressed representations (e.g., product quantization), calling <computeroutput><ref refid="structfaiss_1_1FlatCodesDistanceComputer_1aa16621e09ff7856177e9f31366d9a502" kindref="member">partial_dot_product</ref></computeroutput> repeatedly is often less efficient than computing the full distance at once.</para>
 <para>Supporting efficient partial scans generally requires a different memory layout, such as interleaved blocks that keep SIMD lanes full. This is a non-trivial change and not supported in the current flat layout.</para>
 <para>For more details on partial (or chunked) dot product computations and the performance trade-offs involved, refer to the <ref refid="structfaiss_1_1Panorama" kindref="compound">Panorama</ref> paper: <ulink url="https://arxiv.org/pdf/2510.00566">https://arxiv.org/pdf/2510.00566</ulink> </para>
         </detaileddescription>
@@ -287,19 +287,19 @@
         <name>partial_dot_product_batch_4</name>
         <qualifiedname>faiss::FlatCodesDistanceComputer::partial_dot_product_batch_4</qualifiedname>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx0</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx1</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx2</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx3</declname>
         </param>
         <param>
@@ -329,7 +329,7 @@
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>Compute partial dot products of current query to 4 stored vectors. See <computeroutput>partial_dot_product</computeroutput> for more details. </para>
+<para>Compute partial dot products of current query to 4 stored vectors. See <computeroutput><ref refid="structfaiss_1_1FlatCodesDistanceComputer_1aa16621e09ff7856177e9f31366d9a502" kindref="member">partial_dot_product</ref></computeroutput> for more details. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
@@ -355,13 +355,13 @@
         <argsstring>(const float *x)=0</argsstring>
         <name>set_query</name>
         <qualifiedname>faiss::DistanceComputer::set_query</qualifiedname>
+        <reimplementedby refid="structfaiss_1_1NegativeDistanceComputer_1aa49c65103c68f2d8b56bf3f8d5ee2826">set_query</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1pq__code__distance_1_1PQDistanceComputer_1acd7effc0f77263d0383197e8856f1527">set_query</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01Quantizer_00_01Similarity_00_01SIMDLevel_1_1NONE_01_4_1a26623e7801c7f8d3c5c557f05e29c609">set_query</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByte_3_01Similarity_00_01SIMDLevel_1_1NONE_01_4_1a9f1c66330ffa63e711fcb6e9f61b9ac3">set_query</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01Quantizer_00_01Similarity_00_01THE__LEVEL__TO__DISPATCH_00_01four__acc_01_4_1a70b8f3ba5e391e8ea569d59a09846163">set_query</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275_1a03cb163feb7c7b48ef8ff1d7a85e4b84">set_query</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DCTurboQuantFull_1a863b58ae95fe9f0d1191819e982b7715">set_query</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1NegativeDistanceComputer_1aa49c65103c68f2d8b56bf3f8d5ee2826">set_query</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1pq__code__distance_1_1PQDistanceComputer_1acd7effc0f77263d0383197e8856f1527">set_query</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByte_3_01Similarity_00_01SIMDLevel_1_1NONE_01_4_1a9f1c66330ffa63e711fcb6e9f61b9ac3">set_query</reimplementedby>
         <param>
           <type>const float *</type>
           <declname>x</declname>
@@ -385,16 +385,16 @@
         <reimplementedby refid="structfaiss_1_1pq__code__distance_1_1PQDistanceComputer_1adce69b0f0c6dbf0fa295cd76ae711af4">symmetric_dis</reimplementedby>
         <reimplementedby refid="structfaiss_1_1RaBitQDistanceComputer_1aff3ccb17a679daff45c36d4a630328c6">symmetric_dis</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01Quantizer_00_01Similarity_00_01SIMDLevel_1_1NONE_01_4_1a4bbe35806c4b44e2ee4067ddcf97fa94">symmetric_dis</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByte_3_01Similarity_00_01SIMDLevel_1_1NONE_01_4_1a0df411d47b43611b17c311685fbc09e3">symmetric_dis</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01Quantizer_00_01Similarity_00_01THE__LEVEL__TO__DISPATCH_00_01four__acc_01_4_1aa62cd64083e1dcf451ff69428e050e0c">symmetric_dis</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275_1a661d08885e5308188cbb2f2a305cb8d0">symmetric_dis</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DCTurboQuantFull_1a2e3b35dc7d1c02493ce7e5f127376058">symmetric_dis</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByte_3_01Similarity_00_01SIMDLevel_1_1NONE_01_4_1a0df411d47b43611b17c311685fbc09e3">symmetric_dis</reimplementedby>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>i</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>j</declname>
         </param>
         <briefdescription>
@@ -440,61 +440,75 @@
         <childnode refid="1" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="6">
+      <node id="10">
         <label>faiss::ScalarQuantizer::TurboQuantRefine::DistanceComputer</label>
         <link refid="structfaiss_1_1ScalarQuantizer_1_1TurboQuantRefine_1_1DistanceComputer"/>
         <childnode refid="5" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="15">
+      <node id="16">
         <label>faiss::pq_code_distance::PQDistanceComputer&lt; PQCodeDist &gt;</label>
         <link refid="structfaiss_1_1pq__code__distance_1_1PQDistanceComputer"/>
         <childnode refid="1" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="8">
+      <node id="12">
         <label>faiss::scalar_quantizer::DCTemplate&lt; Quantizer, Similarity, SL, four_acc &gt;</label>
         <link refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate"/>
         <childnode refid="5" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="9">
+      <node id="6">
         <label>faiss::scalar_quantizer::DCTemplate&lt; Quantizer, Similarity, SIMDLevel::NONE &gt;</label>
         <link refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01Quantizer_00_01Similarity_00_01SIMDLevel_1_1NONE_01_4"/>
         <childnode refid="5" relation="public-inheritance">
         </childnode>
-      </node>
-      <node id="10">
-        <label>faiss::scalar_quantizer::DCTemplate&lt; Quantizer, Similarity, THE_LEVEL_TO_DISPATCH, four_acc &gt;</label>
-        <link refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01Quantizer_00_01Similarity_00_01THE__LEVEL__TO__DISPATCH_00_01four__acc_01_4"/>
-        <childnode refid="5" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="11">
-        <label>faiss::scalar_quantizer::DCTemplate&lt; QuantizerTemplate&lt; Codec8bit&lt; THE_LEVEL_TO_DISPATCH &gt;, QuantizerTemplateScaling::NON_UNIFORM, THE_LEVEL_TO_DISPATCH &gt;, SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;, THE_LEVEL_TO_DISPATCH, four_acc &gt;</label>
-        <link refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275"/>
         <childnode refid="5" relation="public-inheritance">
         </childnode>
       </node>
       <node id="7">
-        <label>faiss::scalar_quantizer::DCTurboQuantFull&lt; NBits, Similarity, SL2 &gt;</label>
-        <link refid="structfaiss_1_1scalar__quantizer_1_1DCTurboQuantFull"/>
-        <childnode refid="6" relation="public-inheritance">
+        <label>faiss::scalar_quantizer::DCTemplate&lt; Quantizer, Similarity, THE_LEVEL_TO_DISPATCH, four_acc &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01Quantizer_00_01Similarity_00_01THE__LEVEL__TO__DISPATCH_00_01four__acc_01_4"/>
+        <childnode refid="5" relation="public-inheritance">
+        </childnode>
+        <childnode refid="5" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="12">
+      <node id="8">
+        <label>faiss::scalar_quantizer::DCTemplate&lt; QuantizerTemplate&lt; Codec8bit&lt; THE_LEVEL_TO_DISPATCH &gt;, QuantizerTemplateScaling::NON_UNIFORM, THE_LEVEL_TO_DISPATCH &gt;, SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;, THE_LEVEL_TO_DISPATCH, four_acc &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1DCTemplate_3_01QuantizerTemplate_3_01Codec8bit_3_01THE__LEVE292c8f418b2d0496968ddf4aa7f39275"/>
+        <childnode refid="5" relation="public-inheritance">
+        </childnode>
+        <childnode refid="5" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="11">
+        <label>faiss::scalar_quantizer::DCTurboQuantFull&lt; NBits, Similarity, SL2 &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1DCTurboQuantFull"/>
+        <childnode refid="10" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="13">
+        <label>faiss::scalar_quantizer::DistanceComputerBF16Dot&lt; Similarity, SL &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerBF16Dot"/>
+        <childnode refid="5" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="14">
         <label>faiss::scalar_quantizer::DistanceComputerByte&lt; Similarity, SL &gt;</label>
         <link refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByte"/>
         <childnode refid="5" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="13">
+      <node id="9">
         <label>faiss::scalar_quantizer::DistanceComputerByte&lt; Similarity, SIMDLevel::NONE &gt;</label>
         <link refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByte_3_01Similarity_00_01SIMDLevel_1_1NONE_01_4"/>
         <childnode refid="5" relation="public-inheritance">
         </childnode>
+        <childnode refid="5" relation="public-inheritance">
+        </childnode>
       </node>
-      <node id="14">
+      <node id="15">
         <label>faiss::scalar_quantizer::DistanceComputerByteSigned&lt; Similarity, SL &gt;</label>
         <link refid="structfaiss_1_1scalar__quantizer_1_1DistanceComputerByteSigned"/>
         <childnode refid="5" relation="public-inheritance">

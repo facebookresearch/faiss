@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="rq__beam__search__tab_8h" kind="file" language="C++">
     <compoundname>rq_beam_search_tab.h</compoundname>
     <includes local="no">cstddef</includes>
@@ -22,9 +22,13 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="7" relation="include">
         </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
         <childnode refid="3" relation="include">
         </childnode>
-        <childnode refid="8" relation="include">
+        <childnode refid="9" relation="include">
+        </childnode>
+        <childnode refid="10" relation="include">
         </childnode>
       </node>
       <node id="4">
@@ -40,17 +44,23 @@
       <node id="7">
         <label>atomic</label>
       </node>
+      <node id="8">
+        <label>cerrno</label>
+      </node>
       <node id="2">
         <label>cstddef</label>
       </node>
       <node id="3">
         <label>cstdint</label>
       </node>
-      <node id="8">
+      <node id="9">
         <label>cstdio</label>
       </node>
       <node id="5">
         <label>string</label>
+      </node>
+      <node id="10">
+        <label>type_traits</label>
       </node>
     </incdepgraph>
     <invincdepgraph>
@@ -93,8 +103,8 @@
 <codeline lineno="17"><highlight class="comment">///<sp/>Definitions<sp/>are<sp/>in<sp/>rq_beam_search_tab-inl.h<sp/>(only<sp/>included<sp/>by<sp/>per-ISA</highlight></codeline>
 <codeline lineno="18"><highlight class="comment">///<sp/>.cpp<sp/>files).<sp/>The<sp/>common<sp/>TU<sp/>only<sp/>sees<sp/>these<sp/>declarations,<sp/>so<sp/>no<sp/>extern</highlight></codeline>
 <codeline lineno="19"><highlight class="comment">///<sp/>template<sp/>suppression<sp/>is<sp/>needed<sp/>—<sp/>the<sp/>linker<sp/>resolves<sp/>to<sp/>the<sp/>explicit</highlight></codeline>
-<codeline lineno="20"><highlight class="comment">///<sp/>instantiations<sp/>in<sp/>avx2.cpp<sp/>/<sp/>neon.cpp.</highlight></codeline>
-<codeline lineno="21"><highlight class="comment"></highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="20"><highlight class="comment">///<sp/>instantiations<sp/>in<sp/>avx2.cpp<sp/>/<sp/>neon.cpp.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="21"><highlight class="normal"></highlight></codeline>
 <codeline lineno="22"><highlight class="normal"></highlight><highlight class="preprocessor">#pragma<sp/>once</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="23"><highlight class="normal"></highlight></codeline>
 <codeline lineno="24"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;cstddef&gt;</highlight><highlight class="normal"></highlight></codeline>
@@ -120,8 +130,8 @@
 <codeline lineno="44"><highlight class="comment">///<sp/>@param<sp/>b<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>beam<sp/>index</highlight></codeline>
 <codeline lineno="45"><highlight class="comment">///<sp/>@param<sp/>ldc<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>leading<sp/>dimension<sp/>of<sp/>cross-norm<sp/>table<sp/>(≥<sp/>K)</highlight></codeline>
 <codeline lineno="46"><highlight class="comment">///<sp/>@param<sp/>K<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>number<sp/>of<sp/>centroids<sp/>in<sp/>the<sp/>current<sp/>codebook</highlight></codeline>
-<codeline lineno="47"><highlight class="comment">///<sp/>@param<sp/>output<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>output<sp/>buffer,<sp/>size<sp/>K<sp/>(overwritten)</highlight></codeline>
-<codeline lineno="48"><highlight class="comment"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>M,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>NK,<sp/>SIMDLevel<sp/>SL&gt;</highlight></codeline>
+<codeline lineno="47"><highlight class="comment">///<sp/>@param<sp/>output<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>output<sp/>buffer,<sp/>size<sp/>K<sp/>(overwritten)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="48"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>M,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>NK,<sp/>SIMDLevel<sp/>SL&gt;</highlight></codeline>
 <codeline lineno="49"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1aec49be9536d13e5d4c18d7aadb101e0a" kindref="member">accum_and_store_tab</ref>(</highlight></codeline>
 <codeline lineno="50"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>m_offset,</highlight></codeline>
 <codeline lineno="51"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>__restrict<sp/>codebook_cross_norms,</highlight></codeline>
@@ -148,8 +158,8 @@
 <codeline lineno="72"><highlight class="comment">///<sp/>@param<sp/>b<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>beam<sp/>index</highlight></codeline>
 <codeline lineno="73"><highlight class="comment">///<sp/>@param<sp/>ldc<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>leading<sp/>dimension<sp/>of<sp/>cross-norm<sp/>table</highlight></codeline>
 <codeline lineno="74"><highlight class="comment">///<sp/>@param<sp/>K<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>number<sp/>of<sp/>centroids</highlight></codeline>
-<codeline lineno="75"><highlight class="comment">///<sp/>@param<sp/>output<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>output<sp/>buffer,<sp/>size<sp/>K<sp/>(accumulated<sp/>into)</highlight></codeline>
-<codeline lineno="76"><highlight class="comment"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>M,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>NK,<sp/>SIMDLevel<sp/>SL&gt;</highlight></codeline>
+<codeline lineno="75"><highlight class="comment">///<sp/>@param<sp/>output<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>output<sp/>buffer,<sp/>size<sp/>K<sp/>(accumulated<sp/>into)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="76"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>M,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>NK,<sp/>SIMDLevel<sp/>SL&gt;</highlight></codeline>
 <codeline lineno="77"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a5036cab9c94ec085cfbbc04df0fc59bb" kindref="member">accum_and_add_tab</ref>(</highlight></codeline>
 <codeline lineno="78"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>m_offset,</highlight></codeline>
 <codeline lineno="79"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>__restrict<sp/>codebook_cross_norms,</highlight></codeline>
@@ -177,8 +187,8 @@
 <codeline lineno="101"><highlight class="comment">///<sp/>@param<sp/>K<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>number<sp/>of<sp/>centroids</highlight></codeline>
 <codeline lineno="102"><highlight class="comment">///<sp/>@param<sp/>distances_i<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>per-beam<sp/>input<sp/>distances,<sp/>size<sp/>beam_size</highlight></codeline>
 <codeline lineno="103"><highlight class="comment">///<sp/>@param<sp/>cd_common<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>common<sp/>distance<sp/>term,<sp/>size<sp/>K</highlight></codeline>
-<codeline lineno="104"><highlight class="comment">///<sp/>@param<sp/>output<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>output<sp/>centroid<sp/>distances<sp/>(b*K<sp/>offset)</highlight></codeline>
-<codeline lineno="105"><highlight class="comment"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>M,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>NK,<sp/>SIMDLevel<sp/>SL&gt;</highlight></codeline>
+<codeline lineno="104"><highlight class="comment">///<sp/>@param<sp/>output<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>output<sp/>centroid<sp/>distances<sp/>(b*K<sp/>offset)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="105"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>M,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>NK,<sp/>SIMDLevel<sp/>SL&gt;</highlight></codeline>
 <codeline lineno="106"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a69b1fa81261ad780a3e08944576302bc" kindref="member">accum_and_finalize_tab</ref>(</highlight></codeline>
 <codeline lineno="107"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>__restrict<sp/>codebook_cross_norms,</highlight></codeline>
 <codeline lineno="108"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint64_t*<sp/>__restrict<sp/>codebook_offsets,</highlight></codeline>

@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</compoundname>
     <templateparamlist>
     </templateparamlist>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a79e58d80aa27a50379bc96a14380f167" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::simdwidth</definition>
+        <type>int</type>
+        <definition>int faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::simdwidth</definition>
         <argsstring></argsstring>
         <name>simdwidth</name>
         <qualifiedname>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::simdwidth</qualifiedname>
@@ -18,11 +18,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="519" column="26" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="519" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="521" column="26" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="521" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a8c36ddd8f5aba178e018f4395b59dd10" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr SIMDLevel</type>
-        <definition>constexpr SIMDLevel faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::simd_level</definition>
+        <type>SIMDLevel</type>
+        <definition>SIMDLevel faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::simd_level</definition>
         <argsstring></argsstring>
         <name>simd_level</name>
         <qualifiedname>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::simd_level</qualifiedname>
@@ -33,11 +33,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="520" column="32" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="520" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="522" column="32" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="522" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a34facb97f9eac853c4c4683306baa1d5" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr <ref refid="namespacefaiss_1afd12191c638da74760ff397cf319752c" kindref="member">MetricType</ref></type>
-        <definition>constexpr MetricType faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::metric_type</definition>
+        <type><ref refid="namespacefaiss_1afd12191c638da74760ff397cf319752c" kindref="member">MetricType</ref></type>
+        <definition>MetricType faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::metric_type</definition>
         <argsstring></argsstring>
         <name>metric_type</name>
         <qualifiedname>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::metric_type</qualifiedname>
@@ -48,7 +48,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="521" column="33" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="521" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="523" column="33" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="523" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-attrib">
@@ -64,7 +64,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="523" column="17" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="523" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="525" column="17" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="525" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a7b4fb8dc2e23e0de0cb51d8c965889d6" prot="public" static="no" mutable="no">
         <type>const float *</type>
@@ -78,10 +78,10 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="523" column="19" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="523" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="525" column="19" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="525" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1adca3f1345593f4e6d63374b1a9f93211" prot="public" static="no" mutable="no">
-        <type><ref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" kindref="compound">simd16float32</ref></type>
+        <type>simd16float32</type>
         <definition>simd16float32 faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::accu16</definition>
         <argsstring></argsstring>
         <name>accu16</name>
@@ -92,19 +92,19 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="527" column="19" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="527" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="529" column="19" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="529" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a808adf02008254feccb1cf37422f81c3" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a1b8cc67fbb284a6e683fe37c9ac63f0d" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <type></type>
         <definition>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::SimilarityIP</definition>
-        <argsstring>(const float *y)</argsstring>
+        <argsstring>(const float *y_in)</argsstring>
         <name>SimilarityIP</name>
         <qualifiedname>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::SimilarityIP</qualifiedname>
         <param>
           <type>const float *</type>
-          <declname>y</declname>
+          <declname>y_in</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -112,7 +112,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="525" column="14" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="525" bodyend="525"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="527" column="14" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="527" bodyend="527"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a4daae222b142d62c6e09ca74d3e8b1d3" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>FAISS_ALWAYS_INLINE void</type>
@@ -126,7 +126,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="529" column="30" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="529" bodyend="532"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="531" column="30" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="531" bodyend="534"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1adf1bd2260e727d5c69e396f1e2a69637" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>FAISS_ALWAYS_INLINE void</type>
@@ -135,7 +135,7 @@
         <name>add_16_components</name>
         <qualifiedname>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::add_16_components</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" kindref="compound">simd16float32</ref></type>
+          <type>simd16float32</type>
           <declname>x</declname>
         </param>
         <briefdescription>
@@ -144,7 +144,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="534" column="30" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="534" bodyend="538"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="536" column="30" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="536" bodyend="540"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1adb0f11e0892417fa64d80d7af95a3160" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>FAISS_ALWAYS_INLINE void</type>
@@ -153,11 +153,11 @@
         <name>add_16_components_2</name>
         <qualifiedname>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::add_16_components_2</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" kindref="compound">simd16float32</ref></type>
+          <type>simd16float32</type>
           <declname>x1</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" kindref="compound">simd16float32</ref></type>
+          <type>simd16float32</type>
           <declname>x2</declname>
         </param>
         <briefdescription>
@@ -166,7 +166,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="540" column="30" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="540" bodyend="544"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="542" column="30" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="542" bodyend="546"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a12a9935d41004150fa4a34b78d42f82f" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>FAISS_ALWAYS_INLINE void</type>
@@ -175,11 +175,11 @@
         <name>fmadd_16_components_2</name>
         <qualifiedname>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;::fmadd_16_components_2</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" kindref="compound">simd16float32</ref></type>
+          <type>simd16float32</type>
           <declname>x1</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" kindref="compound">simd16float32</ref></type>
+          <type>simd16float32</type>
           <declname>x2</declname>
         </param>
         <briefdescription>
@@ -188,7 +188,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="546" column="30" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="546" bodyend="550"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="548" column="30" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="548" bodyend="552"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a00a7fdf87a5f0a0ac27f561e661deef5" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>FAISS_ALWAYS_INLINE float</type>
@@ -202,7 +202,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="552" column="31" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="552" bodyend="554"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="554" column="31" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="554" bodyend="556"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-func">
@@ -246,7 +246,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="556" column="17" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="556" bodyend="571"/>
+        <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="558" column="17" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="558" bodyend="573"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -266,16 +266,22 @@
         <link refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4"/>
         <childnode refid="3" relation="public-inheritance">
         </childnode>
-      </node>
-      <node id="3">
-        <label>faiss::simd512bit_tpl&lt; SIMDLevel::AVX512 &gt;</label>
-        <link refid="structfaiss_1_1simd512bit__tpl_3_01SIMDLevel_1_1AVX512_01_4"/>
-        <childnode refid="3" relation="usage">
-          <edgelabel>@3</edgelabel>
+        <childnode refid="4" relation="public-inheritance">
         </childnode>
       </node>
+      <node id="4">
+        <label>faiss::simd512bit_tpl&lt; SIMDLevel::AVX512 &gt;</label>
+        <link refid="structfaiss_1_1simd512bit__tpl_3_01SIMDLevel_1_1AVX512_01_4"/>
+        <childnode refid="4" relation="usage">
+          <edgelabel>@065150113331333257241307246000057314042105047133</edgelabel>
+        </childnode>
+      </node>
+      <node id="3">
+        <label>faiss::simd512bit_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd512bit__tpl"/>
+      </node>
     </collaborationgraph>
-    <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="518" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="518" bodyend="572"/>
+    <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="520" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="520" bodyend="574"/>
     <listofallmembers>
       <member refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1adca3f1345593f4e6d63374b1a9f93211" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>accu16</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1adf1bd2260e727d5c69e396f1e2a69637" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>add_16_components</name></member>
@@ -287,7 +293,7 @@
       <member refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a00a7fdf87a5f0a0ac27f561e661deef5" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>result_16</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a8c36ddd8f5aba178e018f4395b59dd10" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>simd_level</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a79e58d80aa27a50379bc96a14380f167" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>simdwidth</name></member>
-      <member refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a808adf02008254feccb1cf37422f81c3" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>SimilarityIP</name></member>
+      <member refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a1b8cc67fbb284a6e683fe37c9ac63f0d" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>SimilarityIP</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a210a713c2b821bbbd7cb98e591ca44e1" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>y</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1SimilarityIP_3_01THE__LEVEL__TO__DISPATCH_01_4_1a7b4fb8dc2e23e0de0cb51d8c965889d6" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::SimilarityIP&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>yi</name></member>
     </listofallmembers>

@@ -1,10 +1,13 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="dir_3001c1960c00b8a2f244288c46a9cf08" kind="dir">
     <compoundname>faiss/impl/pipnn</compoundname>
+    <innerfile refid="BuildBackend_8h">BuildBackend.h</innerfile>
     <innerfile refid="HashPrune_8h">HashPrune.h</innerfile>
     <innerfile refid="kernels_8h">kernels.h</innerfile>
     <innerfile refid="Partition_8h">Partition.h</innerfile>
+    <innerfile refid="simd__kernels_8h">simd_kernels.h</innerfile>
+    <innerfile refid="topk__impl_8h">topk_impl.h</innerfile>
     <briefdescription>
     </briefdescription>
     <detaileddescription>

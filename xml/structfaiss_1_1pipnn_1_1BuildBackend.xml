@@ -1,0 +1,109 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1pipnn_1_1BuildBackend" kind="struct" language="C++" prot="public" abstract="yes">
+    <compoundname>faiss::pipnn::BuildBackend</compoundname>
+    <includes refid="BuildBackend_8h" local="no">BuildBackend.h</includes>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1pipnn_1_1BuildBackend_1a0f8c902ca48cc63970bef123ad4d8bc5" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
+        <type></type>
+        <definition>virtual faiss::pipnn::BuildBackend::~BuildBackend</definition>
+        <argsstring>()=default</argsstring>
+        <name>~BuildBackend</name>
+        <qualifiedname>faiss::pipnn::BuildBackend::~BuildBackend</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/BuildBackend.h" line="51" column="13"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1pipnn_1_1BuildBackend_1a1fc13a594bc1e278647dca562ef25b32" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>void</type>
+        <definition>virtual void faiss::pipnn::BuildBackend::begin</definition>
+        <argsstring>(const Index &amp;storage, const Hyperplanes &amp;hp, int k)=0</argsstring>
+        <name>begin</name>
+        <qualifiedname>faiss::pipnn::BuildBackend::begin</qualifiedname>
+        <param>
+          <type>const <ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> &amp;</type>
+          <declname>storage</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1pipnn_1_1Hyperplanes" kindref="compound">Hyperplanes</ref> &amp;</type>
+          <declname>hp</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>k</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Called once before the partition. k: neighbours per leaf point. hp: the hyperplanes of the hashes. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/BuildBackend.h" line="55" column="18"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1pipnn_1_1BuildBackend_1a8426cd2d019a9128ad3b87888d5f10cb" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>void</type>
+        <definition>virtual void faiss::pipnn::BuildBackend::run_level</definition>
+        <argsstring>(const std::vector&lt; LeafTask &gt; &amp;leaves, const std::vector&lt; SplitTask &gt; &amp;splits, const LeafSink &amp;sink, std::vector&lt; size_t &gt; &amp;cpu_splits)=0</argsstring>
+        <name>run_level</name>
+        <qualifiedname>faiss::pipnn::BuildBackend::run_level</qualifiedname>
+        <param>
+          <type>const std::vector&lt; <ref refid="structfaiss_1_1pipnn_1_1LeafTask" kindref="compound">LeafTask</ref> &gt; &amp;</type>
+          <declname>leaves</declname>
+        </param>
+        <param>
+          <type>const std::vector&lt; <ref refid="structfaiss_1_1pipnn_1_1SplitTask" kindref="compound">SplitTask</ref> &gt; &amp;</type>
+          <declname>splits</declname>
+        </param>
+        <param>
+          <type>const LeafSink &amp;</type>
+          <declname>sink</declname>
+        </param>
+        <param>
+          <type>std::vector&lt; size_t &gt; &amp;</type>
+          <declname>cpu_splits</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Runs the independent leaves and splits of one partition level. Gives each leaf that it runs to sink, and fills <computeroutput>out</computeroutput> of each split that it runs. Lists the other splits in cpu_splits. The CPU runs these splits and the leaves that the sink did not get.</para>
+<para>The sink, the tasks and <computeroutput>out</computeroutput> are valid only until run_level returns. run_level must not change the OpenMP thread count. <ref refid="structfaiss_1_1PiPNN_1a11619aacef323ffcdb1dbad1af093b39" kindref="member">PiPNN::build</ref> rejects an out-of-range or repeated position, but it cannot detect an entry of <computeroutput>out</computeroutput> that is not written. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/BuildBackend.h" line="66" column="18"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1pipnn_1_1BuildBackend_1a904366e7cd03e6a2053e147cc15d4ff1" prot="public" static="no" const="no" explicit="no" inline="yes" noexcept="yes" virt="virtual">
+        <type>void</type>
+        <definition>virtual void faiss::pipnn::BuildBackend::end</definition>
+        <argsstring>() noexcept</argsstring>
+        <name>end</name>
+        <qualifiedname>faiss::pipnn::BuildBackend::end</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Called once after the partition, so that the backend can free its resources before the final prune. Not called if the build throws: the destructor must free them then. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/BuildBackend.h" line="75" column="18" bodyfile="faiss/impl/pipnn/BuildBackend.h" bodystart="75" bodyend="75"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Runs the two costly steps of <ref refid="structfaiss_1_1PiPNN_1a11619aacef323ffcdb1dbad1af093b39" kindref="member">PiPNN::build</ref> elsewhere, for example on accelerators: the k-NN in each leaf and the nearest leaders of each split. A pair must get the same hashes in every leaf, also in the leaves that the CPU runs: each reservoir keeps one candidate per hash. </para>
+    </detaileddescription>
+    <location file="faiss/impl/pipnn/BuildBackend.h" line="50" column="1" bodyfile="faiss/impl/pipnn/BuildBackend.h" bodystart="50" bodyend="76"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1pipnn_1_1BuildBackend_1a1fc13a594bc1e278647dca562ef25b32" prot="public" virt="pure-virtual"><scope>faiss::pipnn::BuildBackend</scope><name>begin</name></member>
+      <member refid="structfaiss_1_1pipnn_1_1BuildBackend_1a904366e7cd03e6a2053e147cc15d4ff1" prot="public" virt="virtual"><scope>faiss::pipnn::BuildBackend</scope><name>end</name></member>
+      <member refid="structfaiss_1_1pipnn_1_1BuildBackend_1a8426cd2d019a9128ad3b87888d5f10cb" prot="public" virt="pure-virtual"><scope>faiss::pipnn::BuildBackend</scope><name>run_level</name></member>
+      <member refid="structfaiss_1_1pipnn_1_1BuildBackend_1a0f8c902ca48cc63970bef123ad4d8bc5" prot="public" virt="virtual"><scope>faiss::pipnn::BuildBackend</scope><name>~BuildBackend</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1EnumeratedVectors" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::EnumeratedVectors</compoundname>
     <derivedcompoundref refid="structfaiss_1_1ZnSphereCodec" prot="public" virt="non-virtual">faiss::ZnSphereCodec</derivedcompoundref>
@@ -61,8 +61,8 @@
         <name>encode</name>
         <qualifiedname>faiss::EnumeratedVectors::encode</qualifiedname>
         <reimplementedby refid="structfaiss_1_1ZnSphereCodec_1a323fcba5a65c35ea8dc7d2bda5d92f74">encode</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1ZnSphereCodecRec_1a271ab5ec4c8447b634d93f6c03a3a07b">encode</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ZnSphereCodecAlt_1a229ea0dbfac8fd92d52ff8074b69573b">encode</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1ZnSphereCodecRec_1a271ab5ec4c8447b634d93f6c03a3a07b">encode</reimplementedby>
         <param>
           <type>const float *</type>
           <declname>x</declname>
@@ -83,8 +83,8 @@
         <name>decode</name>
         <qualifiedname>faiss::EnumeratedVectors::decode</qualifiedname>
         <reimplementedby refid="structfaiss_1_1ZnSphereCodec_1abba759b93931fb0a38eb5af37bb3fe05">decode</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1ZnSphereCodecRec_1af2ebdaff73ca68e6f26dd72f3f80373d">decode</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ZnSphereCodecAlt_1adfc4b82213e0d4d5b45396f19f07adcf">decode</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1ZnSphereCodecRec_1af2ebdaff73ca68e6f26dd72f3f80373d">decode</reimplementedby>
         <param>
           <type>uint64_t</type>
           <declname>code</declname>

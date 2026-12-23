@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1QINCoStep" kind="struct" language="C++" prot="public">
     <compoundname>faiss::QINCoStep</compoundname>
     <sectiondef kind="public-attrib">
@@ -153,21 +153,21 @@
         <location file="faiss/utils/NeuralNet.h" line="102" column="13" bodyfile="faiss/utils/NeuralNet.h" bodystart="102" bodyend="104"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1QINCoStep_1a25b36f2b59e01b903aef242e9e69bfd0" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Int32Tensor2D</ref></type>
+        <type>nn::Int32Tensor2D</type>
         <definition>nn::Int32Tensor2D faiss::QINCoStep::encode</definition>
         <argsstring>(const nn::Tensor2D &amp;xhat, const nn::Tensor2D &amp;x, nn::Tensor2D *residuals=nullptr) const</argsstring>
         <name>encode</name>
         <qualifiedname>faiss::QINCoStep::encode</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Tensor2D</ref> &amp;</type>
+          <type>const nn::Tensor2D &amp;</type>
           <declname>xhat</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Tensor2D</ref> &amp;</type>
+          <type>const nn::Tensor2D &amp;</type>
           <declname>x</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Tensor2D</ref> *</type>
+          <type>nn::Tensor2D *</type>
           <declname>residuals</declname>
           <defval>nullptr</defval>
         </param>
@@ -181,17 +181,17 @@
         <location file="faiss/utils/NeuralNet.h" line="108" column="23"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1QINCoStep_1aa6146148f6cbd1f503cc22998f58937b" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Tensor2D</ref></type>
+        <type>nn::Tensor2D</type>
         <definition>nn::Tensor2D faiss::QINCoStep::decode</definition>
         <argsstring>(const nn::Tensor2D &amp;xhat, const nn::Int32Tensor2D &amp;codes) const</argsstring>
         <name>decode</name>
         <qualifiedname>faiss::QINCoStep::decode</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Tensor2D</ref> &amp;</type>
+          <type>const nn::Tensor2D &amp;</type>
           <declname>xhat</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">nn::Int32Tensor2D</ref> &amp;</type>
+          <type>const nn::Int32Tensor2D &amp;</type>
           <declname>codes</declname>
         </param>
         <briefdescription>

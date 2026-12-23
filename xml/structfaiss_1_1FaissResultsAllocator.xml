@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1FaissResultsAllocator" kind="struct" language="C++" prot="public">
     <compoundname>faiss::FaissResultsAllocator</compoundname>
     <basecompoundref prot="public" virt="non-virtual">svs_runtime::ResultsAllocator</basecompoundref>
-    <sectiondef kind="private-type">
-      <memberdef kind="typedef" id="structfaiss_1_1FaissResultsAllocator_1a856f851361a6dc78e9f245913428874f" prot="private" static="no">
-        <type><ref refid="structfaiss_1_1OutputBufferConverter" kindref="compound">OutputBufferConverter</ref>&lt; size_t, <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">faiss::idx_t</ref> &gt;</type>
+    <sectiondef kind="public-type">
+      <memberdef kind="typedef" id="structfaiss_1_1FaissResultsAllocator_1a856f851361a6dc78e9f245913428874f" prot="public" static="no">
+        <type><ref refid="structfaiss_1_1OutputBufferConverter" kindref="compound">OutputBufferConverter</ref>&lt; size_t, <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">faiss::idx_t</ref> &gt;</type>
         <definition>using faiss::FaissResultsAllocator::LabelsConverter =  OutputBufferConverter&lt;size_t, faiss::idx_t&gt;</definition>
         <argsstring></argsstring>
         <name>LabelsConverter</name>
@@ -16,11 +16,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="249" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="249" bodyend="-1"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="244" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="244" bodyend="-1"/>
       </memberdef>
     </sectiondef>
-    <sectiondef kind="private-attrib">
-      <memberdef kind="variable" id="structfaiss_1_1FaissResultsAllocator_1a0a158db5a8cf1bb1358a8e6268afe148" prot="private" static="no" mutable="no">
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1FaissResultsAllocator_1a0a158db5a8cf1bb1358a8e6268afe148" prot="public" static="no" mutable="no">
         <type><ref refid="structfaiss_1_1RangeSearchResult" kindref="compound">faiss::RangeSearchResult</ref> *</type>
         <definition>faiss::RangeSearchResult* faiss::FaissResultsAllocator::result</definition>
         <argsstring></argsstring>
@@ -32,10 +32,10 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="248" column="30" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="248" bodyend="-1"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="243" column="30" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="243" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1FaissResultsAllocator_1a22ebea75c255135e8d623ded8df77d74" prot="private" static="no" mutable="yes">
-        <type><ref refid="structfaiss_1_1OutputBufferConverter" kindref="compound">LabelsConverter</ref></type>
+      <memberdef kind="variable" id="structfaiss_1_1FaissResultsAllocator_1a22ebea75c255135e8d623ded8df77d74" prot="public" static="no" mutable="yes">
+        <type>LabelsConverter</type>
         <definition>LabelsConverter faiss::FaissResultsAllocator::labels_converter</definition>
         <argsstring></argsstring>
         <name>labels_converter</name>
@@ -46,19 +46,19 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="250" column="29" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="250" bodyend="-1"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="245" column="29" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="245" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="structfaiss_1_1FaissResultsAllocator_1a397c4c0b3f70f84bcb9cbc15cb351a60" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1FaissResultsAllocator_1a34351f5557378cb15e9f2546df30fc69" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
         <definition>faiss::FaissResultsAllocator::FaissResultsAllocator</definition>
-        <argsstring>(faiss::RangeSearchResult *result)</argsstring>
+        <argsstring>(faiss::RangeSearchResult *result_in)</argsstring>
         <name>FaissResultsAllocator</name>
         <qualifiedname>faiss::FaissResultsAllocator::FaissResultsAllocator</qualifiedname>
         <param>
           <type><ref refid="structfaiss_1_1RangeSearchResult" kindref="compound">faiss::RangeSearchResult</ref> *</type>
-          <declname>result</declname>
+          <declname>result_in</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -66,7 +66,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="223" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="223" bodyend="225"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="218" column="5" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="218" bodyend="221"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1FaissResultsAllocator_1a90db8072231667d791a595c5e1f7a311" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>svs_runtime::SearchResultsStorage</type>
@@ -84,7 +84,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="227" column="39" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="227" bodyend="245"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="223" column="39" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="223" bodyend="241"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -108,18 +108,32 @@
         <link refid="structfaiss_1_1FaissResultsAllocator"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
+        <childnode refid="3" relation="usage">
+          <edgelabel>result</edgelabel>
+        </childnode>
+        <childnode refid="4" relation="usage">
+          <edgelabel>labels_converter</edgelabel>
+        </childnode>
+      </node>
+      <node id="4">
+        <label>faiss::OutputBufferConverter&lt; size_t, faiss::idx_t &gt;</label>
+        <link refid="structfaiss_1_1OutputBufferConverter"/>
+      </node>
+      <node id="3">
+        <label>faiss::RangeSearchResult</label>
+        <link refid="structfaiss_1_1RangeSearchResult"/>
       </node>
       <node id="2">
         <label>svs_runtime::ResultsAllocator</label>
       </node>
     </collaborationgraph>
-    <location file="faiss/svs/IndexSVSFaissUtils.h" line="222" column="1" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="222" bodyend="251"/>
+    <location file="faiss/svs/IndexSVSFaissUtils.h" line="217" column="1" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="217" bodyend="246"/>
     <listofallmembers>
       <member refid="structfaiss_1_1FaissResultsAllocator_1a90db8072231667d791a595c5e1f7a311" prot="public" virt="non-virtual"><scope>faiss::FaissResultsAllocator</scope><name>allocate</name></member>
-      <member refid="structfaiss_1_1FaissResultsAllocator_1a397c4c0b3f70f84bcb9cbc15cb351a60" prot="public" virt="non-virtual"><scope>faiss::FaissResultsAllocator</scope><name>FaissResultsAllocator</name></member>
-      <member refid="structfaiss_1_1FaissResultsAllocator_1a22ebea75c255135e8d623ded8df77d74" prot="private" virt="non-virtual"><scope>faiss::FaissResultsAllocator</scope><name>labels_converter</name></member>
-      <member refid="structfaiss_1_1FaissResultsAllocator_1a856f851361a6dc78e9f245913428874f" prot="private" virt="non-virtual"><scope>faiss::FaissResultsAllocator</scope><name>LabelsConverter</name></member>
-      <member refid="structfaiss_1_1FaissResultsAllocator_1a0a158db5a8cf1bb1358a8e6268afe148" prot="private" virt="non-virtual"><scope>faiss::FaissResultsAllocator</scope><name>result</name></member>
+      <member refid="structfaiss_1_1FaissResultsAllocator_1a34351f5557378cb15e9f2546df30fc69" prot="public" virt="non-virtual"><scope>faiss::FaissResultsAllocator</scope><name>FaissResultsAllocator</name></member>
+      <member refid="structfaiss_1_1FaissResultsAllocator_1a22ebea75c255135e8d623ded8df77d74" prot="public" virt="non-virtual"><scope>faiss::FaissResultsAllocator</scope><name>labels_converter</name></member>
+      <member refid="structfaiss_1_1FaissResultsAllocator_1a856f851361a6dc78e9f245913428874f" prot="public" virt="non-virtual"><scope>faiss::FaissResultsAllocator</scope><name>LabelsConverter</name></member>
+      <member refid="structfaiss_1_1FaissResultsAllocator_1a0a158db5a8cf1bb1358a8e6268afe148" prot="public" virt="non-virtual"><scope>faiss::FaissResultsAllocator</scope><name>result</name></member>
     </listofallmembers>
   </compounddef>
 </doxygen>

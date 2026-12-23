@@ -1,7 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1simd512bit__tpl" kind="struct" language="C++" prot="public">
     <compoundname>faiss::simd512bit_tpl</compoundname>
+    <derivedcompoundref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" prot="public" virt="non-virtual">faiss::simd16float32_tpl&lt; SIMDLevel::AVX512 &gt;</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1simd32uint16__tpl" prot="public" virt="non-virtual">faiss::simd32uint16_tpl&lt; SL512 &gt;</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1simd32uint16__tpl_3_01SIMDLevel_1_1AVX512_01_4" prot="public" virt="non-virtual">faiss::simd32uint16_tpl&lt; SIMDLevel::AVX512 &gt;</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1simd64uint8__tpl" prot="public" virt="non-virtual">faiss::simd64uint8_tpl&lt; SL512 &gt;</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1simd64uint8__tpl_3_01SIMDLevel_1_1AVX512_01_4" prot="public" virt="non-virtual">faiss::simd64uint8_tpl&lt; SIMDLevel::AVX512 &gt;</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1simd16float32__tpl" prot="public" virt="non-virtual">faiss::simd16float32_tpl&lt; SL &gt;</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1simd32uint16__tpl" prot="public" virt="non-virtual">faiss::simd32uint16_tpl&lt; SL &gt;</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1simd64uint8__tpl" prot="public" virt="non-virtual">faiss::simd64uint8_tpl&lt; SL &gt;</derivedcompoundref>
@@ -18,13 +23,31 @@
     </detaileddescription>
     <inheritancegraph>
       <node id="2">
+        <label>faiss::simd16float32_tpl&lt; SIMDLevel::AVX512 &gt;</label>
+        <link refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="7">
         <label>faiss::simd16float32_tpl&lt; SL &gt;</label>
         <link refid="structfaiss_1_1simd16float32__tpl"/>
         <childnode refid="1" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="3">
+      <node id="4">
+        <label>faiss::simd32uint16_tpl&lt; SIMDLevel::AVX512 &gt;</label>
+        <link refid="structfaiss_1_1simd32uint16__tpl_3_01SIMDLevel_1_1AVX512_01_4"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="8">
         <label>faiss::simd32uint16_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd32uint16__tpl"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="3">
+        <label>faiss::simd32uint16_tpl&lt; SL512 &gt;</label>
         <link refid="structfaiss_1_1simd32uint16__tpl"/>
         <childnode refid="1" relation="public-inheritance">
         </childnode>
@@ -33,8 +56,20 @@
         <label>faiss::simd512bit_tpl&lt; SL &gt;</label>
         <link refid="structfaiss_1_1simd512bit__tpl"/>
       </node>
-      <node id="4">
+      <node id="6">
+        <label>faiss::simd64uint8_tpl&lt; SIMDLevel::AVX512 &gt;</label>
+        <link refid="structfaiss_1_1simd64uint8__tpl_3_01SIMDLevel_1_1AVX512_01_4"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="9">
         <label>faiss::simd64uint8_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd64uint8__tpl"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="5">
+        <label>faiss::simd64uint8_tpl&lt; SL512 &gt;</label>
         <link refid="structfaiss_1_1simd64uint8__tpl"/>
         <childnode refid="1" relation="public-inheritance">
         </childnode>

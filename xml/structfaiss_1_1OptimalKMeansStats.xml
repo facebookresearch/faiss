@@ -1,0 +1,376 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1OptimalKMeansStats" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::OptimalKMeansStats</compoundname>
+    <includes refid="OptimalKMeans_8h" local="no">OptimalKMeans.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1ae19f3a8e521a08171edc5dec9790f681" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::pairs_total</definition>
+        <argsstring></argsstring>
+        <name>pairs_total</name>
+        <qualifiedname>faiss::OptimalKMeansStats::pairs_total</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>upper divisions processed </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="86" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="86" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1ab3d0ca2e27423bdbbce50243a0f7dca7" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::candidates_total</definition>
+        <argsstring></argsstring>
+        <name>candidates_total</name>
+        <qualifiedname>faiss::OptimalKMeansStats::candidates_total</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>3^L per pair </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="87" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="87" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1a0e54d0cbeef57234a7a93adf017c19d2" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::candidates_evaluated</definition>
+        <argsstring></argsstring>
+        <name>candidates_evaluated</name>
+        <qualifiedname>faiss::OptimalKMeansStats::candidates_evaluated</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>by the dense and bottom tests </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="88" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="88" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1a9e4f0f73cb2c74c9964723d4458876d7" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::entries_improved</definition>
+        <argsstring></argsstring>
+        <name>entries_improved</name>
+        <qualifiedname>faiss::OptimalKMeansStats::entries_improved</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>accumulator entries changed </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="89" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="89" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1aa3f4fc7b86e6c9a671a7dc7e756bad7e" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::pairs_skipped</definition>
+        <argsstring></argsstring>
+        <name>pairs_skipped</name>
+        <qualifiedname>faiss::OptimalKMeansStats::pairs_skipped</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>removed by the pair test (or mirrored) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="91" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="91" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1a0d17c4f70ed0c9b799024824d8264ac0" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::pairs_dense</definition>
+        <argsstring></argsstring>
+        <name>pairs_dense</name>
+        <qualifiedname>faiss::OptimalKMeansStats::pairs_dense</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>evaluated without pruning </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="92" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="92" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1a1f206ce2b380b8a131e77254187af870" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::pairs_pruned</definition>
+        <argsstring></argsstring>
+        <name>pairs_pruned</name>
+        <qualifiedname>faiss::OptimalKMeansStats::pairs_pruned</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>evaluated with the depth-first search </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="93" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="93" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1ac3bc7222202a33601913261f68aba3f3" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::guess_candidates</definition>
+        <argsstring></argsstring>
+        <name>guess_candidates</name>
+        <qualifiedname>faiss::OptimalKMeansStats::guess_candidates</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>candidates of the guess pass </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="94" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="94" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1a79f0d8253fa533aaeb17dd93f85d9df2" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::guess_improved</definition>
+        <argsstring></argsstring>
+        <name>guess_improved</name>
+        <qualifiedname>faiss::OptimalKMeansStats::guess_improved</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>accumulator updates of the guess pass </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="95" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="95" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1a60c3ed81dfcbeaa0abbd0e325d85ba68" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::nodes_tested</definition>
+        <argsstring></argsstring>
+        <name>nodes_tested</name>
+        <qualifiedname>faiss::OptimalKMeansStats::nodes_tested</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>nodes of the search that were tested </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="96" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="96" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1a8e690cd4deafced3e962dbec128f0e16" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::nodes_kept</definition>
+        <argsstring></argsstring>
+        <name>nodes_kept</name>
+        <qualifiedname>faiss::OptimalKMeansStats::nodes_kept</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>... and not skipped </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="97" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="97" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1ac3a9377c7f01199c56f4de6865ca4737" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::bottom_nodes</definition>
+        <argsstring></argsstring>
+        <name>bottom_nodes</name>
+        <qualifiedname>faiss::OptimalKMeansStats::bottom_nodes</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>level-4 nodes evaluated </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="98" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="98" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1ad7a4c5cea5ae2164b23819f160c363de" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::bottom_passes</definition>
+        <argsstring></argsstring>
+        <name>bottom_passes</name>
+        <qualifiedname>faiss::OptimalKMeansStats::bottom_passes</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>their candidates &lt;= accumulator </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="99" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="99" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1aaa2e6bef547936a685a8a3c980ae9ed5" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::items</definition>
+        <argsstring></argsstring>
+        <name>items</name>
+        <qualifiedname>faiss::OptimalKMeansStats::items</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>work items </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="100" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="100" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1a5e45faec4852385fb4c1929709da4846" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::roots_tested</definition>
+        <argsstring></argsstring>
+        <name>roots_tested</name>
+        <qualifiedname>faiss::OptimalKMeansStats::roots_tested</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>pruned engine: roots (level 11) tested </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="102" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="102" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1ae6a23f902b5367694aa594109f1d03c0" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::roots_kept</definition>
+        <argsstring></argsstring>
+        <name>roots_kept</name>
+        <qualifiedname>faiss::OptimalKMeansStats::roots_kept</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>... and kept </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="103" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="103" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1ae0da3010db3942d22f5c44bb88015298" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::leaf_hits</definition>
+        <argsstring></argsstring>
+        <name>leaf_hits</name>
+        <qualifiedname>faiss::OptimalKMeansStats::leaf_hits</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>level-3 candidates &lt;= threshold </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="104" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="104" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1a6bc6593d02498881b0dd14270cbf9689" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::samples</definition>
+        <argsstring></argsstring>
+        <name>samples</name>
+        <qualifiedname>faiss::OptimalKMeansStats::samples</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>nodes sampled to classify the pairs </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="105" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="105" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansStats_1a45c6b0bdc7ed347df088ee158eba2711" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansStats::samples_kept</definition>
+        <argsstring></argsstring>
+        <name>samples_kept</name>
+        <qualifiedname>faiss::OptimalKMeansStats::samples_kept</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>... that survived the bound test </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="106" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="106" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansStats_1aee70aafd6815c0d47397bd1f595478d0" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::OptimalKMeansStats::reset</definition>
+        <argsstring>()</argsstring>
+        <name>reset</name>
+        <qualifiedname>faiss::OptimalKMeansStats::reset</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="108" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansStats_1ab1336f46ad4fde81a55d56a19363fa23" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::OptimalKMeansStats::add</definition>
+        <argsstring>(const OptimalKMeansStats &amp;other)</argsstring>
+        <name>add</name>
+        <qualifiedname>faiss::OptimalKMeansStats::add</qualifiedname>
+        <param>
+          <type>const <ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref> &amp;</type>
+          <declname>other</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="109" column="10"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Counters of the combination of one or several blocks. </para>
+    </detaileddescription>
+    <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="85" column="1" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="85" bodyend="110"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1ab1336f46ad4fde81a55d56a19363fa23" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>add</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1ac3a9377c7f01199c56f4de6865ca4737" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>bottom_nodes</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1ad7a4c5cea5ae2164b23819f160c363de" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>bottom_passes</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1a0e54d0cbeef57234a7a93adf017c19d2" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>candidates_evaluated</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1ab3d0ca2e27423bdbbce50243a0f7dca7" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>candidates_total</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1a9e4f0f73cb2c74c9964723d4458876d7" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>entries_improved</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1ac3bc7222202a33601913261f68aba3f3" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>guess_candidates</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1a79f0d8253fa533aaeb17dd93f85d9df2" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>guess_improved</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1aaa2e6bef547936a685a8a3c980ae9ed5" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>items</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1ae0da3010db3942d22f5c44bb88015298" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>leaf_hits</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1a8e690cd4deafced3e962dbec128f0e16" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>nodes_kept</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1a60c3ed81dfcbeaa0abbd0e325d85ba68" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>nodes_tested</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1a0d17c4f70ed0c9b799024824d8264ac0" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>pairs_dense</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1a1f206ce2b380b8a131e77254187af870" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>pairs_pruned</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1aa3f4fc7b86e6c9a671a7dc7e756bad7e" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>pairs_skipped</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1ae19f3a8e521a08171edc5dec9790f681" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>pairs_total</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1aee70aafd6815c0d47397bd1f595478d0" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>reset</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1ae6a23f902b5367694aa594109f1d03c0" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>roots_kept</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1a5e45faec4852385fb4c1929709da4846" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>roots_tested</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1a6bc6593d02498881b0dd14270cbf9689" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>samples</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansStats_1a45c6b0bdc7ed347df088ee158eba2711" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansStats</scope><name>samples_kept</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

@@ -1,8 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="classfaiss_1_1ThreadedIndex" kind="class" language="C++" prot="public">
     <compoundname>faiss::ThreadedIndex</compoundname>
     <basecompoundref prot="public" virt="non-virtual">IndexT</basecompoundref>
+    <derivedcompoundref refid="classfaiss_1_1IndexReplicasTemplate" prot="public" virt="non-virtual">faiss::IndexReplicasTemplate&lt; Index &gt;</derivedcompoundref>
+    <derivedcompoundref refid="classfaiss_1_1IndexReplicasTemplate" prot="public" virt="non-virtual">faiss::IndexReplicasTemplate&lt; IndexBinary &gt;</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1IndexShardsTemplate" prot="public" virt="non-virtual">faiss::IndexShardsTemplate&lt; Index &gt;</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1IndexShardsTemplate" prot="public" virt="non-virtual">faiss::IndexShardsTemplate&lt; IndexBinary &gt;</derivedcompoundref>
     <derivedcompoundref refid="classfaiss_1_1IndexReplicasTemplate" prot="public" virt="non-virtual">faiss::IndexReplicasTemplate&lt; IndexT &gt;</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1IndexShardsTemplate" prot="public" virt="non-virtual">faiss::IndexShardsTemplate&lt; IndexT &gt;</derivedcompoundref>
     <includes refid="ThreadedIndex_8h" local="no">ThreadedIndex.h</includes>
@@ -251,7 +255,7 @@
           <declname>i</declname>
         </param>
         <briefdescription>
-<para>Returns the i-th sub-index (const version) </para>
+<para>Returns the i-th sub-index (const version). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -334,18 +338,42 @@
         <label>IndexT</label>
       </node>
       <node id="3">
+        <label>faiss::IndexReplicasTemplate&lt; Index &gt;</label>
+        <link refid="classfaiss_1_1IndexReplicasTemplate"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="4">
+        <label>faiss::IndexReplicasTemplate&lt; IndexBinary &gt;</label>
+        <link refid="classfaiss_1_1IndexReplicasTemplate"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="8">
         <label>faiss::IndexReplicasTemplate&lt; IndexT &gt;</label>
         <link refid="classfaiss_1_1IndexReplicasTemplate"/>
         <childnode refid="1" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="5">
-        <label>faiss::IndexShardsIVF&lt; Index &gt;</label>
+      <node id="6">
+        <label>faiss::IndexShardsIVF</label>
         <link refid="structfaiss_1_1IndexShardsIVF"/>
-        <childnode refid="4" relation="public-inheritance">
+        <childnode refid="5" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="4">
+      <node id="5">
+        <label>faiss::IndexShardsTemplate&lt; Index &gt;</label>
+        <link refid="structfaiss_1_1IndexShardsTemplate"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="7">
+        <label>faiss::IndexShardsTemplate&lt; IndexBinary &gt;</label>
+        <link refid="structfaiss_1_1IndexShardsTemplate"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="9">
         <label>faiss::IndexShardsTemplate&lt; IndexT &gt;</label>
         <link refid="structfaiss_1_1IndexShardsTemplate"/>
         <childnode refid="1" relation="public-inheritance">

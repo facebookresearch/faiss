@@ -1,0 +1,111 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1detail_1_1GenHammingComputerM8__x86" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::detail::GenHammingComputerM8_x86</compoundname>
+    <templateparamlist>
+      <param>
+        <type>SIMDLevel</type>
+        <declname>SL</declname>
+        <defname>SL</defname>
+      </param>
+    </templateparamlist>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1GenHammingComputerM8__x86_1a5eac04175e966bf3f66bd2cff8bb2608" prot="public" static="no" mutable="no">
+        <type>const uint64_t *</type>
+        <definition>const uint64_t* faiss::detail::GenHammingComputerM8_x86&lt; SL &gt;::a</definition>
+        <argsstring></argsstring>
+        <name>a</name>
+        <qualifiedname>faiss::detail::GenHammingComputerM8_x86::a</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="206" column="20" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="206" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1GenHammingComputerM8__x86_1a3acee1d7af835e12dcc6ae10763041bb" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::detail::GenHammingComputerM8_x86&lt; SL &gt;::n</definition>
+        <argsstring></argsstring>
+        <name>n</name>
+        <qualifiedname>faiss::detail::GenHammingComputerM8_x86::n</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="207" column="9" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="207" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1GenHammingComputerM8__x86_1aef1f82e265d493ddfef84e0387fd400c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>faiss::detail::GenHammingComputerM8_x86&lt; SL &gt;::GenHammingComputerM8_x86</definition>
+        <argsstring>(const uint8_t *a8, int code_size)</argsstring>
+        <name>GenHammingComputerM8_x86</name>
+        <qualifiedname>faiss::detail::GenHammingComputerM8_x86::GenHammingComputerM8_x86</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>a8</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>code_size</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="209" column="5" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="209" bodyend="213"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1GenHammingComputerM8__x86_1ab921967e20e593cffd1e314baf92039e" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>int faiss::detail::GenHammingComputerM8_x86&lt; SL &gt;::hamming</definition>
+        <argsstring>(const uint8_t *b8) const</argsstring>
+        <name>hamming</name>
+        <qualifiedname>faiss::detail::GenHammingComputerM8_x86::hamming</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>b8</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="215" column="9" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="215" bodyend="232"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1GenHammingComputerM8__x86_1afb8cafdad423956e21a780b150eac220" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>int faiss::detail::GenHammingComputerM8_x86&lt; SL &gt;::get_code_size</definition>
+        <argsstring>() const</argsstring>
+        <name>get_code_size</name>
+        <qualifiedname>faiss::detail::GenHammingComputerM8_x86::get_code_size</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="234" column="16" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="234" bodyend="236"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="205" column="1" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="205" bodyend="237"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputerM8__x86_1a5eac04175e966bf3f66bd2cff8bb2608" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputerM8_x86</scope><name>a</name></member>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputerM8__x86_1aef1f82e265d493ddfef84e0387fd400c" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputerM8_x86</scope><name>GenHammingComputerM8_x86</name></member>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputerM8__x86_1afb8cafdad423956e21a780b150eac220" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputerM8_x86</scope><name>get_code_size</name></member>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputerM8__x86_1ab921967e20e593cffd1e314baf92039e" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputerM8_x86</scope><name>hamming</name></member>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputerM8__x86_1a3acee1d7af835e12dcc6ae10763041bb" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputerM8_x86</scope><name>n</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

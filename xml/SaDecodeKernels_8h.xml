@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="SaDecodeKernels_8h" kind="file" language="C++">
     <compoundname>SaDecodeKernels.h</compoundname>
     <includes refid="MinMax-inl_8h" local="no">faiss/cppcontrib/sa_decode/MinMax-inl.h</includes>
@@ -14,25 +14,25 @@
         </childnode>
         <childnode refid="5" relation="include">
         </childnode>
-        <childnode refid="12" relation="include">
-        </childnode>
         <childnode refid="14" relation="include">
         </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
       </node>
-      <node id="13">
+      <node id="15">
         <label>faiss/cppcontrib/detail/CoarseBitType.h</label>
         <link refid="CoarseBitType_8h_source"/>
         <childnode refid="4" relation="include">
         </childnode>
       </node>
-      <node id="12">
+      <node id="14">
         <label>faiss/cppcontrib/sa_decode/Level2-inl.h</label>
         <link refid="Level2-inl_8h_source"/>
         <childnode refid="3" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="13" relation="include">
+        <childnode refid="15" relation="include">
         </childnode>
         <childnode refid="7" relation="include">
         </childnode>
@@ -55,7 +55,7 @@
         <childnode refid="6" relation="include">
         </childnode>
       </node>
-      <node id="14">
+      <node id="16">
         <label>faiss/cppcontrib/sa_decode/PQ-inl.h</label>
         <link refid="PQ-inl_8h_source"/>
         <childnode refid="3" relation="include">
@@ -68,15 +68,19 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="8" relation="include">
         </childnode>
-        <childnode refid="4" relation="include">
-        </childnode>
         <childnode refid="9" relation="include">
         </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="10" relation="include">
+        </childnode>
+        <childnode refid="11" relation="include">
+        </childnode>
       </node>
-      <node id="10">
+      <node id="12">
         <label>faiss/utils/fp16-inl.h</label>
         <link refid="fp16-inl_8h_source"/>
-        <childnode refid="11" relation="include">
+        <childnode refid="13" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
@@ -88,14 +92,17 @@
         </childnode>
         <childnode refid="7" relation="include">
         </childnode>
-        <childnode refid="10" relation="include">
+        <childnode refid="12" relation="include">
         </childnode>
       </node>
-      <node id="11">
+      <node id="13">
         <label>algorithm</label>
       </node>
       <node id="8">
         <label>atomic</label>
+      </node>
+      <node id="9">
+        <label>cerrno</label>
       </node>
       <node id="3">
         <label>cstddef</label>
@@ -103,8 +110,11 @@
       <node id="4">
         <label>cstdint</label>
       </node>
-      <node id="9">
+      <node id="10">
         <label>cstdio</label>
+      </node>
+      <node id="11">
+        <label>type_traits</label>
       </node>
     </incdepgraph>
     <briefdescription>
@@ -363,8 +373,8 @@
 <codeline lineno="249"><highlight class="normal"></highlight><highlight class="comment">//<sp/><sp/><sp/>doable,<sp/>but<sp/>it<sp/>was<sp/>found<sp/>to<sp/>be<sp/>slower<sp/>than<sp/>AVX2<sp/>for<sp/>real<sp/>world<sp/>applications</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="250"><highlight class="normal"></highlight><highlight class="comment">//<sp/><sp/><sp/>that<sp/>I<sp/>needed.</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="251"><highlight class="normal"></highlight><highlight class="comment">//</highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="252"><highlight class="comment">////////////////////////////////////////////////////////////////////////////////////</highlight></codeline>
-<codeline lineno="253"><highlight class="comment"></highlight><highlight class="comment">//</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="252"><highlight class="comment">////////////////////////////////////////////////////////////////////////////////////</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="253"><highlight class="normal"></highlight><highlight class="comment">//</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="254"><highlight class="normal"></highlight><highlight class="comment">//<sp/>It<sp/>is<sp/>possible<sp/>to<sp/>use<sp/>an<sp/>additional<sp/>index<sp/>wrapper<sp/>on<sp/>top<sp/>of<sp/>IVFPQ<sp/>/</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="255"><highlight class="normal"></highlight><highlight class="comment">//<sp/>Residual+PQ,<sp/>known<sp/>as<sp/>IndexRowwiseMinMax<sp/>/<sp/>IndexRowwiseMinMaxFP16.<sp/>Index</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="256"><highlight class="normal"></highlight><highlight class="comment">//<sp/>wrapper<sp/>that<sp/>performs<sp/>rowwise<sp/>normalization<sp/>to<sp/>[0,1],<sp/>preserving<sp/>the</highlight><highlight class="normal"></highlight></codeline>

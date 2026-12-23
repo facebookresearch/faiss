@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1MaybeOwnedVector" kind="struct" language="C++" prot="public">
     <compoundname>faiss::MaybeOwnedVector</compoundname>
     <templateparamlist>
@@ -20,10 +20,10 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="28" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="28" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="29" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="29" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="structfaiss_1_1MaybeOwnedVector_1a1d54ef0d9be90bed0d1d0c59fb5c16be" prot="public" static="no">
-        <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref>&lt; T &gt;</type>
+        <type>MaybeOwnedVector&lt; T &gt;</type>
         <definition>using faiss::MaybeOwnedVector&lt; T &gt;::self_type =  MaybeOwnedVector&lt;T&gt;</definition>
         <argsstring></argsstring>
         <name>self_type</name>
@@ -34,11 +34,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="29" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="29" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="30" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="30" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="typedef" id="structfaiss_1_1MaybeOwnedVector_1ab50fbe697bc306c49f721e7250bc383d" prot="public" static="no">
-        <type>typename std::vector&lt; T &gt;::iterator</type>
-        <definition>using faiss::MaybeOwnedVector&lt; T &gt;::iterator =  typename std::vector&lt;T&gt;::iterator</definition>
+      <memberdef kind="typedef" id="structfaiss_1_1MaybeOwnedVector_1a23e1cfaaf2d38007cd3e3fa1d65380fb" prot="public" static="no">
+        <type>T *</type>
+        <definition>using faiss::MaybeOwnedVector&lt; T &gt;::iterator =  T*</definition>
         <argsstring></argsstring>
         <name>iterator</name>
         <qualifiedname>faiss::MaybeOwnedVector::iterator</qualifiedname>
@@ -48,11 +48,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="30" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="30" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="31" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="31" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="typedef" id="structfaiss_1_1MaybeOwnedVector_1ae99c0e770fe1fe7ce8ef9f2764949f49" prot="public" static="no">
-        <type>typename std::vector&lt; T &gt;::const_iterator</type>
-        <definition>using faiss::MaybeOwnedVector&lt; T &gt;::const_iterator =  typename std::vector&lt;T&gt;::const_iterator</definition>
+      <memberdef kind="typedef" id="structfaiss_1_1MaybeOwnedVector_1a4c2acafaeab1db7d1907da23717da535" prot="public" static="no">
+        <type>const T *</type>
+        <definition>using faiss::MaybeOwnedVector&lt; T &gt;::const_iterator =  const T*</definition>
         <argsstring></argsstring>
         <name>const_iterator</name>
         <qualifiedname>faiss::MaybeOwnedVector::const_iterator</qualifiedname>
@@ -62,7 +62,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="31" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="31" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="32" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="32" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="structfaiss_1_1MaybeOwnedVector_1a133109cf31c8da9142ed5f16ba758cbc" prot="public" static="no">
         <type>typename std::vector&lt; T &gt;::size_type</type>
@@ -76,7 +76,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="32" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="32" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="33" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="33" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-attrib">
@@ -93,7 +93,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="34" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="34" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="35" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="35" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1MaybeOwnedVector_1a234101972588711108383cb92c8fe2a9" prot="public" static="no" mutable="no">
         <type>std::vector&lt; T &gt;</type>
@@ -107,7 +107,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="37" column="17" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="37" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="38" column="17" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="38" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1MaybeOwnedVector_1ac671adaffb62c64a13e051a87eef2435" prot="public" static="no" mutable="no">
         <type>T *</type>
@@ -122,7 +122,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="40" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="40" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="41" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="41" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1MaybeOwnedVector_1a7175a37341e462c0cf50cf22174c3ba3" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -137,7 +137,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="42" column="12" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="42" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="43" column="12" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="43" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1MaybeOwnedVector_1abf6037a45619877647227151b11f4883" prot="public" static="no" mutable="no">
         <type>std::shared_ptr&lt; <ref refid="structfaiss_1_1MaybeOwnedVectorOwner" kindref="compound">MaybeOwnedVectorOwner</ref> &gt;</type>
@@ -151,7 +151,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="46" column="21" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="46" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="47" column="21" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="47" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1MaybeOwnedVector_1ad930ec112e09eeb027c634f590afd8ee" prot="public" static="no" mutable="no">
         <type>T *</type>
@@ -166,7 +166,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="49" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="49" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="50" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="50" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1MaybeOwnedVector_1a4574312cd190267ffe01350c2def26b3" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -181,7 +181,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="51" column="12" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="51" bodyend="-1"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="52" column="12" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="52" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -197,7 +197,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="53" column="5"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="54" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1aedacf52f62070b5574c0585695fb2dff" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <type></type>
@@ -215,7 +215,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="54" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="54" bodyend="60"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="55" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="55" bodyend="61"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1ac78978ea8620e5d18f593264b18ae9be" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <type></type>
@@ -233,7 +233,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="62" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="62" bodyend="67"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="63" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="63" bodyend="68"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1ae274bd543f038ac5b741a4872ab41266" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -242,7 +242,7 @@
         <name>MaybeOwnedVector</name>
         <qualifiedname>faiss::MaybeOwnedVector::MaybeOwnedVector</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref> &amp;</type>
+          <type>const MaybeOwnedVector &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -251,7 +251,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="69" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="69" bodyend="84"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="70" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="70" bodyend="85"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1ac2490b02d11bddf520889c8b29e63035" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -260,7 +260,7 @@
         <name>MaybeOwnedVector</name>
         <qualifiedname>faiss::MaybeOwnedVector::MaybeOwnedVector</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref> &amp;&amp;</type>
+          <type>MaybeOwnedVector &amp;&amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -269,16 +269,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="86" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="86" bodyend="102"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="87" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="87" bodyend="103"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1aa87aa6e038621be7a5b70c81ee41bc7b" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref> &amp;</type>
+        <type>MaybeOwnedVector &amp;</type>
         <definition>MaybeOwnedVector &amp; faiss::MaybeOwnedVector&lt; T &gt;::operator=</definition>
         <argsstring>(const MaybeOwnedVector &amp;other)</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::MaybeOwnedVector::operator=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref> &amp;</type>
+          <type>const MaybeOwnedVector &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -287,16 +287,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="104" column="22" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="104" bodyend="115"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="105" column="22" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="105" bodyend="116"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a10d5cb6001a9643b53e24ad42287fe86" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref> &amp;</type>
+        <type>MaybeOwnedVector &amp;</type>
         <definition>MaybeOwnedVector &amp; faiss::MaybeOwnedVector&lt; T &gt;::operator=</definition>
         <argsstring>(MaybeOwnedVector &amp;&amp;other)</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::MaybeOwnedVector::operator=</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref> &amp;&amp;</type>
+          <type>MaybeOwnedVector &amp;&amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -305,7 +305,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="117" column="22" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="117" bodyend="128"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="118" column="22" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="118" bodyend="129"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1aaec95112ed1e68cc48b35406ea7be00d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -323,7 +323,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="130" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="130" bodyend="136"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="131" column="5" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="131" bodyend="137"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a8816f7a1dddc67ee37e32f2e76e445ea" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>const T *</type>
@@ -337,7 +337,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="154" column="13" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="154" bodyend="156"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="155" column="13" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="155" bodyend="157"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1aa0239dd49c97f9f2d01cca61a27175d5" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>T *</type>
@@ -351,7 +351,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="158" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="158" bodyend="160"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="159" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="159" bodyend="161"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1abfec9cee5e11a6a937b5b19872895640" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>size_t</type>
@@ -365,7 +365,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="162" column="12" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="162" bodyend="164"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="163" column="12" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="163" bodyend="165"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a363524ae772ae100139c3af21a08a386" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>size_t</type>
@@ -379,7 +379,35 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="166" column="12" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="166" bodyend="168"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="167" column="12" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="167" bodyend="169"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a109bb147cf08a68680e7fa64296c2cc6" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool faiss::MaybeOwnedVector&lt; T &gt;::empty</definition>
+        <argsstring>() const</argsstring>
+        <name>empty</name>
+        <qualifiedname>faiss::MaybeOwnedVector::empty</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/maybe_owned_vector.h" line="171" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="171" bodyend="173"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a3dc369c1bdb9c78b00d94e67ea9befd3" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>size_t</type>
+        <definition>size_t faiss::MaybeOwnedVector&lt; T &gt;::capacity</definition>
+        <argsstring>() const</argsstring>
+        <name>capacity</name>
+        <qualifiedname>faiss::MaybeOwnedVector::capacity</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/maybe_owned_vector.h" line="175" column="12" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="175" bodyend="177"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a646ccabd85e38f38ed3244070709824d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>T &amp;</type>
@@ -397,7 +425,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="170" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="170" bodyend="172"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="179" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="179" bodyend="181"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a929b09afed3f8413d39080cc8d9a3956" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>const T &amp;</type>
@@ -415,16 +443,72 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="174" column="13" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="174" bodyend="176"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="183" column="13" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="183" bodyend="185"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a37b472d5fbaafec3f68673f4503af8e8" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a68075d789571d1f62fb76672327c7127" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>T &amp;</type>
+        <definition>T &amp; faiss::MaybeOwnedVector&lt; T &gt;::front</definition>
+        <argsstring>()</argsstring>
+        <name>front</name>
+        <qualifiedname>faiss::MaybeOwnedVector::front</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/maybe_owned_vector.h" line="187" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="187" bodyend="189"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a6473fd0fd5af6fba858a0deaa7bfdba9" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const T &amp;</type>
+        <definition>const T &amp; faiss::MaybeOwnedVector&lt; T &gt;::front</definition>
+        <argsstring>() const</argsstring>
+        <name>front</name>
+        <qualifiedname>faiss::MaybeOwnedVector::front</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/maybe_owned_vector.h" line="191" column="13" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="191" bodyend="193"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a40737815d96828964e4921136ce86c97" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>T &amp;</type>
+        <definition>T &amp; faiss::MaybeOwnedVector&lt; T &gt;::back</definition>
+        <argsstring>()</argsstring>
+        <name>back</name>
+        <qualifiedname>faiss::MaybeOwnedVector::back</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/maybe_owned_vector.h" line="195" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="195" bodyend="197"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a11c10f5cfcdd7036dedcda70e73ee56b" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const T &amp;</type>
+        <definition>const T &amp; faiss::MaybeOwnedVector&lt; T &gt;::back</definition>
+        <argsstring>() const</argsstring>
+        <name>back</name>
+        <qualifiedname>faiss::MaybeOwnedVector::back</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/maybe_owned_vector.h" line="199" column="13" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="199" bodyend="201"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a227e28c035cec264504d760516937a51" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>T &amp;</type>
         <definition>T &amp; faiss::MaybeOwnedVector&lt; T &gt;::at</definition>
-        <argsstring>(size_type pos)</argsstring>
+        <argsstring>(const size_t pos)</argsstring>
         <name>at</name>
         <qualifiedname>faiss::MaybeOwnedVector::at</qualifiedname>
         <param>
-          <type>size_type</type>
+          <type>const size_t</type>
           <declname>pos</declname>
         </param>
         <briefdescription>
@@ -433,16 +517,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="178" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="178" bodyend="184"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="203" column="7" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="203" bodyend="207"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1adb3992c571c2a567799a3211f2c28f08" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a19d3f517c367b4ad10ddd4a9126f0f84" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>const T &amp;</type>
         <definition>const T &amp; faiss::MaybeOwnedVector&lt; T &gt;::at</definition>
-        <argsstring>(size_type pos) const</argsstring>
+        <argsstring>(const size_t pos) const</argsstring>
         <name>at</name>
         <qualifiedname>faiss::MaybeOwnedVector::at</qualifiedname>
         <param>
-          <type>size_type</type>
+          <type>const size_t</type>
           <declname>pos</declname>
         </param>
         <briefdescription>
@@ -451,7 +535,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="186" column="13" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="186" bodyend="192"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="209" column="13" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="209" bodyend="213"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a252bfdff76414f9ec438471d4117fbb4" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>iterator</type>
@@ -465,7 +549,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="194" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="194" bodyend="200"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="215" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="215" bodyend="217"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a0c90e4d30187a769cdff0da8f10c9e15" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>const_iterator</type>
@@ -479,7 +563,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="202" column="20" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="202" bodyend="208"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="219" column="20" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="219" bodyend="221"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a0b20967c724b81318c7e3da0f7ece288" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>iterator</type>
@@ -493,7 +577,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="210" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="210" bodyend="216"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="223" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="223" bodyend="225"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1ac8a572a1980343759c37047f58a8cfa4" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>const_iterator</type>
@@ -507,7 +591,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="218" column="20" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="218" bodyend="224"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="227" column="20" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="227" bodyend="229"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a31f97104972102b0548ebfad3846f25c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>iterator</type>
@@ -529,7 +613,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="226" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="226" bodyend="236"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="231" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="231" bodyend="243"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a52b67670d622369ded4579379b8bf962" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -560,7 +644,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="239" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="239" bodyend="249"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="246" column="14" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="246" bodyend="257"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a50204f6efd583ae275282d463c8f87a3" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -574,7 +658,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="251" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="251" bodyend="259"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="259" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="259" bodyend="267"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a2bc9aa850ae6f8dc31569c429fa1cb52" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -592,7 +676,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="261" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="261" bodyend="269"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="269" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="269" bodyend="277"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a39dc60a2a0c2d62d8fe39f9fc9f333fa" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -614,12 +698,66 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="271" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="271" bodyend="279"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="279" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="279" bodyend="287"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a979bbd0b5447e703bad7bb7276dbc2cc" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::MaybeOwnedVector&lt; T &gt;::assign</definition>
+        <argsstring>(const size_t new_size, const value_type v)</argsstring>
+        <name>assign</name>
+        <qualifiedname>faiss::MaybeOwnedVector::assign</qualifiedname>
+        <param>
+          <type>const size_t</type>
+          <declname>new_size</declname>
+        </param>
+        <param>
+          <type>const value_type</type>
+          <declname>v</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/maybe_owned_vector.h" line="289" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="289" bodyend="297"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a85a50e09aeb70a6145b16c3072e0436b" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::MaybeOwnedVector&lt; T &gt;::push_back</definition>
+        <argsstring>(const value_type v)</argsstring>
+        <name>push_back</name>
+        <qualifiedname>faiss::MaybeOwnedVector::push_back</qualifiedname>
+        <param>
+          <type>const value_type</type>
+          <declname>v</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/maybe_owned_vector.h" line="299" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="299" bodyend="307"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a971ce7741704729d7e8b7705da999f32" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::MaybeOwnedVector&lt; T &gt;::pop_back</definition>
+        <argsstring>()</argsstring>
+        <name>pop_back</name>
+        <qualifiedname>faiss::MaybeOwnedVector::pop_back</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/maybe_owned_vector.h" line="309" column="10" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="309" bodyend="316"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-func">
       <memberdef kind="function" id="structfaiss_1_1MaybeOwnedVector_1a25df948e94e224d5012b6c9a9822c731" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref></type>
+        <type>MaybeOwnedVector</type>
         <definition>static MaybeOwnedVector faiss::MaybeOwnedVector&lt; T &gt;::create_view</definition>
         <argsstring>(void *address, const size_t n_elements, const std::shared_ptr&lt; MaybeOwnedVectorOwner &gt; &amp;owner)</argsstring>
         <name>create_view</name>
@@ -642,7 +780,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="138" column="29" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="138" bodyend="152"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="139" column="29" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="139" bodyend="153"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="friend">
@@ -653,11 +791,11 @@
         <name>swap</name>
         <qualifiedname>faiss::MaybeOwnedVector::swap</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">self_type</ref> &amp;</type>
+          <type>self_type &amp;</type>
           <declname>a</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">self_type</ref> &amp;</type>
+          <type>self_type &amp;</type>
           <declname>b</declname>
         </param>
         <briefdescription>
@@ -666,33 +804,40 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/maybe_owned_vector.h" line="281" column="17" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="281" bodyend="289"/>
+        <location file="faiss/impl/maybe_owned_vector.h" line="318" column="17" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="318" bodyend="326"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/impl/maybe_owned_vector.h" line="27" column="1" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="27" bodyend="290"/>
+    <location file="faiss/impl/maybe_owned_vector.h" line="28" column="1" bodyfile="faiss/impl/maybe_owned_vector.h" bodystart="28" bodyend="327"/>
     <listofallmembers>
-      <member refid="structfaiss_1_1MaybeOwnedVector_1a37b472d5fbaafec3f68673f4503af8e8" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>at</name></member>
-      <member refid="structfaiss_1_1MaybeOwnedVector_1adb3992c571c2a567799a3211f2c28f08" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>at</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a979bbd0b5447e703bad7bb7276dbc2cc" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>assign</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a227e28c035cec264504d760516937a51" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>at</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a19d3f517c367b4ad10ddd4a9126f0f84" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>at</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a40737815d96828964e4921136ce86c97" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>back</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a11c10f5cfcdd7036dedcda70e73ee56b" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>back</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a252bfdff76414f9ec438471d4117fbb4" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>begin</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a0c90e4d30187a769cdff0da8f10c9e15" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>begin</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a363524ae772ae100139c3af21a08a386" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>byte_size</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1ad930ec112e09eeb027c634f590afd8ee" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>c_ptr</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a4574312cd190267ffe01350c2def26b3" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>c_size</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a3dc369c1bdb9c78b00d94e67ea9befd3" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>capacity</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a50204f6efd583ae275282d463c8f87a3" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>clear</name></member>
-      <member refid="structfaiss_1_1MaybeOwnedVector_1ae99c0e770fe1fe7ce8ef9f2764949f49" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>const_iterator</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a4c2acafaeab1db7d1907da23717da535" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>const_iterator</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a25df948e94e224d5012b6c9a9822c731" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>create_view</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a8816f7a1dddc67ee37e32f2e76e445ea" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>data</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1aa0239dd49c97f9f2d01cca61a27175d5" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>data</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a109bb147cf08a68680e7fa64296c2cc6" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>empty</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a0b20967c724b81318c7e3da0f7ece288" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>end</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1ac8a572a1980343759c37047f58a8cfa4" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>end</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a31f97104972102b0548ebfad3846f25c" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>erase</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a68075d789571d1f62fb76672327c7127" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>front</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a6473fd0fd5af6fba858a0deaa7bfdba9" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>front</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a52b67670d622369ded4579379b8bf962" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>insert</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a377d1af938d0d8b7314854988a955924" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>is_owned</name></member>
-      <member refid="structfaiss_1_1MaybeOwnedVector_1ab50fbe697bc306c49f721e7250bc383d" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>iterator</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a23e1cfaaf2d38007cd3e3fa1d65380fb" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>iterator</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1abd9c96ddcb45030f72aa0ee02592bd19" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>MaybeOwnedVector</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1aedacf52f62070b5574c0585695fb2dff" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>MaybeOwnedVector</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1ac78978ea8620e5d18f593264b18ae9be" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>MaybeOwnedVector</name></member>
@@ -705,6 +850,8 @@
       <member refid="structfaiss_1_1MaybeOwnedVector_1a929b09afed3f8413d39080cc8d9a3956" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>operator[]</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a234101972588711108383cb92c8fe2a9" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>owned_data</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1abf6037a45619877647227151b11f4883" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>owner</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a971ce7741704729d7e8b7705da999f32" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>pop_back</name></member>
+      <member refid="structfaiss_1_1MaybeOwnedVector_1a85a50e09aeb70a6145b16c3072e0436b" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>push_back</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a2bc9aa850ae6f8dc31569c429fa1cb52" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>resize</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a39dc60a2a0c2d62d8fe39f9fc9f333fa" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>resize</name></member>
       <member refid="structfaiss_1_1MaybeOwnedVector_1a1d54ef0d9be90bed0d1d0c59fb5c16be" prot="public" virt="non-virtual"><scope>faiss::MaybeOwnedVector</scope><name>self_type</name></member>

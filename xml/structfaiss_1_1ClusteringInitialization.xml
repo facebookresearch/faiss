@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1ClusteringInitialization" kind="struct" language="C++" prot="public">
     <compoundname>faiss::ClusteringInitialization</compoundname>
     <includes refid="ClusteringInitialization_8h" local="no">ClusteringInitialization.h</includes>
@@ -186,102 +186,6 @@
         <location file="faiss/impl/ClusteringInitialization.h" line="84" column="10"/>
       </memberdef>
     </sectiondef>
-    <sectiondef kind="private-func">
-      <memberdef kind="function" id="structfaiss_1_1ClusteringInitialization_1aba72762f494c115e190075893fad22d9" prot="private" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type>void</type>
-        <definition>void faiss::ClusteringInitialization::init_random</definition>
-        <argsstring>(size_t n, const float *x, float *centroids) const</argsstring>
-        <name>init_random</name>
-        <qualifiedname>faiss::ClusteringInitialization::init_random</qualifiedname>
-        <param>
-          <type>size_t</type>
-          <declname>n</declname>
-        </param>
-        <param>
-          <type>const float *</type>
-          <declname>x</declname>
-        </param>
-        <param>
-          <type>float *</type>
-          <declname>centroids</declname>
-        </param>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/impl/ClusteringInitialization.h" line="92" column="10"/>
-      </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1ClusteringInitialization_1a355fac6e088fc168b5a496fb25581bff" prot="private" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type>void</type>
-        <definition>void faiss::ClusteringInitialization::init_kmeans_plus_plus</definition>
-        <argsstring>(size_t n, const float *x, float *centroids, size_t n_existing_centroids, const float *existing_centroids) const</argsstring>
-        <name>init_kmeans_plus_plus</name>
-        <qualifiedname>faiss::ClusteringInitialization::init_kmeans_plus_plus</qualifiedname>
-        <param>
-          <type>size_t</type>
-          <declname>n</declname>
-        </param>
-        <param>
-          <type>const float *</type>
-          <declname>x</declname>
-        </param>
-        <param>
-          <type>float *</type>
-          <declname>centroids</declname>
-        </param>
-        <param>
-          <type>size_t</type>
-          <declname>n_existing_centroids</declname>
-        </param>
-        <param>
-          <type>const float *</type>
-          <declname>existing_centroids</declname>
-        </param>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/impl/ClusteringInitialization.h" line="93" column="10"/>
-      </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1ClusteringInitialization_1a0742d5fbead8c4a3d0b724fff7703c6c" prot="private" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type>void</type>
-        <definition>void faiss::ClusteringInitialization::init_afkmc2</definition>
-        <argsstring>(size_t n, const float *x, float *centroids, size_t n_existing_centroids, const float *existing_centroids) const</argsstring>
-        <name>init_afkmc2</name>
-        <qualifiedname>faiss::ClusteringInitialization::init_afkmc2</qualifiedname>
-        <param>
-          <type>size_t</type>
-          <declname>n</declname>
-        </param>
-        <param>
-          <type>const float *</type>
-          <declname>x</declname>
-        </param>
-        <param>
-          <type>float *</type>
-          <declname>centroids</declname>
-        </param>
-        <param>
-          <type>size_t</type>
-          <declname>n_existing_centroids</declname>
-        </param>
-        <param>
-          <type>const float *</type>
-          <declname>existing_centroids</declname>
-        </param>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/impl/ClusteringInitialization.h" line="99" column="10"/>
-      </memberdef>
-    </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
@@ -295,15 +199,12 @@
 <codeline><highlight class="normal">init.init_centroids(n,<sp/>x,<sp/>centroids.data());</highlight></codeline>
 </programlisting> </para>
     </detaileddescription>
-    <location file="faiss/impl/ClusteringInitialization.h" line="55" column="1" bodyfile="faiss/impl/ClusteringInitialization.h" bodystart="55" bodyend="105"/>
+    <location file="faiss/impl/ClusteringInitialization.h" line="55" column="1" bodyfile="faiss/impl/ClusteringInitialization.h" bodystart="55" bodyend="90"/>
     <listofallmembers>
       <member refid="structfaiss_1_1ClusteringInitialization_1a244ebadcd27f0a3249be8ded7d1a56fe" prot="public" virt="non-virtual"><scope>faiss::ClusteringInitialization</scope><name>afkmc2_chain_length</name></member>
       <member refid="structfaiss_1_1ClusteringInitialization_1a1f7017b5a5da60799fef0174b9da9b7c" prot="public" virt="non-virtual"><scope>faiss::ClusteringInitialization</scope><name>ClusteringInitialization</name></member>
       <member refid="structfaiss_1_1ClusteringInitialization_1aab275fd7003b0676edc68eb8fb6546f6" prot="public" virt="non-virtual"><scope>faiss::ClusteringInitialization</scope><name>d</name></member>
-      <member refid="structfaiss_1_1ClusteringInitialization_1a0742d5fbead8c4a3d0b724fff7703c6c" prot="private" virt="non-virtual"><scope>faiss::ClusteringInitialization</scope><name>init_afkmc2</name></member>
       <member refid="structfaiss_1_1ClusteringInitialization_1acaa44c3fbc3f902346d16c67c1fa7c4e" prot="public" virt="non-virtual"><scope>faiss::ClusteringInitialization</scope><name>init_centroids</name></member>
-      <member refid="structfaiss_1_1ClusteringInitialization_1a355fac6e088fc168b5a496fb25581bff" prot="private" virt="non-virtual"><scope>faiss::ClusteringInitialization</scope><name>init_kmeans_plus_plus</name></member>
-      <member refid="structfaiss_1_1ClusteringInitialization_1aba72762f494c115e190075893fad22d9" prot="private" virt="non-virtual"><scope>faiss::ClusteringInitialization</scope><name>init_random</name></member>
       <member refid="structfaiss_1_1ClusteringInitialization_1a55068b0a6764556604ad607223dae73f" prot="public" virt="non-virtual"><scope>faiss::ClusteringInitialization</scope><name>k</name></member>
       <member refid="structfaiss_1_1ClusteringInitialization_1a3d3010b30c4d34535760d0fbf12888f3" prot="public" virt="non-virtual"><scope>faiss::ClusteringInitialization</scope><name>method</name></member>
       <member refid="structfaiss_1_1ClusteringInitialization_1a8935dc7b67f3bee62b8b823642ea53ac" prot="public" virt="non-virtual"><scope>faiss::ClusteringInitialization</scope><name>seed</name></member>

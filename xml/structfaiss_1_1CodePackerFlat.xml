@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1CodePackerFlat" kind="struct" language="C++" prot="public">
     <compoundname>faiss::CodePackerFlat</compoundname>
     <basecompoundref refid="structfaiss_1_1CodePacker" prot="public" virt="non-virtual">faiss::CodePacker</basecompoundref>
@@ -24,7 +24,7 @@
         <location file="faiss/impl/CodePacker.h" line="66" column="14"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1CodePackerFlat_1a969e72bab9198d9d3143c430bf9dc2cf" prot="public" static="no" const="yes" explicit="no" inline="no" final="yes" virt="virtual">
-        <type><ref refid="structfaiss_1_1CodePacker" kindref="compound">CodePacker</ref> *</type>
+        <type>CodePacker *</type>
         <definition>CodePacker * faiss::CodePackerFlat::clone</definition>
         <argsstring>() const final</argsstring>
         <name>clone</name>

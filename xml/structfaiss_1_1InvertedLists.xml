@@ -1,15 +1,16 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1InvertedLists" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::InvertedLists</compoundname>
     <derivedcompoundref refid="structfaiss_1_1ArrayInvertedLists" prot="public" virt="non-virtual">faiss::ArrayInvertedLists</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1BlockInvertedLists" prot="public" virt="non-virtual">faiss::BlockInvertedLists</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1CappedInvertedLists" prot="public" virt="non-virtual">faiss::CappedInvertedLists</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1OnDiskInvertedLists" prot="public" virt="non-virtual">faiss::OnDiskInvertedLists</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1RaBitQSSDInvertedLists" prot="public" virt="non-virtual">faiss::RaBitQSSDInvertedLists</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1ReadOnlyInvertedLists" prot="public" virt="non-virtual">faiss::ReadOnlyInvertedLists</derivedcompoundref>
     <includes refid="InvertedLists_8h" local="no">InvertedLists.h</includes>
-    <innerclass refid="structfaiss_1_1InvertedLists_1_1ScopedCodes" prot="public">faiss::InvertedLists::ScopedCodes</innerclass>
     <innerclass refid="structfaiss_1_1InvertedLists_1_1ScopedIds" prot="public">faiss::InvertedLists::ScopedIds</innerclass>
+    <innerclass refid="structfaiss_1_1InvertedLists_1_1ScopedCodes" prot="public">faiss::InvertedLists::ScopedCodes</innerclass>
     <sectiondef kind="public-type">
       <memberdef kind="enum" id="structfaiss_1_1InvertedLists_1a102adbbc3c4457ab23932e9113d98573" prot="public" static="no" strong="no">
         <type>int</type>
@@ -175,15 +176,16 @@
         <argsstring>(size_t list_no) const =0</argsstring>
         <name>list_size</name>
         <qualifiedname>faiss::InvertedLists::list_size</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1a6b31daaea6703be4f1e55d5d01b301ff">list_size</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedLists_1af43d3f5c5bd897205853b289603fb42b">list_size</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1af8330d7cdc185533a1286e3413810c5e">list_size</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1ab58bf7449476fc4638bc0a004f7ecb07">list_size</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a6398b7faee56b47f1f9817f3763fef01">list_size</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a5c400887da892a68ce47eff56e30dffc">list_size</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a779b6acbcdf29e87fac19ea07c50065c">list_size</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1a6b31daaea6703be4f1e55d5d01b301ff">list_size</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1a7a8678bf14d55e5f9a35782dbaf36d57">list_size</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1af8330d7cdc185533a1286e3413810c5e">list_size</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a5c400887da892a68ce47eff56e30dffc">list_size</reimplementedby>
         <reimplementedby refid="structfaiss_1_1OnDiskInvertedLists_1a19b264dfe5a541c1427d3b635ad887f5">list_size</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedLists_1a798b5ad8ef73579de1fe42c333dedeb3">list_size</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1ab58bf7449476fc4638bc0a004f7ecb07">list_size</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a779b6acbcdf29e87fac19ea07c50065c">list_size</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a6398b7faee56b47f1f9817f3763fef01">list_size</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>list_no</declname>
@@ -203,15 +205,16 @@
         <argsstring>(size_t list_no) const =0</argsstring>
         <name>get_codes</name>
         <qualifiedname>faiss::InvertedLists::get_codes</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1a4211d21b66c4bd3007749b2ec94c6cb3">get_codes</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedLists_1abf4ab66d09d8a1b707dddc77d0c2e8fc">get_codes</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1a3a69cb5d1c05fa6b583672c459ecc4a6">get_codes</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1a95e1c091bea8695c6df29ed87b3cf0d9">get_codes</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a112f9458bd91ca5dbed2cb6d090a0034">get_codes</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a4376b14cd4e349d51848995c102659af">get_codes</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a95ceccb099d392f36747982d2a44f811">get_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1a4211d21b66c4bd3007749b2ec94c6cb3">get_codes</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1aa8c3df32a1952451d5607ddd06d3bcc8">get_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1a3a69cb5d1c05fa6b583672c459ecc4a6">get_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a4376b14cd4e349d51848995c102659af">get_codes</reimplementedby>
         <reimplementedby refid="structfaiss_1_1OnDiskInvertedLists_1a1695e1d8d64a00e8e5f57ebf2210cb87">get_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedLists_1a28603b98e2e99a4d5ec7842e28680aa2">get_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1a95e1c091bea8695c6df29ed87b3cf0d9">get_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a95ceccb099d392f36747982d2a44f811">get_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a112f9458bd91ca5dbed2cb6d090a0034">get_codes</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>list_no</declname>
@@ -229,20 +232,21 @@
         <location file="faiss/invlists/InvertedLists.h" line="84" column="27"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedLists_1a3ada775764613c5491e95096232df8cc" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
-        <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+        <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
         <definition>virtual const idx_t * faiss::InvertedLists::get_ids</definition>
         <argsstring>(size_t list_no) const =0</argsstring>
         <name>get_ids</name>
         <qualifiedname>faiss::InvertedLists::get_ids</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1aeb46ebb014de3475e418519e958e038e">get_ids</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedLists_1a525f43baf797fae9c75ed9b227ac657d">get_ids</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1ab426f640ebd323a8d862a04af73ccd3c">get_ids</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1abffe34ea34c6c8cc8b1bbf5933c5e594">get_ids</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a061e9123a506a65a2b72994ae3edc9b7">get_ids</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a924d45d2ab3809c728e7b02ec569b2ba">get_ids</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a8c7573f61358157603dd64afeadc8831">get_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1aeb46ebb014de3475e418519e958e038e">get_ids</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1a41f569d33cb9d496ac267fbca584baca">get_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1ab426f640ebd323a8d862a04af73ccd3c">get_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a924d45d2ab3809c728e7b02ec569b2ba">get_ids</reimplementedby>
         <reimplementedby refid="structfaiss_1_1OnDiskInvertedLists_1a52575d13fb83bdc9bd7a3af94db2ba82">get_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedLists_1a60781318423b6c701d933715a370d8a5">get_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1abffe34ea34c6c8cc8b1bbf5933c5e594">get_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a8c7573f61358157603dd64afeadc8831">get_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a061e9123a506a65a2b72994ae3edc9b7">get_ids</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>list_no</declname>
@@ -265,13 +269,13 @@
         <argsstring>(size_t list_no, const uint8_t *codes) const</argsstring>
         <name>release_codes</name>
         <qualifiedname>faiss::InvertedLists::release_codes</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1ad431aa76dc678d71747dcbc9379d123a">release_codes</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1a362456fac3002d1a5625a13dbfc0752b">release_codes</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a331222282fb32dc55d6f5847bbd1c848">release_codes</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a64e66ef4c7dc387091f533cc61d88273">release_codes</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a5bec50625876ae22b9d092da7ab4fa31">release_codes</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1a4beb53b44b44130d47f3ea5a298544f2">release_codes</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedListsPanorama_1a43c502e6d4dbbab5bf359cea2f452c1c">release_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1a4beb53b44b44130d47f3ea5a298544f2">release_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1ad431aa76dc678d71747dcbc9379d123a">release_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a64e66ef4c7dc387091f533cc61d88273">release_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1a362456fac3002d1a5625a13dbfc0752b">release_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a5bec50625876ae22b9d092da7ab4fa31">release_codes</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a331222282fb32dc55d6f5847bbd1c848">release_codes</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>list_no</declname>
@@ -295,18 +299,19 @@
         <argsstring>(size_t list_no, const idx_t *ids) const</argsstring>
         <name>release_ids</name>
         <qualifiedname>faiss::InvertedLists::release_ids</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1aa987a3ecea9f4df3340fd8c21f5d7000">release_ids</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1ad3001048c22bcff5a1a8fb3c13d6a9ca">release_ids</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a3048d4656332d160502cd95b22b53be5">release_ids</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a86c8d8c022c79c32b3f776f2ad4f3b1e">release_ids</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a50592d220d8c2cef81bb8da4ec9f453e">release_ids</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1a2128c06881878ab6b6643cab8b0f9e3d">release_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1aa987a3ecea9f4df3340fd8c21f5d7000">release_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a86c8d8c022c79c32b3f776f2ad4f3b1e">release_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedLists_1ae3348c80db5f14651e64b67cd04748e2">release_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1ad3001048c22bcff5a1a8fb3c13d6a9ca">release_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a50592d220d8c2cef81bb8da4ec9f453e">release_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a3048d4656332d160502cd95b22b53be5">release_ids</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>list_no</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>ids</declname>
         </param>
         <briefdescription>
@@ -319,17 +324,18 @@
         <location file="faiss/invlists/InvertedLists.h" line="97" column="18"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedLists_1ac1fb72410cefa4f4d28ec90677c02ab3" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>virtual idx_t faiss::InvertedLists::get_single_id</definition>
         <argsstring>(size_t list_no, size_t offset) const</argsstring>
         <name>get_single_id</name>
         <qualifiedname>faiss::InvertedLists::get_single_id</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1a87091687f5fcc023f1db4c0f8c2c36da">get_single_id</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1a929db2bf665fa28d7085fde76d0a371f">get_single_id</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a568b36928c391086da14f36eaf005fea">get_single_id</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1af0d9f7b61caef91e30124b0f7a9d44b9">get_single_id</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a620a47c96baabbcf3077071651f6e658">get_single_id</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1ad7cddaeb39023ae874123c4104d5efe8">get_single_id</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1a87091687f5fcc023f1db4c0f8c2c36da">get_single_id</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1af0d9f7b61caef91e30124b0f7a9d44b9">get_single_id</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedLists_1a50fe18ea0bff8e3a8b9f8cb400490ac3">get_single_id</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1a929db2bf665fa28d7085fde76d0a371f">get_single_id</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a620a47c96baabbcf3077071651f6e658">get_single_id</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a568b36928c391086da14f36eaf005fea">get_single_id</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>list_no</declname>
@@ -356,12 +362,12 @@
         <name>get_single_code</name>
         <qualifiedname>faiss::InvertedLists::get_single_code</qualifiedname>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedListsPanorama_1a5fe070177b3ff02c1f85dadc0751b6ca">get_single_code</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1aeef6bd41622796f5d142e60fe78a5da8">get_single_code</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1abc95a98970bb7b4b044c5a61520c20d3">get_single_code</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a3c229e59737b533464f5403c5cf5fca4">get_single_code</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a429657c4c203d472f59147f301de0ede">get_single_code</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a81569b31806959b50d0799c2763be534">get_single_code</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1a135c8ca52e805e6f209f52102fabbba2">get_single_code</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1aeef6bd41622796f5d142e60fe78a5da8">get_single_code</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a429657c4c203d472f59147f301de0ede">get_single_code</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1abc95a98970bb7b4b044c5a61520c20d3">get_single_code</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a81569b31806959b50d0799c2763be534">get_single_code</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a3c229e59737b533464f5403c5cf5fca4">get_single_code</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>list_no</declname>
@@ -389,13 +395,13 @@
         <qualifiedname>faiss::InvertedLists::prefetch_lists</qualifiedname>
         <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1a80279afe2d77cc347ecd96e878f8c4b8">prefetch_lists</reimplementedby>
         <reimplementedby refid="structfaiss_1_1HStackInvertedLists_1a37318446494544910b967d9cda6c51d4">prefetch_lists</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1ab7d6bbf58634cc7b5744674584f6200e">prefetch_lists</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a8967bad3c8178710eafe381bafa2a1ef">prefetch_lists</reimplementedby>
         <reimplementedby refid="structfaiss_1_1MaskedInvertedLists_1a72d20d8288aa70f6cfd7304138003862">prefetch_lists</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a5cf766b8b0a6e6c036af843c4bf07935">prefetch_lists</reimplementedby>
         <reimplementedby refid="structfaiss_1_1OnDiskInvertedLists_1ae15b20276854461b83e4c180724418cc">prefetch_lists</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1SliceInvertedLists_1ab7d6bbf58634cc7b5744674584f6200e">prefetch_lists</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1StopWordsInvertedLists_1a5cf766b8b0a6e6c036af843c4bf07935">prefetch_lists</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1VStackInvertedLists_1a8967bad3c8178710eafe381bafa2a1ef">prefetch_lists</reimplementedby>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>list_nos</declname>
         </param>
         <param>
@@ -472,7 +478,7 @@
           <declname>list_no</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>theid</declname>
         </param>
         <param>
@@ -499,12 +505,13 @@
         <argsstring>(size_t list_no, size_t n_entry, const idx_t *ids, const uint8_t *code)=0</argsstring>
         <name>add_entries</name>
         <qualifiedname>faiss::InvertedLists::add_entries</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1a820d8f05e6fae5eb5f82d43d19d0c7c6">add_entries</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedLists_1a6b1f8d4cfe8413065c416d442bd4636b">add_entries</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedListsPanorama_1a72c3abf8547925e21430aa2bcb34c9d1">add_entries</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1ReadOnlyInvertedLists_1a0734538244d8c5969e3e23e38faf1c0c">add_entries</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1a820d8f05e6fae5eb5f82d43d19d0c7c6">add_entries</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1a1d3adca595e09d71a613a5362fea3ac8">add_entries</reimplementedby>
         <reimplementedby refid="structfaiss_1_1OnDiskInvertedLists_1a762cfcc06fe60dbaa807ce72723531a9">add_entries</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedLists_1a217a0bfcc9343d662a59c8261cfa1f39">add_entries</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1ReadOnlyInvertedLists_1a0734538244d8c5969e3e23e38faf1c0c">add_entries</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>list_no</declname>
@@ -514,7 +521,7 @@
           <declname>n_entry</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>ids</declname>
         </param>
         <param>
@@ -544,7 +551,7 @@
           <declname>offset</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>id</declname>
         </param>
         <param>
@@ -565,12 +572,13 @@
         <argsstring>(size_t list_no, size_t offset, size_t n_entry, const idx_t *ids, const uint8_t *code)=0</argsstring>
         <name>update_entries</name>
         <qualifiedname>faiss::InvertedLists::update_entries</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1aa5d61744a1478c537fec67e64b4dbe25">update_entries</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedLists_1af4aa699d0fba82f2d6f755e0b33b49af">update_entries</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedListsPanorama_1a876d33b4e3e9c64b15f806a06c65f1d9">update_entries</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1ReadOnlyInvertedLists_1a33c3a5174bcf6709dcefec8bdc4b9a52">update_entries</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1aa5d61744a1478c537fec67e64b4dbe25">update_entries</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1afbe8f5cf6451bb130fad392d40cd52c2">update_entries</reimplementedby>
         <reimplementedby refid="structfaiss_1_1OnDiskInvertedLists_1a4d64d34d7ce9b242bb840c218fc3059c">update_entries</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedLists_1a68fc3e09088d11fb404e948b9ad6a1eb">update_entries</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1ReadOnlyInvertedLists_1a33c3a5174bcf6709dcefec8bdc4b9a52">update_entries</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>list_no</declname>
@@ -584,7 +592,7 @@
           <declname>n_entry</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>ids</declname>
         </param>
         <param>
@@ -605,12 +613,13 @@
         <argsstring>(size_t list_no, size_t new_size)=0</argsstring>
         <name>resize</name>
         <qualifiedname>faiss::InvertedLists::resize</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1a5004739d5e1315dfe537a1dead238acb">resize</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedLists_1a2077262cafd78d12534a6bf780bae148">resize</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ArrayInvertedListsPanorama_1ad69a3e2903dd8b31e86644fddaadb008">resize</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1ReadOnlyInvertedLists_1a7b65c76388ba2fbc17a7060f6cf87039">resize</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1BlockInvertedLists_1a5004739d5e1315dfe537a1dead238acb">resize</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CappedInvertedLists_1a1c661cd0a431559069d1ca4fc8935c38">resize</reimplementedby>
         <reimplementedby refid="structfaiss_1_1OnDiskInvertedLists_1a6b2faf11aea3dcb1dbf07a52af33099b">resize</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedLists_1aac9688a80213a1b25c736deaaf3c7607">resize</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1ReadOnlyInvertedLists_1a7b65c76388ba2fbc17a7060f6cf87039">resize</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>list_no</declname>
@@ -633,6 +642,7 @@
         <argsstring>()</argsstring>
         <name>reset</name>
         <qualifiedname>faiss::InvertedLists::reset</qualifiedname>
+        <reimplementedby refid="structfaiss_1_1RaBitQSSDInvertedLists_1a079747915dae1f2d09c68de3869b99f3">reset</reimplementedby>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -648,7 +658,7 @@
         <name>merge_from</name>
         <qualifiedname>faiss::InvertedLists::merge_from</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1InvertedLists" kindref="compound">InvertedLists</ref> *</type>
+          <type>InvertedLists *</type>
           <declname>oivf</declname>
         </param>
         <param>
@@ -671,7 +681,7 @@
         <name>copy_subset_to</name>
         <qualifiedname>faiss::InvertedLists::copy_subset_to</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1InvertedLists" kindref="compound">InvertedLists</ref> &amp;</type>
+          <type>InvertedLists &amp;</type>
           <declname>other</declname>
         </param>
         <param>
@@ -679,11 +689,11 @@
           <declname>subset_type</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>a1</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>a2</declname>
         </param>
         <briefdescription>
@@ -778,20 +788,20 @@
         <childnode refid="1" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="8">
+      <node id="9">
         <label>faiss::HStackInvertedLists</label>
         <link refid="structfaiss_1_1HStackInvertedLists"/>
-        <childnode refid="7" relation="public-inheritance">
+        <childnode refid="8" relation="public-inheritance">
         </childnode>
       </node>
       <node id="1">
         <label>faiss::InvertedLists</label>
         <link refid="structfaiss_1_1InvertedLists"/>
       </node>
-      <node id="9">
+      <node id="10">
         <label>faiss::MaskedInvertedLists</label>
         <link refid="structfaiss_1_1MaskedInvertedLists"/>
-        <childnode refid="7" relation="public-inheritance">
+        <childnode refid="8" relation="public-inheritance">
         </childnode>
       </node>
       <node id="6">
@@ -801,27 +811,33 @@
         </childnode>
       </node>
       <node id="7">
+        <label>faiss::RaBitQSSDInvertedLists</label>
+        <link refid="structfaiss_1_1RaBitQSSDInvertedLists"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="8">
         <label>faiss::ReadOnlyInvertedLists</label>
         <link refid="structfaiss_1_1ReadOnlyInvertedLists"/>
         <childnode refid="1" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="10">
+      <node id="11">
         <label>faiss::SliceInvertedLists</label>
         <link refid="structfaiss_1_1SliceInvertedLists"/>
-        <childnode refid="7" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="11">
-        <label>faiss::StopWordsInvertedLists</label>
-        <link refid="structfaiss_1_1StopWordsInvertedLists"/>
-        <childnode refid="7" relation="public-inheritance">
+        <childnode refid="8" relation="public-inheritance">
         </childnode>
       </node>
       <node id="12">
+        <label>faiss::StopWordsInvertedLists</label>
+        <link refid="structfaiss_1_1StopWordsInvertedLists"/>
+        <childnode refid="8" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="13">
         <label>faiss::VStackInvertedLists</label>
         <link refid="structfaiss_1_1VStackInvertedLists"/>
-        <childnode refid="7" relation="public-inheritance">
+        <childnode refid="8" relation="public-inheritance">
         </childnode>
       </node>
     </inheritancegraph>

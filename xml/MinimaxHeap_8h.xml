@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="MinimaxHeap_8h" kind="file" language="C++">
     <compoundname>MinimaxHeap.h</compoundname>
     <includes local="no">cassert</includes>
@@ -33,9 +33,13 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="17" relation="include">
         </childnode>
+        <childnode refid="18" relation="include">
+        </childnode>
         <childnode refid="4" relation="include">
         </childnode>
         <childnode refid="10" relation="include">
+        </childnode>
+        <childnode refid="19" relation="include">
         </childnode>
       </node>
       <node id="6">
@@ -86,6 +90,9 @@
       <node id="2">
         <label>cassert</label>
       </node>
+      <node id="18">
+        <label>cerrno</label>
+      </node>
       <node id="7">
         <label>climits</label>
       </node>
@@ -109,6 +116,9 @@
       </node>
       <node id="15">
         <label>string</label>
+      </node>
+      <node id="19">
+        <label>type_traits</label>
       </node>
       <node id="12">
         <label>utility</label>
@@ -155,7 +165,7 @@
 <codeline lineno="29"><highlight class="comment"><sp/>*<sp/>element.</highlight></codeline>
 <codeline lineno="30"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="31"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keyword">class</highlight><highlight class="normal"><sp/>HC_<sp/>=<sp/>CMax&lt;</highlight><highlight class="keywordtype">float</highlight><highlight class="normal">,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal">32_t&gt;&gt;</highlight></codeline>
-<codeline lineno="32" refid="structfaiss_1_1MinimaxHeapT" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1MinimaxHeapT" kindref="compound">MinimaxHeapT</ref><sp/>{</highlight></codeline>
+<codeline lineno="32" refid="structfaiss_1_1MinimaxHeapT" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">MinimaxHeapT<sp/>{</highlight></codeline>
 <codeline lineno="33"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">HC<sp/>=<sp/>HC_;</highlight></codeline>
 <codeline lineno="34"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">storage_idx_t<sp/>=<sp/>int32_t;</highlight></codeline>
 <codeline lineno="35"><highlight class="normal"></highlight></codeline>
@@ -166,7 +176,7 @@
 <codeline lineno="40"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;storage_idx_t&gt;<sp/>ids;</highlight></codeline>
 <codeline lineno="41"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;float&gt;<sp/>dis;</highlight></codeline>
 <codeline lineno="42"><highlight class="normal"></highlight></codeline>
-<codeline lineno="43"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1MinimaxHeapT" kindref="compound">MinimaxHeapT</ref>(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>n_in)</highlight></codeline>
+<codeline lineno="43"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/>MinimaxHeapT(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>n_in)</highlight></codeline>
 <codeline lineno="44"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>:<sp/>n(n_in),<sp/>k(0),<sp/>nvalid(0),<sp/>ids(n_in),<sp/>dis(n_in)<sp/>{}</highlight></codeline>
 <codeline lineno="45"><highlight class="normal"></highlight></codeline>
 <codeline lineno="46"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>push(storage_idx_t<sp/>i,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>v)<sp/>{</highlight></codeline>
@@ -188,9 +198,9 @@
 <codeline lineno="62"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">if</highlight><highlight class="normal"><sp/>(ids[0]<sp/>!=<sp/>-1)<sp/>{</highlight></codeline>
 <codeline lineno="63"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>--nvalid;</highlight></codeline>
 <codeline lineno="64"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
-<codeline lineno="65"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>faiss::heap_pop&lt;HC&gt;(k--,<sp/>dis.data(),<sp/>ids.data());</highlight></codeline>
+<codeline lineno="65"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1a1d40aec5723474516de576263cc03048" kindref="member">faiss::heap_pop&lt;HC&gt;</ref>(k--,<sp/>dis.data(),<sp/>ids.data());</highlight></codeline>
 <codeline lineno="66"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
-<codeline lineno="67"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>faiss::heap_push&lt;HC&gt;(++k,<sp/>dis.data(),<sp/>ids.data(),<sp/>v,<sp/>i);</highlight></codeline>
+<codeline lineno="67"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1a2e2264988d2658c0cd467463bc03254c" kindref="member">faiss::heap_push&lt;HC&gt;</ref>(++k,<sp/>dis.data(),<sp/>ids.data(),<sp/>v,<sp/>i);</highlight></codeline>
 <codeline lineno="68"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>++nvalid;</highlight></codeline>
 <codeline lineno="69"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
 <codeline lineno="70"><highlight class="normal"></highlight></codeline>
@@ -206,8 +216,8 @@
 <codeline lineno="80"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>nvalid<sp/>=<sp/>k<sp/>=<sp/>0;</highlight></codeline>
 <codeline lineno="81"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
 <codeline lineno="82"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="83"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Runtime-dispatched<sp/>best-element<sp/>extraction<sp/>(NONE<sp/>+<sp/>AVX2<sp/>+<sp/>AVX512).</highlight></codeline>
-<codeline lineno="84" refid="structfaiss_1_1MinimaxHeapT_1a9361461d9b50cae9a476d1482d86e4be" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1MinimaxHeapT_1a9361461d9b50cae9a476d1482d86e4be" kindref="member">pop_min</ref>(</highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>vmin_out<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="83"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Runtime-dispatched<sp/>best-element<sp/>extraction<sp/>(NONE<sp/>+<sp/>AVX2<sp/>+<sp/>AVX512).</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="84" refid="structfaiss_1_1MinimaxHeapT_1a9361461d9b50cae9a476d1482d86e4be" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1MinimaxHeapT_1a9361461d9b50cae9a476d1482d86e4be" kindref="member">pop_min</ref>(</highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>vmin_out<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">);</highlight></codeline>
 <codeline lineno="85"><highlight class="normal"></highlight></codeline>
 <codeline lineno="86"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>count_below(</highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>thresh)<sp/>{</highlight></codeline>
 <codeline lineno="87"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>n_below<sp/>=<sp/>0;</highlight></codeline>
@@ -234,7 +244,7 @@
 <codeline lineno="108"><highlight class="normal"></highlight><highlight class="comment">//<sp/>in<sp/>the<sp/>SIMD-specific<sp/>translation<sp/>units<sp/>(avx2.cpp,<sp/>avx512.cpp)<sp/>and<sp/>are</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="109"><highlight class="normal"></highlight><highlight class="comment">//<sp/>resolved<sp/>at<sp/>link<sp/>time.</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="110"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keyword">class</highlight><highlight class="normal"><sp/>HC_,<sp/>SIMDLevel<sp/>SL&gt;</highlight></codeline>
-<codeline lineno="111"><highlight class="normal"></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>pop_min_tpl(MinimaxHeapT&lt;HC_&gt;*<sp/>heap,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>vmin_out);</highlight></codeline>
+<codeline lineno="111"><highlight class="normal"></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>pop_min_tpl(<ref refid="structfaiss_1_1MinimaxHeapT" kindref="compound">MinimaxHeapT&lt;HC_&gt;</ref>*<sp/>heap,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>vmin_out);</highlight></codeline>
 <codeline lineno="112"><highlight class="normal"></highlight></codeline>
 <codeline lineno="113"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
     </programlisting>

@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1cppcontrib_1_1detail" kind="namespace" language="C++">
     <compoundname>faiss::cppcontrib::detail</compoundname>
     <innerclass refid="structfaiss_1_1cppcontrib_1_1detail_1_1CoarseBitType" prot="public">faiss::cppcontrib::detail::CoarseBitType</innerclass>
-    <innerclass refid="structfaiss_1_1cppcontrib_1_1detail_1_1CoarseBitType_3_0116_01_4" prot="public">faiss::cppcontrib::detail::CoarseBitType&lt; 16 &gt;</innerclass>
     <innerclass refid="structfaiss_1_1cppcontrib_1_1detail_1_1CoarseBitType_3_018_01_4" prot="public">faiss::cppcontrib::detail::CoarseBitType&lt; 8 &gt;</innerclass>
+    <innerclass refid="structfaiss_1_1cppcontrib_1_1detail_1_1CoarseBitType_3_0116_01_4" prot="public">faiss::cppcontrib::detail::CoarseBitType&lt; 16 &gt;</innerclass>
     <sectiondef kind="typedef">
-      <memberdef kind="typedef" id="UintReader_8h_1a7d4c5421a72ecb5ccaf38b8d13c639b8" prot="public" static="no">
+      <memberdef kind="typedef" id="UintReader_8h_1a62717867c663eb2b816d461ed7fec5de" prot="public" static="no">
         <templateparamlist>
           <param>
             <type>intptr_t</type>
@@ -29,8 +29,10 @@
             <defname>CPOS</defname>
           </param>
         </templateparamlist>
-        <type>typename UintReaderImplType&lt; DIM/CODE_SIZE, CODE_BITS, CPOS &gt;::reader_type</type>
-        <definition>using faiss::cppcontrib::detail::UintReader = typedef typename UintReaderImplType&lt;DIM / CODE_SIZE, CODE_BITS, CPOS&gt;:: reader_type</definition>
+        <type>typename UintReaderImplType&lt; DIM/CODE_SIZE, CODE_BITS, CPOS &gt;:: reader_type</type>
+        <definition>using faiss::cppcontrib::detail::UintReader = 
+        typename UintReaderImplType&lt;DIM / CODE_SIZE, CODE_BITS, CPOS&gt;::
+                reader_type</definition>
         <argsstring></argsstring>
         <name>UintReader</name>
         <qualifiedname>faiss::cppcontrib::detail::UintReader</qualifiedname>
@@ -40,9 +42,9 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/cppcontrib/detail/UintReader.h" line="341" column="1" bodyfile="faiss/cppcontrib/detail/UintReader.h" bodystart="343" bodyend="-1"/>
+        <location file="faiss/cppcontrib/detail/UintReader.h" line="341" column="1" bodyfile="faiss/cppcontrib/detail/UintReader.h" bodystart="341" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="typedef" id="UintReader_8h_1a4e74e176d1b9d3deefcce7fa1300cb2d" prot="public" static="no">
+      <memberdef kind="typedef" id="UintReader_8h_1aa46c5d0a0ac8440dcf30c3f2939f65e3" prot="public" static="no">
         <templateparamlist>
           <param>
             <type>intptr_t</type>
@@ -61,7 +63,8 @@
           </param>
         </templateparamlist>
         <type>typename UintReaderImplType&lt; N_ELEMENTS, CODE_BITS, CPOS &gt;::reader_type</type>
-        <definition>using faiss::cppcontrib::detail::UintReaderRaw = typedef typename UintReaderImplType&lt;N_ELEMENTS, CODE_BITS, CPOS&gt;::reader_type</definition>
+        <definition>using faiss::cppcontrib::detail::UintReaderRaw = 
+        typename UintReaderImplType&lt;N_ELEMENTS, CODE_BITS, CPOS&gt;::reader_type</definition>
         <argsstring></argsstring>
         <name>UintReaderRaw</name>
         <qualifiedname>faiss::cppcontrib::detail::UintReaderRaw</qualifiedname>
@@ -71,7 +74,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/cppcontrib/detail/UintReader.h" line="346" column="1" bodyfile="faiss/cppcontrib/detail/UintReader.h" bodystart="347" bodyend="-1"/>
+        <location file="faiss/cppcontrib/detail/UintReader.h" line="346" column="1" bodyfile="faiss/cppcontrib/detail/UintReader.h" bodystart="346" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>

@@ -1,20 +1,21 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1detail_1_1simdlib" kind="namespace" language="C++">
     <compoundname>faiss::detail::simdlib</compoundname>
-    <innerclass refid="structfaiss_1_1detail_1_1simdlib_1_1binary__func__impl" prot="public">faiss::detail::simdlib::binary_func_impl</innerclass>
     <innerclass refid="structfaiss_1_1detail_1_1simdlib_1_1is__simd256bit" prot="public">faiss::detail::simdlib::is_simd256bit</innerclass>
     <innerclass refid="structfaiss_1_1detail_1_1simdlib_1_1set1__impl" prot="public">faiss::detail::simdlib::set1_impl</innerclass>
     <innerclass refid="structfaiss_1_1detail_1_1simdlib_1_1unary__func__impl" prot="public">faiss::detail::simdlib::unary_func_impl</innerclass>
+    <innerclass refid="structfaiss_1_1detail_1_1simdlib_1_1binary__func__impl" prot="public">faiss::detail::simdlib::binary_func_impl</innerclass>
     <sectiondef kind="typedef">
-      <memberdef kind="typedef" id="simdlib__neon_8h_1afc331a48c5bd48bef46e092ea2fc317f" prot="public" static="no">
+      <memberdef kind="typedef" id="simdlib__neon_8h_1a6d79741ff9ad23978428a733d72ac720" prot="public" static="no">
         <templateparamlist>
           <param>
             <type>typename T</type>
           </param>
         </templateparamlist>
         <type>typename std::remove_reference&lt; typename std::remove_cv&lt; T &gt;::type &gt;::type</type>
-        <definition>using faiss::detail::simdlib::remove_cv_ref_t = typedef typename std::remove_reference&lt;typename std::remove_cv&lt;T&gt;::type&gt;::type</definition>
+        <definition>using faiss::detail::simdlib::remove_cv_ref_t = 
+        typename std::remove_reference&lt;typename std::remove_cv&lt;T&gt;::type&gt;::type</definition>
         <argsstring></argsstring>
         <name>remove_cv_ref_t</name>
         <qualifiedname>faiss::detail::simdlib::remove_cv_ref_t</qualifiedname>
@@ -24,7 +25,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="143" column="1" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="144" bodyend="-1"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="143" column="1" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="143" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="func">
@@ -606,15 +607,19 @@
         </inbodydescription>
         <location file="faiss/impl/simdlib/simdlib_neon.h" line="231" column="1" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="231" bodyend="233"/>
       </memberdef>
-      <memberdef kind="function" id="simdlib__neon_8h_1ad026e84d722ca1800cbcd1e62a7bd1ce" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type>uint16_t</type>
-        <definition>static uint16_t faiss::detail::simdlib::vmovmask_u8</definition>
-        <argsstring>(const uint8x16_t &amp;v)</argsstring>
-        <name>vmovmask_u8</name>
-        <qualifiedname>faiss::detail::simdlib::vmovmask_u8</qualifiedname>
+      <memberdef kind="function" id="simdlib__neon_8h_1a01c8daa156d1ff71c225d100152fcd03" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>uint32_t</type>
+        <definition>static uint32_t faiss::detail::simdlib::movemask_bytes_u8x2</definition>
+        <argsstring>(uint8x16_t lo, uint8x16_t hi)</argsstring>
+        <name>movemask_bytes_u8x2</name>
+        <qualifiedname>faiss::detail::simdlib::movemask_bytes_u8x2</qualifiedname>
         <param>
-          <type>const uint8x16_t &amp;</type>
-          <declname>v</declname>
+          <type>uint8x16_t</type>
+          <declname>lo</declname>
+        </param>
+        <param>
+          <type>uint8x16_t</type>
+          <declname>hi</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -622,7 +627,29 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="235" column="24" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="235" bodyend="242"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="238" column="24" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="238" bodyend="245"/>
+      </memberdef>
+      <memberdef kind="function" id="simdlib__neon_8h_1ab842b175bb599b9e532916de5cce4528" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>uint32_t</type>
+        <definition>static uint32_t faiss::detail::simdlib::movemask_msb_u8x2</definition>
+        <argsstring>(uint8x16_t lo, uint8x16_t hi)</argsstring>
+        <name>movemask_msb_u8x2</name>
+        <qualifiedname>faiss::detail::simdlib::movemask_msb_u8x2</qualifiedname>
+        <param>
+          <type>uint8x16_t</type>
+          <declname>lo</declname>
+        </param>
+        <param>
+          <type>uint8x16_t</type>
+          <declname>hi</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="248" column="24" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="248" bodyend="252"/>
       </memberdef>
       <memberdef kind="function" id="simdlib__neon_8h_1a50f928e67de705ccbe14bd1f77a79ac5" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -655,7 +682,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="245" column="24" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="245" bodyend="256"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="255" column="24" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="255" bodyend="264"/>
       </memberdef>
       <memberdef kind="function" id="simdlib__neon_8h_1a67d40155ddbd045cec3a5e1a4b4978af" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -680,7 +707,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="259" column="26" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="259" bodyend="261"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="267" column="26" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="267" bodyend="269"/>
       </memberdef>
       <memberdef kind="function" id="simdlib__neon_8h_1ad44a584d601e8deadd14e5406c1f15b0" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -705,7 +732,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="264" column="26" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="264" bodyend="266"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="272" column="26" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="272" bodyend="274"/>
       </memberdef>
     </sectiondef>
     <briefdescription>

@@ -1,10 +1,10 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1FaissIDFilter" kind="struct" language="C++" prot="public">
     <compoundname>faiss::FaissIDFilter</compoundname>
     <basecompoundref prot="public" virt="non-virtual">svs_runtime::IDFilter</basecompoundref>
-    <sectiondef kind="private-attrib">
-      <memberdef kind="variable" id="structfaiss_1_1FaissIDFilter_1a32cfc44b24f8fa372248d434b209bb43" prot="private" static="no" mutable="no">
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1FaissIDFilter_1a32cfc44b24f8fa372248d434b209bb43" prot="public" static="no" mutable="no">
         <type>const <ref refid="structfaiss_1_1IDSelector" kindref="compound">faiss::IDSelector</ref> &amp;</type>
         <definition>const faiss::IDSelector&amp; faiss::FaissIDFilter::selector</definition>
         <argsstring></argsstring>
@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/svs/IndexSVSFaissUtils.h" line="70" column="29" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="70" bodyend="-1"/>
+        <location file="faiss/svs/IndexSVSFaissUtils.h" line="69" column="29" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="69" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -78,16 +78,23 @@
         <link refid="structfaiss_1_1FaissIDFilter"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
+        <childnode refid="3" relation="usage">
+          <edgelabel>selector</edgelabel>
+        </childnode>
+      </node>
+      <node id="3">
+        <label>faiss::IDSelector</label>
+        <link refid="structfaiss_1_1IDSelector"/>
       </node>
       <node id="2">
         <label>svs_runtime::IDFilter</label>
       </node>
     </collaborationgraph>
-    <location file="faiss/svs/IndexSVSFaissUtils.h" line="62" column="1" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="62" bodyend="71"/>
+    <location file="faiss/svs/IndexSVSFaissUtils.h" line="62" column="1" bodyfile="faiss/svs/IndexSVSFaissUtils.h" bodystart="62" bodyend="70"/>
     <listofallmembers>
       <member refid="structfaiss_1_1FaissIDFilter_1a93120ab71700f73a5de1b65e21e5ef2f" prot="public" virt="non-virtual"><scope>faiss::FaissIDFilter</scope><name>FaissIDFilter</name></member>
       <member refid="structfaiss_1_1FaissIDFilter_1abcc56b3b4fb9df4c1fd33b77acd5d7d3" prot="public" virt="non-virtual"><scope>faiss::FaissIDFilter</scope><name>is_member</name></member>
-      <member refid="structfaiss_1_1FaissIDFilter_1a32cfc44b24f8fa372248d434b209bb43" prot="private" virt="non-virtual"><scope>faiss::FaissIDFilter</scope><name>selector</name></member>
+      <member refid="structfaiss_1_1FaissIDFilter_1a32cfc44b24f8fa372248d434b209bb43" prot="public" virt="non-virtual"><scope>faiss::FaissIDFilter</scope><name>selector</name></member>
     </listofallmembers>
   </compounddef>
 </doxygen>

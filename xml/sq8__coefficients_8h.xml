@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="sq8__coefficients_8h" kind="file" language="C++">
     <compoundname>sq8_coefficients.h</compoundname>
     <includes local="no">cstddef</includes>
@@ -65,8 +65,8 @@
 <codeline lineno="29"><highlight class="comment">///<sp/>@param<sp/>trained<sp/><sp/>2*d<sp/>floats:<sp/>vmin[0..d)<sp/>then<sp/>vdiff[0..d)</highlight></codeline>
 <codeline lineno="30"><highlight class="comment">///<sp/>@param<sp/>levels<sp/><sp/><sp/>the<sp/>largest<sp/>code<sp/>value:<sp/>255<sp/>for<sp/>QT_8bit,<sp/>15<sp/>for<sp/>QT_4bit.</highlight></codeline>
 <codeline lineno="31"><highlight class="comment">///<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>Both<sp/>quantizers<sp/>reconstruct<sp/>as<sp/>rmin[i]<sp/>+<sp/>a[i]<sp/>*<sp/>code[i],</highlight></codeline>
-<codeline lineno="32"><highlight class="comment">///<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>so<sp/>only<sp/>the<sp/>divisor<sp/>differs.</highlight></codeline>
-<codeline lineno="33"><highlight class="comment"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>make_coefficients(</highlight></codeline>
+<codeline lineno="32"><highlight class="comment">///<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>so<sp/>only<sp/>the<sp/>divisor<sp/>differs.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="33"><highlight class="normal"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>make_coefficients(</highlight></codeline>
 <codeline lineno="34"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>trained,</highlight></codeline>
 <codeline lineno="35"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>d,</highlight></codeline>
 <codeline lineno="36"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>a,</highlight></codeline>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="CuvsCagra_8cuh" kind="file" language="C++">
     <compoundname>CuvsCagra.cuh</compoundname>
     <briefdescription>
@@ -47,6 +47,11 @@
 <codeline><highlight class="normal">#include<sp/>&lt;cuvs/neighbors/ivf_pq.hpp&gt;</highlight></codeline>
 <codeline><highlight class="normal">#include<sp/>&lt;raft/core/device_mdarray.hpp&gt;</highlight></codeline>
 <codeline></codeline>
+<codeline><highlight class="normal">#ifdef<sp/>USE_AMD_ROCM</highlight></codeline>
+<codeline><highlight class="normal">#include<sp/>&lt;raft/core/device_resources.hpp&gt;</highlight></codeline>
+<codeline><highlight class="normal">#include<sp/>&lt;vector&gt;</highlight></codeline>
+<codeline><highlight class="normal">#endif</highlight></codeline>
+<codeline></codeline>
 <codeline><highlight class="normal">namespace<sp/>faiss<sp/>{</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">///<sp/>Algorithm<sp/>used<sp/>to<sp/>build<sp/>underlying<sp/>CAGRA<sp/>graph</highlight></codeline>
@@ -62,6 +67,48 @@
 <codeline><highlight class="normal">enum<sp/>class<sp/>cagra_hash_mode<sp/>{<sp/>HASH<sp/>=<sp/>0,<sp/>SMALL<sp/>=<sp/>1,<sp/>AUTO<sp/>=<sp/>100<sp/>};</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">namespace<sp/>gpu<sp/>{</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">#ifdef<sp/>USE_AMD_ROCM</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>hipVS<sp/>has<sp/>the<sp/>older<sp/>cuVS<sp/>CAGRA<sp/>API:<sp/>cagra::index<sp/>with<sp/>a<sp/>member</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>update_dataset,<sp/>in<sp/>place<sp/>of<sp/>device_padded_index.</highlight></codeline>
+<codeline><highlight class="normal">template<sp/>&lt;typename<sp/>T&gt;</highlight></codeline>
+<codeline><highlight class="normal">using<sp/>CuvsCagraIndex<sp/>=<sp/>cuvs::neighbors::cagra::index&lt;T,<sp/>uint32_t&gt;;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">///<sp/>hipVS<sp/>builds<sp/>only<sp/>from<sp/>dense<sp/>rows.<sp/>The<sp/>caller<sp/>attaches<sp/>the<sp/>vectors<sp/>with</highlight></codeline>
+<codeline><highlight class="normal">///<sp/>updateDataset.</highlight></codeline>
+<codeline><highlight class="normal">template<sp/>&lt;typename<sp/>T&gt;</highlight></codeline>
+<codeline><highlight class="normal">std::shared_ptr&lt;CuvsCagraIndex&lt;T&gt;&gt;<sp/>buildCagraGraph(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>raft::device_resources&amp;<sp/>res,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>cuvs::neighbors::cagra::index_params<sp/>params,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>Dataset&amp;<sp/>dataset)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>params.attach_dataset_on_build<sp/>=<sp/>false;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>auto<sp/>build<sp/>=<sp/>[&amp;](auto<sp/>view)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>return<sp/>std::make_shared&lt;CuvsCagraIndex&lt;T&gt;&gt;(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>cuvs::neighbors::cagra::build(res,<sp/>params,<sp/>view));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>};</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>auto<sp/>n<sp/>=<sp/>dataset.getNumRows();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>auto<sp/>dim<sp/>=<sp/>dataset.getDim();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>auto*<sp/>data<sp/>=<sp/>static_cast&lt;const<sp/>T*&gt;(dataset.getData());</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(dataset.getRowStride()<sp/>==<sp/>dim)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>return<sp/>dataset.isDevice()</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>?<sp/>build(raft::make_device_matrix_view&lt;const<sp/>T,<sp/>int64_t&gt;(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>data,<sp/>n,<sp/>dim))</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>:<sp/>build(raft::make_host_matrix_view&lt;const<sp/>T,<sp/>int64_t&gt;(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>data,<sp/>n,<sp/>dim));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;T&gt;<sp/>packed(static_cast&lt;size_t&gt;(n)<sp/>*<sp/>dim);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>dataset.copyToHost(packed.data());</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>auto<sp/>index<sp/>=</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>build(raft::make_host_matrix_view&lt;const<sp/>T,<sp/>int64_t&gt;(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>packed.data(),<sp/>n,<sp/>dim));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>//<sp/>The<sp/>packed<sp/>rows<sp/>are<sp/>temporary;<sp/>finish<sp/>the<sp/>build<sp/>before<sp/>releasing<sp/>them.</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>res.sync_stream();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>index;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline><highlight class="normal">#else</highlight></codeline>
+<codeline><highlight class="normal">template<sp/>&lt;typename<sp/>T&gt;</highlight></codeline>
+<codeline><highlight class="normal">using<sp/>CuvsCagraIndex<sp/>=<sp/>cuvs::neighbors::cagra::device_padded_index&lt;T,<sp/>uint32_t&gt;;</highlight></codeline>
+<codeline><highlight class="normal">#endif</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">template<sp/>&lt;typename<sp/>data_t<sp/>=<sp/>float&gt;</highlight></codeline>
 <codeline><highlight class="normal">class<sp/>CuvsCagra<sp/>{</highlight></codeline>
@@ -131,6 +178,7 @@
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>Dataset&amp;<sp/>getDataset()<sp/>const;</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/>private:</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>using<sp/>CuvsIndex<sp/>=<sp/>CuvsCagraIndex&lt;data_t&gt;;</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/>///<sp/>Collection<sp/>of<sp/>GPU<sp/>resources<sp/>that<sp/>we<sp/>use</highlight></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/>GpuResources*<sp/>resources_;</highlight></codeline>
 <codeline></codeline>
@@ -163,9 +211,7 @@
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/>bool<sp/>guarantee_connectivity_<sp/>=<sp/>false;</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal"><sp/><sp/><sp/><sp/>///<sp/>Instance<sp/>of<sp/>trained<sp/>cuVS<sp/>CAGRA<sp/>index</highlight></codeline>
-<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>std::shared_ptr&lt;</highlight></codeline>
-<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>cuvs::neighbors::cagra::device_padded_index&lt;data_t,<sp/>uint32_t&gt;&gt;</highlight></codeline>
-<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>cuvs_index{nullptr};</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>std::shared_ptr&lt;CuvsIndex&gt;<sp/>cuvs_index{nullptr};</highlight></codeline>
 <codeline><highlight class="normal">};</highlight></codeline>
 <codeline><highlight class="normal">}<sp/>//<sp/>namespace<sp/>gpu</highlight></codeline>
 <codeline><highlight class="normal">}<sp/>//<sp/>namespace<sp/>faiss</highlight></codeline>

@@ -1,0 +1,87 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1IndexIVFRaBitQSSDStats" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::IndexIVFRaBitQSSDStats</compoundname>
+    <includes refid="IndexIVFRaBitQSSD_8h" local="no">IndexIVFRaBitQSSD.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1IndexIVFRaBitQSSDStats_1ab5d24a0bd9928c9536a28e68ca3b9a14" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::IndexIVFRaBitQSSDStats::n_pages_read</definition>
+        <argsstring></argsstring>
+        <name>n_pages_read</name>
+        <qualifiedname>faiss::IndexIVFRaBitQSSDStats::n_pages_read</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>pages read from the file </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVFRaBitQSSD.h" line="283" column="12" bodyfile="faiss/IndexIVFRaBitQSSD.h" bodystart="283" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1IndexIVFRaBitQSSDStats_1ac9fa800190f1dfab6896c7ea2e9b2c5d" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::IndexIVFRaBitQSSDStats::n_reranked</definition>
+        <argsstring></argsstring>
+        <name>n_reranked</name>
+        <qualifiedname>faiss::IndexIVFRaBitQSSDStats::n_reranked</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>vectors re-ranked with their full code </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVFRaBitQSSD.h" line="284" column="12" bodyfile="faiss/IndexIVFRaBitQSSD.h" bodystart="284" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1IndexIVFRaBitQSSDStats_1a11236cb2cfeb066abd36efe5aa0ad294" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::IndexIVFRaBitQSSDStats::reset</definition>
+        <argsstring>()</argsstring>
+        <name>reset</name>
+        <qualifiedname>faiss::IndexIVFRaBitQSSDStats::reset</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVFRaBitQSSD.h" line="286" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1IndexIVFRaBitQSSDStats_1a093bb42c99b80e67c4069902c1bf4ec1" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::IndexIVFRaBitQSSDStats::add</definition>
+        <argsstring>(const IndexIVFRaBitQSSDStats &amp;other)</argsstring>
+        <name>add</name>
+        <qualifiedname>faiss::IndexIVFRaBitQSSDStats::add</qualifiedname>
+        <param>
+          <type>const <ref refid="structfaiss_1_1IndexIVFRaBitQSSDStats" kindref="compound">IndexIVFRaBitQSSDStats</ref> &amp;</type>
+          <declname>other</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVFRaBitQSSD.h" line="287" column="10"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Counters of <ref refid="structfaiss_1_1IndexIVFRaBitQSSD" kindref="compound">IndexIVFRaBitQSSD</ref> searches, summed over all searches since the last reset(). </para>
+    </detaileddescription>
+    <location file="faiss/IndexIVFRaBitQSSD.h" line="282" column="1" bodyfile="faiss/IndexIVFRaBitQSSD.h" bodystart="282" bodyend="288"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1IndexIVFRaBitQSSDStats_1a093bb42c99b80e67c4069902c1bf4ec1" prot="public" virt="non-virtual"><scope>faiss::IndexIVFRaBitQSSDStats</scope><name>add</name></member>
+      <member refid="structfaiss_1_1IndexIVFRaBitQSSDStats_1ab5d24a0bd9928c9536a28e68ca3b9a14" prot="public" virt="non-virtual"><scope>faiss::IndexIVFRaBitQSSDStats</scope><name>n_pages_read</name></member>
+      <member refid="structfaiss_1_1IndexIVFRaBitQSSDStats_1ac9fa800190f1dfab6896c7ea2e9b2c5d" prot="public" virt="non-virtual"><scope>faiss::IndexIVFRaBitQSSDStats</scope><name>n_reranked</name></member>
+      <member refid="structfaiss_1_1IndexIVFRaBitQSSDStats_1a11236cb2cfeb066abd36efe5aa0ad294" prot="public" virt="non-virtual"><scope>faiss::IndexIVFRaBitQSSDStats</scope><name>reset</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

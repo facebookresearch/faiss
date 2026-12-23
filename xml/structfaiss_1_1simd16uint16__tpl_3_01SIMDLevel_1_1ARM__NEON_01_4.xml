@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;</compoundname>
+    <basecompoundref refid="structfaiss_1_1simd256bit__tpl" prot="public" virt="non-virtual">faiss::simd256bit_tpl&lt; SL &gt;</basecompoundref>
     <includes refid="simdlib__neon_8h" local="no">simdlib_neon.h</includes>
     <templateparamlist>
     </templateparamlist>
@@ -18,7 +19,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="275" column="18" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="275" bodyend="-1"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="283" column="18" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="283" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -34,7 +35,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="277" column="5"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="285" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1ad501e6759a873be7f51d721dbf750832" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <type></type>
@@ -52,7 +53,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="279" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="279" bodyend="279"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="287" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="287" bodyend="287"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a5f85bb40bb63b4859e4406a598654ab9" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <type></type>
@@ -70,7 +71,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="281" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="281" bodyend="282"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="289" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="289" bodyend="290"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a276cfd14d990f4aa9416463572ef2252" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <type></type>
@@ -88,7 +89,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="284" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="284" bodyend="284"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="292" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="292" bodyend="292"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a2e869b6076d62aa8ae32e6a7dd9f1da0" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <type></type>
@@ -166,7 +167,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="286" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="286" bodyend="322"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="294" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="294" bodyend="330"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a5df83210f3d5ed967475a1eb496eb90f" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -193,7 +194,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="329" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="329" bodyend="330"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="337" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="337" bodyend="338"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1abfeea3a488f343fcecef404a96284978" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <type></type>
@@ -211,7 +212,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="332" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="332" bodyend="333"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="340" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="340" bodyend="341"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a2dd9addc551abdf5b4cf9ada54289d2a" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -225,7 +226,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="335" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="335" bodyend="338"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="343" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="343" bodyend="346"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a5eb27158eaa10b10d8fbbae8ed1ea4fe" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -243,7 +244,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="340" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="340" bodyend="343"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="348" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="348" bodyend="351"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1ac6ecd6f01f48cc89b8feff94f249d708" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -261,7 +262,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="345" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="345" bodyend="348"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="353" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="353" bodyend="356"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1af153c76a4044cc3b3f2323ddef590a07" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -279,7 +280,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="350" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="350" bodyend="352"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="358" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="358" bodyend="360"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1af5a7d0a7ecb2faafe3bf69d904f57c1e" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -298,7 +299,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="354" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="354" bodyend="356"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="362" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="362" bodyend="364"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1aab28f677c5caa0e29e85c9d77aa59c18" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>std::string</type>
@@ -312,7 +313,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="358" column="17" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="358" bodyend="360"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="366" column="17" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="366" bodyend="368"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a528f4e8bc214ccaaab146e103c9d5fb2" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>std::string</type>
@@ -330,7 +331,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="362" column="17" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="362" bodyend="364"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="370" column="17" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="370" bodyend="372"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a39731e3c634f2ffaa3e625ab908dcceb" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>std::string</type>
@@ -344,7 +345,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="366" column="17" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="366" bodyend="368"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="374" column="17" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="374" bodyend="376"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1afb736df8b06da877dd0bf53b6b67a1d3" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>std::string</type>
@@ -358,7 +359,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="370" column="17" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="370" bodyend="372"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="378" column="17" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="378" bodyend="380"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a9586ed548d0d91cf313f18de9eddc839" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -376,16 +377,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="374" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="374" bodyend="376"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="382" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="382" bodyend="384"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a3822685096d314cebbe7c4f351b02a45" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator*</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator*</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator*</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -394,10 +395,10 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="378" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="378" bodyend="381"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="386" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="386" bodyend="389"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a649bea2fe24619afed4b9d603d60ccad" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator&gt;&gt;</definition>
         <argsstring>(const int shift) const</argsstring>
         <name>operator&gt;&gt;</name>
@@ -412,10 +413,10 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="384" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="384" bodyend="451"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="392" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="392" bodyend="459"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a1a2084b45050291b2758b001ced8d0c9" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator&lt;&lt;</definition>
         <argsstring>(const int shift) const</argsstring>
         <name>operator&lt;&lt;</name>
@@ -430,16 +431,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="454" column="5" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="454" bodyend="521"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="462" column="5" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="462" bodyend="529"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a15f0ad634542bc018be5b6a0a74faadb" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+        <type>simd16uint16_tpl &amp;</type>
         <definition>simd16uint16_tpl &amp; faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator+=</definition>
         <argsstring>(const simd16uint16_tpl &amp;other)</argsstring>
         <name>operator+=</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator+=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -448,16 +449,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="523" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="523" bodyend="526"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="531" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="531" bodyend="534"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1acb0bd6cb40f29233c886b0db6111887f" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+        <type>simd16uint16_tpl &amp;</type>
         <definition>simd16uint16_tpl &amp; faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator-=</definition>
         <argsstring>(const simd16uint16_tpl &amp;other)</argsstring>
         <name>operator-=</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator-=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -466,16 +467,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="528" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="528" bodyend="531"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="536" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="536" bodyend="539"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a678056b37055b24828ab83bf9c146402" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator+</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator+</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator+</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -484,16 +485,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="533" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="533" bodyend="536"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="541" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="541" bodyend="544"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a144f244f1831b57adcb68f8c4de35ebf" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator-</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator-</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator-</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -502,7 +503,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="538" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="538" bodyend="541"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="546" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="546" bodyend="549"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1aa0cd654ebb4be0c34bfc646d95ed833b" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -514,7 +515,7 @@
             <defval>nullptr</defval>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator&amp;</definition>
         <argsstring>(const T &amp;other) const</argsstring>
         <name>operator&amp;</name>
@@ -529,7 +530,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="548" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="548" bodyend="553"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="556" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="556" bodyend="561"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a944060d23719fb4abc76c3a5be958bcd" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -541,7 +542,7 @@
             <defval>nullptr</defval>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator|</definition>
         <argsstring>(const T &amp;other) const</argsstring>
         <name>operator|</name>
@@ -556,7 +557,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="560" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="560" bodyend="565"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="568" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="568" bodyend="573"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a23414805423299244707cd0728dc720e" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -568,7 +569,7 @@
             <defval>nullptr</defval>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator^</definition>
         <argsstring>(const T &amp;other) const</argsstring>
         <name>operator^</name>
@@ -583,16 +584,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="572" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="572" bodyend="577"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="580" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="580" bodyend="585"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a677f7cb639b2845b76a4b0c189fcbe45" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator==</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator==</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator==</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -601,7 +602,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="580" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="580" bodyend="583"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="588" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="588" bodyend="591"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a75d1320943d0158d9f6e54ec9732f864" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -624,10 +625,10 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="587" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="587" bodyend="593"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="595" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="595" bodyend="601"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a6344c575aa26959cf7d91a7db0a5d977" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::operator~</definition>
         <argsstring>() const</argsstring>
         <name>operator~</name>
@@ -638,7 +639,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="595" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="595" bodyend="598"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="603" column="22" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="603" bodyend="606"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a43b095070e86474a425cc7a841bce57c" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>uint16_t</type>
@@ -652,7 +653,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="601" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="601" bodyend="603"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="609" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="609" bodyend="611"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1acccc96b938bc7f0d2ff83dc50a677da4" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>uint32_t</type>
@@ -661,7 +662,7 @@
         <name>ge_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::ge_mask</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -670,7 +671,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="607" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="607" bodyend="619"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="615" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="615" bodyend="627"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a8f46e781e905f9216819c36c8ccc6849" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>uint32_t</type>
@@ -679,7 +680,7 @@
         <name>le_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::le_mask</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -688,7 +689,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="621" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="621" bodyend="623"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="629" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="629" bodyend="631"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1ab00c1f3672b18e1568497e06efe75c03" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>uint32_t</type>
@@ -697,7 +698,7 @@
         <name>gt_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::gt_mask</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -706,7 +707,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="625" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="625" bodyend="627"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="633" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="633" bodyend="635"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a437ce3fb4f4556753a43451dd095e36a" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>bool</type>
@@ -715,7 +716,7 @@
         <name>all_gt</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::all_gt</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -724,7 +725,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="629" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="629" bodyend="631"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="637" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="637" bodyend="639"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1ac45ab7adcffef9c40636f2e0056facef" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>uint16_t</type>
@@ -742,7 +743,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="634" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="634" bodyend="639"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="642" column="14" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="642" bodyend="647"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a90659de9e81855b51b02cfed004b9c22" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -751,7 +752,7 @@
         <name>accu_min</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::accu_min</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>incoming</declname>
         </param>
         <briefdescription>
@@ -760,7 +761,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="641" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="641" bodyend="644"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="649" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="649" bodyend="652"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a1d545f649df64aeea741e1339ad252be" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -769,7 +770,7 @@
         <name>accu_max</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;::accu_max</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>incoming</declname>
         </param>
         <briefdescription>
@@ -778,7 +779,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/simdlib/simdlib_neon.h" line="646" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="646" bodyend="649"/>
+        <location file="faiss/impl/simdlib/simdlib_neon.h" line="654" column="10" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="654" bodyend="657"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -786,7 +787,31 @@
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/impl/simdlib/simdlib_neon.h" line="274" column="1" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="274" bodyend="650"/>
+    <inheritancegraph>
+      <node id="1">
+        <label>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;</label>
+        <link refid="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4"/>
+        <childnode refid="2" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::simd256bit_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd256bit__tpl"/>
+      </node>
+    </inheritancegraph>
+    <collaborationgraph>
+      <node id="1">
+        <label>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;</label>
+        <link refid="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4"/>
+        <childnode refid="2" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::simd256bit_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd256bit__tpl"/>
+      </node>
+    </collaborationgraph>
+    <location file="faiss/impl/simdlib/simdlib_neon.h" line="282" column="1" bodyfile="faiss/impl/simdlib/simdlib_neon.h" bodystart="282" bodyend="658"/>
     <listofallmembers>
       <member refid="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a1d545f649df64aeea741e1339ad252be" prot="public" virt="non-virtual"><scope>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;</scope><name>accu_max</name></member>
       <member refid="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1a90659de9e81855b51b02cfed004b9c22" prot="public" virt="non-virtual"><scope>faiss::simd16uint16_tpl&lt; SIMDLevel::ARM_NEON &gt;</scope><name>accu_min</name></member>

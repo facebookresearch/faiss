@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1IDSelectorTranslated" kind="struct" language="C++" prot="public">
     <compoundname>faiss::IDSelectorTranslated</compoundname>
     <basecompoundref refid="structfaiss_1_1IDSelector" prot="public" virt="non-virtual">faiss::IDSelector</basecompoundref>
     <sectiondef kind="public-attrib">
-      <memberdef kind="variable" id="structfaiss_1_1IDSelectorTranslated_1ab1ecd99ec40c20f014758b3d8b9e5bc8" prot="public" static="no" mutable="no">
-        <type>const std::vector&lt; int64_t &gt; &amp;</type>
-        <definition>const std::vector&lt;int64_t&gt;&amp; faiss::IDSelectorTranslated::id_map</definition>
+      <memberdef kind="variable" id="structfaiss_1_1IDSelectorTranslated_1a7960de260bd428dc62c5c463d6813c4b" prot="public" static="no" mutable="no">
+        <type>const <ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref>&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt; &amp;</type>
+        <definition>const MaybeOwnedVector&lt;idx_t&gt;&amp; faiss::IDSelectorTranslated::id_map</definition>
         <argsstring></argsstring>
         <name>id_map</name>
         <qualifiedname>faiss::IDSelectorTranslated::id_map</qualifiedname>
@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIDMap.h" line="140" column="23" bodyfile="faiss/IndexIDMap.h" bodystart="140" bodyend="-1"/>
+        <location file="faiss/IndexIDMap.h" line="141" column="28" bodyfile="faiss/IndexIDMap.h" bodystart="141" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IDSelectorTranslated_1ac00f1cfc1cf23af49d6a800dba84619f" prot="public" static="no" mutable="no">
         <type>const <ref refid="structfaiss_1_1IDSelector" kindref="compound">IDSelector</ref> *</type>
@@ -30,18 +30,18 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIDMap.h" line="141" column="22" bodyfile="faiss/IndexIDMap.h" bodystart="141" bodyend="-1"/>
+        <location file="faiss/IndexIDMap.h" line="142" column="22" bodyfile="faiss/IndexIDMap.h" bodystart="142" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="structfaiss_1_1IDSelectorTranslated_1aabd622fb5c81a2500f1fec53efb7969d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1IDSelectorTranslated_1a39066e7740c8a20617d6fdd85bad18af" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
         <definition>faiss::IDSelectorTranslated::IDSelectorTranslated</definition>
-        <argsstring>(const std::vector&lt; int64_t &gt; &amp;id_map_in, const IDSelector *sel_in)</argsstring>
+        <argsstring>(const MaybeOwnedVector&lt; idx_t &gt; &amp;id_map_in, const IDSelector *sel_in)</argsstring>
         <name>IDSelectorTranslated</name>
         <qualifiedname>faiss::IDSelectorTranslated::IDSelectorTranslated</qualifiedname>
         <param>
-          <type>const std::vector&lt; int64_t &gt; &amp;</type>
+          <type>const <ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref>&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt; &amp;</type>
           <declname>id_map_in</declname>
         </param>
         <param>
@@ -54,7 +54,29 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIDMap.h" line="143" column="5" bodyfile="faiss/IndexIDMap.h" bodystart="143" bodyend="146"/>
+        <location file="faiss/IndexIDMap.h" line="144" column="5" bodyfile="faiss/IndexIDMap.h" bodystart="144" bodyend="147"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1IDSelectorTranslated_1a0d4b805560666fd20cd6fdb79caf7d17" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::IDSelectorTranslated::IDSelectorTranslated</definition>
+        <argsstring>(MaybeOwnedVector&lt; idx_t &gt; &amp;&amp;id_map_in, const IDSelector *sel_in)=delete</argsstring>
+        <name>IDSelectorTranslated</name>
+        <qualifiedname>faiss::IDSelectorTranslated::IDSelectorTranslated</qualifiedname>
+        <param>
+          <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref>&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt; &amp;&amp;</type>
+          <declname>id_map_in</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1IDSelector" kindref="compound">IDSelector</ref> *</type>
+          <declname>sel_in</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIDMap.h" line="149" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IDSelectorTranslated_1a4be8602f3fc5e43f1305ab3fab984b0e" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -63,7 +85,7 @@
         <name>IDSelectorTranslated</name>
         <qualifiedname>faiss::IDSelectorTranslated::IDSelectorTranslated</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1IndexIDMapTemplate" kindref="compound">IndexBinaryIDMap</ref> &amp;</type>
+          <type>IndexBinaryIDMap &amp;</type>
           <declname>index_idmap</declname>
         </param>
         <param>
@@ -76,7 +98,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIDMap.h" line="148" column="5" bodyfile="faiss/IndexIDMap.h" bodystart="148" bodyend="151"/>
+        <location file="faiss/IndexIDMap.h" line="153" column="5" bodyfile="faiss/IndexIDMap.h" bodystart="153" bodyend="156"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IDSelectorTranslated_1a2f9aae2c01869c6f700527c1bf8fc88f" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -85,7 +107,7 @@
         <name>IDSelectorTranslated</name>
         <qualifiedname>faiss::IDSelectorTranslated::IDSelectorTranslated</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1IndexIDMapTemplate" kindref="compound">IndexIDMap</ref> &amp;</type>
+          <type>IndexIDMap &amp;</type>
           <declname>index_idmap</declname>
         </param>
         <param>
@@ -98,7 +120,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIDMap.h" line="153" column="5" bodyfile="faiss/IndexIDMap.h" bodystart="153" bodyend="154"/>
+        <location file="faiss/IndexIDMap.h" line="158" column="5" bodyfile="faiss/IndexIDMap.h" bodystart="158" bodyend="159"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IDSelectorTranslated_1ab5638224c8cda6f29a683b1876b65051" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>bool</type>
@@ -108,7 +130,7 @@
         <qualifiedname>faiss::IDSelectorTranslated::is_member</qualifiedname>
         <reimplements refid="structfaiss_1_1IDSelector_1a57119188b2d81dcdeee8db5a08348fc0">is_member</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>id</declname>
         </param>
         <briefdescription>
@@ -117,7 +139,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIDMap.h" line="156" column="10" bodyfile="faiss/IndexIDMap.h" bodystart="156" bodyend="158"/>
+        <location file="faiss/IndexIDMap.h" line="161" column="10" bodyfile="faiss/IndexIDMap.h" bodystart="161" bodyend="163"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -146,15 +168,23 @@
         <link refid="structfaiss_1_1IDSelectorTranslated"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
+        <childnode refid="3" relation="usage">
+          <edgelabel>id_map</edgelabel>
+        </childnode>
         <childnode refid="2" relation="usage">
           <edgelabel>sel</edgelabel>
         </childnode>
       </node>
+      <node id="3">
+        <label>faiss::MaybeOwnedVector&lt; idx_t &gt;</label>
+        <link refid="structfaiss_1_1MaybeOwnedVector"/>
+      </node>
     </collaborationgraph>
-    <location file="faiss/IndexIDMap.h" line="139" column="1" bodyfile="faiss/IndexIDMap.h" bodystart="139" bodyend="159"/>
+    <location file="faiss/IndexIDMap.h" line="140" column="1" bodyfile="faiss/IndexIDMap.h" bodystart="140" bodyend="164"/>
     <listofallmembers>
-      <member refid="structfaiss_1_1IDSelectorTranslated_1ab1ecd99ec40c20f014758b3d8b9e5bc8" prot="public" virt="non-virtual"><scope>faiss::IDSelectorTranslated</scope><name>id_map</name></member>
-      <member refid="structfaiss_1_1IDSelectorTranslated_1aabd622fb5c81a2500f1fec53efb7969d" prot="public" virt="non-virtual"><scope>faiss::IDSelectorTranslated</scope><name>IDSelectorTranslated</name></member>
+      <member refid="structfaiss_1_1IDSelectorTranslated_1a7960de260bd428dc62c5c463d6813c4b" prot="public" virt="non-virtual"><scope>faiss::IDSelectorTranslated</scope><name>id_map</name></member>
+      <member refid="structfaiss_1_1IDSelectorTranslated_1a39066e7740c8a20617d6fdd85bad18af" prot="public" virt="non-virtual"><scope>faiss::IDSelectorTranslated</scope><name>IDSelectorTranslated</name></member>
+      <member refid="structfaiss_1_1IDSelectorTranslated_1a0d4b805560666fd20cd6fdb79caf7d17" prot="public" virt="non-virtual"><scope>faiss::IDSelectorTranslated</scope><name>IDSelectorTranslated</name></member>
       <member refid="structfaiss_1_1IDSelectorTranslated_1a4be8602f3fc5e43f1305ab3fab984b0e" prot="public" virt="non-virtual"><scope>faiss::IDSelectorTranslated</scope><name>IDSelectorTranslated</name></member>
       <member refid="structfaiss_1_1IDSelectorTranslated_1a2f9aae2c01869c6f700527c1bf8fc88f" prot="public" virt="non-virtual"><scope>faiss::IDSelectorTranslated</scope><name>IDSelectorTranslated</name></member>
       <member refid="structfaiss_1_1IDSelectorTranslated_1ab5638224c8cda6f29a683b1876b65051" prot="public" virt="virtual"><scope>faiss::IDSelectorTranslated</scope><name>is_member</name></member>

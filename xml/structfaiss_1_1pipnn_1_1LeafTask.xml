@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1pipnn_1_1LeafTask" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::pipnn::LeafTask</compoundname>
+    <includes refid="Partition_8h" local="no">Partition.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1pipnn_1_1LeafTask_1aa5c3b15c0c200836142d6c66da82b35e" prot="public" static="no" mutable="no">
+        <type>const int32_t *</type>
+        <definition>const int32_t* faiss::pipnn::LeafTask::ids</definition>
+        <argsstring></argsstring>
+        <name>ids</name>
+        <qualifiedname>faiss::pipnn::LeafTask::ids</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/Partition.h" line="61" column="19" bodyfile="faiss/impl/pipnn/Partition.h" bodystart="61" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1pipnn_1_1LeafTask_1a23411d02bd25a0f80f6f9e8ef8a0302f" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::pipnn::LeafTask::size</definition>
+        <argsstring></argsstring>
+        <name>size</name>
+        <qualifiedname>faiss::pipnn::LeafTask::size</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/Partition.h" line="62" column="12" bodyfile="faiss/impl/pipnn/Partition.h" bodystart="62" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+<para>A leaf: the sorted, unique ids of its points. </para>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/impl/pipnn/Partition.h" line="60" column="1" bodyfile="faiss/impl/pipnn/Partition.h" bodystart="60" bodyend="63"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1pipnn_1_1LeafTask_1aa5c3b15c0c200836142d6c66da82b35e" prot="public" virt="non-virtual"><scope>faiss::pipnn::LeafTask</scope><name>ids</name></member>
+      <member refid="structfaiss_1_1pipnn_1_1LeafTask_1a23411d02bd25a0f80f6f9e8ef8a0302f" prot="public" virt="non-virtual"><scope>faiss::pipnn::LeafTask</scope><name>size</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

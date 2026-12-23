@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1ReservoirBlockResultHandler" kind="struct" language="C++" prot="public">
     <compoundname>faiss::ReservoirBlockResultHandler</compoundname>
     <basecompoundref refid="structfaiss_1_1TopkBlockResultHandler" prot="public" virt="non-virtual">faiss::TopkBlockResultHandler&lt; C, false &gt;</basecompoundref>
@@ -28,7 +28,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="464" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="464" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="570" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="570" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="structfaiss_1_1ReservoirBlockResultHandler_1ad78241e44f10900f3297c25a350b2bb6" prot="public" static="no">
         <type>typename C::TI</type>
@@ -42,7 +42,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="465" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="465" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="571" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="571" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-attrib">
@@ -58,7 +58,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="470" column="12" bodyfile="faiss/impl/ResultHandler.h" bodystart="470" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="576" column="12" bodyfile="faiss/impl/ResultHandler.h" bodystart="576" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1ReservoirBlockResultHandler_1a1e3a8ca5cc4f9f2656e906e03ac01406" prot="public" static="no" mutable="no">
         <type>std::vector&lt; T &gt;</type>
@@ -72,7 +72,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="528" column="17" bodyfile="faiss/impl/ResultHandler.h" bodystart="528" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="634" column="17" bodyfile="faiss/impl/ResultHandler.h" bodystart="634" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1ReservoirBlockResultHandler_1a42adb1d6b8587d9f7819e557dda6d0f6" prot="public" static="no" mutable="no">
         <type>std::vector&lt; TI &gt;</type>
@@ -86,7 +86,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="529" column="17" bodyfile="faiss/impl/ResultHandler.h" bodystart="529" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="635" column="17" bodyfile="faiss/impl/ResultHandler.h" bodystart="635" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1ReservoirBlockResultHandler_1a1f8208a769a7fa9219f293b3733e3685" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structfaiss_1_1ReservoirTopN" kindref="compound">ReservoirTopN</ref>&lt; C &gt; &gt;</type>
@@ -100,14 +100,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="530" column="17" bodyfile="faiss/impl/ResultHandler.h" bodystart="530" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="636" column="17" bodyfile="faiss/impl/ResultHandler.h" bodystart="636" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1TopkBlockResultHandler_1a31fc9b5908b749dd048a84ab9034b938" prot="public" static="no" mutable="no">
         <type>T *</type>
         <definition>T* faiss::TopkBlockResultHandler&lt; C, use_sel &gt;::dis_tab</definition>
         <argsstring></argsstring>
         <name>dis_tab</name>
-        <qualifiedname>faiss::TopkBlockResultHandler::dis_tab</qualifiedname>
+        <qualifiedname>faiss::TopkBlockResultHandler&lt; C, false &gt;::dis_tab</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -121,7 +121,7 @@
         <definition>TI* faiss::TopkBlockResultHandler&lt; C, use_sel &gt;::ids_tab</definition>
         <argsstring></argsstring>
         <name>ids_tab</name>
-        <qualifiedname>faiss::TopkBlockResultHandler::ids_tab</qualifiedname>
+        <qualifiedname>faiss::TopkBlockResultHandler&lt; C, false &gt;::ids_tab</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -135,7 +135,7 @@
         <definition>int64_t faiss::TopkBlockResultHandler&lt; C, use_sel &gt;::k</definition>
         <argsstring></argsstring>
         <name>k</name>
-        <qualifiedname>faiss::TopkBlockResultHandler::k</qualifiedname>
+        <qualifiedname>faiss::TopkBlockResultHandler&lt; C, false &gt;::k</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -149,7 +149,7 @@
         <definition>size_t faiss::BlockResultHandler&lt; C, use_sel &gt;::nq</definition>
         <argsstring></argsstring>
         <name>nq</name>
-        <qualifiedname>faiss::BlockResultHandler::nq</qualifiedname>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, use_sel &gt;::nq</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -163,7 +163,7 @@
         <definition>const IDSelector* faiss::BlockResultHandler&lt; C, use_sel &gt;::sel</definition>
         <argsstring></argsstring>
         <name>sel</name>
-        <qualifiedname>faiss::BlockResultHandler::sel</qualifiedname>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, use_sel &gt;::sel</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -177,8 +177,7 @@
         <definition>size_t faiss::BlockResultHandler&lt; C, use_sel &gt;::i0</definition>
         <argsstring></argsstring>
         <name>i0</name>
-        <qualifiedname>faiss::BlockResultHandler::i0</qualifiedname>
-        <initializer>= 0</initializer>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, use_sel &gt;::i0</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -192,8 +191,7 @@
         <definition>size_t faiss::BlockResultHandler&lt; C, use_sel &gt;::i1</definition>
         <argsstring></argsstring>
         <name>i1</name>
-        <qualifiedname>faiss::BlockResultHandler::i1</qualifiedname>
-        <initializer>= 0</initializer>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, use_sel &gt;::i1</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -237,7 +235,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="472" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="472" bodyend="486"/>
+        <location file="faiss/impl/ResultHandler.h" line="578" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="578" bodyend="592"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1ReservoirBlockResultHandler_1a5c1ecb241b622441dba447dac3d0010f" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -261,7 +259,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="533" column="10" bodyfile="faiss/impl/ResultHandler.h" bodystart="533" bodyend="546"/>
+        <location file="faiss/impl/ResultHandler.h" line="639" column="10" bodyfile="faiss/impl/ResultHandler.h" bodystart="639" bodyend="652"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1ReservoirBlockResultHandler_1a6c0a79714822d4b21c8c6d4d27595c0c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -288,7 +286,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="551" column="10"/>
+        <location file="faiss/impl/ResultHandler.h" line="657" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1ReservoirBlockResultHandler_1a69d5995ceb23214316dd46bfd892baf5" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="virtual">
         <type>void</type>
@@ -304,14 +302,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="554" column="10" bodyfile="faiss/impl/ResultHandler.h" bodystart="554" bodyend="561"/>
+        <location file="faiss/impl/ResultHandler.h" line="660" column="10" bodyfile="faiss/impl/ResultHandler.h" bodystart="660" bodyend="667"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1BlockResultHandler_1a259777d3c8ce1e5c40d2424610cf3922" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
         <definition>virtual void faiss::BlockResultHandler&lt; C, use_sel &gt;::add_results</definition>
         <argsstring>(size_t, size_t, const typename C::T *)</argsstring>
         <name>add_results</name>
-        <qualifiedname>faiss::BlockResultHandler::add_results</qualifiedname>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, use_sel &gt;::add_results</qualifiedname>
         <param>
           <type>size_t</type>
         </param>
@@ -334,9 +332,9 @@
         <definition>bool faiss::BlockResultHandler&lt; C, use_sel &gt;::is_in_selection</definition>
         <argsstring>(idx_t i) const</argsstring>
         <name>is_in_selection</name>
-        <qualifiedname>faiss::BlockResultHandler::is_in_selection</qualifiedname>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, use_sel &gt;::is_in_selection</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>i</declname>
         </param>
         <briefdescription>
@@ -364,7 +362,7 @@
         </childnode>
       </node>
       <node id="2">
-        <label>faiss::TopkBlockResultHandler&lt; C, use_sel &gt;</label>
+        <label>faiss::TopkBlockResultHandler&lt; C, false &gt;</label>
         <link refid="structfaiss_1_1TopkBlockResultHandler"/>
         <childnode refid="3" relation="public-inheritance">
         </childnode>
@@ -389,16 +387,16 @@
         </childnode>
       </node>
       <node id="2">
-        <label>faiss::TopkBlockResultHandler&lt; C, use_sel &gt;</label>
+        <label>faiss::TopkBlockResultHandler&lt; C, false &gt;</label>
         <link refid="structfaiss_1_1TopkBlockResultHandler"/>
         <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/ResultHandler.h" line="463" column="1" bodyfile="faiss/impl/ResultHandler.h" bodystart="463" bodyend="562"/>
+    <location file="faiss/impl/ResultHandler.h" line="569" column="1" bodyfile="faiss/impl/ResultHandler.h" bodystart="569" bodyend="668"/>
     <listofallmembers>
       <member refid="structfaiss_1_1ReservoirBlockResultHandler_1a6c0a79714822d4b21c8c6d4d27595c0c" prot="public" virt="non-virtual"><scope>faiss::ReservoirBlockResultHandler</scope><name>add_results</name></member>
-      <member refid="structfaiss_1_1BlockResultHandler_1a259777d3c8ce1e5c40d2424610cf3922" prot="public" virt="virtual" ambiguityscope="faiss::TopkBlockResultHandler::"><scope>faiss::ReservoirBlockResultHandler</scope><name>add_results</name></member>
+      <member refid="structfaiss_1_1BlockResultHandler_1a259777d3c8ce1e5c40d2424610cf3922" prot="public" virt="virtual" ambiguityscope="faiss::TopkBlockResultHandler&lt; C, false &gt;::"><scope>faiss::ReservoirBlockResultHandler</scope><name>add_results</name></member>
       <member refid="structfaiss_1_1ReservoirBlockResultHandler_1a5c1ecb241b622441dba447dac3d0010f" prot="public" virt="virtual"><scope>faiss::ReservoirBlockResultHandler</scope><name>begin_multiple</name></member>
       <member refid="structfaiss_1_1BlockResultHandler_1a820cedace89fd61d87f557607fb44bdd" prot="public" virt="non-virtual"><scope>faiss::ReservoirBlockResultHandler</scope><name>BlockResultHandler</name></member>
       <member refid="structfaiss_1_1ReservoirBlockResultHandler_1a0e77c75526e9b13131c31e0988bb9bca" prot="public" virt="non-virtual"><scope>faiss::ReservoirBlockResultHandler</scope><name>capacity</name></member>

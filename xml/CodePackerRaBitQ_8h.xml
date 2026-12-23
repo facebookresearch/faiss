@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="CodePackerRaBitQ_8h" kind="file" language="C++">
     <compoundname>CodePackerRaBitQ.h</compoundname>
     <includes local="no">cstddef</includes>
@@ -41,7 +41,7 @@
         </childnode>
         <childnode refid="14" relation="include">
         </childnode>
-        <childnode refid="16" relation="include">
+        <childnode refid="18" relation="include">
         </childnode>
         <childnode refid="6" relation="include">
         </childnode>
@@ -49,7 +49,7 @@
         </childnode>
         <childnode refid="11" relation="include">
         </childnode>
-        <childnode refid="17" relation="include">
+        <childnode refid="19" relation="include">
         </childnode>
       </node>
       <node id="9">
@@ -69,15 +69,22 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="15" relation="include">
         </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
         <childnode refid="3" relation="include">
         </childnode>
         <childnode refid="6" relation="include">
+        </childnode>
+        <childnode refid="17" relation="include">
         </childnode>
       </node>
       <node id="15">
         <label>atomic</label>
       </node>
       <node id="16">
+        <label>cerrno</label>
+      </node>
+      <node id="18">
         <label>cinttypes</label>
       </node>
       <node id="2">
@@ -95,11 +102,14 @@
       <node id="10">
         <label>exception</label>
       </node>
-      <node id="17">
+      <node id="19">
         <label>limits</label>
       </node>
       <node id="11">
         <label>string</label>
+      </node>
+      <node id="17">
+        <label>type_traits</label>
       </node>
       <node id="12">
         <label>utility</label>
@@ -142,7 +152,7 @@
 <codeline lineno="25"><highlight class="comment"><sp/>*<sp/>code_size<sp/>=<sp/>PQ4<sp/>flat<sp/>bytes<sp/>+<sp/>aux_size_per_vec,<sp/>which<sp/>must<sp/>match<sp/>the</highlight></codeline>
 <codeline lineno="26"><highlight class="comment"><sp/>*<sp/>buffer<sp/>sizes<sp/>allocated<sp/>by<sp/>callers<sp/>(e.g.<sp/>the<sp/>index&apos;s<sp/>code_size<sp/>field).</highlight></codeline>
 <codeline lineno="27"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="28" refid="structfaiss_1_1CodePackerRaBitQ" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1CodePackerRaBitQ" kindref="compound">CodePackerRaBitQ</ref><sp/>:<sp/><ref refid="structfaiss_1_1CodePacker" kindref="compound">CodePacker</ref><sp/>{</highlight></codeline>
+<codeline lineno="28" refid="structfaiss_1_1CodePackerRaBitQ" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1CodePackerRaBitQ_1abda13f0c88d934edd47f6457b1b3efec" kindref="member">CodePackerRaBitQ</ref><sp/>:<sp/>CodePacker<sp/>{</highlight></codeline>
 <codeline lineno="29"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>nsq;</highlight></codeline>
 <codeline lineno="30"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>aux_size_per_vec;</highlight></codeline>
 <codeline lineno="31"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
@@ -153,7 +163,7 @@
 <codeline lineno="36"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="37" refid="structfaiss_1_1CodePackerRaBitQ_1abda13f0c88d934edd47f6457b1b3efec" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1CodePackerRaBitQ_1abda13f0c88d934edd47f6457b1b3efec" kindref="member">CodePackerRaBitQ</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>nsq,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>bbs,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>aux_per_vector);</highlight></codeline>
 <codeline lineno="38"><highlight class="normal"></highlight></codeline>
-<codeline lineno="39"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1CodePacker" kindref="compound">CodePacker</ref>*<sp/>clone()<sp/>const<sp/>final;</highlight></codeline>
+<codeline lineno="39"><highlight class="normal"><sp/><sp/><sp/><sp/>CodePacker*<sp/>clone()<sp/>const<sp/>final;</highlight></codeline>
 <codeline lineno="40"><highlight class="normal"></highlight></codeline>
 <codeline lineno="41"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>pack_1(const<sp/>uint8_t*<sp/>flat_code,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>offset,<sp/>uint8_t*<sp/>block)</highlight></codeline>
 <codeline lineno="42"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>final;</highlight></codeline>

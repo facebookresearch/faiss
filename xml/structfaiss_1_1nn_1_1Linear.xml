@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1nn_1_1Linear" kind="struct" language="C++" prot="public">
     <compoundname>faiss::nn::Linear</compoundname>
     <includes refid="NeuralNet_8h" local="no">NeuralNet.h</includes>
@@ -90,13 +90,13 @@
         <location file="faiss/utils/NeuralNet.h" line="54" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1nn_1_1Linear_1a45ff3a95c45683e6509c535ed19fb8fe" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">Tensor2D</ref></type>
+        <type>Tensor2D</type>
         <definition>Tensor2D faiss::nn::Linear::operator()</definition>
         <argsstring>(const Tensor2D &amp;x) const</argsstring>
         <name>operator()</name>
         <qualifiedname>faiss::nn::Linear::operator()</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">Tensor2D</ref> &amp;</type>
+          <type>const Tensor2D &amp;</type>
           <declname>x</declname>
         </param>
         <briefdescription>

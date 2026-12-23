@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1OptimalKMeansExactEngineParams" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::OptimalKMeansExactEngineParams</compoundname>
+    <includes refid="OptimalKMeansCompressed_8h" local="no">OptimalKMeansCompressed.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansExactEngineParams_1accbf6fc13e53f30331fe97fc2f056ac8" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::OptimalKMeansExactEngineParams::max_candidates</definition>
+        <argsstring></argsstring>
+        <name>max_candidates</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngineParams::max_candidates</qualifiedname>
+        <initializer>= size_t(1) &lt;&lt; 22</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>candidates of a row kept in memory at a time (larger rows take several passes) </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="238" column="12" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="238" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansExactEngineParams_1a9021b8b53ea5c7b3b853c488e6319693" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::OptimalKMeansExactEngineParams::cache_bytes</definition>
+        <argsstring></argsstring>
+        <name>cache_bytes</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngineParams::cache_bytes</qualifiedname>
+        <initializer>= size_t(16) &lt;&lt; 30</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>memory of the decoded blocks (rows over large sets decode whole blocks) </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="241" column="12" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="241" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansExactEngineParams_1a86764edc7fa05984ea28ce1a151b673a" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansExactEngineParams::nthreads</definition>
+        <argsstring></argsstring>
+        <name>nthreads</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngineParams::nthreads</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>threads of the rows over large sets (0: OpenMP default) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="243" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="243" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansExactEngineParams_1a5900d13a3416b0fcfafd7d759ebcc998" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>faiss::OptimalKMeansExactEngineParams::OptimalKMeansExactEngineParams</definition>
+        <argsstring>()</argsstring>
+        <name>OptimalKMeansExactEngineParams</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngineParams::OptimalKMeansExactEngineParams</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="245" column="5" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="245" bodyend="245"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Parameters of the exact recomputation. </para>
+    </detaileddescription>
+    <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="235" column="1" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="235" bodyend="246"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngineParams_1a9021b8b53ea5c7b3b853c488e6319693" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngineParams</scope><name>cache_bytes</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngineParams_1accbf6fc13e53f30331fe97fc2f056ac8" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngineParams</scope><name>max_candidates</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngineParams_1a86764edc7fa05984ea28ce1a151b673a" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngineParams</scope><name>nthreads</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngineParams_1a5900d13a3416b0fcfafd7d759ebcc998" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngineParams</scope><name>OptimalKMeansExactEngineParams</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

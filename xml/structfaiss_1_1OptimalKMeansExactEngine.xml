@@ -1,0 +1,218 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1OptimalKMeansExactEngine" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::OptimalKMeansExactEngine</compoundname>
+    <includes refid="OptimalKMeansCompressed_8h" local="no">OptimalKMeansCompressed.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansExactEngine_1a182af9f4f64bc1200159099225d64194" prot="public" static="no" mutable="no">
+        <type><ref refid="structfaiss_1_1OptimalKMeansExactEngineParams" kindref="compound">OptimalKMeansExactEngineParams</ref></type>
+        <definition>OptimalKMeansExactEngineParams faiss::OptimalKMeansExactEngine::params</definition>
+        <argsstring></argsstring>
+        <name>params</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngine::params</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="277" column="36" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="277" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansExactEngine_1ac5ee41b2e6ce0e6f1ed38dddef663265" prot="public" static="no" mutable="no">
+        <type>std::shared_ptr&lt; OptimalKMeansExactEngineState &gt;</type>
+        <definition>std::shared_ptr&lt;OptimalKMeansExactEngineState&gt; faiss::OptimalKMeansExactEngine::state</definition>
+        <argsstring></argsstring>
+        <name>state</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngine::state</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="278" column="21" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="278" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansExactEngine_1a6c7ded2901a9a7d8bd711559da8c5c22" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::OptimalKMeansExactEngine::OptimalKMeansExactEngine</definition>
+        <argsstring>(const OptimalKMeansCost1 *t1, int n, int L, const OptimalKMeansExactEngineParams &amp;params=OptimalKMeansExactEngineParams())</argsstring>
+        <name>OptimalKMeansExactEngine</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngine::OptimalKMeansExactEngine</qualifiedname>
+        <param>
+          <type>const <ref refid="structfaiss_1_1OptimalKMeansCost1" kindref="compound">OptimalKMeansCost1</ref> *</type>
+          <declname>t1</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>n</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>L</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1OptimalKMeansExactEngineParams" kindref="compound">OptimalKMeansExactEngineParams</ref> &amp;</type>
+          <declname>params</declname>
+          <defval><ref refid="structfaiss_1_1OptimalKMeansExactEngineParams" kindref="compound">OptimalKMeansExactEngineParams</ref>()</defval>
+        </param>
+        <briefdescription>
+<para>t1: the single-cluster costs; levels in blocks of 2^L entries </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="255" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansExactEngine_1a7c83864ec269a14b43f420ab49ad3901" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::OptimalKMeansExactEngine::~OptimalKMeansExactEngine</definition>
+        <argsstring>()</argsstring>
+        <name>~OptimalKMeansExactEngine</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngine::~OptimalKMeansExactEngine</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="261" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansExactEngine_1af00224ea31baee4c0457e11d555e0a59" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::OptimalKMeansExactEngine::add_level</definition>
+        <argsstring>(const OptimalKMeansCompressedLevel *level)</argsstring>
+        <name>add_level</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngine::add_level</qualifiedname>
+        <param>
+          <type>const <ref refid="structfaiss_1_1OptimalKMeansCompressedLevel" kindref="compound">OptimalKMeansCompressedLevel</ref> *</type>
+          <declname>level</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>make a level available (not owned; it must be complete and stay valid while the engine is used) </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="265" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansExactEngine_1ade8926f798d0bed1b82f468505b81ad4" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::OptimalKMeansExactEngine::row</definition>
+        <argsstring>(uint64_t Y, int a, int b, float *cost, uint64_t *split)</argsstring>
+        <name>row</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngine::row</qualifiedname>
+        <param>
+          <type>uint64_t</type>
+          <declname>Y</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>a</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>b</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>cost</declname>
+        </param>
+        <param>
+          <type>uint64_t *</type>
+          <declname>split</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Row min over L subset of Y of (A[L] + B[Y ^ L], L), exact, with A the table of level a and B of level b (level 1 is T1). </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="269" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansExactEngine_1a79d72cfa3f5944f3d4aedce57f465606" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::OptimalKMeansExactEngine::value</definition>
+        <argsstring>(int c, uint64_t Y, float *cost, uint64_t *split)</argsstring>
+        <name>value</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngine::value</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>c</declname>
+        </param>
+        <param>
+          <type>uint64_t</type>
+          <declname>Y</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>cost</declname>
+        </param>
+        <param>
+          <type>uint64_t *</type>
+          <declname>split</declname>
+        </param>
+        <briefdescription>
+<para>exact cost and split of entry Y of level c </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="272" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansExactEngine_1a125591218cca7f4024605e05a6e4620d" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansExactEngine::rows</definition>
+        <argsstring>(int c) const</argsstring>
+        <name>rows</name>
+        <qualifiedname>faiss::OptimalKMeansExactEngine::rows</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>c</declname>
+        </param>
+        <briefdescription>
+<para>rows recomputed in level c so far </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="275" column="14"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Exact values of the entries of compressed levels: rows over the level below, branch and bound with the stored lower bounds, recursive down to T1. The values computed are memoized. </para>
+    </detaileddescription>
+    <collaborationgraph>
+      <node id="1">
+        <label>faiss::OptimalKMeansExactEngine</label>
+        <link refid="structfaiss_1_1OptimalKMeansExactEngine"/>
+        <childnode refid="2" relation="usage">
+          <edgelabel>params</edgelabel>
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::OptimalKMeansExactEngineParams</label>
+        <link refid="structfaiss_1_1OptimalKMeansExactEngineParams"/>
+      </node>
+    </collaborationgraph>
+    <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="253" column="1" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="253" bodyend="279"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngine_1af00224ea31baee4c0457e11d555e0a59" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngine</scope><name>add_level</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngine_1a6c7ded2901a9a7d8bd711559da8c5c22" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngine</scope><name>OptimalKMeansExactEngine</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngine_1a182af9f4f64bc1200159099225d64194" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngine</scope><name>params</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngine_1ade8926f798d0bed1b82f468505b81ad4" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngine</scope><name>row</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngine_1a125591218cca7f4024605e05a6e4620d" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngine</scope><name>rows</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngine_1ac5ee41b2e6ce0e6f1ed38dddef663265" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngine</scope><name>state</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngine_1a79d72cfa3f5944f3d4aedce57f465606" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngine</scope><name>value</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansExactEngine_1a7c83864ec269a14b43f420ab49ad3901" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansExactEngine</scope><name>~OptimalKMeansExactEngine</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

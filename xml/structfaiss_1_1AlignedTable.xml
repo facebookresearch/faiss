@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1AlignedTable" kind="struct" language="C++" prot="public">
     <compoundname>faiss::AlignedTable</compoundname>
     <templateparamlist>
@@ -284,16 +284,16 @@
     <detaileddescription>
     </detaileddescription>
     <collaborationgraph>
-      <node id="2">
-        <label>faiss::AlignedTableTightAlloc&lt; T, 32 &gt;</label>
-        <link refid="structfaiss_1_1AlignedTableTightAlloc"/>
-      </node>
       <node id="1">
         <label>faiss::AlignedTable&lt; T, A &gt;</label>
         <link refid="structfaiss_1_1AlignedTable"/>
         <childnode refid="2" relation="usage">
           <edgelabel>tab</edgelabel>
         </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::AlignedTableTightAlloc&lt; T, 32 &gt;</label>
+        <link refid="structfaiss_1_1AlignedTableTightAlloc"/>
       </node>
     </collaborationgraph>
     <location file="faiss/utils/AlignedTable.h" line="117" column="1" bodyfile="faiss/utils/AlignedTable.h" bodystart="117" bodyend="183"/>

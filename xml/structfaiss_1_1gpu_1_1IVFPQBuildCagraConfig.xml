@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig" kind="struct" language="C++" prot="public">
     <compoundname>faiss::gpu::IVFPQBuildCagraConfig</compoundname>
     <sectiondef kind="public-attrib">
@@ -81,7 +81,7 @@
         </briefdescription>
         <detaileddescription>
 <para>The dimensionality of the vector after compression by PQ. When zero, an optimal value is selected using a heuristic.</para>
-<para>NB: <computeroutput>pq_dim /// pq_bits</computeroutput> must be a multiple of 8.</para>
+<para>NB: <computeroutput><ref refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig_1ab15a53159033c52f39f2c3e3e2021309" kindref="member">pq_dim</ref> /// <ref refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig_1a355bae5d62b534d15f6ce190621df585" kindref="member">pq_bits</ref></computeroutput> must be a multiple of 8.</para>
 <para>Hint: a smaller &apos;pq_dim&apos; results in a smaller index size and better search performance, but lower recall. If &apos;pq_bits&apos; is 8, &apos;pq_dim&apos; can be set to any number, but multiple of 8 are desirable for good performance. If &apos;pq_bits&apos; is not 8, &apos;pq_dim&apos; should be a multiple of 8. For good performance, it is desirable that &apos;pq_dim&apos; is a multiple of 32. Ideally, &apos;pq_dim&apos; should be also a divisor of the dataset dim. </para>
         </detaileddescription>
         <inbodydescription>
@@ -114,9 +114,9 @@
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>Apply a random rotation matrix on the input data and queries even if <computeroutput>dim % pq_dim == 0</computeroutput>.</para>
-<para>Note: if <computeroutput>dim</computeroutput> is not multiple of <computeroutput>pq_dim</computeroutput>, a random rotation is always applied to the input data and queries to transform the working space from <computeroutput>dim</computeroutput> to <computeroutput>rot_dim</computeroutput>, which may be slightly larger than the original space and is a multiple of <computeroutput>pq_dim</computeroutput> (<computeroutput>rot_dim % pq_dim == 0</computeroutput>). However, this transform is not necessary when <computeroutput>dim</computeroutput> is multiple of <computeroutput>pq_dim</computeroutput> (<computeroutput>dim == rot_dim</computeroutput>, hence no need in adding &quot;extra&quot; data columns / features).</para>
-<para>By default, if <computeroutput>dim == rot_dim</computeroutput>, the rotation transform is initialized with the identity matrix. When <computeroutput>force_random_rotation == true</computeroutput>, a random orthogonal transform matrix is generated regardless of the values of <computeroutput>dim</computeroutput> and <computeroutput>pq_dim</computeroutput>. </para>
+<para>Apply a random rotation matrix on the input data and queries even if <computeroutput>dim % <ref refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig_1ab15a53159033c52f39f2c3e3e2021309" kindref="member">pq_dim</ref> == 0</computeroutput>.</para>
+<para>Note: if <computeroutput>dim</computeroutput> is not multiple of <computeroutput><ref refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig_1ab15a53159033c52f39f2c3e3e2021309" kindref="member">pq_dim</ref></computeroutput>, a random rotation is always applied to the input data and queries to transform the working space from <computeroutput>dim</computeroutput> to <computeroutput>rot_dim</computeroutput>, which may be slightly larger than the original space and is a multiple of <computeroutput><ref refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig_1ab15a53159033c52f39f2c3e3e2021309" kindref="member">pq_dim</ref></computeroutput> (<computeroutput>rot_dim % <ref refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig_1ab15a53159033c52f39f2c3e3e2021309" kindref="member">pq_dim</ref> == 0</computeroutput>). However, this transform is not necessary when <computeroutput>dim</computeroutput> is multiple of <computeroutput><ref refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig_1ab15a53159033c52f39f2c3e3e2021309" kindref="member">pq_dim</ref></computeroutput> (<computeroutput>dim == rot_dim</computeroutput>, hence no need in adding &quot;extra&quot; data columns / features).</para>
+<para>By default, if <computeroutput>dim == rot_dim</computeroutput>, the rotation transform is initialized with the identity matrix. When <computeroutput><ref refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig_1a3e37fd29e824d40d97bd34a59d26e862" kindref="member">force_random_rotation</ref> == true</computeroutput>, a random orthogonal transform matrix is generated regardless of the values of <computeroutput>dim</computeroutput> and <computeroutput><ref refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig_1ab15a53159033c52f39f2c3e3e2021309" kindref="member">pq_dim</ref></computeroutput>. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>

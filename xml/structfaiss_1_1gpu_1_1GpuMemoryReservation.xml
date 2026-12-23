@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1gpu_1_1GpuMemoryReservation" kind="struct" language="C++" prot="public">
     <compoundname>faiss::gpu::GpuMemoryReservation</compoundname>
     <includes refid="GpuResources_8h" local="no">GpuResources.h</includes>
@@ -131,7 +131,7 @@
         <name>GpuMemoryReservation</name>
         <qualifiedname>faiss::gpu::GpuMemoryReservation::GpuMemoryReservation</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1gpu_1_1GpuMemoryReservation" kindref="compound">GpuMemoryReservation</ref> &amp;&amp;</type>
+          <type>GpuMemoryReservation &amp;&amp;</type>
           <declname>m</declname>
         </param>
         <briefdescription>
@@ -157,13 +157,13 @@
         <location file="faiss/gpu/GpuResources.h" line="181" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuMemoryReservation_1ac4ca46d0f2628a73d71cf884f99385f8" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1gpu_1_1GpuMemoryReservation" kindref="compound">GpuMemoryReservation</ref> &amp;</type>
+        <type>GpuMemoryReservation &amp;</type>
         <definition>GpuMemoryReservation &amp; faiss::gpu::GpuMemoryReservation::operator=</definition>
         <argsstring>(GpuMemoryReservation &amp;&amp;m)</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::gpu::GpuMemoryReservation::operator=</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1gpu_1_1GpuMemoryReservation" kindref="compound">GpuMemoryReservation</ref> &amp;&amp;</type>
+          <type>GpuMemoryReservation &amp;&amp;</type>
           <declname>m</declname>
         </param>
         <briefdescription>

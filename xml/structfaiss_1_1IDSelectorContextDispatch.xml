@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1IDSelectorContextDispatch" kind="struct" language="C++" prot="public">
     <compoundname>faiss::IDSelectorContextDispatch</compoundname>
     <includes refid="IDSelector_8h" local="no">IDSelector.h</includes>
@@ -34,15 +34,15 @@
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="structfaiss_1_1IDSelectorContextDispatch_1a00e28d0cbf5a1bae59246b4a55a53d81" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1IDSelectorContextDispatch_1a1a5958cd4c32880fc92662c3776d729d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
         <definition>faiss::IDSelectorContextDispatch::IDSelectorContextDispatch</definition>
-        <argsstring>(const IDSelector *sel, bool store_pairs)</argsstring>
+        <argsstring>(const IDSelector *sel_in, bool store_pairs)</argsstring>
         <name>IDSelectorContextDispatch</name>
         <qualifiedname>faiss::IDSelectorContextDispatch::IDSelectorContextDispatch</qualifiedname>
         <param>
           <type>const <ref refid="structfaiss_1_1IDSelector" kindref="compound">IDSelector</ref> *</type>
-          <declname>sel</declname>
+          <declname>sel_in</declname>
         </param>
         <param>
           <type>bool</type>
@@ -54,7 +54,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="58" column="5" bodyfile="faiss/impl/IDSelector.h" bodystart="58" bodyend="62"/>
+        <location file="faiss/impl/IDSelector.h" line="58" column="5" bodyfile="faiss/impl/IDSelector.h" bodystart="58" bodyend="63"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IDSelectorContextDispatch_1a5e506be208fd16564ff12ec068b30a68" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>bool</type>
@@ -63,7 +63,7 @@
         <name>is_member</name>
         <qualifiedname>faiss::IDSelectorContextDispatch::is_member</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>id</declname>
         </param>
         <param>
@@ -76,7 +76,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="64" column="10" bodyfile="faiss/impl/IDSelector.h" bodystart="64" bodyend="67"/>
+        <location file="faiss/impl/IDSelector.h" line="65" column="10" bodyfile="faiss/impl/IDSelector.h" bodystart="65" bodyend="68"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -106,10 +106,10 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/IDSelector.h" line="54" column="1" bodyfile="faiss/impl/IDSelector.h" bodystart="54" bodyend="68"/>
+    <location file="faiss/impl/IDSelector.h" line="54" column="1" bodyfile="faiss/impl/IDSelector.h" bodystart="54" bodyend="69"/>
     <listofallmembers>
       <member refid="structfaiss_1_1IDSelectorContextDispatch_1a856ed2ce817128ca7cd2577aa9348099" prot="public" virt="non-virtual"><scope>faiss::IDSelectorContextDispatch</scope><name>ctx_sel</name></member>
-      <member refid="structfaiss_1_1IDSelectorContextDispatch_1a00e28d0cbf5a1bae59246b4a55a53d81" prot="public" virt="non-virtual"><scope>faiss::IDSelectorContextDispatch</scope><name>IDSelectorContextDispatch</name></member>
+      <member refid="structfaiss_1_1IDSelectorContextDispatch_1a1a5958cd4c32880fc92662c3776d729d" prot="public" virt="non-virtual"><scope>faiss::IDSelectorContextDispatch</scope><name>IDSelectorContextDispatch</name></member>
       <member refid="structfaiss_1_1IDSelectorContextDispatch_1a5e506be208fd16564ff12ec068b30a68" prot="public" virt="non-virtual"><scope>faiss::IDSelectorContextDispatch</scope><name>is_member</name></member>
       <member refid="structfaiss_1_1IDSelectorContextDispatch_1ab237448c7547c65e846c4e45f1f4b104" prot="public" virt="non-virtual"><scope>faiss::IDSelectorContextDispatch</scope><name>sel</name></member>
     </listofallmembers>

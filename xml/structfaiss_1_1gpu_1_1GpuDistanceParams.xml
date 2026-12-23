@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1gpu_1_1GpuDistanceParams" kind="struct" language="C++" prot="public">
     <compoundname>faiss::gpu::GpuDistanceParams</compoundname>
     <includes refid="GpuDistance_8h" local="no">GpuDistance.h</includes>
@@ -115,7 +115,7 @@
         <location file="faiss/gpu/GpuDistance.h" line="61" column="10" bodyfile="faiss/gpu/GpuDistance.h" bodystart="61" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuDistanceParams_1a8ff7d6575c44badee070237b8b5bb537" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::gpu::GpuDistanceParams::numVectors</definition>
         <argsstring></argsstring>
         <name>numVectors</name>
@@ -139,7 +139,7 @@
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>Precomputed L2 norms for each vector in <computeroutput>vectors</computeroutput>, which can be optionally provided in advance to speed computation for METRIC_L2 </para>
+<para>Precomputed L2 norms for each vector in <computeroutput><ref refid="structfaiss_1_1gpu_1_1GpuDistanceParams_1a056e77528c9b0f5f914b5a2cff27cafa" kindref="member">vectors</ref></computeroutput>, which can be optionally provided in advance to speed computation for METRIC_L2 </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
@@ -192,7 +192,7 @@
         <location file="faiss/gpu/GpuDistance.h" line="78" column="10" bodyfile="faiss/gpu/GpuDistance.h" bodystart="78" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuDistanceParams_1a95fb4d15653efa99577b4c1685198d32" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::gpu::GpuDistanceParams::numQueries</definition>
         <argsstring></argsstring>
         <name>numQueries</name>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="NSG_8h" kind="file" language="C++">
     <compoundname>NSG.h</compoundname>
     <includes local="no">memory</includes>
@@ -42,7 +42,7 @@
         </childnode>
         <childnode refid="17" relation="include">
         </childnode>
-        <childnode refid="19" relation="include">
+        <childnode refid="21" relation="include">
         </childnode>
         <childnode refid="10" relation="include">
         </childnode>
@@ -50,7 +50,7 @@
         </childnode>
         <childnode refid="15" relation="include">
         </childnode>
-        <childnode refid="20" relation="include">
+        <childnode refid="22" relation="include">
         </childnode>
       </node>
       <node id="13">
@@ -82,9 +82,9 @@
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
-        <childnode refid="21" relation="include">
+        <childnode refid="23" relation="include">
         </childnode>
-        <childnode refid="28" relation="include">
+        <childnode refid="30" relation="include">
         </childnode>
       </node>
       <node id="17">
@@ -92,64 +92,71 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="18" relation="include">
         </childnode>
+        <childnode refid="19" relation="include">
+        </childnode>
         <childnode refid="9" relation="include">
         </childnode>
         <childnode refid="10" relation="include">
         </childnode>
+        <childnode refid="20" relation="include">
+        </childnode>
       </node>
-      <node id="21">
+      <node id="23">
         <label>faiss/utils/Heap.h</label>
         <link refid="Heap_8h_source"/>
-        <childnode refid="22" relation="include">
-        </childnode>
-        <childnode refid="23" relation="include">
-        </childnode>
         <childnode refid="24" relation="include">
         </childnode>
         <childnode refid="25" relation="include">
         </childnode>
         <childnode refid="26" relation="include">
         </childnode>
+        <childnode refid="27" relation="include">
+        </childnode>
+        <childnode refid="28" relation="include">
+        </childnode>
         <childnode refid="10" relation="include">
         </childnode>
-        <childnode refid="20" relation="include">
+        <childnode refid="22" relation="include">
         </childnode>
         <childnode refid="16" relation="include">
         </childnode>
-        <childnode refid="27" relation="include">
+        <childnode refid="29" relation="include">
         </childnode>
       </node>
-      <node id="27">
+      <node id="29">
         <label>faiss/utils/ordered_key_value.h</label>
         <link refid="ordered__key__value_8h_source"/>
-        <childnode refid="22" relation="include">
+        <childnode refid="24" relation="include">
         </childnode>
-        <childnode refid="23" relation="include">
-        </childnode>
-        <childnode refid="20" relation="include">
-        </childnode>
-      </node>
-      <node id="28">
-        <label>faiss/utils/random.h</label>
-        <link refid="random_8h_source"/>
         <childnode refid="25" relation="include">
         </childnode>
-        <childnode refid="29" relation="include">
+        <childnode refid="22" relation="include">
+        </childnode>
+      </node>
+      <node id="30">
+        <label>faiss/utils/random.h</label>
+        <link refid="random_8h_source"/>
+        <childnode refid="27" relation="include">
+        </childnode>
+        <childnode refid="31" relation="include">
         </childnode>
       </node>
       <node id="18">
         <label>atomic</label>
       </node>
-      <node id="26">
+      <node id="28">
         <label>cassert</label>
       </node>
       <node id="19">
+        <label>cerrno</label>
+      </node>
+      <node id="21">
         <label>cinttypes</label>
       </node>
-      <node id="22">
+      <node id="24">
         <label>climits</label>
       </node>
-      <node id="23">
+      <node id="25">
         <label>cmath</label>
       </node>
       <node id="9">
@@ -161,13 +168,13 @@
       <node id="11">
         <label>cstdlib</label>
       </node>
-      <node id="24">
+      <node id="26">
         <label>cstring</label>
       </node>
       <node id="14">
         <label>exception</label>
       </node>
-      <node id="20">
+      <node id="22">
         <label>limits</label>
       </node>
       <node id="2">
@@ -182,14 +189,17 @@
       <node id="4">
         <label>optional</label>
       </node>
-      <node id="29">
+      <node id="31">
         <label>random</label>
       </node>
-      <node id="25">
+      <node id="27">
         <label>stdint.h</label>
       </node>
       <node id="15">
         <label>string</label>
+      </node>
+      <node id="20">
+        <label>type_traits</label>
       </node>
       <node id="16">
         <label>utility</label>
@@ -258,8 +268,8 @@
 <codeline lineno="37"><highlight class="comment"><sp/>*<sp/>IndexNSG.h<sp/>for<sp/>the<sp/>full<sp/>index<sp/>object.</highlight></codeline>
 <codeline lineno="38"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="39"><highlight class="normal"></highlight></codeline>
-<codeline lineno="40"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">DistanceComputer;<sp/></highlight><highlight class="comment">//<sp/>from<sp/>AuxIndexStructures</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="41"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">VisitedTable;</highlight></codeline>
+<codeline lineno="40"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>;<sp/></highlight><highlight class="comment">//<sp/>from<sp/>AuxIndexStructures</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="41"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref>;</highlight></codeline>
 <codeline lineno="42"><highlight class="normal"></highlight></codeline>
 <codeline lineno="43"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">nsg<sp/>{</highlight></codeline>
 <codeline lineno="44"><highlight class="normal"></highlight></codeline>
@@ -274,14 +284,14 @@
 <codeline lineno="53"><highlight class="comment"><sp/>***********************************************************/</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="54"><highlight class="normal"></highlight></codeline>
 <codeline lineno="55"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keyword">class</highlight><highlight class="normal"><sp/>node_t&gt;</highlight></codeline>
-<codeline lineno="56" refid="structfaiss_1_1nsg_1_1Graph" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1nsg_1_1Graph" kindref="compound">Graph</ref><sp/>{</highlight></codeline>
+<codeline lineno="56" refid="structfaiss_1_1nsg_1_1Graph" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">Graph<sp/>{</highlight></codeline>
 <codeline lineno="57" refid="structfaiss_1_1nsg_1_1Graph_1abfbc843aa65ecd60bcf11b4bf525420c" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>node_t*<sp/><ref refid="structfaiss_1_1nsg_1_1Graph_1abfbc843aa65ecd60bcf11b4bf525420c" kindref="member">data</ref>;<sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>the<sp/>flattened<sp/>adjacency<sp/>matrix,<sp/>size<sp/>N-by-K</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="58" refid="structfaiss_1_1nsg_1_1Graph_1abf3cc6fa5ff06bd1813ac47511ff0096" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1nsg_1_1Graph_1abf3cc6fa5ff06bd1813ac47511ff0096" kindref="member">K</ref>;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>nb<sp/>of<sp/>neighbors<sp/>per<sp/>node</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="59" refid="structfaiss_1_1nsg_1_1Graph_1a79631a07e12278115cc43a5be78d49cd" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1nsg_1_1Graph_1a79631a07e12278115cc43a5be78d49cd" kindref="member">N</ref>;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>total<sp/>nb<sp/>of<sp/>nodes</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="60" refid="structfaiss_1_1nsg_1_1Graph_1ad4bb864fec6c287da45f18a82f9cf90e" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1nsg_1_1Graph_1ad4bb864fec6c287da45f18a82f9cf90e" kindref="member">own_fields</ref>;<sp/></highlight><highlight class="comment">///&lt;<sp/>the<sp/>underlying<sp/>data<sp/>owned<sp/>by<sp/>itself<sp/>or<sp/>not</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="61"><highlight class="normal"></highlight></codeline>
 <codeline lineno="62"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>construct<sp/>from<sp/>a<sp/>known<sp/>graph</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="63"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1nsg_1_1Graph" kindref="compound">Graph</ref>(node_t*<sp/>data_in,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>N_in,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>K_in)</highlight></codeline>
+<codeline lineno="63"><highlight class="normal"><sp/><sp/><sp/><sp/>Graph(node_t*<sp/>data_in,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>N_in,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>K_in)</highlight></codeline>
 <codeline lineno="64"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>:<sp/><ref refid="structfaiss_1_1nsg_1_1Graph_1abfbc843aa65ecd60bcf11b4bf525420c" kindref="member">data</ref>(data_in),<sp/><ref refid="structfaiss_1_1nsg_1_1Graph_1abf3cc6fa5ff06bd1813ac47511ff0096" kindref="member">K</ref>(K_in),<sp/><ref refid="structfaiss_1_1nsg_1_1Graph_1a79631a07e12278115cc43a5be78d49cd" kindref="member">N</ref>(N_in),<sp/><ref refid="structfaiss_1_1nsg_1_1Graph_1ad4bb864fec6c287da45f18a82f9cf90e" kindref="member">own_fields</ref>(false)<sp/>{}</highlight></codeline>
 <codeline lineno="65"><highlight class="normal"></highlight></codeline>
 <codeline lineno="66"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>construct<sp/>an<sp/>empty<sp/>graph</highlight><highlight class="normal"></highlight></codeline>
@@ -334,9 +344,9 @@
 <codeline lineno="113"><highlight class="normal"></highlight></codeline>
 <codeline lineno="114"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>nsg</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="115"><highlight class="normal"></highlight></codeline>
-<codeline lineno="116" refid="structfaiss_1_1NSG" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1NSG" kindref="compound">NSG</ref><sp/>{</highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="117"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>internal<sp/>storage<sp/>of<sp/>vectors<sp/>(32<sp/>bits:<sp/>this<sp/>is<sp/>expensive)</highlight></codeline>
-<codeline lineno="118" refid="structfaiss_1_1NSG_1a4a60736c534e8753071308fdb0e6eeab" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1NSG_1a4a60736c534e8753071308fdb0e6eeab" kindref="member">storage_idx_t</ref><sp/>=<sp/>int32_t;</highlight></codeline>
+<codeline lineno="116" refid="structfaiss_1_1NSG" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">NSG<sp/>{</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="117"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>internal<sp/>storage<sp/>of<sp/>vectors<sp/>(32<sp/>bits:<sp/>this<sp/>is<sp/>expensive)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="118" refid="structfaiss_1_1NSG_1a4a60736c534e8753071308fdb0e6eeab" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1NSG_1a4a60736c534e8753071308fdb0e6eeab" kindref="member">storage_idx_t</ref><sp/>=<sp/>int32_t;</highlight></codeline>
 <codeline lineno="119"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">Node<sp/>=<sp/>nsg::Node;</highlight></codeline>
 <codeline lineno="120"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">Neighbor<sp/>=<sp/>nsg::Neighbor;</highlight></codeline>
 <codeline lineno="121"><highlight class="normal"></highlight></codeline>
@@ -361,12 +371,12 @@
 <codeline lineno="140"><highlight class="normal"></highlight></codeline>
 <codeline lineno="141" refid="structfaiss_1_1NSG_1a9c6c2f501206e39318527d3470e7abfe" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1RandomGenerator" kindref="compound">RandomGenerator</ref><sp/><ref refid="structfaiss_1_1NSG_1a9c6c2f501206e39318527d3470e7abfe" kindref="member">rng</ref>;<sp/></highlight><highlight class="comment">///&lt;<sp/>random<sp/>generator</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="142"><highlight class="normal"></highlight></codeline>
-<codeline lineno="143"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NSG" kindref="compound">NSG</ref>(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NSG_1a6ea9e9a2f92a3b4750cb2dbdb0fe3ef6" kindref="member">R</ref><sp/>=<sp/>32);</highlight></codeline>
+<codeline lineno="143"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/>NSG(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NSG_1a6ea9e9a2f92a3b4750cb2dbdb0fe3ef6" kindref="member">R</ref><sp/>=<sp/>32);</highlight></codeline>
 <codeline lineno="144"><highlight class="normal"></highlight></codeline>
 <codeline lineno="145"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>build<sp/>NSG<sp/>from<sp/>a<sp/>KNN<sp/>graph</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="146"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>build(</highlight></codeline>
 <codeline lineno="147"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>storage,</highlight></codeline>
-<codeline lineno="148"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>n,</highlight></codeline>
+<codeline lineno="148"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>n,</highlight></codeline>
 <codeline lineno="149"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1nsg_1_1Graph" kindref="compound">nsg::Graph&lt;idx_t&gt;</ref>&amp;<sp/>knn_graph,</highlight></codeline>
 <codeline lineno="150"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>verbose);</highlight></codeline>
 <codeline lineno="151"><highlight class="normal"></highlight></codeline>
@@ -377,7 +387,7 @@
 <codeline lineno="156"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>search(</highlight></codeline>
 <codeline lineno="157"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>&amp;<sp/>dis,</highlight></codeline>
 <codeline lineno="158"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>k,</highlight></codeline>
-<codeline lineno="159"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref>*<sp/>I,</highlight></codeline>
+<codeline lineno="159"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>*<sp/>I,</highlight></codeline>
 <codeline lineno="160"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>D,</highlight></codeline>
 <codeline lineno="161"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref>&amp;<sp/>vt)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="162"><highlight class="normal"></highlight></codeline>

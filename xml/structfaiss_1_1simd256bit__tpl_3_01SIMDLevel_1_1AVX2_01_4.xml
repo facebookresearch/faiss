@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1AVX2_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</compoundname>
     <derivedcompoundref refid="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4" prot="public" virt="non-virtual">faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;</derivedcompoundref>
@@ -38,7 +38,7 @@
         </inbodydescription>
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="33" column="16" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="33" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a3c1f04df212b3c49788b56153b655ca0" prot="public" static="no" mutable="no">
+      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a7a0f5a9ea4a2cd05e61f7c2e41d77a27" prot="public" static="no" mutable="no">
         <type>union <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">faiss::simd256bit_tpl</ref>&lt; SIMDLevel::AVX2 &gt;</type>
         <definition>union faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt; faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</definition>
         <argsstring></argsstring>
@@ -230,7 +230,7 @@
         <name>is_same_as</name>
         <qualifiedname>faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;::is_same_as</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref></type>
+          <type>simd256bit_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -284,7 +284,7 @@
         <label>faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</label>
         <link refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1AVX2_01_4"/>
         <childnode refid="1" relation="usage">
-          <edgelabel>@1</edgelabel>
+          <edgelabel>@313164005345277227254340305204060150036323244054</edgelabel>
         </childnode>
       </node>
     </collaborationgraph>

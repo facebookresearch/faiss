@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="classfaiss_1_1gpu_1_1StandardGpuResourcesImpl" kind="class" language="C++" prot="public">
     <compoundname>faiss::gpu::StandardGpuResourcesImpl</compoundname>
     <basecompoundref refid="classfaiss_1_1gpu_1_1GpuResources" prot="public" virt="non-virtual">faiss::gpu::GpuResources</basecompoundref>
@@ -324,7 +324,7 @@
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>Revert the default stream to the original stream managed by this resources object, in case someone called <computeroutput>setDefaultStream</computeroutput>. </para>
+<para>Revert the default stream to the original stream managed by this resources object, in case someone called <computeroutput><ref refid="classfaiss_1_1gpu_1_1StandardGpuResourcesImpl_1aea675757238dda776033cd8607c6daef" kindref="member">setDefaultStream</ref></computeroutput>. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>

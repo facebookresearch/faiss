@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="MetalDistance_8h" kind="file" language="C++">
     <compoundname>MetalDistance.h</compoundname>
     <includes local="no">Metal/Metal.h</includes>
@@ -41,7 +41,7 @@
     <programlisting>
 <codeline lineno="1"><highlight class="comment">//<sp/>@lint-ignore-every<sp/>LICENSELINT</highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="2"><highlight class="comment">/**</highlight></codeline>
-<codeline lineno="3"><highlight class="comment"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>its<sp/>affiliates.</highlight></codeline>
+<codeline lineno="3"><highlight class="comment"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>affiliates.</highlight></codeline>
 <codeline lineno="4"><highlight class="comment"><sp/>*</highlight></codeline>
 <codeline lineno="5"><highlight class="comment"><sp/>*<sp/>This<sp/>source<sp/>code<sp/>is<sp/>licensed<sp/>under<sp/>the<sp/>MIT<sp/>license<sp/>found<sp/>in<sp/>the</highlight></codeline>
 <codeline lineno="6"><highlight class="comment"><sp/>*<sp/>LICENSE<sp/>file<sp/>in<sp/>the<sp/>root<sp/>directory<sp/>of<sp/>this<sp/>source<sp/>tree.</highlight></codeline>
@@ -60,7 +60,7 @@
 <codeline lineno="19"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
 <codeline lineno="20"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">gpu_metal<sp/>{</highlight></codeline>
 <codeline lineno="21"><highlight class="normal"></highlight></codeline>
-<codeline lineno="22"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal">MetalResources;</highlight></codeline>
+<codeline lineno="22"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classfaiss_1_1gpu__metal_1_1MetalResources" kindref="compound">MetalResources</ref>;</highlight></codeline>
 <codeline lineno="23"><highlight class="normal"></highlight></codeline>
 <codeline lineno="24"><highlight class="normal"></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>getMetalDistanceMaxK();</highlight></codeline>
 <codeline lineno="25"><highlight class="normal"></highlight></codeline>
@@ -129,8 +129,8 @@
 <codeline lineno="88"><highlight class="comment">///<sp/>top-k<sp/>into<sp/>the<sp/>final<sp/>top-k.<sp/>Coarse<sp/>quantization<sp/>is<sp/>performed<sp/>on<sp/>the<sp/>CPU<sp/>and</highlight></codeline>
 <codeline lineno="89"><highlight class="comment">///<sp/>the<sp/>assignments<sp/>are<sp/>passed<sp/>in<sp/>via<sp/>@p<sp/>coarseAssign.<sp/>@p<sp/>coarseDist<sp/>carries</highlight></codeline>
 <codeline lineno="90"><highlight class="comment">///<sp/>the<sp/>per-(query,<sp/>probe)<sp/>coarse<sp/>scores,<sp/>added<sp/>for<sp/>inner<sp/>product<sp/>(the<sp/>IP</highlight></codeline>
-<codeline lineno="91"><highlight class="comment">///<sp/>tables<sp/>hold<sp/>&lt;q_m,<sp/>pq_m&gt;<sp/>only);<sp/>unused<sp/>for<sp/>L2.</highlight></codeline>
-<codeline lineno="92"><highlight class="comment"></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>runMetalIVFPQFullSearch(</highlight></codeline>
+<codeline lineno="91"><highlight class="comment">///<sp/>tables<sp/>hold<sp/>&lt;q_m,<sp/>pq_m&gt;<sp/>only);<sp/>unused<sp/>for<sp/>L2.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="92"><highlight class="normal"></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>runMetalIVFPQFullSearch(</highlight></codeline>
 <codeline lineno="93"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>id&lt;MTLDevice&gt;<sp/>device,</highlight></codeline>
 <codeline lineno="94"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>id&lt;MTLCommandQueue&gt;<sp/>queue,</highlight></codeline>
 <codeline lineno="95"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>id&lt;MTLBuffer&gt;<sp/>queries,</highlight></codeline>
@@ -161,8 +161,8 @@
 <codeline lineno="120"><highlight class="comment">///<sp/>Build<sp/>the<sp/>query-independent<sp/>precomputed<sp/>term<sp/>of<sp/>the<sp/>IVFPQ<sp/>L2<sp/>distance</highlight></codeline>
 <codeline lineno="121"><highlight class="comment">///<sp/>decomposition<sp/>on<sp/>the<sp/>GPU:<sp/>term2[l][m][c]<sp/>=<sp/>||pq[m][c]||^2<sp/>+</highlight></codeline>
 <codeline lineno="122"><highlight class="comment">///<sp/>2<sp/>&lt;coarse_l[m],<sp/>pq[m][c]&gt;,<sp/>laid<sp/>out<sp/>as<sp/>nlist<sp/>*<sp/>M<sp/>*<sp/>256<sp/>floats.<sp/>Run<sp/>once</highlight></codeline>
-<codeline lineno="123"><highlight class="comment">///<sp/>per<sp/>trained<sp/>index;<sp/>consumed<sp/>by<sp/>runMetalIVFPQPrecompSearch.</highlight></codeline>
-<codeline lineno="124"><highlight class="comment"></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>runMetalIVFPQPrecomputeTerm2(</highlight></codeline>
+<codeline lineno="123"><highlight class="comment">///<sp/>per<sp/>trained<sp/>index;<sp/>consumed<sp/>by<sp/>runMetalIVFPQPrecompSearch.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="124"><highlight class="normal"></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>runMetalIVFPQPrecomputeTerm2(</highlight></codeline>
 <codeline lineno="125"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>id&lt;MTLDevice&gt;<sp/>device,</highlight></codeline>
 <codeline lineno="126"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>id&lt;MTLCommandQueue&gt;<sp/>queue,</highlight></codeline>
 <codeline lineno="127"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>id&lt;MTLBuffer&gt;<sp/>coarseCentroids,</highlight></codeline>
@@ -183,8 +183,8 @@
 <codeline lineno="142"><highlight class="comment">///<sp/>supplied<sp/>coarse<sp/>centroids;<sp/>shortLists<sp/>requires<sp/>every<sp/>list<sp/>to<sp/>have<sp/>&lt;=<sp/>128</highlight></codeline>
 <codeline lineno="143"><highlight class="comment">///<sp/>entries<sp/>and<sp/>selects<sp/>a<sp/>smaller<sp/>threadgroup<sp/>and<sp/>scratch<sp/>allocation.</highlight></codeline>
 <codeline lineno="144"><highlight class="comment">///<sp/>@p<sp/>term2<sp/>may<sp/>be<sp/>nil<sp/>for<sp/>inner<sp/>product<sp/>(qterm<sp/>is<sp/>the<sp/>whole<sp/>table);</highlight></codeline>
-<codeline lineno="145"><highlight class="comment">///<sp/>@p<sp/>useDis0<sp/>adds<sp/>the<sp/>coarse<sp/>distance<sp/>(required<sp/>for<sp/>L2,<sp/>by_residual<sp/>for<sp/>IP).</highlight></codeline>
-<codeline lineno="146"><highlight class="comment"></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>runMetalIVFPQPrecompSearch(</highlight></codeline>
+<codeline lineno="145"><highlight class="comment">///<sp/>@p<sp/>useDis0<sp/>adds<sp/>the<sp/>coarse<sp/>distance<sp/>(required<sp/>for<sp/>L2,<sp/>by_residual<sp/>for<sp/>IP).</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="146"><highlight class="normal"></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>runMetalIVFPQPrecompSearch(</highlight></codeline>
 <codeline lineno="147"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>id&lt;MTLDevice&gt;<sp/>device,</highlight></codeline>
 <codeline lineno="148"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>id&lt;MTLCommandQueue&gt;<sp/>queue,</highlight></codeline>
 <codeline lineno="149"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>id&lt;MTLBuffer&gt;<sp/>queries,</highlight></codeline>

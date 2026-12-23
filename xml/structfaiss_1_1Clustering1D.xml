@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1Clustering1D" kind="struct" language="C++" prot="public">
     <compoundname>faiss::Clustering1D</compoundname>
     <basecompoundref refid="structfaiss_1_1Clustering" prot="public" virt="non-virtual">faiss::Clustering</basecompoundref>
@@ -21,7 +21,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="192" column="14"/>
+        <location file="faiss/Clustering.h" line="198" column="14"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1Clustering1D_1a8d84a1ebd8e3da9d45f539103ab30559" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -43,7 +43,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="194" column="5"/>
+        <location file="faiss/Clustering.h" line="200" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1Clustering1D_1a310ce0a338a7347e7ee5cef91993800e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -52,7 +52,7 @@
         <name>train_exact</name>
         <qualifiedname>faiss::Clustering1D::train_exact</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -65,7 +65,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="196" column="10"/>
+        <location file="faiss/Clustering.h" line="202" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1Clustering1D_1ab595b531844d7e70b2b45c03394622bf" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type></type>
@@ -79,7 +79,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="198" column="13" bodyfile="faiss/Clustering.h" bodystart="198" bodyend="198"/>
+        <location file="faiss/Clustering.h" line="204" column="13" bodyfile="faiss/Clustering.h" bodystart="204" bodyend="204"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1Clustering_1a097ae80bb9d39da6657f35bd00da39f2" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -88,7 +88,7 @@
         <name>train</name>
         <qualifiedname>faiss::Clustering::train</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -137,7 +137,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="130" column="18"/>
+        <location file="faiss/Clustering.h" line="136" column="18"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1Clustering_1ad6ee36738660eaab7e11b3b5ee278912" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -146,7 +146,7 @@
         <name>train_encoded</name>
         <qualifiedname>faiss::Clustering::train_encoded</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>nx</declname>
         </param>
         <param>
@@ -184,7 +184,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="144" column="10"/>
+        <location file="faiss/Clustering.h" line="150" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1Clustering_1ad5a11742544521801f37af4fd9e6f97d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -193,7 +193,7 @@
         <name>train_ex</name>
         <qualifiedname>faiss::Clustering::train_ex</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -221,7 +221,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="162" column="10"/>
+        <location file="faiss/Clustering.h" line="168" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1Clustering_1adcb47440a792267bb9218c10378cf1a8" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -236,7 +236,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="171" column="10"/>
+        <location file="faiss/Clustering.h" line="177" column="10"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-attrib">
@@ -253,7 +253,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="109" column="12" bodyfile="faiss/Clustering.h" bodystart="109" bodyend="-1"/>
+        <location file="faiss/Clustering.h" line="115" column="12" bodyfile="faiss/Clustering.h" bodystart="115" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1Clustering_1a87581785d9516c683bbc7c9392bfa993" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -268,7 +268,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="110" column="12" bodyfile="faiss/Clustering.h" bodystart="110" bodyend="-1"/>
+        <location file="faiss/Clustering.h" line="116" column="12" bodyfile="faiss/Clustering.h" bodystart="116" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1Clustering_1a64c5ec0b4a7967d8be2872974b455ff1" prot="public" static="no" mutable="no">
         <type>std::vector&lt; float &gt;</type>
@@ -283,7 +283,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="116" column="17" bodyfile="faiss/Clustering.h" bodystart="116" bodyend="-1"/>
+        <location file="faiss/Clustering.h" line="122" column="17" bodyfile="faiss/Clustering.h" bodystart="122" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1Clustering_1a2ea2382ac486aa661ee0338cfb836a02" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="structfaiss_1_1ClusteringIterationStats" kindref="compound">ClusteringIterationStats</ref> &gt;</type>
@@ -298,7 +298,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="119" column="17" bodyfile="faiss/Clustering.h" bodystart="119" bodyend="-1"/>
+        <location file="faiss/Clustering.h" line="125" column="17" bodyfile="faiss/Clustering.h" bodystart="125" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1ClusteringParameters_1a5c7c6f05c75e1668befdb3be148fd5f9" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -357,7 +357,7 @@
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>whether to normalize centroids after each iteration (useful for inner product clustering) </para>
+<para>normalize centroids after each iteration. The index passed to <ref refid="structfaiss_1_1Clustering_1a097ae80bb9d39da6657f35bd00da39f2" kindref="member">Clustering::train</ref> determines the assignment metric. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
@@ -571,6 +571,38 @@
         </inbodydescription>
         <location file="faiss/Clustering.h" line="85" column="10" bodyfile="faiss/Clustering.h" bodystart="85" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1ClusteringParameters_1ae9697f894f582a6101d2d69d8a0c4aa0" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::ClusteringParameters::use_emeans</definition>
+        <argsstring></argsstring>
+        <name>use_emeans</name>
+        <qualifiedname>faiss::ClusteringParameters::use_emeans</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Whether CPU IVF level-1 quantizer training uses e-means instead of Lloyd&apos;s algorithm, for emeans_nepochs passes over the training set. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Clustering.h" line="89" column="10" bodyfile="faiss/Clustering.h" bodystart="89" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1ClusteringParameters_1a32c417ca667b86dcffad2cf21ed9b87b" prot="public" static="no" mutable="no">
+        <type>double</type>
+        <definition>double faiss::ClusteringParameters::emeans_nepochs</definition>
+        <argsstring></argsstring>
+        <name>emeans_nepochs</name>
+        <qualifiedname>faiss::ClusteringParameters::emeans_nepochs</qualifiedname>
+        <initializer>= 3</initializer>
+        <briefdescription>
+<para>passes over the training set when use_emeans is set; may be fractional </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Clustering.h" line="91" column="12" bodyfile="faiss/Clustering.h" bodystart="91" bodyend="-1"/>
+      </memberdef>
     </sectiondef>
     <sectiondef kind="protected-func">
       <memberdef kind="function" id="structfaiss_1_1Clustering_1a4e4a2c75bccb6a5ee3f1fbcefbf82e20" prot="protected" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
@@ -580,7 +612,7 @@
         <name>train_impl</name>
         <qualifiedname>faiss::Clustering::train_impl</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>nx</declname>
         </param>
         <param>
@@ -610,7 +642,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Clustering.h" line="178" column="10"/>
+        <location file="faiss/Clustering.h" line="184" column="10"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -655,7 +687,7 @@
         <link refid="structfaiss_1_1ClusteringParameters"/>
       </node>
     </collaborationgraph>
-    <location file="faiss/Clustering.h" line="191" column="1" bodyfile="faiss/Clustering.h" bodystart="191" bodyend="199"/>
+    <location file="faiss/Clustering.h" line="197" column="1" bodyfile="faiss/Clustering.h" bodystart="197" bodyend="205"/>
     <listofallmembers>
       <member refid="structfaiss_1_1ClusteringParameters_1aa2bc579bc412e9b8f466156fef6b4eff" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>afkmc2_chain_length</name></member>
       <member refid="structfaiss_1_1Clustering_1a64c5ec0b4a7967d8be2872974b455ff1" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>centroids</name></member>
@@ -667,6 +699,7 @@
       <member refid="structfaiss_1_1Clustering_1afbf6efacae54c58586b75ed790facd74" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>d</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1a46448d2ab0341faedc18a613264ad44f" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>decode_block_size</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1ae8330537c993d9e649196c85b31066fa" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>early_stop_threshold</name></member>
+      <member refid="structfaiss_1_1ClusteringParameters_1a32c417ca667b86dcffad2cf21ed9b87b" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>emeans_nepochs</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1ad142063e035f2a0414233f9711e16215" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>frozen_centroids</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1aff8bc9b060e71281fa5f71a9ffe050f5" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>init_method</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1ae01573d8d4cbff7c3d6eaded883537a4" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>int_centroids</name></member>
@@ -685,6 +718,7 @@
       <member refid="structfaiss_1_1Clustering1D_1a310ce0a338a7347e7ee5cef91993800e" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>train_exact</name></member>
       <member refid="structfaiss_1_1Clustering_1a4e4a2c75bccb6a5ee3f1fbcefbf82e20" prot="protected" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>train_impl</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1a27d6192097920fa981cff0acedfaac91" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>update_index</name></member>
+      <member refid="structfaiss_1_1ClusteringParameters_1ae9697f894f582a6101d2d69d8a0c4aa0" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>use_emeans</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1aff5ba035913f4d228329302b56971089" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>use_faster_subsampling</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1a84a51c2d506530e8900272e5beef8780" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>use_super_kmeans</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1a932139ba9b62b37d9121b4c6a4518b52" prot="public" virt="non-virtual"><scope>faiss::Clustering1D</scope><name>verbose</name></member>

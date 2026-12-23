@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;</compoundname>
+    <basecompoundref refid="structfaiss_1_1simd256bit__tpl" prot="public" virt="non-virtual">faiss::simd256bit_tpl&lt; SL &gt;</basecompoundref>
     <basecompoundref refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1AVX2_01_4" prot="public" virt="non-virtual">faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</basecompoundref>
     <includes refid="simdlib__avx2_8h" local="no">simdlib_avx2.h</includes>
     <templateparamlist>
@@ -82,7 +83,7 @@
         <name>simd16uint16_tpl</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::simd16uint16_tpl</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::AVX2 &gt;</type>
+          <type>simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</type>
           <declname>x</declname>
         </param>
         <briefdescription>
@@ -254,13 +255,13 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="168" column="10" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="168" bodyend="170"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a1b90fb39b75016480883f472f5ab65d8" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator*</definition>
         <argsstring>(const simd16uint16_tpl &amp;other) const</argsstring>
         <name>operator*</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator*</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+          <type>const simd16uint16_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -272,7 +273,7 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="172" column="22" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="172" bodyend="174"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1ade5ae14c71030babe508df92ef52d44a" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator&gt;&gt;</definition>
         <argsstring>(const int shift) const</argsstring>
         <name>operator&gt;&gt;</name>
@@ -290,7 +291,7 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="177" column="22" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="177" bodyend="179"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1ae25331c4c526d214a04a2152956b4725" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator&lt;&lt;</definition>
         <argsstring>(const int shift) const</argsstring>
         <name>operator&lt;&lt;</name>
@@ -308,13 +309,13 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="182" column="5" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="182" bodyend="184"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1ab7ed5d6a7c60a270e1915ba14b4e31f7" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+        <type>simd16uint16_tpl &amp;</type>
         <definition>simd16uint16_tpl &amp; faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator+=</definition>
         <argsstring>(simd16uint16_tpl other)</argsstring>
         <name>operator+=</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator+=</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+          <type>simd16uint16_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -326,13 +327,13 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="186" column="22" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="186" bodyend="189"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a208ce86897ca24933edc18aa10e5072e" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref> &amp;</type>
+        <type>simd16uint16_tpl &amp;</type>
         <definition>simd16uint16_tpl &amp; faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator-=</definition>
         <argsstring>(simd16uint16_tpl other)</argsstring>
         <name>operator-=</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator-=</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+          <type>simd16uint16_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -344,13 +345,13 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="191" column="22" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="191" bodyend="194"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a040e4433e9171fb00e11298bad4812c8" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator+</definition>
         <argsstring>(simd16uint16_tpl other) const</argsstring>
         <name>operator+</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator+</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+          <type>simd16uint16_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -362,13 +363,13 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="196" column="22" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="196" bodyend="198"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a3b41fd0c648a814a2d37db9cbf4836e5" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator-</definition>
         <argsstring>(simd16uint16_tpl other) const</argsstring>
         <name>operator-</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator-</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+          <type>simd16uint16_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -380,13 +381,13 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="200" column="22" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="200" bodyend="202"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a44340b6a6af2b4e8f2597f66544d1ec7" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator&amp;</definition>
         <argsstring>(simd256bit_tpl&lt; SIMDLevel::AVX2 &gt; other) const</argsstring>
         <name>operator&amp;</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator&amp;</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::AVX2 &gt;</type>
+          <type>simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -398,13 +399,13 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="204" column="22" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="204" bodyend="206"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a3d01e894b828e82a308a7e24e635fb39" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator|</definition>
         <argsstring>(simd256bit_tpl&lt; SIMDLevel::AVX2 &gt; other) const</argsstring>
         <name>operator|</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator|</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::AVX2 &gt;</type>
+          <type>simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -416,13 +417,13 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="208" column="22" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="208" bodyend="210"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1adad0315e895ea479fc3825742a848ccd" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator^</definition>
         <argsstring>(simd256bit_tpl&lt; SIMDLevel::AVX2 &gt; other) const</argsstring>
         <name>operator^</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator^</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::AVX2 &gt;</type>
+          <type>simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -434,7 +435,7 @@
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="212" column="22" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="212" bodyend="214"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1aa080b14f106079ee6fd5953bfeae222c" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator~</definition>
         <argsstring>() const</argsstring>
         <name>operator~</name>
@@ -468,7 +469,7 @@
         <name>ge_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::ge_mask</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+          <type>simd16uint16_tpl</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -486,7 +487,7 @@
         <name>le_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::le_mask</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+          <type>simd16uint16_tpl</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -504,7 +505,7 @@
         <name>gt_mask</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::gt_mask</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+          <type>simd16uint16_tpl</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -522,7 +523,7 @@
         <name>all_gt</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::all_gt</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+          <type>simd16uint16_tpl</type>
           <declname>thresh</declname>
         </param>
         <briefdescription>
@@ -558,7 +559,7 @@
         <name>accu_min</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::accu_min</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+          <type>simd16uint16_tpl</type>
           <declname>incoming</declname>
         </param>
         <briefdescription>
@@ -576,7 +577,7 @@
         <name>accu_max</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::accu_max</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+          <type>simd16uint16_tpl</type>
           <declname>incoming</declname>
         </param>
         <briefdescription>
@@ -695,7 +696,7 @@
         <name>is_same_as</name>
         <qualifiedname>faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;::is_same_as</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref></type>
+          <type>simd256bit_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -709,17 +710,17 @@
     </sectiondef>
     <sectiondef kind="friend">
       <memberdef kind="friend" id="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4_1ab1f652ff1d2b3d0e836617c2ab09a6c1" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref></type>
+        <type>simd16uint16_tpl</type>
         <definition>simd16uint16_tpl operator==</definition>
         <argsstring>(const simd256bit_tpl&lt; SIMDLevel::AVX2 &gt; lhs, const simd256bit_tpl&lt; SIMDLevel::AVX2 &gt; rhs)</argsstring>
         <name>operator==</name>
         <qualifiedname>faiss::simd16uint16_tpl&lt; SIMDLevel::AVX2 &gt;::operator==</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::AVX2 &gt;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</type>
           <declname>lhs</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::AVX2 &gt;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</type>
           <declname>rhs</declname>
         </param>
         <briefdescription>
@@ -760,7 +761,7 @@
         </inbodydescription>
         <location file="faiss/impl/simdlib/simdlib_avx2.h" line="33" column="16" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="33" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a3c1f04df212b3c49788b56153b655ca0" prot="public" static="no" mutable="no">
+      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a7a0f5a9ea4a2cd05e61f7c2e41d77a27" prot="public" static="no" mutable="no">
         <type>union <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">faiss::simd256bit_tpl</ref>&lt; SIMDLevel::AVX2 &gt;</type>
         <definition>union faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt; faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</definition>
         <argsstring></argsstring>
@@ -786,10 +787,16 @@
         <link refid="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
       </node>
-      <node id="2">
+      <node id="3">
         <label>faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</label>
         <link refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1AVX2_01_4"/>
+      </node>
+      <node id="2">
+        <label>faiss::simd256bit_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd256bit__tpl"/>
       </node>
     </inheritancegraph>
     <collaborationgraph>
@@ -798,13 +805,19 @@
         <link refid="structfaiss_1_1simd16uint16__tpl_3_01SIMDLevel_1_1AVX2_01_4"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
       </node>
-      <node id="2">
+      <node id="3">
         <label>faiss::simd256bit_tpl&lt; SIMDLevel::AVX2 &gt;</label>
         <link refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1AVX2_01_4"/>
-        <childnode refid="2" relation="usage">
-          <edgelabel>@1</edgelabel>
+        <childnode refid="3" relation="usage">
+          <edgelabel>@313164005345277227254340305204060150036323244054</edgelabel>
         </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::simd256bit_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd256bit__tpl"/>
       </node>
     </collaborationgraph>
     <location file="faiss/impl/simdlib/simdlib_avx2.h" line="86" column="1" bodyfile="faiss/impl/simdlib/simdlib_avx2.h" bodystart="86" bodyend="267"/>

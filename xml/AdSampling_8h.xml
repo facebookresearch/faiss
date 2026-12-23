@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="AdSampling_8h" kind="file" language="C++">
     <compoundname>AdSampling.h</compoundname>
     <includes local="no">vector</includes>
@@ -33,7 +33,7 @@
 <codeline lineno="10"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;vector&gt;</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="11"><highlight class="normal"></highlight></codeline>
 <codeline lineno="12"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
-<codeline lineno="13" refid="namespacefaiss_1_1detail" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">detail<sp/>{</highlight></codeline>
+<codeline lineno="13" refid="namespacefaiss_1_1detail" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss_1_1detail" kindref="compound">detail</ref><sp/>{</highlight></codeline>
 <codeline lineno="14"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="15"><highlight class="comment">/**<sp/>Inverse<sp/>standard<sp/>normal<sp/>CDF.<sp/>Three-branch<sp/>rational<sp/>polynomial,</highlight></codeline>
 <codeline lineno="16"><highlight class="comment"><sp/>*<sp/>absolute<sp/>error<sp/>&lt;<sp/>1.15e-9<sp/>over<sp/>`p<sp/>in<sp/>(0,<sp/>1)`.<sp/>Behavior<sp/>at<sp/>the<sp/>boundaries</highlight></codeline>

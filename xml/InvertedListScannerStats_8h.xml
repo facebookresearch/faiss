@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="InvertedListScannerStats_8h" kind="file" language="C++">
     <compoundname>InvertedListScannerStats.h</compoundname>
     <includes local="no">cstddef</includes>
@@ -396,11 +396,11 @@
 <codeline lineno="14"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="15"><highlight class="comment">/**<sp/>Per-list<sp/>statistics<sp/>returned<sp/>by<sp/>inverted-list<sp/>scanners.<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="16" refid="structfaiss_1_1InvertedListScannerStats" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1InvertedListScannerStats" kindref="compound">InvertedListScannerStats</ref><sp/>{</highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="17"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Number<sp/>of<sp/>distances<sp/>computed<sp/>after<sp/>IDSelector<sp/>filtering.</highlight></codeline>
-<codeline lineno="18" refid="structfaiss_1_1InvertedListScannerStats_1a7e2659bd6f18bd674186b4f64c78ee24" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1InvertedListScannerStats_1a7e2659bd6f18bd674186b4f64c78ee24" kindref="member">scan_cnt</ref><sp/>=<sp/>0;</highlight></codeline>
+<codeline lineno="17"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Number<sp/>of<sp/>distances<sp/>computed<sp/>after<sp/>IDSelector<sp/>filtering.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="18" refid="structfaiss_1_1InvertedListScannerStats_1a7e2659bd6f18bd674186b4f64c78ee24" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1InvertedListScannerStats_1a7e2659bd6f18bd674186b4f64c78ee24" kindref="member">scan_cnt</ref><sp/>=<sp/>0;</highlight></codeline>
 <codeline lineno="19"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="20"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Number<sp/>of<sp/>heap<sp/>updates.</highlight></codeline>
-<codeline lineno="21" refid="structfaiss_1_1InvertedListScannerStats_1a4ff7a2e6ace5f1ce46e1b26d6b86632a" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1InvertedListScannerStats_1a4ff7a2e6ace5f1ce46e1b26d6b86632a" kindref="member">nheap_updates</ref><sp/>=<sp/>0;</highlight></codeline>
+<codeline lineno="20"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Number<sp/>of<sp/>heap<sp/>updates.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="21" refid="structfaiss_1_1InvertedListScannerStats_1a4ff7a2e6ace5f1ce46e1b26d6b86632a" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1InvertedListScannerStats_1a4ff7a2e6ace5f1ce46e1b26d6b86632a" kindref="member">nheap_updates</ref><sp/>=<sp/>0;</highlight></codeline>
 <codeline lineno="22"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="23"><highlight class="normal"></highlight></codeline>
 <codeline lineno="24"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>

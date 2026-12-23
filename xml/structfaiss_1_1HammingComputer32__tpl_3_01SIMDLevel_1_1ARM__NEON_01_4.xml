@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1HammingComputer32__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::HammingComputer32_tpl&lt; SIMDLevel::ARM_NEON &gt;</compoundname>
     <templateparamlist>
@@ -114,7 +114,7 @@
     </sectiondef>
     <sectiondef kind="public-static-func">
       <memberdef kind="function" id="structfaiss_1_1HammingComputer32__tpl_3_01SIMDLevel_1_1ARM__NEON_01_4_1ac0a291818fb2132cd4ebef3e1438209f" prot="public" static="yes" constexpr="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type>constexpr int</type>
+        <type>int</type>
         <definition>static constexpr int faiss::HammingComputer32_tpl&lt; SIMDLevel::ARM_NEON &gt;::get_code_size</definition>
         <argsstring>()</argsstring>
         <name>get_code_size</name>

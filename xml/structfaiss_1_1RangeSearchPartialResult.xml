@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1RangeSearchPartialResult" kind="struct" language="C++" prot="public">
     <compoundname>faiss::RangeSearchPartialResult</compoundname>
     <basecompoundref refid="structfaiss_1_1BufferList" prot="public" virt="non-virtual">faiss::BufferList</basecompoundref>
@@ -105,7 +105,7 @@
         <name>new_result</name>
         <qualifiedname>faiss::RangeSearchPartialResult::new_result</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>qno</declname>
         </param>
         <briefdescription>
@@ -188,7 +188,7 @@
         <name>add</name>
         <qualifiedname>faiss::BufferList::add</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>id</declname>
         </param>
         <param>
@@ -219,7 +219,7 @@
           <declname>n</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>dest_ids</declname>
         </param>
         <param>
@@ -244,7 +244,7 @@
         <name>merge</name>
         <qualifiedname>faiss::RangeSearchPartialResult::merge</qualifiedname>
         <param>
-          <type>std::vector&lt; <ref refid="structfaiss_1_1RangeSearchPartialResult" kindref="compound">RangeSearchPartialResult</ref> * &gt; &amp;</type>
+          <type>std::vector&lt; <ref refid="structfaiss_1_1RangeSearchPartialResult_1a41aaed4f59e7a6a99e2a643dfff483f5" kindref="member">RangeSearchPartialResult</ref> * &gt; &amp;</type>
           <declname>partial_results</declname>
         </param>
         <param>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1ResultHandlerUnordered" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::ResultHandlerUnordered</compoundname>
     <templateparamlist>
@@ -48,12 +48,6 @@
         <argsstring>(T dis, TI idx)=0</argsstring>
         <name>add_result</name>
         <qualifiedname>faiss::ResultHandlerUnordered::add_result</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1SingleQueryBlockResultHandler_1_1SingleResultHandler_1ab7eed24e823e5261745cbeb128e44185">add_result</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1Top1BlockResultHandler_1_1SingleResultHandler_1a8d918544348ba16d33943a92a53da093">add_result</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1HeapResultHandler_1ae9eeac3c217d4cd935e8c05a276057f7">add_result</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1HeapResultHandler_1ae9eeac3c217d4cd935e8c05a276057f7">add_result</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1RangeResultHandler_1a0a30d7847cfeeb4ccbbd0a83de578f89">add_result</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1ReservoirTopN_1a06f4e644d760c48c93402a1beb8e31e8">add_result</reimplementedby>
         <param>
           <type>T</type>
           <declname>dis</declname>

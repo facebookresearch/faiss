@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
-  <compounddef id="structfaiss_1_1RangeSearchBlockResultHandler_1_1SingleResultHandler" kind="struct" language="C++" prot="public">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1RangeSearchBlockResultHandler_1_1SingleResultHandler" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::RangeSearchBlockResultHandler::SingleResultHandler</compoundname>
     <basecompoundref refid="structfaiss_1_1RangeResultHandler" prot="public" virt="non-virtual">faiss::RangeResultHandler&lt; C &gt;</basecompoundref>
     <sectiondef kind="public-attrib">
@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="616" column="34" bodyfile="faiss/impl/ResultHandler.h" bodystart="616" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="722" column="34" bodyfile="faiss/impl/ResultHandler.h" bodystart="722" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1RangeResultHandler_1a48ebbc12e00ce7f4f0bacf3b7e991af1" prot="public" static="no" mutable="no">
         <type><ref refid="structfaiss_1_1RangeQueryResult" kindref="compound">RangeQueryResult</ref> *</type>
@@ -31,11 +31,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="574" column="22" bodyfile="faiss/impl/ResultHandler.h" bodystart="574" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="680" column="22" bodyfile="faiss/impl/ResultHandler.h" bodystart="680" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1ResultHandlerUnordered_1a1ada12ca763782120f2c1b8bc47c2584" prot="public" static="no" mutable="no">
-        <type>C::T</type>
-        <definition>C::T  faiss::ResultHandlerUnordered&lt; C::T , C::TI  &gt;::threshold</definition>
+        <type>T</type>
+        <definition>T faiss::ResultHandlerUnordered&lt; T, TI &gt;::threshold</definition>
         <argsstring></argsstring>
         <name>threshold</name>
         <qualifiedname>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;::threshold</qualifiedname>
@@ -49,7 +49,7 @@
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1ResultHandlerUnordered_1a4f036aa994636a558a6815ed4cb97015" prot="public" static="no" mutable="no">
         <type><ref refid="structfaiss_1_1InvertedListScannerStats" kindref="compound">InvertedListScannerStats</ref></type>
-        <definition>InvertedListScannerStats faiss::ResultHandlerUnordered&lt; C::T , C::TI  &gt;::stats</definition>
+        <definition>InvertedListScannerStats faiss::ResultHandlerUnordered&lt; T, TI &gt;::stats</definition>
         <argsstring></argsstring>
         <name>stats</name>
         <qualifiedname>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;::stats</qualifiedname>
@@ -70,7 +70,7 @@
         <name>SingleResultHandler</name>
         <qualifiedname>faiss::RangeSearchBlockResultHandler::SingleResultHandler::SingleResultHandler</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1RangeSearchBlockResultHandler" kindref="compound">RangeSearchBlockResultHandler</ref> &amp;</type>
+          <type>RangeSearchBlockResultHandler &amp;</type>
           <declname>rh</declname>
         </param>
         <briefdescription>
@@ -79,7 +79,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="618" column="18" bodyfile="faiss/impl/ResultHandler.h" bodystart="618" bodyend="619"/>
+        <location file="faiss/impl/ResultHandler.h" line="724" column="18" bodyfile="faiss/impl/ResultHandler.h" bodystart="724" bodyend="725"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1RangeSearchBlockResultHandler_1_1SingleResultHandler_1ade457f88f0fbdf12018d41af19627d4e" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -98,7 +98,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="622" column="14" bodyfile="faiss/impl/ResultHandler.h" bodystart="622" bodyend="624"/>
+        <location file="faiss/impl/ResultHandler.h" line="728" column="14" bodyfile="faiss/impl/ResultHandler.h" bodystart="728" bodyend="730"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1RangeSearchBlockResultHandler_1_1SingleResultHandler_1a9468f2bbed6ec9140b150feb2f4d8628" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -113,7 +113,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="627" column="14" bodyfile="faiss/impl/ResultHandler.h" bodystart="627" bodyend="627"/>
+        <location file="faiss/impl/ResultHandler.h" line="733" column="14" bodyfile="faiss/impl/ResultHandler.h" bodystart="733" bodyend="733"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1RangeSearchBlockResultHandler_1_1SingleResultHandler_1a10edc30023990cf12c4af1b021e15106" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -127,15 +127,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="629" column="9" bodyfile="faiss/impl/ResultHandler.h" bodystart="629" bodyend="640"/>
+        <location file="faiss/impl/ResultHandler.h" line="735" column="9" bodyfile="faiss/impl/ResultHandler.h" bodystart="735" bodyend="746"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1RangeResultHandler_1a0a30d7847cfeeb4ccbbd0a83de578f89" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="virtual">
+      <memberdef kind="function" id="structfaiss_1_1RangeResultHandler_1a0a30d7847cfeeb4ccbbd0a83de578f89" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="non-virtual">
         <type>bool</type>
         <definition>bool faiss::RangeResultHandler&lt; C, use_sel &gt;::add_result</definition>
         <argsstring>(T dis, TI idx) final</argsstring>
         <name>add_result</name>
         <qualifiedname>faiss::RangeResultHandler::add_result</qualifiedname>
-        <reimplements refid="structfaiss_1_1ResultHandlerUnordered_1ab45ce5bc55959438c08d17c785c22320">add_result</reimplements>
         <param>
           <type>T</type>
           <declname>dis</declname>
@@ -151,7 +150,29 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="581" column="10" bodyfile="faiss/impl/ResultHandler.h" bodystart="581" bodyend="587"/>
+        <location file="faiss/impl/ResultHandler.h" line="687" column="10" bodyfile="faiss/impl/ResultHandler.h" bodystart="687" bodyend="693"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1ResultHandlerUnordered_1ab45ce5bc55959438c08d17c785c22320" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>bool</type>
+        <definition>virtual bool faiss::ResultHandlerUnordered&lt; T, TI &gt;::add_result</definition>
+        <argsstring>(T dis, TI idx)=0</argsstring>
+        <name>add_result</name>
+        <qualifiedname>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;::add_result</qualifiedname>
+        <param>
+          <type>T</type>
+          <declname>dis</declname>
+        </param>
+        <param>
+          <type>TI</type>
+          <declname>idx</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="38" column="18"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-type">
@@ -167,7 +188,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="570" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="570" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="676" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="676" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="structfaiss_1_1RangeResultHandler_1a732918eec88ea4e8aade5a5c075dc079" prot="public" static="no">
         <type>typename C::TI</type>
@@ -181,7 +202,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="571" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="571" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="677" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="677" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -189,10 +210,6 @@
     <detaileddescription>
     </detaileddescription>
     <inheritancegraph>
-      <node id="4">
-        <label>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;</label>
-        <link refid="structfaiss_1_1ResultHandlerUnordered"/>
-      </node>
       <node id="2">
         <label>faiss::RangeResultHandler&lt; C, use_sel &gt;</label>
         <link refid="structfaiss_1_1RangeResultHandler"/>
@@ -211,15 +228,12 @@
         <childnode refid="4" relation="public-inheritance">
         </childnode>
       </node>
-    </inheritancegraph>
-    <collaborationgraph>
       <node id="4">
         <label>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;</label>
         <link refid="structfaiss_1_1ResultHandlerUnordered"/>
-        <childnode refid="5" relation="usage">
-          <edgelabel>stats</edgelabel>
-        </childnode>
       </node>
+    </inheritancegraph>
+    <collaborationgraph>
       <node id="8">
         <label>faiss::BufferList</label>
         <link refid="structfaiss_1_1BufferList"/>
@@ -275,10 +289,18 @@
         <childnode refid="4" relation="public-inheritance">
         </childnode>
       </node>
+      <node id="4">
+        <label>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;</label>
+        <link refid="structfaiss_1_1ResultHandlerUnordered"/>
+        <childnode refid="5" relation="usage">
+          <edgelabel>stats</edgelabel>
+        </childnode>
+      </node>
     </collaborationgraph>
-    <location file="faiss/impl/ResultHandler.h" line="613" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="613" bodyend="641"/>
+    <location file="faiss/impl/ResultHandler.h" line="719" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="719" bodyend="747"/>
     <listofallmembers>
-      <member refid="structfaiss_1_1RangeResultHandler_1a0a30d7847cfeeb4ccbbd0a83de578f89" prot="public" virt="virtual"><scope>faiss::RangeSearchBlockResultHandler::SingleResultHandler</scope><name>add_result</name></member>
+      <member refid="structfaiss_1_1RangeResultHandler_1a0a30d7847cfeeb4ccbbd0a83de578f89" prot="public" virt="non-virtual"><scope>faiss::RangeSearchBlockResultHandler::SingleResultHandler</scope><name>add_result</name></member>
+      <member refid="structfaiss_1_1ResultHandlerUnordered_1ab45ce5bc55959438c08d17c785c22320" prot="public" virt="pure-virtual" ambiguityscope="faiss::ResultHandlerT::"><scope>faiss::RangeSearchBlockResultHandler::SingleResultHandler</scope><name>add_result</name></member>
       <member refid="structfaiss_1_1RangeSearchBlockResultHandler_1_1SingleResultHandler_1ade457f88f0fbdf12018d41af19627d4e" prot="public" virt="non-virtual"><scope>faiss::RangeSearchBlockResultHandler::SingleResultHandler</scope><name>begin</name></member>
       <member refid="structfaiss_1_1RangeSearchBlockResultHandler_1_1SingleResultHandler_1a9468f2bbed6ec9140b150feb2f4d8628" prot="public" virt="non-virtual"><scope>faiss::RangeSearchBlockResultHandler::SingleResultHandler</scope><name>end</name></member>
       <member refid="structfaiss_1_1RangeSearchBlockResultHandler_1_1SingleResultHandler_1a3bdff63c7c77f5a5a40aca91359d8b8f" prot="public" virt="non-virtual"><scope>faiss::RangeSearchBlockResultHandler::SingleResultHandler</scope><name>pres</name></member>

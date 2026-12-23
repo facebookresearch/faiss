@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1FastScanDistancePostProcessing" kind="struct" language="C++" prot="public">
     <compoundname>faiss::FastScanDistancePostProcessing</compoundname>
     <includes refid="FastScanDistancePostProcessing_8h" local="no">FastScanDistancePostProcessing.h</includes>
@@ -30,7 +30,7 @@
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>Query factors data pointer for RaBitQ (nullptr if not needed) This pointer should point to the beginning of the relevant QueryFactorsData subset for this context. </para>
+<para>Query factors data pointer for RaBitQ (nullptr if not needed) This pointer should point to the beginning of the relevant <ref refid="structfaiss_1_1QueryFactorsData" kindref="compound">QueryFactorsData</ref> subset for this context. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>

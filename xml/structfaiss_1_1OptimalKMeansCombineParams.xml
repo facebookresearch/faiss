@@ -1,0 +1,170 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1OptimalKMeansCombineParams" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::OptimalKMeansCombineParams</compoundname>
+    <includes refid="OptimalKMeans_8h" local="no">OptimalKMeans.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCombineParams_1a77bd51da67d679a2cd063efd1c63bcab" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::OptimalKMeansCombineParams::pruned</definition>
+        <argsstring></argsstring>
+        <name>pruned</name>
+        <qualifiedname>faiss::OptimalKMeansCombineParams::pruned</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+<para>skip the candidates that cannot win (03_pruned.md) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="62" column="10" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="62" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCombineParams_1a5e46db9698834ee906b9aa9eb4c9ee32" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCombineParams::guess_bits</definition>
+        <argsstring></argsstring>
+        <name>guess_bits</name>
+        <qualifiedname>faiss::OptimalKMeansCombineParams::guess_bits</qualifiedname>
+        <initializer>= 3</initializer>
+        <briefdescription>
+<para>guess pass: leave out each of the guess_bits highest points of a group </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="64" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="64" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCombineParams_1ab6e6525522f9ae4480b58037b09d5eb2" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCombineParams::guess_bits_ctx</definition>
+        <argsstring></argsstring>
+        <name>guess_bits_ctx</name>
+        <qualifiedname>faiss::OptimalKMeansCombineParams::guess_bits_ctx</qualifiedname>
+        <initializer>= 2</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>... guess_bits_ctx instead for the blocks with &gt;= 2 context points when their context is given (<ref refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a7887647b9b35f93f6f0ea6f129750e52" kindref="member">OptimalKMeansBlockCombiner::set_context</ref>) </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="67" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="67" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCombineParams_1af75c370a3baaf6ccf927d5a88e17e27c" prot="public" static="no" mutable="no">
+        <type>double</type>
+        <definition>double faiss::OptimalKMeansCombineParams::dense_rate</definition>
+        <argsstring></argsstring>
+        <name>dense_rate</name>
+        <qualifiedname>faiss::OptimalKMeansCombineParams::dense_rate</qualifiedname>
+        <initializer>= 0.3</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>a pair is evaluated densely if the sampled fraction of its candidates that are below the accumulator exceeds dense_rate (&gt;= 1: never) </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="70" column="12" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="70" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCombineParams_1acfd1651f2fae5ad0ed2d854781690f27" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCombineParams::samples</definition>
+        <argsstring></argsstring>
+        <name>samples</name>
+        <qualifiedname>faiss::OptimalKMeansCombineParams::samples</qualifiedname>
+        <initializer>= 32</initializer>
+        <briefdescription>
+<para>level-4 nodes sampled per pair to measure that fraction </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="72" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="72" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCombineParams_1aa2aec8bb802f98926a5dfb56ec3efc9a" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCombineParams::rebuild_shift</definition>
+        <argsstring></argsstring>
+        <name>rebuild_shift</name>
+        <qualifiedname>faiss::OptimalKMeansCombineParams::rebuild_shift</qualifiedname>
+        <initializer>= 3</initializer>
+        <briefdescription>
+<para>rebuild the region trees after 2^(Lp - rebuild_shift) updates </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="74" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="74" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCombineParams_1afbe8cafee7e97988c44e8fe6ade7e118" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCombineParams::region_level</definition>
+        <argsstring></argsstring>
+        <name>region_level</name>
+        <qualifiedname>faiss::OptimalKMeansCombineParams::region_level</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>outputs are processed by regions of 2^region_level entries (rounded down to a multiple of 4); 0: the whole block is one region </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="77" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="77" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCombineParams_1a0fcaa9b308b1d818688f58770bce8e01" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCombineParams::nthreads_hint</definition>
+        <argsstring></argsstring>
+        <name>nthreads_hint</name>
+        <qualifiedname>faiss::OptimalKMeansCombineParams::nthreads_hint</qualifiedname>
+        <initializer>= 1</initializer>
+        <briefdescription>
+<para>expected number of threads that run the items of a block </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="79" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="79" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansCombineParams_1a1ed5e2f01579c2f07153290e05a9a674" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>faiss::OptimalKMeansCombineParams::OptimalKMeansCombineParams</definition>
+        <argsstring>()</argsstring>
+        <name>OptimalKMeansCombineParams</name>
+        <qualifiedname>faiss::OptimalKMeansCombineParams::OptimalKMeansCombineParams</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="81" column="5" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="81" bodyend="81"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Parameters of a combination (see the chapters of the documentation). </para>
+    </detaileddescription>
+    <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="60" column="1" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="60" bodyend="82"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1OptimalKMeansCombineParams_1af75c370a3baaf6ccf927d5a88e17e27c" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCombineParams</scope><name>dense_rate</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCombineParams_1a5e46db9698834ee906b9aa9eb4c9ee32" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCombineParams</scope><name>guess_bits</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCombineParams_1ab6e6525522f9ae4480b58037b09d5eb2" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCombineParams</scope><name>guess_bits_ctx</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCombineParams_1a0fcaa9b308b1d818688f58770bce8e01" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCombineParams</scope><name>nthreads_hint</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCombineParams_1a1ed5e2f01579c2f07153290e05a9a674" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCombineParams</scope><name>OptimalKMeansCombineParams</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCombineParams_1a77bd51da67d679a2cd063efd1c63bcab" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCombineParams</scope><name>pruned</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCombineParams_1aa2aec8bb802f98926a5dfb56ec3efc9a" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCombineParams</scope><name>rebuild_shift</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCombineParams_1afbe8cafee7e97988c44e8fe6ade7e118" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCombineParams</scope><name>region_level</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCombineParams_1acfd1651f2fae5ad0ed2d854781690f27" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCombineParams</scope><name>samples</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

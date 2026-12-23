@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="NNDescent_8h" kind="file" language="C++">
     <compoundname>NNDescent.h</compoundname>
     <includes local="no">algorithm</includes>
@@ -45,7 +45,7 @@
         </childnode>
         <childnode refid="19" relation="include">
         </childnode>
-        <childnode refid="21" relation="include">
+        <childnode refid="23" relation="include">
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
@@ -53,7 +53,7 @@
         </childnode>
         <childnode refid="17" relation="include">
         </childnode>
-        <childnode refid="22" relation="include">
+        <childnode refid="24" relation="include">
         </childnode>
       </node>
       <node id="15">
@@ -91,9 +91,9 @@
         </childnode>
         <childnode refid="19" relation="include">
         </childnode>
-        <childnode refid="23" relation="include">
+        <childnode refid="25" relation="include">
         </childnode>
-        <childnode refid="30" relation="include">
+        <childnode refid="32" relation="include">
         </childnode>
       </node>
       <node id="19">
@@ -101,47 +101,51 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="20" relation="include">
         </childnode>
+        <childnode refid="21" relation="include">
+        </childnode>
         <childnode refid="11" relation="include">
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
+        <childnode refid="22" relation="include">
+        </childnode>
       </node>
-      <node id="23">
+      <node id="25">
         <label>faiss/utils/Heap.h</label>
         <link refid="Heap_8h_source"/>
-        <childnode refid="24" relation="include">
-        </childnode>
-        <childnode refid="25" relation="include">
-        </childnode>
         <childnode refid="26" relation="include">
         </childnode>
         <childnode refid="27" relation="include">
         </childnode>
         <childnode refid="28" relation="include">
         </childnode>
+        <childnode refid="29" relation="include">
+        </childnode>
+        <childnode refid="30" relation="include">
+        </childnode>
         <childnode refid="12" relation="include">
         </childnode>
-        <childnode refid="22" relation="include">
+        <childnode refid="24" relation="include">
         </childnode>
         <childnode refid="18" relation="include">
         </childnode>
-        <childnode refid="29" relation="include">
+        <childnode refid="31" relation="include">
         </childnode>
       </node>
-      <node id="29">
+      <node id="31">
         <label>faiss/utils/ordered_key_value.h</label>
         <link refid="ordered__key__value_8h_source"/>
+        <childnode refid="26" relation="include">
+        </childnode>
+        <childnode refid="27" relation="include">
+        </childnode>
         <childnode refid="24" relation="include">
         </childnode>
-        <childnode refid="25" relation="include">
-        </childnode>
-        <childnode refid="22" relation="include">
-        </childnode>
       </node>
-      <node id="30">
+      <node id="32">
         <label>faiss/utils/random.h</label>
         <link refid="random_8h_source"/>
-        <childnode refid="27" relation="include">
+        <childnode refid="29" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
         </childnode>
@@ -152,16 +156,19 @@
       <node id="20">
         <label>atomic</label>
       </node>
-      <node id="28">
+      <node id="30">
         <label>cassert</label>
       </node>
       <node id="21">
+        <label>cerrno</label>
+      </node>
+      <node id="23">
         <label>cinttypes</label>
       </node>
-      <node id="24">
+      <node id="26">
         <label>climits</label>
       </node>
-      <node id="25">
+      <node id="27">
         <label>cmath</label>
       </node>
       <node id="11">
@@ -173,13 +180,13 @@
       <node id="13">
         <label>cstdlib</label>
       </node>
-      <node id="26">
+      <node id="28">
         <label>cstring</label>
       </node>
       <node id="16">
         <label>exception</label>
       </node>
-      <node id="22">
+      <node id="24">
         <label>limits</label>
       </node>
       <node id="3">
@@ -194,11 +201,14 @@
       <node id="5">
         <label>random</label>
       </node>
-      <node id="27">
+      <node id="29">
         <label>stdint.h</label>
       </node>
       <node id="17">
         <label>string</label>
+      </node>
+      <node id="22">
+        <label>type_traits</label>
       </node>
       <node id="6">
         <label>unordered_set</label>
@@ -283,26 +293,26 @@
 <codeline lineno="43"><highlight class="comment"><sp/>*<sp/>see<sp/>IndexNNDescent.h<sp/>for<sp/>the<sp/>full<sp/>index<sp/>object.</highlight></codeline>
 <codeline lineno="44"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="45"><highlight class="normal"></highlight></codeline>
-<codeline lineno="46"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">VisitedTable;</highlight></codeline>
-<codeline lineno="47"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">DistanceComputer;</highlight></codeline>
+<codeline lineno="46"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref>;</highlight></codeline>
+<codeline lineno="47"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>;</highlight></codeline>
 <codeline lineno="48"><highlight class="normal"></highlight></codeline>
 <codeline lineno="49"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">nndescent<sp/>{</highlight></codeline>
 <codeline lineno="50"><highlight class="normal"></highlight></codeline>
-<codeline lineno="51" refid="structfaiss_1_1nndescent_1_1Neighbor" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1nndescent_1_1Neighbor" kindref="compound">Neighbor</ref><sp/>{</highlight></codeline>
+<codeline lineno="51" refid="structfaiss_1_1nndescent_1_1Neighbor" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">Neighbor<sp/>{</highlight></codeline>
 <codeline lineno="52"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>id;</highlight></codeline>
 <codeline lineno="53"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>distance;</highlight></codeline>
 <codeline lineno="54"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>flag;</highlight></codeline>
 <codeline lineno="55"><highlight class="normal"></highlight></codeline>
-<codeline lineno="56"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1nndescent_1_1Neighbor" kindref="compound">Neighbor</ref>()<sp/>=<sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">;</highlight></codeline>
-<codeline lineno="57"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1nndescent_1_1Neighbor" kindref="compound">Neighbor</ref>(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>id_in,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>distance_in,<sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>f)</highlight></codeline>
+<codeline lineno="56"><highlight class="normal"><sp/><sp/><sp/><sp/>Neighbor()<sp/>=<sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="57"><highlight class="normal"><sp/><sp/><sp/><sp/>Neighbor(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>id_in,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>distance_in,<sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>f)</highlight></codeline>
 <codeline lineno="58"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>:<sp/>id(id_in),<sp/>distance(distance_in),<sp/>flag(f)<sp/>{}</highlight></codeline>
 <codeline lineno="59"><highlight class="normal"></highlight></codeline>
-<codeline lineno="60"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>operator&lt;(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1nndescent_1_1Neighbor" kindref="compound">Neighbor</ref>&amp;<sp/>other)</highlight><highlight class="keyword"><sp/>const<sp/></highlight><highlight class="normal">{</highlight></codeline>
+<codeline lineno="60"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>operator&lt;(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Neighbor&amp;<sp/>other)</highlight><highlight class="keyword"><sp/>const<sp/></highlight><highlight class="normal">{</highlight></codeline>
 <codeline lineno="61"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>distance<sp/>&lt;<sp/>other.distance;</highlight></codeline>
 <codeline lineno="62"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
 <codeline lineno="63"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="64"><highlight class="normal"></highlight></codeline>
-<codeline lineno="65" refid="structfaiss_1_1nndescent_1_1Nhood" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref><sp/>{</highlight></codeline>
+<codeline lineno="65" refid="structfaiss_1_1nndescent_1_1Nhood" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">Nhood<sp/>{</highlight></codeline>
 <codeline lineno="66"><highlight class="normal"><sp/><sp/><sp/><sp/>std::mutex<sp/>lock;</highlight></codeline>
 <codeline lineno="67"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;Neighbor&gt;<sp/>pool;<sp/></highlight><highlight class="comment">//<sp/>candidate<sp/>pool<sp/>(a<sp/>max<sp/>heap)</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="68"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>M;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>number<sp/>of<sp/>new<sp/>neighbors<sp/>to<sp/>be<sp/>operated</highlight><highlight class="normal"></highlight></codeline>
@@ -312,17 +322,17 @@
 <codeline lineno="72"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;int&gt;<sp/>rnn_old;<sp/></highlight><highlight class="comment">//<sp/>reverse<sp/>old<sp/>neighbors</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="73"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;int&gt;<sp/>rnn_new;<sp/></highlight><highlight class="comment">//<sp/>reverse<sp/>new<sp/>neighbors</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="74"><highlight class="normal"></highlight></codeline>
-<codeline lineno="75"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref>()<sp/>=<sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="75"><highlight class="normal"><sp/><sp/><sp/><sp/>Nhood()<sp/>=<sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="76"><highlight class="normal"></highlight></codeline>
-<codeline lineno="77"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref>(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>l,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>s,<sp/>std::mt19937&amp;<sp/>rng,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>N);</highlight></codeline>
+<codeline lineno="77"><highlight class="normal"><sp/><sp/><sp/><sp/>Nhood(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>l,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>s,<sp/>std::mt19937&amp;<sp/>rng,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>N);</highlight></codeline>
 <codeline lineno="78"><highlight class="normal"></highlight></codeline>
-<codeline lineno="79"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref>&amp;<sp/>operator=(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref>&amp;<sp/>other);</highlight></codeline>
+<codeline lineno="79"><highlight class="normal"><sp/><sp/><sp/><sp/>Nhood&amp;<sp/>operator=(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Nhood&amp;<sp/>other);</highlight></codeline>
 <codeline lineno="80"><highlight class="normal"></highlight></codeline>
-<codeline lineno="81"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref>&amp;<sp/>other);</highlight></codeline>
+<codeline lineno="81"><highlight class="normal"><sp/><sp/><sp/><sp/>Nhood(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Nhood&amp;<sp/>other);</highlight></codeline>
 <codeline lineno="82"><highlight class="normal"></highlight></codeline>
-<codeline lineno="83"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref>(<ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref>&amp;&amp;<sp/>other)<sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="83"><highlight class="normal"><sp/><sp/><sp/><sp/>Nhood(Nhood&amp;&amp;<sp/>other)<sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="84"><highlight class="normal"></highlight></codeline>
-<codeline lineno="85"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref>&amp;<sp/>operator=(<ref refid="structfaiss_1_1nndescent_1_1Nhood" kindref="compound">Nhood</ref>&amp;&amp;<sp/>other)<sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="85"><highlight class="normal"><sp/><sp/><sp/><sp/>Nhood&amp;<sp/>operator=(Nhood&amp;&amp;<sp/>other)<sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="86"><highlight class="normal"></highlight></codeline>
 <codeline lineno="87"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>insert(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">id</highlight><highlight class="normal">,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>dist);</highlight></codeline>
 <codeline lineno="88"><highlight class="normal"></highlight></codeline>
@@ -332,47 +342,47 @@
 <codeline lineno="92"><highlight class="normal"></highlight></codeline>
 <codeline lineno="93"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>nndescent</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="94"><highlight class="normal"></highlight></codeline>
-<codeline lineno="95" refid="structfaiss_1_1NNDescent" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1NNDescent" kindref="compound">NNDescent</ref><sp/>{</highlight></codeline>
+<codeline lineno="95" refid="structfaiss_1_1NNDescent" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">NNDescent<sp/>{</highlight></codeline>
 <codeline lineno="96"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">storage_idx_t<sp/>=<sp/>int;</highlight></codeline>
 <codeline lineno="97"><highlight class="normal"></highlight></codeline>
 <codeline lineno="98"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">KNNGraph<sp/>=<sp/>std::vector&lt;nndescent::Nhood&gt;;</highlight></codeline>
 <codeline lineno="99"><highlight class="normal"></highlight></codeline>
-<codeline lineno="100"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent" kindref="compound">NNDescent</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>d,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>K);</highlight></codeline>
+<codeline lineno="100"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/>NNDescent(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>d,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>K);</highlight></codeline>
 <codeline lineno="101"><highlight class="normal"></highlight></codeline>
-<codeline lineno="102"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1NNDescent" kindref="compound">~NNDescent</ref>();</highlight></codeline>
+<codeline lineno="102"><highlight class="normal"><sp/><sp/><sp/><sp/>~NNDescent();</highlight></codeline>
 <codeline lineno="103"><highlight class="normal"></highlight></codeline>
 <codeline lineno="104"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>build(<ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>&amp;<sp/>qdis,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>n,<sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>verbose);</highlight></codeline>
 <codeline lineno="105"><highlight class="normal"></highlight></codeline>
 <codeline lineno="106"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>search(</highlight></codeline>
 <codeline lineno="107"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>&amp;<sp/>qdis,</highlight></codeline>
 <codeline lineno="108"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>topk,</highlight></codeline>
-<codeline lineno="109"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref>*<sp/>indices,</highlight></codeline>
+<codeline lineno="109"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>*<sp/>indices,</highlight></codeline>
 <codeline lineno="110"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>dists,</highlight></codeline>
 <codeline lineno="111"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref>&amp;<sp/>vt)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="112"><highlight class="normal"></highlight></codeline>
 <codeline lineno="113"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>reset();</highlight></codeline>
 <codeline lineno="114"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="115"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Initialize<sp/>the<sp/>KNN<sp/>graph<sp/>randomly</highlight></codeline>
-<codeline lineno="116" refid="structfaiss_1_1NNDescent_1afeec7588482fd3fbae0d8dfd0b649ffa" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1afeec7588482fd3fbae0d8dfd0b649ffa" kindref="member">init_graph</ref>(<ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>&amp;<sp/>qdis);</highlight></codeline>
+<codeline lineno="115"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Initialize<sp/>the<sp/>KNN<sp/>graph<sp/>randomly</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="116" refid="structfaiss_1_1NNDescent_1afeec7588482fd3fbae0d8dfd0b649ffa" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1afeec7588482fd3fbae0d8dfd0b649ffa" kindref="member">init_graph</ref>(<ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>&amp;<sp/>qdis);</highlight></codeline>
 <codeline lineno="117"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="118"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Perform<sp/>NNDescent<sp/>algorithm</highlight></codeline>
-<codeline lineno="119" refid="structfaiss_1_1NNDescent_1a27db2b4a4867cdb47fab54b5b45a1835" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1a27db2b4a4867cdb47fab54b5b45a1835" kindref="member">nndescent</ref>(<ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>&amp;<sp/>qdis,<sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>verbose);</highlight></codeline>
+<codeline lineno="118"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Perform<sp/>NNDescent<sp/>algorithm</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="119" refid="structfaiss_1_1NNDescent_1a27db2b4a4867cdb47fab54b5b45a1835" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1a27db2b4a4867cdb47fab54b5b45a1835" kindref="member">nndescent</ref>(<ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>&amp;<sp/>qdis,<sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>verbose);</highlight></codeline>
 <codeline lineno="120"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="121"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Perform<sp/>local<sp/>join<sp/>on<sp/>each<sp/>node</highlight></codeline>
-<codeline lineno="122" refid="structfaiss_1_1NNDescent_1ae958560520bcdff92c0795fce142e488" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1ae958560520bcdff92c0795fce142e488" kindref="member">join</ref>(<ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>&amp;<sp/>qdis);</highlight></codeline>
+<codeline lineno="121"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Perform<sp/>local<sp/>join<sp/>on<sp/>each<sp/>node</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="122" refid="structfaiss_1_1NNDescent_1ae958560520bcdff92c0795fce142e488" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1ae958560520bcdff92c0795fce142e488" kindref="member">join</ref>(<ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>&amp;<sp/>qdis);</highlight></codeline>
 <codeline lineno="123"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="124"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Sample<sp/>new<sp/>neighbors<sp/>for<sp/>each<sp/>node<sp/>to<sp/>perform<sp/>local<sp/>join<sp/>later</highlight></codeline>
-<codeline lineno="125" refid="structfaiss_1_1NNDescent_1a01e3a14cdcf0fba4bca0b94646e796e9" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1a01e3a14cdcf0fba4bca0b94646e796e9" kindref="member">update</ref>();</highlight></codeline>
+<codeline lineno="124"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Sample<sp/>new<sp/>neighbors<sp/>for<sp/>each<sp/>node<sp/>to<sp/>perform<sp/>local<sp/>join<sp/>later</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="125" refid="structfaiss_1_1NNDescent_1a01e3a14cdcf0fba4bca0b94646e796e9" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1a01e3a14cdcf0fba4bca0b94646e796e9" kindref="member">update</ref>();</highlight></codeline>
 <codeline lineno="126"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="127"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Sample<sp/>a<sp/>small<sp/>number<sp/>of<sp/>points<sp/>to<sp/>evaluate<sp/>the<sp/>quality<sp/>of<sp/>KNNG<sp/>built</highlight></codeline>
-<codeline lineno="128" refid="structfaiss_1_1NNDescent_1add0189d969d017ee8c875c477bd54e7b" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1add0189d969d017ee8c875c477bd54e7b" kindref="member">generate_eval_set</ref>(</highlight></codeline>
+<codeline lineno="127"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Sample<sp/>a<sp/>small<sp/>number<sp/>of<sp/>points<sp/>to<sp/>evaluate<sp/>the<sp/>quality<sp/>of<sp/>KNNG<sp/>built</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="128" refid="structfaiss_1_1NNDescent_1add0189d969d017ee8c875c477bd54e7b" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1add0189d969d017ee8c875c477bd54e7b" kindref="member">generate_eval_set</ref>(</highlight></codeline>
 <codeline lineno="129"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref>&amp;<sp/>qdis,</highlight></codeline>
 <codeline lineno="130"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;int&gt;&amp;<sp/>c,</highlight></codeline>
 <codeline lineno="131"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;std::vector&lt;int&gt;&gt;&amp;<sp/>v,</highlight></codeline>
 <codeline lineno="132"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>N);</highlight></codeline>
 <codeline lineno="133"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="134"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Evaluate<sp/>the<sp/>quality<sp/>of<sp/>KNNG<sp/>built</highlight></codeline>
-<codeline lineno="135" refid="structfaiss_1_1NNDescent_1a9461f3ea683afc6e3ab8f1172d097240" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1a9461f3ea683afc6e3ab8f1172d097240" kindref="member">eval_recall</ref>(</highlight></codeline>
+<codeline lineno="134"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Evaluate<sp/>the<sp/>quality<sp/>of<sp/>KNNG<sp/>built</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="135" refid="structfaiss_1_1NNDescent_1a9461f3ea683afc6e3ab8f1172d097240" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1a9461f3ea683afc6e3ab8f1172d097240" kindref="member">eval_recall</ref>(</highlight></codeline>
 <codeline lineno="136"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;int&gt;&amp;<sp/>ctrl_points,</highlight></codeline>
 <codeline lineno="137"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;std::vector&lt;int&gt;&gt;&amp;<sp/>acc_eval_set);</highlight></codeline>
 <codeline lineno="138"><highlight class="normal"></highlight></codeline>
@@ -386,8 +396,8 @@
 <codeline lineno="146"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>random_seed<sp/>=<sp/>2021;<sp/></highlight><highlight class="comment">//<sp/>random<sp/>seed<sp/>for<sp/>generators</highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="147"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>IndexNNDescent::add<sp/>builds<sp/>the<sp/>graph<sp/>with<sp/>DeterministicNNDescent</highlight></codeline>
 <codeline lineno="148"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>(K,<sp/>iter<sp/>rounds,<sp/>random_seed),<sp/>so<sp/>that<sp/>it<sp/>does<sp/>not<sp/>depend<sp/>on<sp/>the</highlight></codeline>
-<codeline lineno="149"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>thread<sp/>count.<sp/>S,<sp/>R<sp/>and<sp/>L<sp/>do<sp/>not<sp/>apply.<sp/>Not<sp/>serialized.</highlight></codeline>
-<codeline lineno="150" refid="structfaiss_1_1NNDescent_1a0849998f6c9da9de325cc6ec40230111" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1a0849998f6c9da9de325cc6ec40230111" kindref="member">deterministic</ref><sp/>=<sp/></highlight><highlight class="keyword">false</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="149"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>thread<sp/>count.<sp/>S,<sp/>R<sp/>and<sp/>L<sp/>do<sp/>not<sp/>apply.<sp/>Not<sp/>serialized.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="150" refid="structfaiss_1_1NNDescent_1a0849998f6c9da9de325cc6ec40230111" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1NNDescent_1a0849998f6c9da9de325cc6ec40230111" kindref="member">deterministic</ref><sp/>=<sp/></highlight><highlight class="keyword">false</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="151"><highlight class="normal"></highlight></codeline>
 <codeline lineno="152"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>K;<sp/></highlight><highlight class="comment">//<sp/>K<sp/>in<sp/>KNN<sp/>graph</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="153"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>d;<sp/></highlight><highlight class="comment">//<sp/>dimensions</highlight><highlight class="normal"></highlight></codeline>

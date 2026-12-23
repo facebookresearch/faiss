@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1pq__code__distance_1_1QueryTables" kind="struct" language="C++" prot="public">
     <compoundname>faiss::pq_code_distance::QueryTables</compoundname>
     <derivedcompoundref refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT" prot="public" virt="non-virtual">faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;</derivedcompoundref>
@@ -21,7 +21,7 @@
         <location file="faiss/impl/pq_code_distance/IVFPQ_QueryTables.h" line="36" column="22" bodyfile="faiss/impl/pq_code_distance/IVFPQ_QueryTables.h" bodystart="36" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1pq__code__distance_1_1QueryTables_1aadfa3dfce72e11b6eac20d7540147c95" prot="public" static="no" mutable="no">
-        <type>const <ref refid="structfaiss_1_1SearchParametersIVF" kindref="compound">IVFSearchParameters</ref> *</type>
+        <type>const IVFSearchParameters *</type>
         <definition>const IVFSearchParameters* faiss::pq_code_distance::QueryTables::params</definition>
         <argsstring></argsstring>
         <name>params</name>
@@ -218,7 +218,7 @@
         <location file="faiss/impl/pq_code_distance/IVFPQ_QueryTables.h" line="66" column="17" bodyfile="faiss/impl/pq_code_distance/IVFPQ_QueryTables.h" bodystart="66" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1pq__code__distance_1_1QueryTables_1a1fffc40a6522aaf7dac7a13b429e0e37" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::pq_code_distance::QueryTables::key</definition>
         <argsstring></argsstring>
         <name>key</name>
@@ -303,7 +303,7 @@
           <declname>ivfpq_in</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1SearchParametersIVF" kindref="compound">IVFSearchParameters</ref> *</type>
+          <type>const IVFSearchParameters *</type>
           <declname>params_in</declname>
         </param>
         <briefdescription>
@@ -396,7 +396,7 @@
         <name>init_list</name>
         <qualifiedname>faiss::pq_code_distance::QueryTables::init_list</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>list_no</declname>
         </param>
         <param>
@@ -470,12 +470,6 @@
 </para>
     </detaileddescription>
     <inheritancegraph>
-      <node id="2">
-        <label>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;</label>
-        <link refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT"/>
-        <childnode refid="1" relation="public-inheritance">
-        </childnode>
-      </node>
       <node id="3">
         <label>faiss::pq_code_distance::IVFPQScanner&lt; METRIC_TYPE, C, PQCodeDist, use_sel &gt;</label>
         <link refid="structfaiss_1_1pq__code__distance_1_1IVFPQScanner"/>
@@ -484,6 +478,12 @@
       </node>
       <node id="4">
         <label>faiss::pq_code_distance::IVFPQScannerT&lt; IDType, METRIC_TYPE, PQCodeDist &gt;</label>
+        <link refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::pq_code_distance::IVFPQScannerT&lt; idx_t, METRIC_TYPE, PQCodeDist &gt;</label>
         <link refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT"/>
         <childnode refid="1" relation="public-inheritance">
         </childnode>

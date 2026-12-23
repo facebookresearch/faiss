@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1MinimaxHeapT" kind="struct" language="C++" prot="public">
     <compoundname>faiss::MinimaxHeapT</compoundname>
     <includes refid="MinimaxHeap_8h" local="no">MinimaxHeap.h</includes>
@@ -237,7 +237,7 @@
     </briefdescription>
     <detaileddescription>
 <para>Heap structure that allows fast access and updates.</para>
-<para>Templated on the comparator HC_ so that the same data structure can service both distance-style searches (HC_ = CMax&lt;float, int32_t&gt;, smaller is better) and similarity-style searches (HC_ = CMin&lt;float, int32_t&gt;, larger is better). For the distance variant the underlying heap is a max-heap and &quot;pop_min&quot; returns the closest element; for similarity the underlying heap is a min-heap and &quot;pop_min&quot; returns the most similar element. </para>
+<para>Templated on the comparator HC_ so that the same data structure can service both distance-style searches (HC_ = <ref refid="structfaiss_1_1CMax" kindref="compound">CMax&lt;float, int32_t&gt;</ref>, smaller is better) and similarity-style searches (HC_ = <ref refid="structfaiss_1_1CMin" kindref="compound">CMin&lt;float, int32_t&gt;</ref>, larger is better). For the distance variant the underlying heap is a max-heap and &quot;pop_min&quot; returns the closest element; for similarity the underlying heap is a min-heap and &quot;pop_min&quot; returns the most similar element. </para>
     </detaileddescription>
     <location file="faiss/impl/hnsw/MinimaxHeap.h" line="32" column="1" bodyfile="faiss/impl/hnsw/MinimaxHeap.h" bodystart="32" bodyend="99"/>
     <listofallmembers>

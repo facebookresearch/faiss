@@ -1,12 +1,28 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1rabitq__utils" kind="namespace" language="C++">
     <compoundname>faiss::rabitq_utils</compoundname>
-    <innerclass refid="structfaiss_1_1rabitq__utils_1_1ExtraBitsFactors" prot="public">faiss::rabitq_utils::ExtraBitsFactors</innerclass>
-    <innerclass refid="structfaiss_1_1rabitq__utils_1_1QueryFactorsData" prot="public">faiss::rabitq_utils::QueryFactorsData</innerclass>
     <innerclass refid="structfaiss_1_1rabitq__utils_1_1SignBitFactors" prot="public">faiss::rabitq_utils::SignBitFactors</innerclass>
     <innerclass refid="structfaiss_1_1rabitq__utils_1_1SignBitFactorsWithError" prot="public">faiss::rabitq_utils::SignBitFactorsWithError</innerclass>
+    <innerclass refid="structfaiss_1_1rabitq__utils_1_1ExtraBitsFactors" prot="public">faiss::rabitq_utils::ExtraBitsFactors</innerclass>
+    <innerclass refid="structfaiss_1_1rabitq__utils_1_1QueryFactorsData" prot="public">faiss::rabitq_utils::QueryFactorsData</innerclass>
     <sectiondef kind="var">
+      <memberdef kind="variable" id="RaBitQUtils_8h_1ad08ea353f4d7978760e62476ef3f150e" prot="public" static="no" constexpr="yes" mutable="no">
+        <type>float</type>
+        <definition>float faiss::rabitq_utils::kConstEpsilon</definition>
+        <argsstring></argsstring>
+        <name>kConstEpsilon</name>
+        <qualifiedname>faiss::rabitq_utils::kConstEpsilon</qualifiedname>
+        <initializer>= 1.9f</initializer>
+        <briefdescription>
+<para>constant of the RaBitQ error bound (RaBitQ paper, Theorem 3.2) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/RaBitQUtils.h" line="26" column="17" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="26" bodyend="-1"/>
+      </memberdef>
       <memberdef kind="variable" id="RaBitQUtils_8h_1a6d8f1381f334033fce7b24083624c200" prot="public" static="no" extern="yes" mutable="no">
         <type>FAISS_API const float</type>
         <definition>FAISS_API const float faiss::rabitq_utils::Z_MAX_BY_QB[8]</definition>
@@ -20,10 +36,48 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="88" column="30" declfile="faiss/impl/RaBitQUtils.h" declline="88" declcolumn="30"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="91" column="30" declfile="faiss/impl/RaBitQUtils.h" declline="91" declcolumn="30"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="func">
+      <memberdef kind="function" id="RaBitQUtils_8h_1abf2ca277d142e557f70b2475935e8293" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::rabitq_utils::write_subset_sum_lut</definition>
+        <argsstring>(float *out, float base, float v0, float v1, float v2, float v3)</argsstring>
+        <name>write_subset_sum_lut</name>
+        <qualifiedname>faiss::rabitq_utils::write_subset_sum_lut</qualifiedname>
+        <param>
+          <type>float *</type>
+          <declname>out</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>base</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>v0</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>v1</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>v2</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>v3</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/RaBitQUtils.h" line="94" column="13" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="94" bodyend="117"/>
+      </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1ac95b6e224c7b6489340310261becd8a8" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>uint8_t</type>
         <definition>uint8_t faiss::rabitq_utils::round_nonnegative_to_uint8</definition>
@@ -42,7 +96,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="98" column="16" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="98" bodyend="103"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="127" column="16" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="127" bodyend="132"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1a41973b74126807727779e77373f90374" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>uint16_t</type>
@@ -61,7 +115,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="106" column="17" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="106" bodyend="111"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="135" column="17" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="135" bodyend="140"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1a40f75a7566dee95c6d2d4932cf80fd93" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>uint8_t</type>
@@ -85,7 +139,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="119" column="16" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="119" bodyend="122"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="148" column="16" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="148" bodyend="151"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1acd13d8ea72089c8b929681b422023f2d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type><ref refid="structfaiss_1_1rabitq__utils_1_1SignBitFactorsWithError" kindref="compound">SignBitFactorsWithError</ref></type>
@@ -165,7 +219,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="135" column="25" declfile="faiss/impl/RaBitQUtils.h" declline="135" declcolumn="25"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="164" column="25" declfile="faiss/impl/RaBitQUtils.h" declline="164" declcolumn="25"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1a331fb43e107f687e17ccd9d3c7c59a80" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -254,7 +308,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="153" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="153" declcolumn="6"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="182" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="182" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1ae2ce53f865a2754f82b416b803b8df7f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type><ref refid="structfaiss_1_1rabitq__utils_1_1SignBitFactorsWithError" kindref="compound">SignBitFactorsWithError</ref></type>
@@ -345,7 +399,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="170" column="25" declfile="faiss/impl/RaBitQUtils.h" declline="170" declcolumn="25"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="199" column="25" declfile="faiss/impl/RaBitQUtils.h" declline="199" declcolumn="25"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1a9a5a3bbed90878c9ffc93e8651e730f7" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type><ref refid="structfaiss_1_1rabitq__utils_1_1QueryFactorsData" kindref="compound">QueryFactorsData</ref></type>
@@ -460,7 +514,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="191" column="18" declfile="faiss/impl/RaBitQUtils.h" declline="191" declcolumn="18"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="220" column="18" declfile="faiss/impl/RaBitQUtils.h" declline="220" declcolumn="18"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1a421d9c2001db5a8d4bf07c6209ccaf56" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>bool</type>
@@ -503,7 +557,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="208" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="208" declcolumn="6"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="237" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="237" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1a25c2a02b5726381eb9ef994adab75592" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>bool</type>
@@ -546,7 +600,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="217" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="217" declcolumn="6"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="246" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="246" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1a5b048fb1446148b1da2df5976b54a7e0" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -586,7 +640,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="223" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="223" declcolumn="6"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="252" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="252" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1aba390a0849a8f08f12e5356afbd66f64" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -626,7 +680,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="229" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="229" declcolumn="6"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="258" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="258" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1a63efa56aca52ce9b6902cd89961de18d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>float</type>
@@ -717,7 +771,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="244" column="14" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="244" bodyend="281"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="273" column="14" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="273" bodyend="310"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1ac2e015046ef42924a075b5f92513655e" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>bool</type>
@@ -801,7 +855,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="300" column="13" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="300" bodyend="316"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="329" column="13" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="329" bodyend="345"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1ac9075cf5f1fa83e90c93fdb6b81d621e" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>int</type>
@@ -856,7 +910,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="328" column="12" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="328" bodyend="348"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="357" column="12" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="357" bodyend="377"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1a08836886c8399e129c4bdc89d1f89c24" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>float</type>
@@ -972,7 +1026,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="368" column="7" declfile="faiss/impl/RaBitQUtils.h" declline="368" declcolumn="7"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="397" column="7" declfile="faiss/impl/RaBitQUtils.h" declline="397" declcolumn="7"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1aca0eed9578a82e530584e13be1c23ab9" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -1025,7 +1079,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="382" column="14" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="382" bodyend="403"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="411" column="14" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="411" bodyend="432"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1abb345afcacf968c07414ce5e51e1b155" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -1069,7 +1123,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="407" column="10" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="407" bodyend="416"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="436" column="10" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="436" bodyend="445"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1aac7ffa608e786225ccd40a2f524bcb8c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -1108,7 +1162,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="421" column="13" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="421" bodyend="451"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="450" column="13" bodyfile="faiss/impl/RaBitQUtils.h" bodystart="450" bodyend="480"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1adf1a98f7d5059d95696f04fad628302f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>size_t</type>
@@ -1151,7 +1205,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="459" column="8" declfile="faiss/impl/RaBitQUtils.h" declline="459" declcolumn="8"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="488" column="8" declfile="faiss/impl/RaBitQUtils.h" declline="488" declcolumn="8"/>
       </memberdef>
       <memberdef kind="function" id="RaBitQUtils_8h_1af41db7692083aee5460614a8e34923ed" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -1279,7 +1333,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/RaBitQUtils.h" line="480" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="480" declcolumn="6"/>
+        <location file="faiss/impl/RaBitQUtils.h" line="509" column="6" declfile="faiss/impl/RaBitQUtils.h" declline="509" declcolumn="6"/>
       </memberdef>
     </sectiondef>
     <briefdescription>

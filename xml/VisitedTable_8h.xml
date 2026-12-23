@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="VisitedTable_8h" kind="file" language="C++">
     <compoundname>VisitedTable.h</compoundname>
     <includes local="no">stdint.h</includes>
@@ -25,7 +25,7 @@
         </childnode>
         <childnode refid="7" relation="include">
         </childnode>
-        <childnode refid="11" relation="include">
+        <childnode refid="13" relation="include">
         </childnode>
       </node>
       <node id="7">
@@ -37,8 +37,12 @@
         </childnode>
         <childnode refid="10" relation="include">
         </childnode>
+        <childnode refid="11" relation="include">
+        </childnode>
+        <childnode refid="12" relation="include">
+        </childnode>
       </node>
-      <node id="11">
+      <node id="13">
         <label>faiss/utils/prefetch.h</label>
         <link refid="prefetch_8h_source"/>
       </node>
@@ -46,9 +50,12 @@
         <label>atomic</label>
       </node>
       <node id="9">
-        <label>cstdint</label>
+        <label>cerrno</label>
       </node>
       <node id="10">
+        <label>cstdint</label>
+      </node>
+      <node id="11">
         <label>cstdio</label>
       </node>
       <node id="3">
@@ -59,6 +66,9 @@
       </node>
       <node id="2">
         <label>stdint.h</label>
+      </node>
+      <node id="12">
+        <label>type_traits</label>
       </node>
       <node id="5">
         <label>unordered_set</label>
@@ -100,29 +110,29 @@
 <codeline lineno="23"><highlight class="normal">FAISS_API<sp/></highlight><highlight class="keyword">extern</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>visited_table_hashset_threshold;</highlight></codeline>
 <codeline lineno="24"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="25"><highlight class="comment">///<sp/>Abstract<sp/>base<sp/>class<sp/>for<sp/>a<sp/>fast,<sp/>reusable<sp/>Visited<sp/>Set<sp/>for<sp/>graph<sp/>search</highlight></codeline>
-<codeline lineno="26"><highlight class="comment">///<sp/>algorithms.</highlight></codeline>
-<codeline lineno="27" refid="structfaiss_1_1VisitedTable" refkind="compound"><highlight class="comment"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref><sp/>{</highlight></codeline>
+<codeline lineno="26"><highlight class="comment">///<sp/>algorithms.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="27" refid="structfaiss_1_1VisitedTable" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref><sp/>{</highlight></codeline>
 <codeline lineno="28"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable" kindref="compound">~VisitedTable</ref>()<sp/>=<sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="29"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="30"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>set<sp/>flag<sp/>#no<sp/>to<sp/>true,<sp/>return<sp/>whether<sp/>this<sp/>changed<sp/>it.</highlight></codeline>
-<codeline lineno="31" refid="structfaiss_1_1VisitedTable_1a57cd14352e07c7aecf027131dc321896" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable_1a57cd14352e07c7aecf027131dc321896" kindref="member">set</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>no)<sp/>=<sp/>0;</highlight></codeline>
+<codeline lineno="30"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>set<sp/>flag<sp/>#no<sp/>to<sp/>true,<sp/>return<sp/>whether<sp/>this<sp/>changed<sp/>it.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="31" refid="structfaiss_1_1VisitedTable_1a57cd14352e07c7aecf027131dc321896" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable_1a57cd14352e07c7aecf027131dc321896" kindref="member">set</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>no)<sp/>=<sp/>0;</highlight></codeline>
 <codeline lineno="32"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="33"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>get<sp/>flag<sp/>#no</highlight></codeline>
-<codeline lineno="34" refid="structfaiss_1_1VisitedTable_1a485a45c53af2254a2c971e54460eb4e1" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable_1a485a45c53af2254a2c971e54460eb4e1" kindref="member">get</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>no)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>=<sp/>0;</highlight></codeline>
+<codeline lineno="33"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>get<sp/>flag<sp/>#no</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="34" refid="structfaiss_1_1VisitedTable_1a485a45c53af2254a2c971e54460eb4e1" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable_1a485a45c53af2254a2c971e54460eb4e1" kindref="member">get</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>no)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>=<sp/>0;</highlight></codeline>
 <codeline lineno="35"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="36"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>prefetch<sp/>flag<sp/>#no</highlight></codeline>
-<codeline lineno="37" refid="structfaiss_1_1VisitedTable_1a1bdadd9c5d57e9cd57c4756244d8db8a" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable_1a1bdadd9c5d57e9cd57c4756244d8db8a" kindref="member">prefetch</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>no)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>=<sp/>0;</highlight></codeline>
+<codeline lineno="36"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>prefetch<sp/>flag<sp/>#no</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="37" refid="structfaiss_1_1VisitedTable_1a1bdadd9c5d57e9cd57c4756244d8db8a" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable_1a1bdadd9c5d57e9cd57c4756244d8db8a" kindref="member">prefetch</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>no)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>=<sp/>0;</highlight></codeline>
 <codeline lineno="38"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="39"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>pre-allocate<sp/>bucket<sp/>space<sp/>to<sp/>avoid<sp/>rehashing<sp/>during<sp/>repeated<sp/>set()<sp/>calls</highlight></codeline>
-<codeline lineno="40" refid="structfaiss_1_1VisitedTable_1a593fdd665f96ed35c70eee8735cef5f1" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable_1a593fdd665f96ed35c70eee8735cef5f1" kindref="member">reserve</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/></highlight><highlight class="comment">/*n*/</highlight><highlight class="normal">)<sp/>{}</highlight></codeline>
+<codeline lineno="39"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>pre-allocate<sp/>bucket<sp/>space<sp/>to<sp/>avoid<sp/>rehashing<sp/>during<sp/>repeated<sp/>set()<sp/>calls</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="40" refid="structfaiss_1_1VisitedTable_1a593fdd665f96ed35c70eee8735cef5f1" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable_1a593fdd665f96ed35c70eee8735cef5f1" kindref="member">reserve</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/></highlight><highlight class="comment">/*n*/</highlight><highlight class="normal">)<sp/>{}</highlight></codeline>
 <codeline lineno="41"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="42"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>reset<sp/>all<sp/>flags<sp/>to<sp/>false</highlight></codeline>
-<codeline lineno="43" refid="structfaiss_1_1VisitedTable_1a2ed7c3421829bf16a2127f6353f38ded" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable_1a2ed7c3421829bf16a2127f6353f38ded" kindref="member">advance</ref>()<sp/>=<sp/>0;</highlight></codeline>
+<codeline lineno="42"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>reset<sp/>all<sp/>flags<sp/>to<sp/>false</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="43" refid="structfaiss_1_1VisitedTable_1a2ed7c3421829bf16a2127f6353f38ded" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable_1a2ed7c3421829bf16a2127f6353f38ded" kindref="member">advance</ref>()<sp/>=<sp/>0;</highlight></codeline>
 <codeline lineno="44"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="45"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Factory<sp/>method<sp/>to<sp/>create<sp/>appropriate<sp/>implementation.</highlight></codeline>
 <codeline lineno="46"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>If<sp/>use_hashset<sp/>is<sp/>nullopt,<sp/>the<sp/>use<sp/>of<sp/>a<sp/>hashset<sp/>will<sp/>be<sp/>determined<sp/>by</highlight></codeline>
-<codeline lineno="47"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>size<sp/>&gt;=<sp/>visited_table_hashset_threshold.</highlight></codeline>
-<codeline lineno="48" refid="structfaiss_1_1VisitedTable_1aedd88d3cd94a5a45743489c6abd64486" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/>std::unique_ptr&lt;VisitedTable&gt;<sp/><ref refid="structfaiss_1_1VisitedTable_1aedd88d3cd94a5a45743489c6abd64486" kindref="member">create</ref>(</highlight></codeline>
+<codeline lineno="47"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>size<sp/>&gt;=<sp/>visited_table_hashset_threshold.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="48" refid="structfaiss_1_1VisitedTable_1aedd88d3cd94a5a45743489c6abd64486" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/>std::unique_ptr&lt;VisitedTable&gt;<sp/><ref refid="structfaiss_1_1VisitedTable_1aedd88d3cd94a5a45743489c6abd64486" kindref="member">create</ref>(</highlight></codeline>
 <codeline lineno="49"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>size,</highlight></codeline>
 <codeline lineno="50"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::optional&lt;bool&gt;<sp/>use_hashset<sp/>=<sp/>std::nullopt);</highlight></codeline>
 <codeline lineno="51"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
@@ -133,15 +143,15 @@
 <codeline lineno="56"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>array<sp/>when<sp/>a<sp/>static<sp/>index<sp/>is<sp/>searched<sp/>repeatedly.</highlight></codeline>
 <codeline lineno="57"><highlight class="comment"><sp/><sp/><sp/><sp/>///</highlight></codeline>
 <codeline lineno="58"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>The<sp/>returned<sp/>reference<sp/>is<sp/>owned<sp/>by<sp/>thread-local<sp/>storage:<sp/>do<sp/>not<sp/>delete</highlight></codeline>
-<codeline lineno="59"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>it<sp/>and<sp/>do<sp/>not<sp/>use<sp/>it<sp/>beyond<sp/>the<sp/>current<sp/>search<sp/>on<sp/>the<sp/>calling<sp/>thread.</highlight></codeline>
-<codeline lineno="60" refid="structfaiss_1_1VisitedTable_1a657db51f828b9cad6bfc48cf56c477b8" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref>&amp;<sp/><ref refid="structfaiss_1_1VisitedTable_1a657db51f828b9cad6bfc48cf56c477b8" kindref="member">get_reusable</ref>(</highlight></codeline>
+<codeline lineno="59"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>it<sp/>and<sp/>do<sp/>not<sp/>use<sp/>it<sp/>beyond<sp/>the<sp/>current<sp/>search<sp/>on<sp/>the<sp/>calling<sp/>thread.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="60" refid="structfaiss_1_1VisitedTable_1a657db51f828b9cad6bfc48cf56c477b8" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref>&amp;<sp/><ref refid="structfaiss_1_1VisitedTable_1a657db51f828b9cad6bfc48cf56c477b8" kindref="member">get_reusable</ref>(</highlight></codeline>
 <codeline lineno="61"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>size,</highlight></codeline>
 <codeline lineno="62"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::optional&lt;bool&gt;<sp/>use_hashset<sp/>=<sp/>std::nullopt);</highlight></codeline>
 <codeline lineno="63"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="64"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="65"><highlight class="comment">///<sp/>Set-based<sp/>implementation<sp/>using<sp/>unordered_set.</highlight></codeline>
-<codeline lineno="66"><highlight class="comment">///<sp/>O(1)<sp/>to<sp/>construct<sp/>and<sp/>O(visits)<sp/>to<sp/>advance.</highlight></codeline>
-<codeline lineno="67" refid="structfaiss_1_1FAISS__FINAL" refkind="compound"><highlight class="comment"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">VisitedTableSet<sp/><ref refid="structfaiss_1_1FAISS__FINAL" kindref="compound">FAISS_FINAL</ref><sp/>:<sp/><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref><sp/>{</highlight></codeline>
+<codeline lineno="66"><highlight class="comment">///<sp/>O(1)<sp/>to<sp/>construct<sp/>and<sp/>O(visits)<sp/>to<sp/>advance.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="67" refid="structfaiss_1_1FAISS__FINAL" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">VisitedTableSet<sp/><ref refid="structfaiss_1_1FAISS__FINAL" kindref="compound">FAISS_FINAL</ref><sp/>:<sp/><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref><sp/>{</highlight></codeline>
 <codeline lineno="68"><highlight class="normal"><sp/><sp/><sp/><sp/>std::unordered_set&lt;size_t&gt;<sp/>visited_set;</highlight></codeline>
 <codeline lineno="69"><highlight class="normal"></highlight></codeline>
 <codeline lineno="70"><highlight class="normal"><sp/><sp/><sp/><sp/>VisitedTableSet()<sp/>=<sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">;</highlight></codeline>
@@ -169,16 +179,16 @@
 <codeline lineno="92"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="93"><highlight class="comment">///<sp/>Vector-based<sp/>implementation<sp/>using<sp/>a<sp/>versioned<sp/>byte<sp/>array.</highlight></codeline>
 <codeline lineno="94"><highlight class="comment">///<sp/>Faster<sp/>for<sp/>get()/set(),<sp/>but<sp/>O(size)<sp/>to<sp/>initialize.</highlight></codeline>
-<codeline lineno="95"><highlight class="comment">///<sp/>advance()<sp/>is<sp/>O(1)<sp/>except<sp/>every<sp/>250<sp/>calls,<sp/>which<sp/>are<sp/>O(size).</highlight></codeline>
-<codeline lineno="96"><highlight class="comment"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">VisitedTableVector<sp/>FAISS_FINAL<sp/>:<sp/>VisitedTable<sp/>{</highlight></codeline>
+<codeline lineno="95"><highlight class="comment">///<sp/>advance()<sp/>is<sp/>O(1)<sp/>except<sp/>every<sp/>250<sp/>calls,<sp/>which<sp/>are<sp/>O(size).</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="96"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">VisitedTableVector<sp/>FAISS_FINAL<sp/>:<sp/>VisitedTable<sp/>{</highlight></codeline>
 <codeline lineno="97"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;uint8_t&gt;<sp/>visited;</highlight></codeline>
 <codeline lineno="98"><highlight class="normal"><sp/><sp/><sp/><sp/>uint8_t<sp/>visno{1};<sp/></highlight><highlight class="comment">//<sp/>Version<sp/>number,<sp/>1..254</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="99"><highlight class="normal"></highlight></codeline>
 <codeline lineno="100"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/>VisitedTableVector(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>size)<sp/>:<sp/>visited(size,<sp/>0)<sp/>{}</highlight></codeline>
 <codeline lineno="101"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="102"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Grow<sp/>so<sp/>indices<sp/>in<sp/>[0,<sp/>size)<sp/>are<sp/>valid;<sp/>new<sp/>slots<sp/>read<sp/>as<sp/>unvisited.</highlight></codeline>
-<codeline lineno="103"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Never<sp/>shrinks,<sp/>so<sp/>capacity<sp/>is<sp/>retained<sp/>when<sp/>the<sp/>table<sp/>is<sp/>reused.</highlight></codeline>
-<codeline lineno="104" refid="structfaiss_1_1FAISS__FINAL_1a308f060fe82afedbd0d75bed72315340" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1FAISS__FINAL_1a308f060fe82afedbd0d75bed72315340" kindref="member">ensure_size</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>size)<sp/>{</highlight></codeline>
+<codeline lineno="103"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Never<sp/>shrinks,<sp/>so<sp/>capacity<sp/>is<sp/>retained<sp/>when<sp/>the<sp/>table<sp/>is<sp/>reused.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="104" refid="structfaiss_1_1FAISS__FINAL_1a308f060fe82afedbd0d75bed72315340" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1FAISS__FINAL_1a308f060fe82afedbd0d75bed72315340" kindref="member">ensure_size</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>size)<sp/>{</highlight></codeline>
 <codeline lineno="105"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">if</highlight><highlight class="normal"><sp/>(visited.size()<sp/>&lt;<sp/>size)<sp/>{</highlight></codeline>
 <codeline lineno="106"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>visited.resize(size,<sp/>0);</highlight></codeline>
 <codeline lineno="107"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>

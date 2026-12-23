@@ -1,14 +1,14 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</compoundname>
-    <basecompoundref refid="structfaiss_1_1HammingComputer20__tpl" prot="public" virt="non-virtual">faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512 &gt;</basecompoundref>
+    <basecompoundref refid="structfaiss_1_1detail_1_1HammingComputer20__scalar" prot="public" virt="non-virtual">faiss::detail::HammingComputer20_scalar&lt; SIMDLevel::AVX512_VPOPCNT &gt;</basecompoundref>
     <templateparamlist>
     </templateparamlist>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4_1af54f5fb594d7c7e3f42c1671a69ae047" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;::batch_size</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;::batch_size</definition>
         <argsstring></argsstring>
         <name>batch_size</name>
         <qualifiedname>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;::batch_size</qualifiedname>
@@ -19,11 +19,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="57" column="29" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="57" bodyend="-1"/>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="67" column="29" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="67" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4_1a064690a07b139dd09d8e57214c54acc1" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;::kStride</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;::kStride</definition>
         <argsstring></argsstring>
         <name>kStride</name>
         <qualifiedname>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;::kStride</qualifiedname>
@@ -34,11 +34,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="58" column="29" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="58" bodyend="-1"/>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="68" column="29" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="68" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4_1accd121c120f6bef6c60983d72ee3ffc6" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr __mmask64</type>
-        <definition>constexpr __mmask64 faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;::kTailMask</definition>
+        <type>__mmask64</type>
+        <definition>__mmask64 faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;::kTailMask</definition>
         <argsstring></argsstring>
         <name>kTailMask</name>
         <qualifiedname>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;::kTailMask</qualifiedname>
@@ -49,7 +49,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="65" column="32" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="65" bodyend="-1"/>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="75" column="32" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="75" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-func">
@@ -74,7 +74,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="69" column="17" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="69" bodyend="73"/>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="79" column="17" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="79" bodyend="83"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4_1a3302ad485852f14decdce4510073d297" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -100,7 +100,107 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="75" column="17" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="75" bodyend="109"/>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="85" column="17" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="85" bodyend="119"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1HammingComputer20__scalar_1af7cab7672aed91c30e7100c86bedd06a" prot="public" static="yes" constexpr="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>static constexpr int faiss::detail::HammingComputer20_scalar&lt; SL &gt;::get_code_size</definition>
+        <argsstring>()</argsstring>
+        <name>get_code_size</name>
+        <qualifiedname>faiss::detail::HammingComputer20_scalar&lt; SIMDLevel::AVX512_VPOPCNT &gt;::get_code_size</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="162" column="33" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="162" bodyend="164"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1HammingComputer20__scalar_1a646281f3f1ae6cfbd399c4a17f26cb9c" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::detail::HammingComputer20_scalar&lt; SL &gt;::a0</definition>
+        <argsstring></argsstring>
+        <name>a0</name>
+        <qualifiedname>faiss::detail::HammingComputer20_scalar&lt; SIMDLevel::AVX512_VPOPCNT &gt;::a0</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="135" column="14" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="135" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1HammingComputer20__scalar_1a6440c5f110d6b31714257280c0cfe7e7" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::detail::HammingComputer20_scalar&lt; SL &gt;::a1</definition>
+        <argsstring></argsstring>
+        <name>a1</name>
+        <qualifiedname>faiss::detail::HammingComputer20_scalar&lt; SIMDLevel::AVX512_VPOPCNT &gt;::a1</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="135" column="17" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="135" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1HammingComputer20__scalar_1a017c20c40e69d624832ca5b759bcb549" prot="public" static="no" mutable="no">
+        <type>uint32_t</type>
+        <definition>uint32_t faiss::detail::HammingComputer20_scalar&lt; SL &gt;::a2</definition>
+        <argsstring></argsstring>
+        <name>a2</name>
+        <qualifiedname>faiss::detail::HammingComputer20_scalar&lt; SIMDLevel::AVX512_VPOPCNT &gt;::a2</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="136" column="14" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="136" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1HammingComputer20__scalar_1ae4950041b116ecc3fba6aea9475edbbf" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::detail::HammingComputer20_scalar&lt; SL &gt;::set</definition>
+        <argsstring>(const uint8_t *a8, FAISS_MAYBE_UNUSED int code_size)</argsstring>
+        <name>set</name>
+        <qualifiedname>faiss::detail::HammingComputer20_scalar&lt; SIMDLevel::AVX512_VPOPCNT &gt;::set</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>a8</declname>
+        </param>
+        <param>
+          <type>FAISS_MAYBE_UNUSED int</type>
+          <declname>code_size</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="144" column="10" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="144" bodyend="153"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1HammingComputer20__scalar_1ad14c53a5e0ee553d6192f369ef9888c6" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>int faiss::detail::HammingComputer20_scalar&lt; SL &gt;::hamming</definition>
+        <argsstring>(const uint8_t *b8) const</argsstring>
+        <name>hamming</name>
+        <qualifiedname>faiss::detail::HammingComputer20_scalar&lt; SIMDLevel::AVX512_VPOPCNT &gt;::hamming</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>b8</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="155" column="16" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="155" bodyend="160"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -108,36 +208,43 @@
     <detaileddescription>
     </detaileddescription>
     <inheritancegraph>
-      <node id="2">
-        <label>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512 &gt;</label>
-        <link refid="structfaiss_1_1HammingComputer20__tpl"/>
-      </node>
       <node id="1">
         <label>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</label>
         <link refid="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::detail::HammingComputer20_scalar&lt; SIMDLevel::AVX512_VPOPCNT &gt;</label>
+        <link refid="structfaiss_1_1detail_1_1HammingComputer20__scalar"/>
       </node>
     </inheritancegraph>
     <collaborationgraph>
-      <node id="2">
-        <label>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512 &gt;</label>
-        <link refid="structfaiss_1_1HammingComputer20__tpl"/>
-      </node>
       <node id="1">
         <label>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</label>
         <link refid="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
       </node>
+      <node id="2">
+        <label>faiss::detail::HammingComputer20_scalar&lt; SIMDLevel::AVX512_VPOPCNT &gt;</label>
+        <link refid="structfaiss_1_1detail_1_1HammingComputer20__scalar"/>
+      </node>
     </collaborationgraph>
-    <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="53" column="1" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="54" bodyend="110"/>
+    <location file="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" line="62" column="1" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512_vpopcnt.h" bodystart="63" bodyend="120"/>
     <listofallmembers>
+      <member refid="structfaiss_1_1detail_1_1HammingComputer20__scalar_1a646281f3f1ae6cfbd399c4a17f26cb9c" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>a0</name></member>
+      <member refid="structfaiss_1_1detail_1_1HammingComputer20__scalar_1a6440c5f110d6b31714257280c0cfe7e7" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>a1</name></member>
+      <member refid="structfaiss_1_1detail_1_1HammingComputer20__scalar_1a017c20c40e69d624832ca5b759bcb549" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>a2</name></member>
       <member refid="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4_1af54f5fb594d7c7e3f42c1671a69ae047" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>batch_size</name></member>
       <member refid="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4_1a45ec9e1f02b151f8c28a02ddb8d78c24" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>build_batch_query</name></member>
+      <member refid="structfaiss_1_1detail_1_1HammingComputer20__scalar_1af7cab7672aed91c30e7100c86bedd06a" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>get_code_size</name></member>
+      <member refid="structfaiss_1_1detail_1_1HammingComputer20__scalar_1ad14c53a5e0ee553d6192f369ef9888c6" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>hamming</name></member>
       <member refid="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4_1a3302ad485852f14decdce4510073d297" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>hamming_batch</name></member>
+      <member refid="structfaiss_1_1detail_1_1HammingComputer20__scalar_1a7c5f4aeb8c368ef1259c1962910ace76" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>HammingComputer20_scalar</name></member>
       <member refid="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4_1a064690a07b139dd09d8e57214c54acc1" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>kStride</name></member>
       <member refid="structfaiss_1_1HammingComputer20__tpl_3_01SIMDLevel_1_1AVX512__VPOPCNT_01_4_1accd121c120f6bef6c60983d72ee3ffc6" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>kTailMask</name></member>
+      <member refid="structfaiss_1_1detail_1_1HammingComputer20__scalar_1ae4950041b116ecc3fba6aea9475edbbf" prot="public" virt="non-virtual"><scope>faiss::HammingComputer20_tpl&lt; SIMDLevel::AVX512_VPOPCNT &gt;</scope><name>set</name></member>
     </listofallmembers>
   </compounddef>
 </doxygen>

@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1Fp16QueryTiles" kind="struct" language="C++" prot="public">
     <compoundname>faiss::Fp16QueryTiles</compoundname>
     <includes refid="exhaustive__L2sqr__blas__cmax_8h" local="no">exhaustive_L2sqr_blas_cmax.h</includes>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1Fp16QueryTiles_1a6af9d0c3fbc0bed9eeebac04015f3b11" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::Fp16QueryTiles::chunk_bytes</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::Fp16QueryTiles::chunk_bytes</definition>
         <argsstring></argsstring>
         <name>chunk_bytes</name>
         <qualifiedname>faiss::Fp16QueryTiles::chunk_bytes</qualifiedname>
@@ -170,7 +170,7 @@
         </inbodydescription>
         <location file="faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h" line="63" column="10" bodyfile="faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h" bodystart="63" bodyend="63"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1Fp16QueryTiles_1ab5a9f5e6c487b4edb6e8af48d4090135" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1Fp16QueryTiles_1ab5a9f5e6c487b4edb6e8af48d4090135" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>const float *</type>
         <definition>const float * faiss::Fp16QueryTiles::tile</definition>
         <argsstring>(size_t i0, size_t i1, float *x_norms)</argsstring>
@@ -196,7 +196,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h" line="69" column="17" bodyfile="faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h" bodystart="69" bodyend="94"/>
+        <location file="faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h" line="69" column="17"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -205,7 +205,7 @@
 <para>Packed IEEE binary16 query tiles for the BLAS exhaustive-search kernels.</para>
 <para>Queries are widened in chunks of whole tiles (at most chunk_bytes of fp32, at least one tile) into a buffer reused across chunks: the fp32 copy stays bounded and each widened tile serves all database tiles. Norms are computed from the widened rows, so results match the fp32 kernels on the widened queries. </para>
     </detaileddescription>
-    <location file="faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h" line="49" column="1" bodyfile="faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h" bodystart="49" bodyend="95"/>
+    <location file="faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h" line="49" column="1" bodyfile="faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h" bodystart="49" bodyend="70"/>
     <listofallmembers>
       <member refid="structfaiss_1_1Fp16QueryTiles_1a734ccbc092fe49bc38f5cf0802ad061f" prot="public" virt="non-virtual"><scope>faiss::Fp16QueryTiles</scope><name>buffer</name></member>
       <member refid="structfaiss_1_1Fp16QueryTiles_1abaf70e685ef40e95bf9c56d70ea2b850" prot="public" virt="non-virtual"><scope>faiss::Fp16QueryTiles</scope><name>chunk_begin</name></member>

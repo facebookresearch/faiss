@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1IDSelectorXOr" kind="struct" language="C++" prot="public">
     <compoundname>faiss::IDSelectorXOr</compoundname>
     <basecompoundref refid="structfaiss_1_1IDSelector" prot="public" virt="non-virtual">faiss::IDSelector</basecompoundref>
@@ -17,7 +17,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="207" column="22" bodyfile="faiss/impl/IDSelector.h" bodystart="207" bodyend="-1"/>
+        <location file="faiss/impl/IDSelector.h" line="208" column="22" bodyfile="faiss/impl/IDSelector.h" bodystart="208" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IDSelectorXOr_1a87ede6785fbe4f5b7e63cdde0e4bb68e" prot="public" static="no" mutable="no">
         <type>const <ref refid="structfaiss_1_1IDSelector" kindref="compound">IDSelector</ref> *</type>
@@ -31,7 +31,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="208" column="22" bodyfile="faiss/impl/IDSelector.h" bodystart="208" bodyend="-1"/>
+        <location file="faiss/impl/IDSelector.h" line="209" column="22" bodyfile="faiss/impl/IDSelector.h" bodystart="209" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -55,7 +55,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="209" column="5" bodyfile="faiss/impl/IDSelector.h" bodystart="209" bodyend="210"/>
+        <location file="faiss/impl/IDSelector.h" line="210" column="5" bodyfile="faiss/impl/IDSelector.h" bodystart="210" bodyend="211"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IDSelectorXOr_1ac3d059203fdd296721ddb4c2917828ed" prot="public" static="no" const="yes" explicit="no" inline="yes" final="yes" virt="virtual">
         <type>bool</type>
@@ -65,7 +65,7 @@
         <qualifiedname>faiss::IDSelectorXOr::is_member</qualifiedname>
         <reimplements refid="structfaiss_1_1IDSelector_1a57119188b2d81dcdeee8db5a08348fc0">is_member</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>id</declname>
         </param>
         <briefdescription>
@@ -74,7 +74,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="211" column="10" bodyfile="faiss/impl/IDSelector.h" bodystart="211" bodyend="213"/>
+        <location file="faiss/impl/IDSelector.h" line="212" column="10" bodyfile="faiss/impl/IDSelector.h" bodystart="212" bodyend="214"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IDSelectorXOr_1a426459cd74b004ba235310c28044a1c6" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type></type>
@@ -88,7 +88,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/IDSelector.h" line="214" column="13" bodyfile="faiss/impl/IDSelector.h" bodystart="214" bodyend="214"/>
+        <location file="faiss/impl/IDSelector.h" line="215" column="13" bodyfile="faiss/impl/IDSelector.h" bodystart="215" bodyend="215"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -124,7 +124,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/IDSelector.h" line="206" column="1" bodyfile="faiss/impl/IDSelector.h" bodystart="206" bodyend="215"/>
+    <location file="faiss/impl/IDSelector.h" line="207" column="1" bodyfile="faiss/impl/IDSelector.h" bodystart="207" bodyend="216"/>
     <listofallmembers>
       <member refid="structfaiss_1_1IDSelectorXOr_1a7d4909c8ae77b10cf11adf3599a7cf34" prot="public" virt="non-virtual"><scope>faiss::IDSelectorXOr</scope><name>IDSelectorXOr</name></member>
       <member refid="structfaiss_1_1IDSelectorXOr_1ac3d059203fdd296721ddb4c2917828ed" prot="public" virt="virtual"><scope>faiss::IDSelectorXOr</scope><name>is_member</name></member>

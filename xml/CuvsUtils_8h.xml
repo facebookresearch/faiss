@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="CuvsUtils_8h" kind="file" language="C++">
     <compoundname>CuvsUtils.h</compoundname>
     <includes refid="MetricType_8h" local="no">faiss/MetricType.h</includes>
@@ -19,16 +19,16 @@
         <childnode refid="6" relation="include">
         </childnode>
       </node>
-      <node id="16">
+      <node id="18">
         <label>faiss/gpu/GpuResources.h</label>
         <link refid="GpuResources_8h_source"/>
-        <childnode refid="17" relation="include">
+        <childnode refid="19" relation="include">
         </childnode>
-        <childnode refid="18" relation="include">
+        <childnode refid="20" relation="include">
         </childnode>
         <childnode refid="6" relation="include">
         </childnode>
-        <childnode refid="19" relation="include">
+        <childnode refid="21" relation="include">
         </childnode>
         <childnode refid="10" relation="include">
         </childnode>
@@ -40,14 +40,14 @@
         <link refid="CuvsUtils_8h"/>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="16" relation="include">
+        <childnode refid="18" relation="include">
         </childnode>
-        <childnode refid="20" relation="include">
+        <childnode refid="22" relation="include">
         </childnode>
-        <childnode refid="21" relation="include">
+        <childnode refid="23" relation="include">
         </childnode>
       </node>
-      <node id="20">
+      <node id="22">
         <label>faiss/gpu/utils/Tensor.cuh</label>
         <link refid="Tensor_8cuh_source"/>
       </node>
@@ -58,7 +58,7 @@
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
-        <childnode refid="14" relation="include">
+        <childnode refid="16" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
@@ -66,7 +66,7 @@
         </childnode>
         <childnode refid="9" relation="include">
         </childnode>
-        <childnode refid="15" relation="include">
+        <childnode refid="17" relation="include">
         </childnode>
       </node>
       <node id="7">
@@ -86,15 +86,22 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="13" relation="include">
         </childnode>
+        <childnode refid="14" relation="include">
+        </childnode>
         <childnode refid="3" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="15" relation="include">
         </childnode>
       </node>
       <node id="13">
         <label>atomic</label>
       </node>
       <node id="14">
+        <label>cerrno</label>
+      </node>
+      <node id="16">
         <label>cinttypes</label>
       </node>
       <node id="3">
@@ -106,26 +113,29 @@
       <node id="5">
         <label>cstdlib</label>
       </node>
-      <node id="17">
+      <node id="19">
         <label>cublas_v2.h</label>
       </node>
-      <node id="18">
+      <node id="20">
         <label>cuda_runtime.h</label>
       </node>
-      <node id="21">
+      <node id="23">
         <label>cuvs/distance/distance.hpp</label>
       </node>
       <node id="8">
         <label>exception</label>
       </node>
-      <node id="15">
+      <node id="17">
         <label>limits</label>
       </node>
-      <node id="19">
+      <node id="21">
         <label>memory</label>
       </node>
       <node id="9">
         <label>string</label>
+      </node>
+      <node id="15">
+        <label>type_traits</label>
       </node>
       <node id="10">
         <label>utility</label>
@@ -174,7 +184,7 @@
 <codeline lineno="31"><highlight class="normal"></highlight></codeline>
 <codeline lineno="32"><highlight class="normal"></highlight><highlight class="preprocessor">#pragma<sp/>GCC<sp/>visibility<sp/>push(default)</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="33"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
-<codeline lineno="34"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">gpu<sp/>{</highlight></codeline>
+<codeline lineno="34"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss_1_1gpu" kindref="compound">gpu</ref><sp/>{</highlight></codeline>
 <codeline lineno="35"><highlight class="normal"></highlight></codeline>
 <codeline lineno="36"><highlight class="normal"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/>cuvs::distance::DistanceType<sp/>metricFaissToCuvs(</highlight></codeline>
 <codeline lineno="37"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1afd12191c638da74760ff397cf319752c" kindref="member">MetricType</ref><sp/>metric,</highlight></codeline>
@@ -192,9 +202,9 @@
 <codeline lineno="49"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>cuvs::distance::DistanceType::LpUnexpanded;</highlight></codeline>
 <codeline lineno="50"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">case</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1afd12191c638da74760ff397cf319752caf4e931a0d14ac0d0acd8cc74504df12a" kindref="member">MetricType::METRIC_Canberra</ref>:</highlight></codeline>
 <codeline lineno="51"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>cuvs::distance::DistanceType::Canberra;</highlight></codeline>
-<codeline lineno="52"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">case</highlight><highlight class="normal"><sp/>MetricType::METRIC_BrayCurtis:</highlight></codeline>
+<codeline lineno="52"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">case</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1afd12191c638da74760ff397cf319752caeaa8e44a2c8ecdc7a84a9d052da8b9ea" kindref="member">MetricType::METRIC_BrayCurtis</ref>:</highlight></codeline>
 <codeline lineno="53"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>cuvs::distance::DistanceType::BrayCurtis;</highlight></codeline>
-<codeline lineno="54"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">case</highlight><highlight class="normal"><sp/>MetricType::METRIC_JensenShannon:</highlight></codeline>
+<codeline lineno="54"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">case</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1afd12191c638da74760ff397cf319752ca0ed6b1105d1f075fb996657320bed012" kindref="member">MetricType::METRIC_JensenShannon</ref>:</highlight></codeline>
 <codeline lineno="55"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>cuvs::distance::DistanceType::JensenShannon;</highlight></codeline>
 <codeline lineno="56"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">:</highlight></codeline>
 <codeline lineno="57"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>RAFT_FAIL(</highlight><highlight class="stringliteral">&quot;Distance<sp/>type<sp/>not<sp/>supported&quot;</highlight><highlight class="normal">);</highlight></codeline>
@@ -202,28 +212,28 @@
 <codeline lineno="59"><highlight class="normal">}</highlight></codeline>
 <codeline lineno="60"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="61"><highlight class="comment">///<sp/>Identify<sp/>matrix<sp/>rows<sp/>containing<sp/>non<sp/>NaN<sp/>values.<sp/>validRows[i]<sp/>is<sp/>false<sp/>if<sp/>row</highlight></codeline>
-<codeline lineno="62"><highlight class="comment">///<sp/>i<sp/>contains<sp/>a<sp/>NaN<sp/>value<sp/>and<sp/>true<sp/>otherwise.</highlight></codeline>
-<codeline lineno="63" refid="namespacefaiss_1_1gpu_1a96b52c4a7d364a661afad37f4a75adfb" refkind="member"><highlight class="comment"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1_1gpu_1a96b52c4a7d364a661afad37f4a75adfb" kindref="member">validRowIndices</ref>(</highlight></codeline>
+<codeline lineno="62"><highlight class="comment">///<sp/>i<sp/>contains<sp/>a<sp/>NaN<sp/>value<sp/>and<sp/>true<sp/>otherwise.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="63" refid="namespacefaiss_1_1gpu_1a96b52c4a7d364a661afad37f4a75adfb" refkind="member"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1_1gpu_1a96b52c4a7d364a661afad37f4a75adfb" kindref="member">validRowIndices</ref>(</highlight></codeline>
 <codeline lineno="64"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1GpuResources" kindref="compound">GpuResources</ref>*<sp/>res,</highlight></codeline>
 <codeline lineno="65"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>Tensor&lt;float,<sp/>2,<sp/>true&gt;&amp;<sp/>vecs,</highlight></codeline>
 <codeline lineno="66"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal">*<sp/>validRows);</highlight></codeline>
 <codeline lineno="67"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="68"><highlight class="comment">///<sp/>Filter<sp/>out<sp/>matrix<sp/>rows<sp/>containing<sp/>NaN<sp/>values.<sp/>The<sp/>vectors<sp/>and<sp/>indices<sp/>are</highlight></codeline>
-<codeline lineno="69"><highlight class="comment">///<sp/>updated<sp/>in-place.</highlight></codeline>
-<codeline lineno="70" refid="namespacefaiss_1_1gpu_1a3cc563a7cb538b461187b53cc29188ac" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/><ref refid="namespacefaiss_1_1gpu_1a3cc563a7cb538b461187b53cc29188ac" kindref="member">inplaceGatherFilteredRows</ref>(</highlight></codeline>
+<codeline lineno="69"><highlight class="comment">///<sp/>updated<sp/>in-place.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="70" refid="namespacefaiss_1_1gpu_1a3cc563a7cb538b461187b53cc29188ac" refkind="member"><highlight class="normal"><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/><ref refid="namespacefaiss_1_1gpu_1a3cc563a7cb538b461187b53cc29188ac" kindref="member">inplaceGatherFilteredRows</ref>(</highlight></codeline>
 <codeline lineno="71"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1GpuResources" kindref="compound">GpuResources</ref>*<sp/>res,</highlight></codeline>
 <codeline lineno="72"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>Tensor&lt;float,<sp/>2,<sp/>true&gt;&amp;<sp/>vecs,</highlight></codeline>
 <codeline lineno="73"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>Tensor&lt;idx_t,<sp/>1,<sp/>true&gt;&amp;<sp/>indices);</highlight></codeline>
 <codeline lineno="74"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="75"><highlight class="comment">///<sp/>Copy<sp/>uint32_t<sp/>indices<sp/>to<sp/>idx_t,<sp/>replacing<sp/>any<sp/>index<sp/>&gt;=<sp/>n<sp/>with<sp/>-1.</highlight></codeline>
 <codeline lineno="76"><highlight class="comment">///<sp/>cuVS<sp/>CAGRA<sp/>returns<sp/>sentinel<sp/>values<sp/>(e.g.<sp/>INT32_MAX)<sp/>for<sp/>result<sp/>slots</highlight></codeline>
-<codeline lineno="77"><highlight class="comment">///<sp/>where<sp/>filtered<sp/>search<sp/>couldn&apos;t<sp/>find<sp/>a<sp/>valid<sp/>neighbor.</highlight></codeline>
-<codeline lineno="78" refid="namespacefaiss_1_1gpu_1a2ef3598ed6322ff0531c93dc98b94015" refkind="member"><highlight class="comment"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1_1gpu_1a2ef3598ed6322ff0531c93dc98b94015" kindref="member">sanitizeCuvsIndices</ref>(</highlight></codeline>
+<codeline lineno="77"><highlight class="comment">///<sp/>where<sp/>filtered<sp/>search<sp/>couldn&apos;t<sp/>find<sp/>a<sp/>valid<sp/>neighbor.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="78" refid="namespacefaiss_1_1gpu_1a2ef3598ed6322ff0531c93dc98b94015" refkind="member"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1_1gpu_1a2ef3598ed6322ff0531c93dc98b94015" kindref="member">sanitizeCuvsIndices</ref>(</highlight></codeline>
 <codeline lineno="79"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1GpuResources" kindref="compound">GpuResources</ref>*<sp/>res,</highlight></codeline>
 <codeline lineno="80"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint32_t*<sp/>src,</highlight></codeline>
-<codeline lineno="81"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref>*<sp/>dst,</highlight></codeline>
+<codeline lineno="81"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>*<sp/>dst,</highlight></codeline>
 <codeline lineno="82"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>count,</highlight></codeline>
-<codeline lineno="83"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>n);</highlight></codeline>
+<codeline lineno="83"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>n);</highlight></codeline>
 <codeline lineno="84"><highlight class="normal"></highlight></codeline>
 <codeline lineno="85"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>gpu</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="86"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>

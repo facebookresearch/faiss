@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="Partition_8h" kind="file" language="C++">
     <compoundname>Partition.h</compoundname>
     <includes refid="MetricType_8h" local="no">faiss/MetricType.h</includes>
@@ -7,6 +7,7 @@
     <includes local="no">cstdint</includes>
     <includes local="no">functional</includes>
     <includes local="no">vector</includes>
+    <includedby refid="BuildBackend_8h" local="no">faiss/impl/pipnn/BuildBackend.h</includedby>
     <incdepgraph>
       <node id="2">
         <label>faiss/MetricType.h</label>
@@ -27,7 +28,7 @@
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
-        <childnode refid="14" relation="include">
+        <childnode refid="16" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
@@ -35,7 +36,7 @@
         </childnode>
         <childnode refid="9" relation="include">
         </childnode>
-        <childnode refid="15" relation="include">
+        <childnode refid="17" relation="include">
         </childnode>
       </node>
       <node id="7">
@@ -55,11 +56,11 @@
         <link refid="Partition_8h"/>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="16" relation="include">
+        <childnode refid="18" relation="include">
         </childnode>
         <childnode refid="3" relation="include">
         </childnode>
-        <childnode refid="17" relation="include">
+        <childnode refid="19" relation="include">
         </childnode>
         <childnode refid="11" relation="include">
         </childnode>
@@ -69,18 +70,25 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="13" relation="include">
         </childnode>
+        <childnode refid="14" relation="include">
+        </childnode>
         <childnode refid="3" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="15" relation="include">
         </childnode>
       </node>
       <node id="13">
         <label>atomic</label>
       </node>
       <node id="14">
-        <label>cinttypes</label>
+        <label>cerrno</label>
       </node>
       <node id="16">
+        <label>cinttypes</label>
+      </node>
+      <node id="18">
         <label>cstddef</label>
       </node>
       <node id="3">
@@ -95,14 +103,17 @@
       <node id="8">
         <label>exception</label>
       </node>
-      <node id="17">
+      <node id="19">
         <label>functional</label>
       </node>
-      <node id="15">
+      <node id="17">
         <label>limits</label>
       </node>
       <node id="9">
         <label>string</label>
+      </node>
+      <node id="15">
+        <label>type_traits</label>
       </node>
       <node id="10">
         <label>utility</label>
@@ -111,8 +122,22 @@
         <label>vector</label>
       </node>
     </incdepgraph>
+    <invincdepgraph>
+      <node id="2">
+        <label>faiss/impl/pipnn/BuildBackend.h</label>
+        <link refid="BuildBackend_8h_source"/>
+      </node>
+      <node id="1">
+        <label>faiss/impl/pipnn/Partition.h</label>
+        <link refid="Partition_8h"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+      </node>
+    </invincdepgraph>
     <innerclass refid="structfaiss_1_1pipnn_1_1PartitionParams" prot="public">faiss::pipnn::PartitionParams</innerclass>
     <innerclass refid="structfaiss_1_1pipnn_1_1PartitionStats" prot="public">faiss::pipnn::PartitionStats</innerclass>
+    <innerclass refid="structfaiss_1_1pipnn_1_1LeafTask" prot="public">faiss::pipnn::LeafTask</innerclass>
+    <innerclass refid="structfaiss_1_1pipnn_1_1SplitTask" prot="public">faiss::pipnn::SplitTask</innerclass>
     <innernamespace refid="namespacefaiss">faiss</innernamespace>
     <innernamespace refid="namespacefaiss_1_1pipnn">faiss::pipnn</innernamespace>
     <innernamespace refid="namespacefaiss_1_1pipnn_1_1detail">faiss::pipnn::detail</innernamespace>
@@ -138,14 +163,14 @@
 <codeline lineno="15"><highlight class="normal"></highlight></codeline>
 <codeline lineno="16"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
 <codeline lineno="17"><highlight class="normal"></highlight></codeline>
-<codeline lineno="18"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">Index;</highlight></codeline>
+<codeline lineno="18"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>;</highlight></codeline>
 <codeline lineno="19"><highlight class="normal"></highlight></codeline>
 <codeline lineno="20"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">pipnn<sp/>{</highlight></codeline>
 <codeline lineno="21"><highlight class="normal"></highlight></codeline>
 <codeline lineno="22"><highlight class="normal"></highlight><highlight class="keyword">enum<sp/>class</highlight><highlight class="normal"><sp/>Ranking<sp/>:<sp/>uint8_t;</highlight></codeline>
 <codeline lineno="23"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="24"><highlight class="comment">///<sp/>Randomized<sp/>Ball<sp/>Carving<sp/>settings<sp/>(paper<sp/>Alg.<sp/>5).</highlight></codeline>
-<codeline lineno="25" refid="structfaiss_1_1pipnn_1_1PartitionParams" refkind="compound"><highlight class="comment"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1pipnn_1_1PartitionParams" kindref="compound">PartitionParams</ref><sp/>{</highlight></codeline>
+<codeline lineno="24"><highlight class="comment">///<sp/>Randomized<sp/>Ball<sp/>Carving<sp/>settings<sp/>(paper<sp/>Alg.<sp/>5).</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="25" refid="structfaiss_1_1pipnn_1_1PartitionParams" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1pipnn_1_1PartitionParams" kindref="compound">PartitionParams</ref><sp/>{</highlight></codeline>
 <codeline lineno="26"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>c_max<sp/>=<sp/>1024;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>largest<sp/>leaf</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="27"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>c_min<sp/>=<sp/>128;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>smaller<sp/>children<sp/>are<sp/>merged</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="28"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>leader_cap<sp/>=<sp/>1000;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>most<sp/>leaders<sp/>per<sp/>split</highlight><highlight class="normal"></highlight></codeline>
@@ -158,10 +183,10 @@
 <codeline lineno="35"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>fanout_at(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>depth)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="36"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="37"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="38"><highlight class="comment">///<sp/>Each<sp/>partition<sp/>thread<sp/>holds<sp/>a<sp/>c_max<sp/>x<sp/>c_max<sp/>float<sp/>matrix.</highlight></codeline>
-<codeline lineno="39"><highlight class="comment"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>kMaxCMax<sp/>=<sp/>4096;</highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="40"><highlight class="comment">///<sp/>Leader<sp/>indices<sp/>are<sp/>stored<sp/>as<sp/>uint16_t.</highlight></codeline>
-<codeline lineno="41"><highlight class="comment"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>kMaxLeaderCap<sp/>=<sp/>65535;</highlight></codeline>
+<codeline lineno="38"><highlight class="comment">///<sp/>Each<sp/>partition<sp/>thread<sp/>holds<sp/>a<sp/>c_max<sp/>x<sp/>c_max<sp/>float<sp/>matrix.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="39"><highlight class="normal"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>kMaxCMax<sp/>=<sp/>4096;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="40"><highlight class="comment">///<sp/>Leader<sp/>indices<sp/>are<sp/>stored<sp/>as<sp/>uint16_t.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="41"><highlight class="normal"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>kMaxLeaderCap<sp/>=<sp/>65535;</highlight></codeline>
 <codeline lineno="42"><highlight class="normal"></highlight></codeline>
 <codeline lineno="43" refid="structfaiss_1_1pipnn_1_1PartitionStats" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1pipnn_1_1PartitionStats" kindref="compound">PartitionStats</ref><sp/>{</highlight></codeline>
 <codeline lineno="44"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n_leaves<sp/>=<sp/>0;</highlight></codeline>
@@ -169,51 +194,80 @@
 <codeline lineno="46"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>max_leaf<sp/>=<sp/>0;</highlight></codeline>
 <codeline lineno="47"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n_slice_fallbacks<sp/>=<sp/>0,<sp/>n_l2_repartitions<sp/>=<sp/>0;</highlight></codeline>
 <codeline lineno="48"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>max_depth_seen<sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="49"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>leaf_size_histogram[i]<sp/>counts<sp/>leaves<sp/>of<sp/>size<sp/>in<sp/>[64<sp/>i<sp/>+<sp/>1,<sp/>64<sp/>(i<sp/>+<sp/>1)].</highlight></codeline>
-<codeline lineno="50" refid="structfaiss_1_1pipnn_1_1PartitionStats_1ab3b3c44e794afe287e739b6eb492b25b" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;size_t&gt;<sp/><ref refid="structfaiss_1_1pipnn_1_1PartitionStats_1ab3b3c44e794afe287e739b6eb492b25b" kindref="member">leaf_size_histogram</ref>;</highlight></codeline>
+<codeline lineno="49"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>leaf_size_histogram[i]<sp/>counts<sp/>leaves<sp/>of<sp/>size<sp/>in<sp/>[64<sp/>i<sp/>+<sp/>1,<sp/>64<sp/>(i<sp/>+<sp/>1)].</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="50" refid="structfaiss_1_1pipnn_1_1PartitionStats_1ab3b3c44e794afe287e739b6eb492b25b" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;size_t&gt;<sp/><ref refid="structfaiss_1_1pipnn_1_1PartitionStats_1ab3b3c44e794afe287e739b6eb492b25b" kindref="member">leaf_size_histogram</ref>;</highlight></codeline>
 <codeline lineno="51"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n_waves<sp/>=<sp/>0;</highlight></codeline>
 <codeline lineno="52"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="53"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="54"><highlight class="comment">///<sp/>Called<sp/>once<sp/>per<sp/>leaf<sp/>with<sp/>its<sp/>sorted,<sp/>unique<sp/>ids<sp/>(s<sp/>&lt;=<sp/>c_max),<sp/>concurrently</highlight></codeline>
 <codeline lineno="55"><highlight class="comment">///<sp/>from<sp/>partition_and_visit&apos;s<sp/>OpenMP<sp/>region:<sp/>omp_get_thread_num()<sp/>identifies</highlight></codeline>
-<codeline lineno="56"><highlight class="comment">///<sp/>the<sp/>calling<sp/>thread.<sp/>`ids`<sp/>is<sp/>valid<sp/>only<sp/>during<sp/>the<sp/>call.</highlight></codeline>
-<codeline lineno="57"><highlight class="comment"></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">LeafVisitor<sp/>=<sp/>std::function&lt;void(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>int32_t*<sp/>ids,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>s)&gt;;</highlight></codeline>
+<codeline lineno="56"><highlight class="comment">///<sp/>the<sp/>calling<sp/>thread.<sp/>`ids`<sp/>is<sp/>valid<sp/>only<sp/>during<sp/>the<sp/>call.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="57"><highlight class="normal"></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">LeafVisitor<sp/>=<sp/>std::function&lt;void(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>int32_t*<sp/>ids,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>s)&gt;;</highlight></codeline>
 <codeline lineno="58"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="59"><highlight class="comment">///<sp/>Randomized<sp/>Ball<sp/>Carving<sp/>with<sp/>multi-level<sp/>fanout<sp/>over<sp/>the<sp/>sorted<sp/>`ids`<sp/>(all</highlight></codeline>
-<codeline lineno="60"><highlight class="comment">///<sp/>of<sp/>storage<sp/>if<sp/>empty).<sp/>Calls<sp/>`on_leaf`<sp/>exactly<sp/>once<sp/>per<sp/>leaf<sp/>and<sp/>fills</highlight></codeline>
-<codeline lineno="61"><highlight class="comment">///<sp/>`*stats`<sp/>(if<sp/>not<sp/>null).<sp/>On<sp/>an<sp/>exception<sp/>or<sp/>an<sp/>interrupt<sp/>it<sp/>rethrows<sp/>with</highlight></codeline>
-<codeline lineno="62"><highlight class="comment">///<sp/>some<sp/>leaves<sp/>unvisited<sp/>and<sp/>`*stats`<sp/>unchanged.</highlight></codeline>
-<codeline lineno="63"><highlight class="comment"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>partition_and_visit(</highlight></codeline>
-<codeline lineno="64"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>&amp;<sp/>storage,</highlight></codeline>
-<codeline lineno="65"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1pipnn_1_1PartitionParams" kindref="compound">PartitionParams</ref>&amp;<sp/>p,</highlight></codeline>
-<codeline lineno="66"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t<sp/>root_seed,</highlight></codeline>
-<codeline lineno="67"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>LeafVisitor&amp;<sp/>on_leaf,</highlight></codeline>
-<codeline lineno="68"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1pipnn_1_1PartitionStats" kindref="compound">PartitionStats</ref>*<sp/>stats,</highlight></codeline>
-<codeline lineno="69"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>std::vector&lt;int32_t&gt;&amp;<sp/>ids<sp/>=<sp/>{});</highlight></codeline>
-<codeline lineno="70"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="71"><highlight class="comment">///<sp/>Deterministic<sp/>hash<sp/>of<sp/>(a,<sp/>b)<sp/>for<sp/>derived<sp/>seeds.<sp/>For<sp/>a<sp/>fixed<sp/>a,<sp/>distinct<sp/>b</highlight></codeline>
-<codeline lineno="72"><highlight class="comment">///<sp/>give<sp/>distinct<sp/>results.</highlight></codeline>
-<codeline lineno="73"><highlight class="comment"></highlight><highlight class="normal">uint64_t<sp/>mix_seed(uint64_t<sp/>a,<sp/>uint64_t<sp/>b);</highlight></codeline>
-<codeline lineno="74"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="75"><highlight class="comment">///<sp/>Building<sp/>blocks<sp/>of<sp/>partition_and_visit,<sp/>exposed<sp/>for<sp/>unit<sp/>tests.</highlight></codeline>
-<codeline lineno="76"><highlight class="comment"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">detail<sp/>{</highlight></codeline>
-<codeline lineno="77"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="78"><highlight class="comment">///<sp/>min(max(ceil(leader_fraction<sp/>*<sp/>size),<sp/>4<sp/>*<sp/>fanout(depth)),<sp/>leader_cap,<sp/>size)</highlight></codeline>
-<codeline lineno="79" refid="namespacefaiss_1_1pipnn_1_1detail_1a95c18a7de961d444007c86febee03e3d" refkind="member"><highlight class="comment"></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1_1pipnn_1_1detail_1a95c18a7de961d444007c86febee03e3d" kindref="member">leader_count</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>size,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1pipnn_1_1PartitionParams" kindref="compound">PartitionParams</ref>&amp;<sp/>p,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>depth);</highlight></codeline>
-<codeline lineno="80"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="81"><highlight class="comment">///<sp/>k<sp/>distinct<sp/>positions<sp/>of<sp/>[0,<sp/>N),<sp/>ascending<sp/>(Floyd&apos;s<sp/>algorithm).</highlight></codeline>
-<codeline lineno="82" refid="namespacefaiss_1_1pipnn_1_1detail_1aef28b1824f8c5cc4285401e6b00f4b78" refkind="member"><highlight class="comment"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1_1pipnn_1_1detail_1aef28b1824f8c5cc4285401e6b00f4b78" kindref="member">sample_positions</ref>(</highlight></codeline>
-<codeline lineno="83"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>N,</highlight></codeline>
-<codeline lineno="84"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>k,</highlight></codeline>
-<codeline lineno="85"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t<sp/>seed,</highlight></codeline>
-<codeline lineno="86"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;size_t&gt;&amp;<sp/>out);</highlight></codeline>
-<codeline lineno="87"><highlight class="normal"></highlight></codeline>
-<codeline lineno="88"><highlight class="normal">Ranking<sp/>ranking_for(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1pipnn_1_1PartitionParams" kindref="compound">PartitionParams</ref>&amp;<sp/>p,<sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>force_l2);</highlight></codeline>
-<codeline lineno="89"><highlight class="normal"></highlight></codeline>
-<codeline lineno="90"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>detail</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="91"><highlight class="normal"></highlight></codeline>
-<codeline lineno="92"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>pipnn</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="93"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="59"><highlight class="comment">///<sp/>A<sp/>leaf:<sp/>the<sp/>sorted,<sp/>unique<sp/>ids<sp/>of<sp/>its<sp/>points.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="60" refid="structfaiss_1_1pipnn_1_1LeafTask" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1pipnn_1_1LeafTask" kindref="compound">LeafTask</ref><sp/>{</highlight></codeline>
+<codeline lineno="61"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>int32_t*<sp/>ids;</highlight></codeline>
+<codeline lineno="62"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>size;</highlight></codeline>
+<codeline lineno="63"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="64"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="65"><highlight class="comment">///<sp/>A<sp/>split<sp/>node.<sp/>The<sp/>runner<sp/>writes<sp/>the<sp/>fanout<sp/>nearest<sp/>leaders<sp/>of<sp/>point<sp/>ids[i]</highlight></codeline>
+<codeline lineno="66"><highlight class="comment">///<sp/>to<sp/>out[i<sp/>*<sp/>fanout<sp/>...],<sp/>as<sp/>indices<sp/>into<sp/>`leaders`,<sp/>as<sp/>stripe_assign<sp/>does.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="67" refid="structfaiss_1_1pipnn_1_1SplitTask" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1pipnn_1_1SplitTask" kindref="compound">SplitTask</ref><sp/>{</highlight></codeline>
+<codeline lineno="68"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>int32_t*<sp/>ids;</highlight></codeline>
+<codeline lineno="69"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>size;</highlight></codeline>
+<codeline lineno="70"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>int32_t*<sp/>leaders;</highlight></codeline>
+<codeline lineno="71"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n_leaders;</highlight></codeline>
+<codeline lineno="72"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>fanout;</highlight></codeline>
+<codeline lineno="73"><highlight class="normal"><sp/><sp/><sp/><sp/>Ranking<sp/>ranking;</highlight></codeline>
+<codeline lineno="74"><highlight class="normal"><sp/><sp/><sp/><sp/>uint16_t*<sp/>out;</highlight></codeline>
+<codeline lineno="75"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="76"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="77"><highlight class="comment">///<sp/>Lets<sp/>the<sp/>caller<sp/>run<sp/>the<sp/>work<sp/>of<sp/>each<sp/>level<sp/>elsewhere:<sp/>PiPNN::build<sp/>uses<sp/>it</highlight></codeline>
+<codeline lineno="78"><highlight class="comment">///<sp/>to<sp/>call<sp/>a<sp/>BuildBackend.<sp/>Called<sp/>once<sp/>per<sp/>level<sp/>with<sp/>all<sp/>of<sp/>its<sp/>leaves<sp/>and</highlight></codeline>
+<codeline lineno="79"><highlight class="comment">///<sp/>splits.<sp/>The<sp/>runner<sp/>lists<sp/>those<sp/>that<sp/>it<sp/>did<sp/>not<sp/>run<sp/>in<sp/>cpu_leaves<sp/>and</highlight></codeline>
+<codeline lineno="80"><highlight class="comment">///<sp/>cpu_splits,<sp/>and<sp/>partition_and_visit<sp/>runs<sp/>them<sp/>on<sp/>the<sp/>CPU.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="81"><highlight class="normal"></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">LevelRunner<sp/>=<sp/>std::function&lt;void(</highlight></codeline>
+<codeline lineno="82"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>std::vector&lt;LeafTask&gt;&amp;<sp/>leaves,</highlight></codeline>
+<codeline lineno="83"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>std::vector&lt;SplitTask&gt;&amp;<sp/>splits,</highlight></codeline>
+<codeline lineno="84"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;size_t&gt;&amp;<sp/>cpu_leaves,</highlight></codeline>
+<codeline lineno="85"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;size_t&gt;&amp;<sp/>cpu_splits)&gt;;</highlight></codeline>
+<codeline lineno="86"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="87"><highlight class="comment">///<sp/>Randomized<sp/>Ball<sp/>Carving<sp/>with<sp/>multi-level<sp/>fanout<sp/>over<sp/>the<sp/>sorted<sp/>`ids`<sp/>(all</highlight></codeline>
+<codeline lineno="88"><highlight class="comment">///<sp/>of<sp/>storage<sp/>if<sp/>empty).<sp/>Gives<sp/>each<sp/>leaf<sp/>once<sp/>to<sp/>`level_runner`<sp/>(if<sp/>set)<sp/>or<sp/>to</highlight></codeline>
+<codeline lineno="89"><highlight class="comment">///<sp/>`on_leaf`,<sp/>and<sp/>fills<sp/>`*stats`<sp/>(if<sp/>not<sp/>null).<sp/>On<sp/>an<sp/>exception<sp/>or<sp/>an</highlight></codeline>
+<codeline lineno="90"><highlight class="comment">///<sp/>interrupt<sp/>it<sp/>rethrows<sp/>with<sp/>some<sp/>leaves<sp/>unvisited<sp/>and<sp/>`*stats`<sp/>unchanged.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="91"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>partition_and_visit(</highlight></codeline>
+<codeline lineno="92"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>&amp;<sp/>storage,</highlight></codeline>
+<codeline lineno="93"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1pipnn_1_1PartitionParams" kindref="compound">PartitionParams</ref>&amp;<sp/>p,</highlight></codeline>
+<codeline lineno="94"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t<sp/>root_seed,</highlight></codeline>
+<codeline lineno="95"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>LeafVisitor&amp;<sp/>on_leaf,</highlight></codeline>
+<codeline lineno="96"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1pipnn_1_1PartitionStats" kindref="compound">PartitionStats</ref>*<sp/>stats,</highlight></codeline>
+<codeline lineno="97"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>std::vector&lt;int32_t&gt;&amp;<sp/>ids<sp/>=<sp/>{},</highlight></codeline>
+<codeline lineno="98"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>LevelRunner&amp;<sp/>level_runner<sp/>=<sp/>{});</highlight></codeline>
+<codeline lineno="99"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="100"><highlight class="comment">///<sp/>Deterministic<sp/>hash<sp/>of<sp/>(a,<sp/>b)<sp/>for<sp/>derived<sp/>seeds.<sp/>For<sp/>a<sp/>fixed<sp/>a,<sp/>distinct<sp/>b</highlight></codeline>
+<codeline lineno="101"><highlight class="comment">///<sp/>give<sp/>distinct<sp/>results.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="102"><highlight class="normal">uint64_t<sp/>mix_seed(uint64_t<sp/>a,<sp/>uint64_t<sp/>b);</highlight></codeline>
+<codeline lineno="103"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="104"><highlight class="comment">///<sp/>Building<sp/>blocks<sp/>of<sp/>partition_and_visit,<sp/>exposed<sp/>for<sp/>unit<sp/>tests.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="105"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">detail<sp/>{</highlight></codeline>
+<codeline lineno="106"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="107"><highlight class="comment">///<sp/>min(max(ceil(leader_fraction<sp/>*<sp/>size),<sp/>4<sp/>*<sp/>fanout(depth)),<sp/>leader_cap,<sp/>size)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="108" refid="namespacefaiss_1_1pipnn_1_1detail_1a95c18a7de961d444007c86febee03e3d" refkind="member"><highlight class="normal"></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1_1pipnn_1_1detail_1a95c18a7de961d444007c86febee03e3d" kindref="member">leader_count</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>size,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1pipnn_1_1PartitionParams" kindref="compound">PartitionParams</ref>&amp;<sp/>p,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>depth);</highlight></codeline>
+<codeline lineno="109"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="110"><highlight class="comment">///<sp/>k<sp/>distinct<sp/>positions<sp/>of<sp/>[0,<sp/>N),<sp/>ascending<sp/>(Floyd&apos;s<sp/>algorithm).</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="111" refid="namespacefaiss_1_1pipnn_1_1detail_1aef28b1824f8c5cc4285401e6b00f4b78" refkind="member"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1_1pipnn_1_1detail_1aef28b1824f8c5cc4285401e6b00f4b78" kindref="member">sample_positions</ref>(</highlight></codeline>
+<codeline lineno="112"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>N,</highlight></codeline>
+<codeline lineno="113"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>k,</highlight></codeline>
+<codeline lineno="114"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t<sp/>seed,</highlight></codeline>
+<codeline lineno="115"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;size_t&gt;&amp;<sp/>out);</highlight></codeline>
+<codeline lineno="116"><highlight class="normal"></highlight></codeline>
+<codeline lineno="117"><highlight class="normal">Ranking<sp/>ranking_for(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1pipnn_1_1PartitionParams" kindref="compound">PartitionParams</ref>&amp;<sp/>p,<sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>force_l2);</highlight></codeline>
+<codeline lineno="118"><highlight class="normal"></highlight></codeline>
+<codeline lineno="119"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>detail</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="120"><highlight class="normal"></highlight></codeline>
+<codeline lineno="121"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>pipnn</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="122"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
     </programlisting>
     <location file="faiss/impl/pipnn/Partition.h"/>
   </compounddef>

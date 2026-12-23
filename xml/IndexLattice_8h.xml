@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="IndexLattice_8h" kind="file" language="C++">
     <compoundname>IndexLattice.h</compoundname>
     <includes local="no">vector</includes>
@@ -23,9 +23,9 @@
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="18" relation="include">
+        <childnode refid="20" relation="include">
         </childnode>
-        <childnode refid="19" relation="include">
+        <childnode refid="21" relation="include">
         </childnode>
       </node>
       <node id="1">
@@ -35,7 +35,7 @@
         </childnode>
         <childnode refid="3" relation="include">
         </childnode>
-        <childnode refid="23" relation="include">
+        <childnode refid="25" relation="include">
         </childnode>
       </node>
       <node id="5">
@@ -50,7 +50,7 @@
         <childnode refid="9" relation="include">
         </childnode>
       </node>
-      <node id="18">
+      <node id="20">
         <label>faiss/impl/DistanceComputer.h</label>
         <link refid="DistanceComputer_8h_source"/>
         <childnode refid="4" relation="include">
@@ -63,7 +63,7 @@
         </childnode>
         <childnode refid="14" relation="include">
         </childnode>
-        <childnode refid="16" relation="include">
+        <childnode refid="18" relation="include">
         </childnode>
         <childnode refid="7" relation="include">
         </childnode>
@@ -71,7 +71,7 @@
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
-        <childnode refid="17" relation="include">
+        <childnode refid="19" relation="include">
         </childnode>
       </node>
       <node id="10">
@@ -86,26 +86,26 @@
         <childnode refid="2" relation="include">
         </childnode>
       </node>
-      <node id="23">
+      <node id="25">
         <label>faiss/impl/lattice_Zn.h</label>
         <link refid="lattice__Zn_8h_source"/>
-        <childnode refid="24" relation="include">
+        <childnode refid="26" relation="include">
         </childnode>
-        <childnode refid="25" relation="include">
+        <childnode refid="27" relation="include">
         </childnode>
         <childnode refid="2" relation="include">
         </childnode>
       </node>
-      <node id="19">
+      <node id="21">
         <label>faiss/impl/maybe_owned_vector.h</label>
         <link refid="maybe__owned__vector_8h_source"/>
-        <childnode refid="20" relation="include">
+        <childnode refid="22" relation="include">
         </childnode>
         <childnode refid="6" relation="include">
         </childnode>
-        <childnode refid="21" relation="include">
+        <childnode refid="23" relation="include">
         </childnode>
-        <childnode refid="22" relation="include">
+        <childnode refid="24" relation="include">
         </childnode>
         <childnode refid="2" relation="include">
         </childnode>
@@ -117,18 +117,25 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="15" relation="include">
         </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
         <childnode refid="6" relation="include">
         </childnode>
         <childnode refid="7" relation="include">
+        </childnode>
+        <childnode refid="17" relation="include">
         </childnode>
       </node>
       <node id="15">
         <label>atomic</label>
       </node>
       <node id="16">
+        <label>cerrno</label>
+      </node>
+      <node id="18">
         <label>cinttypes</label>
       </node>
-      <node id="20">
+      <node id="22">
         <label>cstddef</label>
       </node>
       <node id="6">
@@ -140,26 +147,29 @@
       <node id="8">
         <label>cstdlib</label>
       </node>
-      <node id="21">
+      <node id="23">
         <label>cstring</label>
       </node>
       <node id="11">
         <label>exception</label>
       </node>
-      <node id="17">
+      <node id="19">
         <label>limits</label>
       </node>
-      <node id="22">
+      <node id="24">
         <label>memory</label>
       </node>
-      <node id="24">
+      <node id="26">
         <label>stddef.h</label>
       </node>
-      <node id="25">
+      <node id="27">
         <label>stdint.h</label>
       </node>
       <node id="12">
         <label>string</label>
+      </node>
+      <node id="17">
+        <label>type_traits</label>
       </node>
       <node id="13">
         <label>utility</label>
@@ -193,31 +203,31 @@
 <codeline lineno="16"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="17"><highlight class="comment">/**<sp/>Index<sp/>that<sp/>encodes<sp/>a<sp/>vector<sp/>with<sp/>a<sp/>series<sp/>of<sp/>Zn<sp/>lattice<sp/>quantizers</highlight></codeline>
 <codeline lineno="18"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="19" refid="structfaiss_1_1IndexLattice" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1IndexLattice" kindref="compound">IndexLattice</ref><sp/>:<sp/><ref refid="structfaiss_1_1IndexFlatCodes" kindref="compound">IndexFlatCodes</ref><sp/>{</highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="20"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>number<sp/>of<sp/>sub-vectors</highlight></codeline>
-<codeline lineno="21" refid="structfaiss_1_1IndexLattice_1a4089c006ee17ee7d5eac5095cca304e9" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1a4089c006ee17ee7d5eac5095cca304e9" kindref="member">nsq</ref>;</highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="22"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>dimension<sp/>of<sp/>sub-vectors</highlight></codeline>
-<codeline lineno="23" refid="structfaiss_1_1IndexLattice_1ac02440b4d1e666d9105d376852076f73" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1ac02440b4d1e666d9105d376852076f73" kindref="member">dsq</ref>;</highlight></codeline>
+<codeline lineno="19" refid="structfaiss_1_1IndexLattice" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">IndexLattice<sp/>:<sp/>IndexFlatCodes<sp/>{</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="20"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>number<sp/>of<sp/>sub-vectors</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="21" refid="structfaiss_1_1IndexLattice_1a4089c006ee17ee7d5eac5095cca304e9" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1a4089c006ee17ee7d5eac5095cca304e9" kindref="member">nsq</ref>;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="22"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>dimension<sp/>of<sp/>sub-vectors</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="23" refid="structfaiss_1_1IndexLattice_1ac02440b4d1e666d9105d376852076f73" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1ac02440b4d1e666d9105d376852076f73" kindref="member">dsq</ref>;</highlight></codeline>
 <codeline lineno="24"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="25"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>the<sp/>lattice<sp/>quantizer</highlight></codeline>
-<codeline lineno="26" refid="structfaiss_1_1IndexLattice_1adbe914419dc51e46b598d2c654a16f6a" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1ZnSphereCodecAlt" kindref="compound">ZnSphereCodecAlt</ref><sp/><ref refid="structfaiss_1_1IndexLattice_1adbe914419dc51e46b598d2c654a16f6a" kindref="member">zn_sphere_codec</ref>;</highlight></codeline>
+<codeline lineno="25"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>the<sp/>lattice<sp/>quantizer</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="26" refid="structfaiss_1_1IndexLattice_1adbe914419dc51e46b598d2c654a16f6a" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1ZnSphereCodecAlt" kindref="compound">ZnSphereCodecAlt</ref><sp/><ref refid="structfaiss_1_1IndexLattice_1adbe914419dc51e46b598d2c654a16f6a" kindref="member">zn_sphere_codec</ref>;</highlight></codeline>
 <codeline lineno="27"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="28"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>nb<sp/>bits<sp/>used<sp/>to<sp/>encode<sp/>the<sp/>scale,<sp/>per<sp/>subvector</highlight></codeline>
-<codeline lineno="29" refid="structfaiss_1_1IndexLattice_1aacf53ac36d93567b1e68505ea122e9bc" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1aacf53ac36d93567b1e68505ea122e9bc" kindref="member">scale_nbit</ref>,<sp/>lattice_nbit;</highlight></codeline>
+<codeline lineno="28"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>nb<sp/>bits<sp/>used<sp/>to<sp/>encode<sp/>the<sp/>scale,<sp/>per<sp/>subvector</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="29" refid="structfaiss_1_1IndexLattice_1aacf53ac36d93567b1e68505ea122e9bc" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1aacf53ac36d93567b1e68505ea122e9bc" kindref="member">scale_nbit</ref>,<sp/>lattice_nbit;</highlight></codeline>
 <codeline lineno="30"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="31"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>mins<sp/>and<sp/>maxes<sp/>of<sp/>the<sp/>vector<sp/>norms,<sp/>per<sp/>subquantizer</highlight></codeline>
-<codeline lineno="32" refid="structfaiss_1_1IndexLattice_1aa3c7f1796a5c42bdb9891b2148e3e53f" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;float&gt;<sp/><ref refid="structfaiss_1_1IndexLattice_1aa3c7f1796a5c42bdb9891b2148e3e53f" kindref="member">trained</ref>;</highlight></codeline>
+<codeline lineno="31"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>mins<sp/>and<sp/>maxes<sp/>of<sp/>the<sp/>vector<sp/>norms,<sp/>per<sp/>subquantizer</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="32" refid="structfaiss_1_1IndexLattice_1aa3c7f1796a5c42bdb9891b2148e3e53f" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;float&gt;<sp/><ref refid="structfaiss_1_1IndexLattice_1aa3c7f1796a5c42bdb9891b2148e3e53f" kindref="member">trained</ref>;</highlight></codeline>
 <codeline lineno="33"><highlight class="normal"></highlight></codeline>
-<codeline lineno="34"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1IndexLattice" kindref="compound">IndexLattice</ref>(<ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/><ref refid="structfaiss_1_1Index_1a2a002388d2c081c2dbab8508dcefe73d" kindref="member">d</ref>,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1a4089c006ee17ee7d5eac5095cca304e9" kindref="member">nsq</ref>,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1aacf53ac36d93567b1e68505ea122e9bc" kindref="member">scale_nbit</ref>,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>r2);</highlight></codeline>
+<codeline lineno="34"><highlight class="normal"><sp/><sp/><sp/><sp/>IndexLattice(<ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/><ref refid="structfaiss_1_1Index_1a2a002388d2c081c2dbab8508dcefe73d" kindref="member">d</ref>,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1a4089c006ee17ee7d5eac5095cca304e9" kindref="member">nsq</ref>,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1aacf53ac36d93567b1e68505ea122e9bc" kindref="member">scale_nbit</ref>,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>r2);</highlight></codeline>
 <codeline lineno="35"><highlight class="normal"></highlight></codeline>
-<codeline lineno="36" refid="structfaiss_1_1IndexLattice_1a19a6d0136b34d904d147f16922a64b93" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1a19a6d0136b34d904d147f16922a64b93" kindref="member">train</ref>(<ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>n,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>x)<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="36" refid="structfaiss_1_1IndexLattice_1a19a6d0136b34d904d147f16922a64b93" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1a19a6d0136b34d904d147f16922a64b93" kindref="member">train</ref>(<ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>n,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>x)<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="37"><highlight class="normal"></highlight></codeline>
 <codeline lineno="38"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">/*<sp/>The<sp/>standalone<sp/>codec<sp/>interface<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="39" refid="structfaiss_1_1IndexLattice_1ac7c27786912bed039ef8d05a82db0acb" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1ac7c27786912bed039ef8d05a82db0acb" kindref="member">sa_code_size</ref>()<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="40"><highlight class="normal"></highlight></codeline>
-<codeline lineno="41" refid="structfaiss_1_1IndexLattice_1abbe02fd8270a854f7b25285d9a0a5752" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1abbe02fd8270a854f7b25285d9a0a5752" kindref="member">sa_encode</ref>(<ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>n,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>x,<sp/>uint8_t*<sp/>bytes)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="41" refid="structfaiss_1_1IndexLattice_1abbe02fd8270a854f7b25285d9a0a5752" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1abbe02fd8270a854f7b25285d9a0a5752" kindref="member">sa_encode</ref>(<ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>n,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>x,<sp/>uint8_t*<sp/>bytes)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="42"><highlight class="normal"></highlight></codeline>
-<codeline lineno="43" refid="structfaiss_1_1IndexLattice_1a3fd27c778f435412336110785ba7124d" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1a3fd27c778f435412336110785ba7124d" kindref="member">sa_decode</ref>(<ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>n,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint8_t*<sp/>bytes,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>x)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="43" refid="structfaiss_1_1IndexLattice_1a3fd27c778f435412336110785ba7124d" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexLattice_1a3fd27c778f435412336110785ba7124d" kindref="member">sa_decode</ref>(<ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>n,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint8_t*<sp/>bytes,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>x)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="44"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="45"><highlight class="normal"></highlight></codeline>
 <codeline lineno="46"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>

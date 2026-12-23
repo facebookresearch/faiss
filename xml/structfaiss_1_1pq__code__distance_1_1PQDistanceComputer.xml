@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1pq__code__distance_1_1PQDistanceComputer" kind="struct" language="C++" prot="public" final="yes">
     <compoundname>faiss::pq_code_distance::PQDistanceComputer</compoundname>
     <basecompoundref refid="structfaiss_1_1FlatCodesDistanceComputer" prot="public" virt="non-virtual">faiss::FlatCodesDistanceComputer</basecompoundref>
@@ -201,11 +201,11 @@
         <qualifiedname>faiss::pq_code_distance::PQDistanceComputer::symmetric_dis</qualifiedname>
         <reimplements refid="structfaiss_1_1DistanceComputer_1a4b7236a757c788401aac00598ed902c7">symmetric_dis</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>i</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>j</declname>
         </param>
         <briefdescription>
@@ -263,7 +263,7 @@
         <qualifiedname>faiss::FlatCodesDistanceComputer::operator()</qualifiedname>
         <reimplements refid="structfaiss_1_1DistanceComputer_1a4d71be87bbd904043f6bc2fae03d037f">operator()</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>i</declname>
         </param>
         <briefdescription>
@@ -283,19 +283,19 @@
         <qualifiedname>faiss::FlatCodesDistanceComputer::distances_batch_4</qualifiedname>
         <reimplements refid="structfaiss_1_1DistanceComputer_1af6e114e82ca59caa7040d0bd3ba1c4ff">distances_batch_4</reimplements>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx0</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx1</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx2</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx3</declname>
         </param>
         <param>
@@ -330,7 +330,7 @@
         <name>partial_dot_product</name>
         <qualifiedname>faiss::FlatCodesDistanceComputer::partial_dot_product</qualifiedname>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         </param>
         <param>
           <type>const uint32_t</type>
@@ -345,7 +345,7 @@
 <para>Components refer to raw dimensions of the flat (uncompressed) query vector.</para>
 <para>By default, this method throws an error, as it is only implemented in specific subclasses such as <computeroutput>FlatL2Dis</computeroutput>. Other flat distance computers may override this when partial dot product support is needed.</para>
 <para>Over time, this method might be changed to a pure virtual function (<computeroutput>= 0</computeroutput>) to enforce implementation in subclasses that require this functionality.</para>
-<para>This method is not part of the generic <computeroutput><ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref></computeroutput> interface because for compressed representations (e.g., product quantization), calling <computeroutput>partial_dot_product</computeroutput> repeatedly is often less efficient than computing the full distance at once.</para>
+<para>This method is not part of the generic <computeroutput><ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref></computeroutput> interface because for compressed representations (e.g., product quantization), calling <computeroutput><ref refid="structfaiss_1_1FlatCodesDistanceComputer_1aa16621e09ff7856177e9f31366d9a502" kindref="member">partial_dot_product</ref></computeroutput> repeatedly is often less efficient than computing the full distance at once.</para>
 <para>Supporting efficient partial scans generally requires a different memory layout, such as interleaved blocks that keep SIMD lanes full. This is a non-trivial change and not supported in the current flat layout.</para>
 <para>For more details on partial (or chunked) dot product computations and the performance trade-offs involved, refer to the <ref refid="structfaiss_1_1Panorama" kindref="compound">Panorama</ref> paper: <ulink url="https://arxiv.org/pdf/2510.00566">https://arxiv.org/pdf/2510.00566</ulink> </para>
         </detaileddescription>
@@ -360,19 +360,19 @@
         <name>partial_dot_product_batch_4</name>
         <qualifiedname>faiss::FlatCodesDistanceComputer::partial_dot_product_batch_4</qualifiedname>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx0</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx1</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx2</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>idx3</declname>
         </param>
         <param>
@@ -402,7 +402,7 @@
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>Compute partial dot products of current query to 4 stored vectors. See <computeroutput>partial_dot_product</computeroutput> for more details. </para>
+<para>Compute partial dot products of current query to 4 stored vectors. See <computeroutput><ref refid="structfaiss_1_1FlatCodesDistanceComputer_1aa16621e09ff7856177e9f31366d9a502" kindref="member">partial_dot_product</ref></computeroutput> for more details. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>

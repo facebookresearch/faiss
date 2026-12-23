@@ -1,0 +1,242 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="OptimalKMeansCommon_8cuh" kind="file" language="C++">
+    <compoundname>OptimalKMeansCommon.cuh</compoundname>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <programlisting>
+<codeline><highlight class="normal">/*</highlight></codeline>
+<codeline><highlight class="normal"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>affiliates.</highlight></codeline>
+<codeline><highlight class="normal"><sp/>*</highlight></codeline>
+<codeline><highlight class="normal"><sp/>*<sp/>This<sp/>source<sp/>code<sp/>is<sp/>licensed<sp/>under<sp/>the<sp/>MIT<sp/>license<sp/>found<sp/>in<sp/>the</highlight></codeline>
+<codeline><highlight class="normal"><sp/>*<sp/>LICENSE<sp/>file<sp/>in<sp/>the<sp/>root<sp/>directory<sp/>of<sp/>this<sp/>source<sp/>tree.</highlight></codeline>
+<codeline><highlight class="normal"><sp/>*/</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">#pragma<sp/>once</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">//<sp/>Device<sp/>helpers<sp/>of<sp/>the<sp/>GPU<sp/>combination<sp/>engine<sp/>(06_gpu.md).</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">#include<sp/>&lt;cuda_runtime.h&gt;</highlight></codeline>
+<codeline><highlight class="normal">#include<sp/>&lt;math_constants.h&gt;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">#include<sp/>&lt;cstdint&gt;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">namespace<sp/>faiss<sp/>{</highlight></codeline>
+<codeline><highlight class="normal">namespace<sp/>gpu<sp/>{</highlight></codeline>
+<codeline><highlight class="normal">namespace<sp/>optimal_kmeans<sp/>{</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">typedef<sp/>unsigned<sp/>long<sp/>long<sp/>Key;</highlight></codeline>
+<codeline><highlight class="normal">typedef<sp/>unsigned<sp/>long<sp/>long<sp/>u64;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">constexpr<sp/>int<sp/>THREADS<sp/>=<sp/>256;</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">//<sp/>One<sp/>upper<sp/>division<sp/>(pair)<sp/>given<sp/>by<sp/>its<sp/>blocks<sp/>(streaming,<sp/>chapter<sp/>7).</highlight></codeline>
+<codeline><highlight class="normal">struct<sp/>PairDesc<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>float<sp/>*a,<sp/>*b;<sp/>//<sp/>device<sp/>blocks:<sp/>A<sp/>block<sp/>l<sp/>(2^L<sp/>floats),<sp/>B<sp/>block<sp/>r</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>u64<sp/>l,<sp/>r;</highlight></codeline>
+<codeline><highlight class="normal">};</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">__host__<sp/>__device__<sp/>constexpr<sp/>int<sp/>power3(int<sp/>g)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>g<sp/>==<sp/>0<sp/>?<sp/>1<sp/>:<sp/>3<sp/>*<sp/>power3(g<sp/>-<sp/>1);</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">//<sp/>Order-preserving<sp/>map<sp/>float<sp/>-&gt;<sp/>uint32<sp/>(-0<sp/>and<sp/>+0<sp/>map<sp/>to<sp/>the<sp/>same<sp/>value,<sp/>as</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>float<sp/>comparison<sp/>treats<sp/>them<sp/>as<sp/>equal).</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>unsigned<sp/>ordered_bits(float<sp/>c)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>unsigned<sp/>bits<sp/>=<sp/>c<sp/>==<sp/>0.0f<sp/>?<sp/>0u<sp/>:<sp/>__float_as_uint(c);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>(bits<sp/>&amp;<sp/>0x80000000u)<sp/>?<sp/>~bits<sp/>:<sp/>bits<sp/>^<sp/>0x80000000u;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>float<sp/>ordered_float(unsigned<sp/>o)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>unsigned<sp/>bits<sp/>=<sp/>(o<sp/>&amp;<sp/>0x80000000u)<sp/>?<sp/>o<sp/>^<sp/>0x80000000u<sp/>:<sp/>~o;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>__uint_as_float(bits);</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>key<sp/>=<sp/>ordered(cost)<sp/>&lt;&lt;<sp/>32<sp/>|<sp/>split<sp/>(low<sp/>32<sp/>bits<sp/>of<sp/>the<sp/>full<sp/>split)</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>Key<sp/>pack_key(float<sp/>c,<sp/>unsigned<sp/>split)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>(Key(ordered_bits(c))<sp/>&lt;&lt;<sp/>32)<sp/>|<sp/>split;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>threshold<sp/>(upper<sp/>bound<sp/>of<sp/>the<sp/>entry)<sp/>held<sp/>by<sp/>a<sp/>key;<sp/>the<sp/>&quot;+1&quot;<sp/>keys<sp/>of<sp/>the</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>group<sp/>mode<sp/>map<sp/>above<sp/>+inf<sp/>to<sp/>NaN:<sp/>return<sp/>+inf<sp/>for<sp/>those.</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>float<sp/>key_thr(Key<sp/>k)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>float<sp/>f<sp/>=<sp/>ordered_float(unsigned(k<sp/>&gt;&gt;<sp/>32));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>f<sp/>!=<sp/>f<sp/>?<sp/>CUDART_INF_F<sp/>:<sp/>f;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">//<sp/>u<sp/>&gt;=<sp/>nextafterf(x,<sp/>+inf)<sp/>for<sp/>any<sp/>non-NaN<sp/>x<sp/>(u<sp/>=<sp/>x<sp/>for<sp/>x<sp/>=<sp/>+inf).</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>float<sp/>nextup_ub(float<sp/>x)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>unsigned<sp/>u<sp/>=<sp/>__float_as_uint(x);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>unsigned<sp/>v<sp/>=<sp/>x<sp/>&gt;<sp/>0.f<sp/>?<sp/>u<sp/>+<sp/>1u<sp/>:<sp/>(x<sp/>==<sp/>0.f<sp/>?<sp/>1u<sp/>:<sp/>u<sp/>-<sp/>1u);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>x<sp/>==<sp/>CUDART_INF_F<sp/>?<sp/>x<sp/>:<sp/>__uint_as_float(v);</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>unsigned<sp/>deposit32(unsigned<sp/>index,<sp/>unsigned<sp/>mask)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>unsigned<sp/>result<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>while<sp/>(mask<sp/>&amp;&amp;<sp/>index)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>unsigned<sp/>bit<sp/>=<sp/>mask<sp/>&amp;<sp/>(0u<sp/>-<sp/>mask);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>if<sp/>(index<sp/>&amp;<sp/>1u)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>result<sp/>|=<sp/>bit;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>index<sp/>&gt;&gt;=<sp/>1;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>mask<sp/>^=<sp/>bit;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>result;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>u64<sp/>deposit64(u64<sp/>index,<sp/>u64<sp/>mask)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>u64<sp/>result<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>while<sp/>(mask<sp/>&amp;&amp;<sp/>index)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>u64<sp/>bit<sp/>=<sp/>mask<sp/>&amp;<sp/>(0ull<sp/>-<sp/>mask);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>if<sp/>(index<sp/>&amp;<sp/>1ull)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>result<sp/>|=<sp/>bit;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>index<sp/>&gt;&gt;=<sp/>1;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>mask<sp/>^=<sp/>bit;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>result;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>u64<sp/>mix64(u64<sp/>x)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>x<sp/>+=<sp/>0x9e3779b97f4a7c15ull;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>x<sp/>=<sp/>(x<sp/>^<sp/>(x<sp/>&gt;&gt;<sp/>30))<sp/>*<sp/>0xbf58476d1ce4e5b9ull;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>x<sp/>=<sp/>(x<sp/>^<sp/>(x<sp/>&gt;&gt;<sp/>27))<sp/>*<sp/>0x94d049bb133111ebull;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>x<sp/>^<sp/>(x<sp/>&gt;&gt;<sp/>31);</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">//<sp/>Lexicographic<sp/>(cost,<sp/>split)<sp/>comparison<sp/>with<sp/>float<sp/>semantics<sp/>(-0<sp/>==<sp/>+0).</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>bool<sp/>lex_less(float<sp/>c1,<sp/>u64<sp/>s1,<sp/>float<sp/>c2,<sp/>u64<sp/>s2)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>c1<sp/>&lt;<sp/>c2<sp/>||<sp/>(c1<sp/>==<sp/>c2<sp/>&amp;&amp;<sp/>s1<sp/>&lt;<sp/>s2);</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">//<sp/>Initial<sp/>key<sp/>of<sp/>an<sp/>accumulator<sp/>entry<sp/>for<sp/>split<sp/>group<sp/>g<sp/>(n<sp/>&gt;<sp/>G<sp/>=<sp/>32:<sp/>the<sp/>keys</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>hold<sp/>the<sp/>low<sp/>G<sp/>bits<sp/>of<sp/>the<sp/>split,<sp/>all<sp/>candidates<sp/>of<sp/>one<sp/>launch<sp/>have</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>split<sp/>&gt;&gt;<sp/>G<sp/>==<sp/>g).<sp/>Keys<sp/>only<sp/>decrease,<sp/>and<sp/>a<sp/>key<sp/>differs<sp/>from<sp/>its<sp/>initial</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>value<sp/>iff<sp/>a<sp/>candidate<sp/>of<sp/>group<sp/>g<sp/>beats<sp/>the<sp/>entry<sp/>lexicographically.</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>Key</highlight></codeline>
+<codeline><highlight class="normal">init_key(float<sp/>cost,<sp/>u64<sp/>split,<sp/>unsigned<sp/>g,<sp/>bool<sp/>gm,<sp/>int<sp/>G)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(!gm)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>return<sp/>pack_key(cost,<sp/>unsigned(split));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>unsigned<sp/>o<sp/>=<sp/>ordered_bits(cost);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>const<sp/>u64<sp/>sh<sp/>=<sp/>split<sp/>&gt;&gt;<sp/>G;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(sh<sp/>==<sp/>g)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>return<sp/>(Key(o)<sp/>&lt;&lt;<sp/>32)<sp/>|<sp/>unsigned(split<sp/>&amp;<sp/>((1ull<sp/>&lt;&lt;<sp/>G)<sp/>-<sp/>1));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>(sh<sp/>&lt;<sp/>g)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>return<sp/>Key(o)<sp/>&lt;&lt;<sp/>32;<sp/><sp/>//<sp/>equal-cost<sp/>candidates<sp/>lose</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>Key(o<sp/>+<sp/>1u)<sp/>&lt;&lt;<sp/>32;<sp/>//<sp/>equal-cost<sp/>candidates<sp/>win</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">//<sp/>Block-wide<sp/>reductions<sp/>(blockDim.x<sp/>==<sp/>THREADS).</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>float<sp/>block_min(float<sp/>v,<sp/>float*<sp/>red)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal">#pragma<sp/>unroll</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>for<sp/>(int<sp/>o<sp/>=<sp/>16;<sp/>o<sp/>&gt;<sp/>0;<sp/>o<sp/>&gt;&gt;=<sp/>1)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>v<sp/>=<sp/>fminf(v,<sp/>__shfl_xor_sync(0xffffffffu,<sp/>v,<sp/>o));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>__syncthreads();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>((threadIdx.x<sp/>&amp;<sp/>31)<sp/>==<sp/>0)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>red[threadIdx.x<sp/>&gt;&gt;<sp/>5]<sp/>=<sp/>v;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>__syncthreads();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>float<sp/>r<sp/>=<sp/>red[0];</highlight></codeline>
+<codeline><highlight class="normal">#pragma<sp/>unroll</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>for<sp/>(int<sp/>i<sp/>=<sp/>1;<sp/>i<sp/>&lt;<sp/>THREADS<sp/>/<sp/>32;<sp/>++i)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>r<sp/>=<sp/>fminf(r,<sp/>red[i]);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>r;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>float<sp/>block_max(float<sp/>v,<sp/>float*<sp/>red)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal">#pragma<sp/>unroll</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>for<sp/>(int<sp/>o<sp/>=<sp/>16;<sp/>o<sp/>&gt;<sp/>0;<sp/>o<sp/>&gt;&gt;=<sp/>1)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>v<sp/>=<sp/>fmaxf(v,<sp/>__shfl_xor_sync(0xffffffffu,<sp/>v,<sp/>o));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>__syncthreads();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>((threadIdx.x<sp/>&amp;<sp/>31)<sp/>==<sp/>0)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>red[threadIdx.x<sp/>&gt;&gt;<sp/>5]<sp/>=<sp/>v;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>__syncthreads();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>float<sp/>r<sp/>=<sp/>red[0];</highlight></codeline>
+<codeline><highlight class="normal">#pragma<sp/>unroll</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>for<sp/>(int<sp/>i<sp/>=<sp/>1;<sp/>i<sp/>&lt;<sp/>THREADS<sp/>/<sp/>32;<sp/>++i)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>r<sp/>=<sp/>fmaxf(r,<sp/>red[i]);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>r;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>unsigned<sp/>block_sum_u(unsigned<sp/>v,<sp/>unsigned*<sp/>red)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal">#pragma<sp/>unroll</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>for<sp/>(int<sp/>o<sp/>=<sp/>16;<sp/>o<sp/>&gt;<sp/>0;<sp/>o<sp/>&gt;&gt;=<sp/>1)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>v<sp/>+=<sp/>__shfl_xor_sync(0xffffffffu,<sp/>v,<sp/>o);</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>__syncthreads();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>if<sp/>((threadIdx.x<sp/>&amp;<sp/>31)<sp/>==<sp/>0)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>red[threadIdx.x<sp/>&gt;&gt;<sp/>5]<sp/>=<sp/>v;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>__syncthreads();</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>unsigned<sp/>r<sp/>=<sp/>0;</highlight></codeline>
+<codeline><highlight class="normal">#pragma<sp/>unroll</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>for<sp/>(int<sp/>i<sp/>=<sp/>0;<sp/>i<sp/>&lt;<sp/>THREADS<sp/>/<sp/>32;<sp/>++i)</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>r<sp/>+=<sp/>red[i];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>r;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">//<sp/>Sum<sp/>of<sp/>the<sp/>per-point<sp/>offsets<sp/>w<sp/>over<sp/>the<sp/>set<sp/>bits<sp/>of<sp/>z<sp/>(exact:<sp/>the<sp/>offsets</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>are<sp/>quantized<sp/>so<sp/>that<sp/>every<sp/>subset<sp/>sum<sp/>is<sp/>representable).</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>float<sp/>wsum(const<sp/>float*<sp/>w,<sp/>u64<sp/>z)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>float<sp/>s<sp/>=<sp/>0.f;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>while<sp/>(z)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>int<sp/>b<sp/>=<sp/>__ffsll((long<sp/>long)z)<sp/>-<sp/>1;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>s<sp/>+=<sp/>w[b];</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>z<sp/>&amp;=<sp/>z<sp/>-<sp/>1;</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>return<sp/>s;</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">//<sp/>cp.async<sp/>needs<sp/>sm_80.<sp/>The<sp/>code<sp/>is<sp/>compiled<sp/>for<sp/>every<sp/>architecture<sp/>of<sp/>the</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>build,<sp/>but<sp/>the<sp/>kernels<sp/>that<sp/>use<sp/>it<sp/>only<sp/>run<sp/>on<sp/>the<sp/>GPUs<sp/>accepted<sp/>by</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>gpu_optimal_kmeans_supported<sp/>(they<sp/>are<sp/>sm_80<sp/>or<sp/>later):<sp/>plain<sp/>copies</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>otherwise.</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>void<sp/>cp_async16(void*<sp/>smem,<sp/>const<sp/>void*<sp/>gmem)<sp/>{</highlight></codeline>
+<codeline><highlight class="normal">#if<sp/>__CUDA_ARCH__<sp/>&gt;=<sp/>800</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>unsigned<sp/>s<sp/>=<sp/>static_cast&lt;unsigned&gt;(__cvta_generic_to_shared(smem));</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>asm<sp/>volatile(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>&quot;cp.async.cg.shared.global<sp/>[%0],<sp/>[%1],<sp/>16;\n&quot;<sp/>::&quot;r&quot;(s),<sp/>&quot;l&quot;(gmem));</highlight></codeline>
+<codeline><highlight class="normal">#else</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>*static_cast&lt;uint4*&gt;(smem)<sp/>=<sp/>*static_cast&lt;const<sp/>uint4*&gt;(gmem);</highlight></codeline>
+<codeline><highlight class="normal">#endif</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>void<sp/>cp_async_commit()<sp/>{</highlight></codeline>
+<codeline><highlight class="normal">#if<sp/>__CUDA_ARCH__<sp/>&gt;=<sp/>800</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>asm<sp/>volatile(&quot;cp.async.commit_group;\n&quot;<sp/>::);</highlight></codeline>
+<codeline><highlight class="normal">#endif</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline><highlight class="normal">template<sp/>&lt;int<sp/>N&gt;</highlight></codeline>
+<codeline><highlight class="normal">__device__<sp/>__forceinline__<sp/>void<sp/>cp_async_wait()<sp/>{</highlight></codeline>
+<codeline><highlight class="normal">#if<sp/>__CUDA_ARCH__<sp/>&gt;=<sp/>800</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>asm<sp/>volatile(&quot;cp.async.wait_group<sp/>%0;\n&quot;<sp/>::&quot;n&quot;(N));</highlight></codeline>
+<codeline><highlight class="normal">#endif</highlight></codeline>
+<codeline><highlight class="normal">}</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">//<sp/>statistics<sp/>slots<sp/>(mapped<sp/>to<sp/>OptimalKMeansStats<sp/>by<sp/>GpuOptimalKMeansCombiner)</highlight></codeline>
+<codeline><highlight class="normal">enum<sp/>{</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_PAIRS<sp/>=<sp/>0,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_SKIPPED,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_DENSE,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_PRUNED,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_CAND_TOTAL,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_CAND_EVAL,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_NODES_TESTED,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_NODES_KEPT,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_IMPROVED,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_GUESS_CAND,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_ROOTS_TESTED<sp/>=<sp/>10,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_ROOTS_KEPT<sp/>=<sp/>11,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_LEAF_HITS<sp/>=<sp/>12,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_SAMPLES<sp/>=<sp/>13,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_SAMPLES_KEPT<sp/>=<sp/>14,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/>ST_GUESS_IMPROVED<sp/>=<sp/>15</highlight></codeline>
+<codeline><highlight class="normal">};</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">///<sp/>out[z]<sp/>=<sp/>T1((blk<sp/>&lt;&lt;<sp/>L)<sp/>|<sp/>z),<sp/>z<sp/>&lt;<sp/>2^L,<sp/>from<sp/>the<sp/>Gram<sp/>matrix<sp/>G<sp/>(device,</highlight></codeline>
+<codeline><highlight class="normal">///<sp/>n<sp/>x<sp/>n<sp/>doubles);<sp/>defined<sp/>in<sp/>GpuOptimalKMeans.cu</highlight></codeline>
+<codeline><highlight class="normal">void<sp/>launch_cost1_kernel(</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>const<sp/>double*<sp/>G,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>int<sp/>n,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>int<sp/>L,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t<sp/>blk,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>float*<sp/>out,</highlight></codeline>
+<codeline><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>cudaStream_t<sp/>stream);</highlight></codeline>
+<codeline></codeline>
+<codeline><highlight class="normal">}<sp/>//<sp/>namespace<sp/>optimal_kmeans</highlight></codeline>
+<codeline><highlight class="normal">}<sp/>//<sp/>namespace<sp/>gpu</highlight></codeline>
+<codeline><highlight class="normal">}<sp/>//<sp/>namespace<sp/>faiss</highlight></codeline>
+    </programlisting>
+    <location file="faiss/gpu/impl/optimal_kmeans/OptimalKMeansCommon.cuh"/>
+  </compounddef>
+</doxygen>

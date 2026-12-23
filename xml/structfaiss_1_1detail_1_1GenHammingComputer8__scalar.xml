@@ -1,0 +1,98 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1detail_1_1GenHammingComputer8__scalar" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::detail::GenHammingComputer8_scalar</compoundname>
+    <templateparamlist>
+      <param>
+        <type>SIMDLevel</type>
+        <declname>SL</declname>
+        <defname>SL</defname>
+      </param>
+    </templateparamlist>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1GenHammingComputer8__scalar_1a75a6e724d8fde8699e5f014df24efc8c" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::detail::GenHammingComputer8_scalar&lt; SL &gt;::a0</definition>
+        <argsstring></argsstring>
+        <name>a0</name>
+        <qualifiedname>faiss::detail::GenHammingComputer8_scalar::a0</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="199" column="14" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="199" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1GenHammingComputer8__scalar_1a96042fca5511df190bc5c314e878283f" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>faiss::detail::GenHammingComputer8_scalar&lt; SL &gt;::GenHammingComputer8_scalar</definition>
+        <argsstring>(const uint8_t *a, FAISS_MAYBE_UNUSED int code_size)</argsstring>
+        <name>GenHammingComputer8_scalar</name>
+        <qualifiedname>faiss::detail::GenHammingComputer8_scalar::GenHammingComputer8_scalar</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>a</declname>
+        </param>
+        <param>
+          <type>FAISS_MAYBE_UNUSED int</type>
+          <declname>code_size</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="201" column="5" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="201" bodyend="207"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1GenHammingComputer8__scalar_1a30ebbfc08a401ddfabc8c296c915ad65" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>int faiss::detail::GenHammingComputer8_scalar&lt; SL &gt;::hamming</definition>
+        <argsstring>(const uint8_t *b) const</argsstring>
+        <name>hamming</name>
+        <qualifiedname>faiss::detail::GenHammingComputer8_scalar::hamming</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>b</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="209" column="16" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="209" bodyend="212"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-static-func">
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1GenHammingComputer8__scalar_1ab4af7f581f0e2a3385cc61eb61159d1b" prot="public" static="yes" constexpr="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>static constexpr int faiss::detail::GenHammingComputer8_scalar&lt; SL &gt;::get_code_size</definition>
+        <argsstring>()</argsstring>
+        <name>get_code_size</name>
+        <qualifiedname>faiss::detail::GenHammingComputer8_scalar::get_code_size</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="214" column="33" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="214" bodyend="216"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/utils/hamming_distance/hamming_computer-generic.h" line="198" column="1" bodyfile="faiss/utils/hamming_distance/hamming_computer-generic.h" bodystart="198" bodyend="217"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputer8__scalar_1a75a6e724d8fde8699e5f014df24efc8c" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputer8_scalar</scope><name>a0</name></member>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputer8__scalar_1a96042fca5511df190bc5c314e878283f" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputer8_scalar</scope><name>GenHammingComputer8_scalar</name></member>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputer8__scalar_1ab4af7f581f0e2a3385cc61eb61159d1b" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputer8_scalar</scope><name>get_code_size</name></member>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputer8__scalar_1a30ebbfc08a401ddfabc8c296c915ad65" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputer8_scalar</scope><name>hamming</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

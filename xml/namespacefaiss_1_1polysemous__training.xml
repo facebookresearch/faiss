@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1polysemous__training" kind="namespace" language="C++">
     <compoundname>faiss::polysemous_training</compoundname>
     <sectiondef kind="var">
       <memberdef kind="variable" id="polysemous__training_2dispatch_8h_1adad7f06c40f3626eb0cace3ce7af7725" prot="public" static="no" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::polysemous_training::SIMD_LEVELS</definition>
+        <type>int</type>
+        <definition>int faiss::polysemous_training::SIMD_LEVELS</definition>
         <argsstring></argsstring>
         <name>SIMD_LEVELS</name>
         <qualifiedname>faiss::polysemous_training::SIMD_LEVELS</qualifiedname>

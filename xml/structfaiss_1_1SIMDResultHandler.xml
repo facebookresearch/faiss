@@ -1,12 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1SIMDResultHandler" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::SIMDResultHandler</compoundname>
     <basecompoundref refid="structfaiss_1_1SIMDResultHandlerToFloat" prot="public" virt="non-virtual">faiss::SIMDResultHandlerToFloat</basecompoundref>
-    <derivedcompoundref refid="structfaiss_1_1simd__result__handlers_1_1DummyResultHandler" prot="public" virt="non-virtual">faiss::simd_result_handlers::DummyResultHandler&lt; SL &gt;</derivedcompoundref>
-    <derivedcompoundref refid="structfaiss_1_1simd__result__handlers_1_1FixedStorageHandler" prot="public" virt="non-virtual">faiss::simd_result_handlers::FixedStorageHandler&lt; NQ, BB, SL, LinkageTag &gt;</derivedcompoundref>
-    <derivedcompoundref refid="structfaiss_1_1simd__result__handlers_1_1ResultHandlerCompare" prot="public" virt="non-virtual">faiss::simd_result_handlers::ResultHandlerCompare&lt; C, with_id_map, SL &gt;</derivedcompoundref>
-    <derivedcompoundref refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler" prot="public" virt="non-virtual">faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;</derivedcompoundref>
     <includes refid="simd__result__handlers_8h" local="no">simd_result_handlers.h</includes>
     <templateparamlist>
       <param>
@@ -34,8 +30,8 @@
     </sectiondef>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandler_1ae7a493ebdd78f2889531670ed630a4f1" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr SIMDLevel</type>
-        <definition>constexpr SIMDLevel faiss::SIMDResultHandler&lt; SL &gt;::SL256</definition>
+        <type>SIMDLevel</type>
+        <definition>SIMDLevel faiss::SIMDResultHandler&lt; SL &gt;::SL256</definition>
         <argsstring></argsstring>
         <name>SL256</name>
         <qualifiedname>faiss::SIMDResultHandler::SL256</qualifiedname>
@@ -56,17 +52,17 @@
         <argsstring>(size_t, size_t, simd16uint16, simd16uint16)</argsstring>
         <name>handle</name>
         <qualifiedname>faiss::SIMDResultHandler::handle</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a778199739bb46ad755f9ccf3dd6ad5c2">handle</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1DummyResultHandler_1a9e92972fbc69055d2a61c1464a8a15ab">handle</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1abde45326f30291212997991d35b1379f">handle</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1FixedStorageHandler_1aef4b38eeb9b0cd2e5609df805e608f5e">handle</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleResultHandler_1a2c4c5bd95bc64875b76c1bb66a753ab3">handle</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1HeapHandler_1abd71c0c8e055a567d1839705070b5d07">handle</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ReservoirHandler_1ae57402c393969fae3fcdee59d2ed9069">handle</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a0bcebe5a42eb6a447983c56da25ddcf7">handle</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a0bcebe5a42eb6a447983c56da25ddcf7">handle</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleQueryResultCollectHandler_1ad869fd16e6f9dc16bd9adbc8623fd08c">handle</reimplementedby>
         <reimplementedby refid="structfaiss_1_1RaBitQHeapHandler_1ad6f221fea9442d529c631fc339b2f595">handle</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1DummyResultHandler_1a9e92972fbc69055d2a61c1464a8a15ab">handle</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1FixedStorageHandler_1aef4b38eeb9b0cd2e5609df805e608f5e">handle</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1HeapHandler_1abd71c0c8e055a567d1839705070b5d07">handle</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a0bcebe5a42eb6a447983c56da25ddcf7">handle</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a0bcebe5a42eb6a447983c56da25ddcf7">handle</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a0bcebe5a42eb6a447983c56da25ddcf7">handle</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ReservoirHandler_1ae57402c393969fae3fcdee59d2ed9069">handle</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleQueryResultCollectHandler_1ad869fd16e6f9dc16bd9adbc8623fd08c">handle</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleResultHandler_1a2c4c5bd95bc64875b76c1bb66a753ab3">handle</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a4978ff6a1ed29becb9a0b15515438ae7">handle</reimplementedby>
         <param>
           <type>size_t</type>
         </param>
@@ -74,10 +70,10 @@
           <type>size_t</type>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16</ref></type>
+          <type>simd16uint16</type>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16</ref></type>
+          <type>simd16uint16</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -101,19 +97,19 @@
         </inbodydescription>
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="162" column="5"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1SIMDResultHandler_1ae11e305aeb4d8845fe9efe6a7a833ae8" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1SIMDResultHandler_1a609671db255a98f02c333f1dbdf0f80f" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
         <definition>faiss::SIMDResultHandlerToFloat::SIMDResultHandlerToFloat</definition>
-        <argsstring>(size_t nq, size_t ntotal)</argsstring>
+        <argsstring>(size_t nq_in, size_t ntotal_in)</argsstring>
         <name>SIMDResultHandlerToFloat</name>
         <qualifiedname>faiss::SIMDResultHandler::SIMDResultHandlerToFloat</qualifiedname>
         <param>
           <type>size_t</type>
-          <declname>nq</declname>
+          <declname>nq_in</declname>
         </param>
         <param>
           <type>size_t</type>
-          <declname>ntotal</declname>
+          <declname>ntotal_in</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -129,11 +125,12 @@
         <argsstring>(const float *norms)</argsstring>
         <name>begin</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::begin</qualifiedname>
+        <reimplementedby refid="structfaiss_1_1RaBitQHeapHandler_1aca11d9d95187be40398407f0b2f5dcc3">begin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a21468ced783eb7a62e79106b165f76cc">begin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a875f0f99bbb133ebe061be563b12158c">begin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a875f0f99bbb133ebe061be563b12158c">begin</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a875f0f99bbb133ebe061be563b12158c">begin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleQueryResultCollectHandler_1af6303cd43e826a848612ddd3ff63fb32">begin</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1RaBitQHeapHandler_1aca11d9d95187be40398407f0b2f5dcc3">begin</reimplementedby>
         <param>
           <type>const float *</type>
           <declname>norms</declname>
@@ -152,15 +149,16 @@
         <argsstring>()</argsstring>
         <name>end</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::end</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a3f3e58a641ad88a557e793ba9add591f">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleResultHandler_1a21229ed93883d212d473f624010ef1d1">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1HeapHandler_1ab784919870083ce6df78e4f04239db11">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ReservoirHandler_1a3d799cce0b29364f0b32870812091360">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1aaf38c9ba5d73429457a93eb7e3cee707">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1aaf38c9ba5d73429457a93eb7e3cee707">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1PartialRangeHandler_1a134cc2227c06dde5cedf245e3cf4ad31">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleQueryResultCollectHandler_1ab448408a2f610114faf083601fdfd9ca">end</reimplementedby>
         <reimplementedby refid="structfaiss_1_1RaBitQHeapHandler_1a12c34bf1d6c04c6b8292bf5f01114484">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1HeapHandler_1ab784919870083ce6df78e4f04239db11">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a3f3e58a641ad88a557e793ba9add591f">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1PartialRangeHandler_1a134cc2227c06dde5cedf245e3cf4ad31">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1aaf38c9ba5d73429457a93eb7e3cee707">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1aaf38c9ba5d73429457a93eb7e3cee707">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1aaf38c9ba5d73429457a93eb7e3cee707">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ReservoirHandler_1a3d799cce0b29364f0b32870812091360">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleQueryResultCollectHandler_1ab448408a2f610114faf083601fdfd9ca">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleResultHandler_1a21229ed93883d212d473f624010ef1d1">end</reimplementedby>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -189,8 +187,8 @@
         <argsstring>()</argsstring>
         <name>num_updates</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::num_updates</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a14b042dad87fd5ad316436c5b6e5ac1f">num_updates</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1HeapHandler_1aa0f917f7c2e9b77f3ee20c16ea816baf">num_updates</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a14b042dad87fd5ad316436c5b6e5ac1f">num_updates</reimplementedby>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -246,13 +244,14 @@
         <argsstring>(size_t i0, size_t j0)=0</argsstring>
         <name>set_block_origin</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::set_block_origin</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a52370624697a0a43fc50809ac46cab76">set_block_origin</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1DummyResultHandler_1a52cf15c92d341628fad257a1799121a1">set_block_origin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1FixedStorageHandler_1ac4427f2b6e650b495d369ef9920e00de">set_block_origin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ResultHandlerCompare_1a979c821005787f6ce1073cfa3f6d651d">set_block_origin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ResultHandlerCompare_1a979c821005787f6ce1073cfa3f6d651d">set_block_origin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ResultHandlerCompare_1a979c821005787f6ce1073cfa3f6d651d">set_block_origin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ResultHandlerCompare_1a979c821005787f6ce1073cfa3f6d651d">set_block_origin</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1DummyResultHandler_1a52cf15c92d341628fad257a1799121a1">set_block_origin</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ResultHandlerCompare_1a979c821005787f6ce1073cfa3f6d651d">set_block_origin</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1ab8400bd1dfb7981a8d67d4b495824674">set_block_origin</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>i0</declname>
@@ -362,7 +361,7 @@
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="103" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="103" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1aa0cd900277b35f820861167b221f3b07" prot="public" static="no" mutable="no">
-        <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+        <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
         <definition>const idx_t* faiss::SIMDResultHandlerToFloat::id_map</definition>
         <argsstring></argsstring>
         <name>id_map</name>
@@ -460,12 +459,6 @@
 <para>SL-specific base: adds virtual handle() whose simd16uint16 type matches the SL template parameter. Concrete handlers override with <computeroutput>final</computeroutput> so the compiler can devirtualize and inline. </para>
     </detaileddescription>
     <inheritancegraph>
-      <node id="6">
-        <label>faiss::RaBitQHeapHandler&lt; C, with_id_map, SL &gt;</label>
-        <link refid="structfaiss_1_1RaBitQHeapHandler"/>
-        <childnode refid="5" relation="public-inheritance">
-        </childnode>
-      </node>
       <node id="1">
         <label>faiss::SIMDResultHandler&lt; SL &gt;</label>
         <link refid="structfaiss_1_1SIMDResultHandler"/>
@@ -475,72 +468,6 @@
       <node id="2">
         <label>faiss::SIMDResultHandlerToFloat</label>
         <link refid="structfaiss_1_1SIMDResultHandlerToFloat"/>
-      </node>
-      <node id="3">
-        <label>faiss::simd_result_handlers::DummyResultHandler&lt; SL &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1DummyResultHandler"/>
-        <childnode refid="1" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="4">
-        <label>faiss::simd_result_handlers::FixedStorageHandler&lt; NQ, BB, SL, LinkageTag &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1FixedStorageHandler"/>
-        <childnode refid="1" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="7">
-        <label>faiss::simd_result_handlers::HeapHandler&lt; C, with_id_map, SL &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1HeapHandler"/>
-        <childnode refid="5" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="8">
-        <label>faiss::simd_result_handlers::IVFRaBitQHeapHandler&lt; C, SL &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler"/>
-        <childnode refid="5" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="10">
-        <label>faiss::simd_result_handlers::PartialRangeHandler&lt; C, with_id_map, SL &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1PartialRangeHandler"/>
-        <childnode refid="9" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="9">
-        <label>faiss::simd_result_handlers::RangeHandler&lt; C, with_id_map, SL &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler"/>
-        <childnode refid="5" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="11">
-        <label>faiss::simd_result_handlers::ReservoirHandler&lt; C, with_id_map, SL &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1ReservoirHandler"/>
-        <childnode refid="5" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="5">
-        <label>faiss::simd_result_handlers::ResultHandlerCompare&lt; C, with_id_map, SL &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1ResultHandlerCompare"/>
-        <childnode refid="1" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="12">
-        <label>faiss::simd_result_handlers::SingleQueryResultCollectHandler&lt; C, with_id_map, SL &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1SingleQueryResultCollectHandler"/>
-        <childnode refid="5" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="13">
-        <label>faiss::simd_result_handlers::SingleResultHandler&lt; C, with_id_map, SL &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1SingleResultHandler"/>
-        <childnode refid="5" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="14">
-        <label>faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;</label>
-        <link refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler"/>
-        <childnode refid="1" relation="public-inheritance">
-        </childnode>
       </node>
     </inheritancegraph>
     <collaborationgraph>
@@ -576,7 +503,7 @@
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1acf5c696ddb1a7c507fa0de0cff998b1c" prot="public" virt="virtual"><scope>faiss::SIMDResultHandler</scope><name>set_list_context</name></member>
       <member refid="structfaiss_1_1SIMDResultHandler_1a2b2ed4eb9b4e3b05e03c7085c6092240" prot="public" virt="non-virtual"><scope>faiss::SIMDResultHandler</scope><name>simd16uint16</name></member>
       <member refid="structfaiss_1_1SIMDResultHandler_1ac8d227a65f209475e668b2ef625b2d09" prot="public" virt="non-virtual"><scope>faiss::SIMDResultHandler</scope><name>SIMDResultHandlerToFloat</name></member>
-      <member refid="structfaiss_1_1SIMDResultHandler_1ae11e305aeb4d8845fe9efe6a7a833ae8" prot="public" virt="non-virtual"><scope>faiss::SIMDResultHandler</scope><name>SIMDResultHandlerToFloat</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandler_1a609671db255a98f02c333f1dbdf0f80f" prot="public" virt="non-virtual"><scope>faiss::SIMDResultHandler</scope><name>SIMDResultHandlerToFloat</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a2888bde7a0907e7f1f3f1acb2ec96336" prot="public" virt="non-virtual"><scope>faiss::SIMDResultHandler</scope><name>sizeof_ids</name></member>
       <member refid="structfaiss_1_1SIMDResultHandler_1ae7a493ebdd78f2889531670ed630a4f1" prot="public" virt="non-virtual"><scope>faiss::SIMDResultHandler</scope><name>SL256</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a7a72f56901a69265da592167b484c00c" prot="public" virt="non-virtual"><scope>faiss::SIMDResultHandler</scope><name>with_fields</name></member>

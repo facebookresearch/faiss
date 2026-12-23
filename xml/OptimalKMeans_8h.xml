@@ -1,0 +1,298 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="OptimalKMeans_8h" kind="file" language="C++">
+    <compoundname>OptimalKMeans.h</compoundname>
+    <includes local="no">cstddef</includes>
+    <includes local="no">cstdint</includes>
+    <includes local="no">vector</includes>
+    <includedby refid="GpuOptimalKMeans_8h" local="no">faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h</includedby>
+    <includedby refid="BlockCombiner-inl_8h" local="no">faiss/impl/optimal_kmeans/BlockCombiner-inl.h</includedby>
+    <includedby refid="OptimalKMeansCompressed_8h" local="no">faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h</includedby>
+    <incdepgraph>
+      <node id="1">
+        <label>faiss/impl/optimal_kmeans/OptimalKMeans.h</label>
+        <link refid="OptimalKMeans_8h"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
+      </node>
+      <node id="2">
+        <label>cstddef</label>
+      </node>
+      <node id="3">
+        <label>cstdint</label>
+      </node>
+      <node id="4">
+        <label>vector</label>
+      </node>
+    </incdepgraph>
+    <invincdepgraph>
+      <node id="2">
+        <label>faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h</label>
+        <link refid="GpuOptimalKMeans_8h_source"/>
+      </node>
+      <node id="3">
+        <label>faiss/impl/optimal_kmeans/BlockCombiner-inl.h</label>
+        <link refid="BlockCombiner-inl_8h_source"/>
+      </node>
+      <node id="1">
+        <label>faiss/impl/optimal_kmeans/OptimalKMeans.h</label>
+        <link refid="OptimalKMeans_8h"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
+      </node>
+      <node id="4">
+        <label>faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h</label>
+        <link refid="OptimalKMeansCompressed_8h_source"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+      </node>
+    </invincdepgraph>
+    <innerclass refid="structfaiss_1_1OptimalKMeansCost1" prot="public">faiss::OptimalKMeansCost1</innerclass>
+    <innerclass refid="structfaiss_1_1OptimalKMeansCombineParams" prot="public">faiss::OptimalKMeansCombineParams</innerclass>
+    <innerclass refid="structfaiss_1_1OptimalKMeansStats" prot="public">faiss::OptimalKMeansStats</innerclass>
+    <innerclass refid="structfaiss_1_1OptimalKMeansBlockCombiner" prot="public">faiss::OptimalKMeansBlockCombiner</innerclass>
+    <innernamespace refid="namespacefaiss">faiss</innernamespace>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <programlisting>
+<codeline lineno="1"><highlight class="comment">/*</highlight></codeline>
+<codeline lineno="2"><highlight class="comment"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>affiliates.</highlight></codeline>
+<codeline lineno="3"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="4"><highlight class="comment"><sp/>*<sp/>This<sp/>source<sp/>code<sp/>is<sp/>licensed<sp/>under<sp/>the<sp/>MIT<sp/>license<sp/>found<sp/>in<sp/>the</highlight></codeline>
+<codeline lineno="5"><highlight class="comment"><sp/>*<sp/>LICENSE<sp/>file<sp/>in<sp/>the<sp/>root<sp/>directory<sp/>of<sp/>this<sp/>source<sp/>tree.</highlight></codeline>
+<codeline lineno="6"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="7"><highlight class="normal"></highlight></codeline>
+<codeline lineno="8"><highlight class="normal"></highlight><highlight class="preprocessor">#pragma<sp/>once</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="9"><highlight class="normal"></highlight></codeline>
+<codeline lineno="10"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;cstddef&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="11"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;cstdint&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="12"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;vector&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="13"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="14"><highlight class="comment">/**<sp/>Exact<sp/>k-means<sp/>by<sp/>dynamic<sp/>programming<sp/>over<sp/>the<sp/>subsets<sp/>of<sp/>the<sp/>points.</highlight></codeline>
+<codeline lineno="15"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="16"><highlight class="comment"><sp/>*<sp/>The<sp/>Python<sp/>driver<sp/>is<sp/>contrib/optimal_kmeans<sp/>(documentation:<sp/>README.md</highlight></codeline>
+<codeline lineno="17"><highlight class="comment"><sp/>*<sp/>there).<sp/>A<sp/>group<sp/>of<sp/>n<sp/>&lt;=<sp/>40<sp/>points<sp/>is<sp/>an<sp/>n-bit<sp/>integer<sp/>S<sp/>(bit<sp/>b<sp/>set<sp/>if<sp/>point</highlight></codeline>
+<codeline lineno="18"><highlight class="comment"><sp/>*<sp/>b<sp/>is<sp/>in<sp/>the<sp/>group).<sp/>A<sp/>cost<sp/>table<sp/>has<sp/>2^n<sp/>float32<sp/>entries<sp/>indexed<sp/>by<sp/>the</highlight></codeline>
+<codeline lineno="19"><highlight class="comment"><sp/>*<sp/>group.<sp/>Splits<sp/>(the<sp/>A<sp/>part<sp/>of<sp/>the<sp/>best<sp/>division<sp/>of<sp/>a<sp/>group)<sp/>are<sp/>uint64.</highlight></codeline>
+<codeline lineno="20"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="21"><highlight class="normal"></highlight></codeline>
+<codeline lineno="22"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
+<codeline lineno="23"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="24"><highlight class="comment">/**<sp/>Single-cluster<sp/>costs<sp/>T1[S]<sp/>of<sp/>all<sp/>the<sp/>groups<sp/>of<sp/>n<sp/>points.</highlight></codeline>
+<codeline lineno="25"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="26"><highlight class="comment"><sp/>*<sp/>T1[S]<sp/>=<sp/>float(s2<sp/>-<sp/>sg<sp/>/<sp/>|S|)<sp/>with<sp/>s2<sp/>=<sp/>sum<sp/>of<sp/>|x_b|^2<sp/>and<sp/>sg<sp/>=<sp/>|sum<sp/>of<sp/>x_b|^2</highlight></codeline>
+<codeline lineno="27"><highlight class="comment"><sp/>*<sp/>over<sp/>the<sp/>points<sp/>b<sp/>of<sp/>S,<sp/>both<sp/>accumulated<sp/>in<sp/>double<sp/>with<sp/>a<sp/>fixed<sp/>order<sp/>of</highlight></codeline>
+<codeline lineno="28"><highlight class="comment"><sp/>*<sp/>operations<sp/>(see<sp/>01_reference.md),<sp/>so<sp/>that<sp/>the<sp/>NumPy,<sp/>C++<sp/>and<sp/>CUDA<sp/>tables</highlight></codeline>
+<codeline lineno="29"><highlight class="comment"><sp/>*<sp/>are<sp/>the<sp/>same.<sp/>T1[0]<sp/>=<sp/>0.</highlight></codeline>
+<codeline lineno="30"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="31" refid="structfaiss_1_1OptimalKMeansCost1" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">OptimalKMeansCost1<sp/>{</highlight></codeline>
+<codeline lineno="32"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>n<sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="33"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Gram<sp/>matrix<sp/>of<sp/>the<sp/>points<sp/>in<sp/>double<sp/>(n<sp/>x<sp/>n,<sp/>row-major)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="34" refid="structfaiss_1_1OptimalKMeansCost1_1acabc2803e1e43d8e605ee7027182fdc6" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;double&gt;<sp/><ref refid="structfaiss_1_1OptimalKMeansCost1_1acabc2803e1e43d8e605ee7027182fdc6" kindref="member">gram</ref>;</highlight></codeline>
+<codeline lineno="35"><highlight class="normal"></highlight></codeline>
+<codeline lineno="36"><highlight class="normal"><sp/><sp/><sp/><sp/>OptimalKMeansCost1()<sp/>=<sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="37"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="38"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>@param<sp/>x<sp/><sp/>points,<sp/>size<sp/>(n,<sp/>d)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="39" refid="structfaiss_1_1OptimalKMeansCost1_1a2e80bcf263a659a0b2c371a7bed8b4a2" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1OptimalKMeansCost1_1a2e80bcf263a659a0b2c371a7bed8b4a2" kindref="member">OptimalKMeansCost1</ref>(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>n,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>d,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>x);</highlight></codeline>
+<codeline lineno="40"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="41"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>T1<sp/>of<sp/>one<sp/>group</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="42" refid="structfaiss_1_1OptimalKMeansCost1_1af780b67a2bc5d702993d5cf280699c09" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCost1_1af780b67a2bc5d702993d5cf280699c09" kindref="member">entry</ref>(uint64_t<sp/>S)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="43"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="44"><highlight class="comment"><sp/><sp/><sp/><sp/>/**<sp/>out[i<sp/>-<sp/>lo]<sp/>=<sp/>T1[i]<sp/>for<sp/>lo<sp/>&lt;=<sp/>i<sp/>&lt;<sp/>hi.</highlight></codeline>
+<codeline lineno="45"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>Aligned<sp/>power-of-two<sp/>pieces<sp/>cost<sp/>O(1)<sp/>per<sp/>entry.<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="46" refid="structfaiss_1_1OptimalKMeansCost1_1ac3d55a629d3ccbe41c3d5c4e2d647ad7" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCost1_1ac3d55a629d3ccbe41c3d5c4e2d647ad7" kindref="member">range</ref>(uint64_t<sp/>lo,<sp/>uint64_t<sp/>hi,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>out)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="47"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="48"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>recursion<sp/>of<sp/>range()<sp/>over<sp/>the<sp/>nbits<sp/>low<sp/>points</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="49" refid="structfaiss_1_1OptimalKMeansCost1_1a09de43216ab653df9c35a11ca9bd6e15" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCost1_1a09de43216ab653df9c35a11ca9bd6e15" kindref="member">range_rec</ref>(</highlight></codeline>
+<codeline lineno="50"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>nbits,</highlight></codeline>
+<codeline lineno="51"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t<sp/>i,</highlight></codeline>
+<codeline lineno="52"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>ns,</highlight></codeline>
+<codeline lineno="53"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">double</highlight><highlight class="normal"><sp/>s2,</highlight></codeline>
+<codeline lineno="54"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">double</highlight><highlight class="normal"><sp/>sg,</highlight></codeline>
+<codeline lineno="55"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">double</highlight><highlight class="normal">*<sp/>cross,</highlight></codeline>
+<codeline lineno="56"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>out)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="57"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="58"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="59"><highlight class="comment">/**<sp/>Parameters<sp/>of<sp/>a<sp/>combination<sp/>(see<sp/>the<sp/>chapters<sp/>of<sp/>the<sp/>documentation).<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="60" refid="structfaiss_1_1OptimalKMeansCombineParams" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">OptimalKMeansCombineParams<sp/>{</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="61"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>skip<sp/>the<sp/>candidates<sp/>that<sp/>cannot<sp/>win<sp/>(03_pruned.md)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="62" refid="structfaiss_1_1OptimalKMeansCombineParams_1a77bd51da67d679a2cd063efd1c63bcab" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams_1a77bd51da67d679a2cd063efd1c63bcab" kindref="member">pruned</ref><sp/>=<sp/></highlight><highlight class="keyword">false</highlight><highlight class="normal">;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="63"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>guess<sp/>pass:<sp/>leave<sp/>out<sp/>each<sp/>of<sp/>the<sp/>guess_bits<sp/>highest<sp/>points<sp/>of<sp/>a<sp/>group</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="64" refid="structfaiss_1_1OptimalKMeansCombineParams_1a5e46db9698834ee906b9aa9eb4c9ee32" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams_1a5e46db9698834ee906b9aa9eb4c9ee32" kindref="member">guess_bits</ref><sp/>=<sp/>3;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="65"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>...<sp/>guess_bits_ctx<sp/>instead<sp/>for<sp/>the<sp/>blocks<sp/>with<sp/>&gt;=<sp/>2<sp/>context<sp/>points</highlight></codeline>
+<codeline lineno="66"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>when<sp/>their<sp/>context<sp/>is<sp/>given<sp/>(OptimalKMeansBlockCombiner::set_context)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="67" refid="structfaiss_1_1OptimalKMeansCombineParams_1ab6e6525522f9ae4480b58037b09d5eb2" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams_1ab6e6525522f9ae4480b58037b09d5eb2" kindref="member">guess_bits_ctx</ref><sp/>=<sp/>2;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="68"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>a<sp/>pair<sp/>is<sp/>evaluated<sp/>densely<sp/>if<sp/>the<sp/>sampled<sp/>fraction<sp/>of<sp/>its<sp/>candidates</highlight></codeline>
+<codeline lineno="69"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>that<sp/>are<sp/>below<sp/>the<sp/>accumulator<sp/>exceeds<sp/>dense_rate<sp/>(&gt;=<sp/>1:<sp/>never)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="70" refid="structfaiss_1_1OptimalKMeansCombineParams_1af75c370a3baaf6ccf927d5a88e17e27c" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">double</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams_1af75c370a3baaf6ccf927d5a88e17e27c" kindref="member">dense_rate</ref><sp/>=<sp/>0.3;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="71"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>level-4<sp/>nodes<sp/>sampled<sp/>per<sp/>pair<sp/>to<sp/>measure<sp/>that<sp/>fraction</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="72" refid="structfaiss_1_1OptimalKMeansCombineParams_1acfd1651f2fae5ad0ed2d854781690f27" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams_1acfd1651f2fae5ad0ed2d854781690f27" kindref="member">samples</ref><sp/>=<sp/>32;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="73"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>rebuild<sp/>the<sp/>region<sp/>trees<sp/>after<sp/>2^(Lp<sp/>-<sp/>rebuild_shift)<sp/>updates</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="74" refid="structfaiss_1_1OptimalKMeansCombineParams_1aa2aec8bb802f98926a5dfb56ec3efc9a" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams_1aa2aec8bb802f98926a5dfb56ec3efc9a" kindref="member">rebuild_shift</ref><sp/>=<sp/>3;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="75"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>outputs<sp/>are<sp/>processed<sp/>by<sp/>regions<sp/>of<sp/>2^region_level<sp/>entries<sp/>(rounded</highlight></codeline>
+<codeline lineno="76"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>down<sp/>to<sp/>a<sp/>multiple<sp/>of<sp/>4);<sp/>0:<sp/>the<sp/>whole<sp/>block<sp/>is<sp/>one<sp/>region</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="77" refid="structfaiss_1_1OptimalKMeansCombineParams_1afbe8cafee7e97988c44e8fe6ade7e118" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams_1afbe8cafee7e97988c44e8fe6ade7e118" kindref="member">region_level</ref><sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="78"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>expected<sp/>number<sp/>of<sp/>threads<sp/>that<sp/>run<sp/>the<sp/>items<sp/>of<sp/>a<sp/>block</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="79" refid="structfaiss_1_1OptimalKMeansCombineParams_1a0fcaa9b308b1d818688f58770bce8e01" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams_1a0fcaa9b308b1d818688f58770bce8e01" kindref="member">nthreads_hint</ref><sp/>=<sp/>1;</highlight></codeline>
+<codeline lineno="80"><highlight class="normal"></highlight></codeline>
+<codeline lineno="81"><highlight class="normal"><sp/><sp/><sp/><sp/>OptimalKMeansCombineParams()<sp/>{}</highlight></codeline>
+<codeline lineno="82"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="83"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="84"><highlight class="comment">/**<sp/>Counters<sp/>of<sp/>the<sp/>combination<sp/>of<sp/>one<sp/>or<sp/>several<sp/>blocks.<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="85" refid="structfaiss_1_1OptimalKMeansStats" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref><sp/>{</highlight></codeline>
+<codeline lineno="86" refid="structfaiss_1_1OptimalKMeansStats_1ae19f3a8e521a08171edc5dec9790f681" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1ae19f3a8e521a08171edc5dec9790f681" kindref="member">pairs_total</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>upper<sp/>divisions<sp/>processed</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="87" refid="structfaiss_1_1OptimalKMeansStats_1ab3d0ca2e27423bdbbce50243a0f7dca7" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1ab3d0ca2e27423bdbbce50243a0f7dca7" kindref="member">candidates_total</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>3^L<sp/>per<sp/>pair</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="88" refid="structfaiss_1_1OptimalKMeansStats_1a0e54d0cbeef57234a7a93adf017c19d2" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1a0e54d0cbeef57234a7a93adf017c19d2" kindref="member">candidates_evaluated</ref><sp/>=<sp/>0;<sp/></highlight><highlight class="comment">///&lt;<sp/>by<sp/>the<sp/>dense<sp/>and<sp/>bottom<sp/>tests</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="89" refid="structfaiss_1_1OptimalKMeansStats_1a9e4f0f73cb2c74c9964723d4458876d7" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1a9e4f0f73cb2c74c9964723d4458876d7" kindref="member">entries_improved</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>accumulator<sp/>entries<sp/>changed</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="90"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>pruning<sp/>(03_pruned.md)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="91" refid="structfaiss_1_1OptimalKMeansStats_1aa3f4fc7b86e6c9a671a7dc7e756bad7e" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1aa3f4fc7b86e6c9a671a7dc7e756bad7e" kindref="member">pairs_skipped</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>removed<sp/>by<sp/>the<sp/>pair<sp/>test<sp/>(or<sp/>mirrored)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="92" refid="structfaiss_1_1OptimalKMeansStats_1a0d17c4f70ed0c9b799024824d8264ac0" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1a0d17c4f70ed0c9b799024824d8264ac0" kindref="member">pairs_dense</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>evaluated<sp/>without<sp/>pruning</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="93" refid="structfaiss_1_1OptimalKMeansStats_1a1f206ce2b380b8a131e77254187af870" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1a1f206ce2b380b8a131e77254187af870" kindref="member">pairs_pruned</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>evaluated<sp/>with<sp/>the<sp/>depth-first<sp/>search</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="94" refid="structfaiss_1_1OptimalKMeansStats_1ac3bc7222202a33601913261f68aba3f3" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1ac3bc7222202a33601913261f68aba3f3" kindref="member">guess_candidates</ref><sp/>=<sp/>0;<sp/></highlight><highlight class="comment">///&lt;<sp/>candidates<sp/>of<sp/>the<sp/>guess<sp/>pass</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="95" refid="structfaiss_1_1OptimalKMeansStats_1a79f0d8253fa533aaeb17dd93f85d9df2" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1a79f0d8253fa533aaeb17dd93f85d9df2" kindref="member">guess_improved</ref><sp/>=<sp/>0;<sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>accumulator<sp/>updates<sp/>of<sp/>the<sp/>guess<sp/>pass</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="96" refid="structfaiss_1_1OptimalKMeansStats_1a60c3ed81dfcbeaa0abbd0e325d85ba68" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1a60c3ed81dfcbeaa0abbd0e325d85ba68" kindref="member">nodes_tested</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>nodes<sp/>of<sp/>the<sp/>search<sp/>that<sp/>were<sp/>tested</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="97" refid="structfaiss_1_1OptimalKMeansStats_1a8e690cd4deafced3e962dbec128f0e16" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1a8e690cd4deafced3e962dbec128f0e16" kindref="member">nodes_kept</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>...<sp/>and<sp/>not<sp/>skipped</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="98" refid="structfaiss_1_1OptimalKMeansStats_1ac3a9377c7f01199c56f4de6865ca4737" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1ac3a9377c7f01199c56f4de6865ca4737" kindref="member">bottom_nodes</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>level-4<sp/>nodes<sp/>evaluated</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="99" refid="structfaiss_1_1OptimalKMeansStats_1ad7a4c5cea5ae2164b23819f160c363de" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1ad7a4c5cea5ae2164b23819f160c363de" kindref="member">bottom_passes</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>their<sp/>candidates<sp/>&lt;=<sp/>accumulator</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="100" refid="structfaiss_1_1OptimalKMeansStats_1aaa2e6bef547936a685a8a3c980ae9ed5" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1aaa2e6bef547936a685a8a3c980ae9ed5" kindref="member">items</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>work<sp/>items</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="101"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>GPU<sp/>engine<sp/>(06_gpu.md)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="102" refid="structfaiss_1_1OptimalKMeansStats_1a5e45faec4852385fb4c1929709da4846" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1a5e45faec4852385fb4c1929709da4846" kindref="member">roots_tested</ref><sp/>=<sp/>0;<sp/></highlight><highlight class="comment">///&lt;<sp/>pruned<sp/>engine:<sp/>roots<sp/>(level<sp/>11)<sp/>tested</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="103" refid="structfaiss_1_1OptimalKMeansStats_1ae6a23f902b5367694aa594109f1d03c0" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1ae6a23f902b5367694aa594109f1d03c0" kindref="member">roots_kept</ref><sp/>=<sp/>0;<sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>...<sp/>and<sp/>kept</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="104" refid="structfaiss_1_1OptimalKMeansStats_1ae0da3010db3942d22f5c44bb88015298" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1ae0da3010db3942d22f5c44bb88015298" kindref="member">leaf_hits</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>level-3<sp/>candidates<sp/>&lt;=<sp/>threshold</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="105" refid="structfaiss_1_1OptimalKMeansStats_1a6bc6593d02498881b0dd14270cbf9689" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1a6bc6593d02498881b0dd14270cbf9689" kindref="member">samples</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>nodes<sp/>sampled<sp/>to<sp/>classify<sp/>the<sp/>pairs</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="106" refid="structfaiss_1_1OptimalKMeansStats_1a45c6b0bdc7ed347df088ee158eba2711" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1OptimalKMeansStats_1a45c6b0bdc7ed347df088ee158eba2711" kindref="member">samples_kept</ref><sp/>=<sp/>0;<sp/></highlight><highlight class="comment">///&lt;<sp/>...<sp/>that<sp/>survived<sp/>the<sp/>bound<sp/>test</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="107"><highlight class="normal"></highlight></codeline>
+<codeline lineno="108"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>reset();</highlight></codeline>
+<codeline lineno="109"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>add(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref>&amp;<sp/>other);</highlight></codeline>
+<codeline lineno="110"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="111"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="112"><highlight class="comment">/**<sp/>Combine<sp/>the<sp/>block<sp/>s_hi<sp/>of<sp/>two<sp/>cost<sp/>tables<sp/>into<sp/>its<sp/>accumulator.</highlight></codeline>
+<codeline lineno="113"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="114"><highlight class="comment"><sp/>*<sp/>The<sp/>block<sp/>holds<sp/>the<sp/>2^L<sp/>groups<sp/>S<sp/>=<sp/>(s_hi<sp/>&lt;&lt;<sp/>L)<sp/>|<sp/>z.<sp/>A<sp/>pair<sp/>(l_hi,<sp/>r_hi)</highlight></codeline>
+<codeline lineno="115"><highlight class="comment"><sp/>*<sp/>with<sp/>l_hi<sp/>|<sp/>r_hi<sp/>=<sp/>s_hi,<sp/>l_hi<sp/>&amp;<sp/>r_hi<sp/>=<sp/>0<sp/>fixes<sp/>the<sp/>context<sp/>points<sp/>of<sp/>the</highlight></codeline>
+<codeline lineno="116"><highlight class="comment"><sp/>*<sp/>divisions;<sp/>its<sp/>3^L<sp/>candidates<sp/>are<sp/>(L,<sp/>S<sp/>^<sp/>L)<sp/>with<sp/>L<sp/>=<sp/>(l_hi<sp/>&lt;&lt;<sp/>L)<sp/>|<sp/>x,</highlight></codeline>
+<codeline lineno="117"><highlight class="comment"><sp/>*<sp/>x<sp/>subset<sp/>of<sp/>z.<sp/>On<sp/>return,<sp/>for<sp/>every<sp/>z:</highlight></codeline>
+<codeline lineno="118"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="119"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/>(acc_cost[z],<sp/>acc_split[z])<sp/>=<sp/>lexicographic<sp/>minimum<sp/>of<sp/>the<sp/>entry<sp/>value</highlight></codeline>
+<codeline lineno="120"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>and<sp/>of<sp/>(A[L]<sp/>+<sp/>B[S<sp/>^<sp/>L],<sp/>L)<sp/>over<sp/>all<sp/>candidates<sp/>of<sp/>all<sp/>pairs</highlight></codeline>
+<codeline lineno="121"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="122"><highlight class="comment"><sp/>*<sp/>(float32<sp/>sums<sp/>rounded<sp/>to<sp/>nearest;<sp/>smallest<sp/>cost,<sp/>then<sp/>smallest<sp/>split).</highlight></codeline>
+<codeline lineno="123"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="124"><highlight class="comment"><sp/>*<sp/>@param<sp/>n<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>number<sp/>of<sp/>points<sp/>(n<sp/>&lt;=<sp/>40)</highlight></codeline>
+<codeline lineno="125"><highlight class="comment"><sp/>*<sp/>@param<sp/>L<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>block<sp/>bits<sp/>(1<sp/>&lt;=<sp/>L<sp/>&lt;=<sp/>n);<sp/>L<sp/>=<sp/>n:<sp/>the<sp/>whole<sp/>table</highlight></codeline>
+<codeline lineno="126"><highlight class="comment"><sp/>*<sp/>@param<sp/>s_hi<sp/><sp/><sp/><sp/><sp/><sp/><sp/>block<sp/>number,<sp/>&lt;<sp/>2^(n<sp/>-<sp/>L)</highlight></codeline>
+<codeline lineno="127"><highlight class="comment"><sp/>*<sp/>@param<sp/>A,<sp/>B<sp/><sp/><sp/><sp/><sp/><sp/><sp/>cost<sp/>tables<sp/>of<sp/>2^n<sp/>entries<sp/>(only<sp/>the<sp/>blocks<sp/>that<sp/>are</highlight></codeline>
+<codeline lineno="128"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>sub-groups<sp/>of<sp/>s_hi<sp/>are<sp/>read)</highlight></codeline>
+<codeline lineno="129"><highlight class="comment"><sp/>*<sp/>@param<sp/>sym<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>A<sp/>and<sp/>B<sp/>are<sp/>the<sp/>same<sp/>table<sp/>(may<sp/>skip<sp/>mirrored<sp/>candidates)</highlight></codeline>
+<codeline lineno="130"><highlight class="comment"><sp/>*<sp/>@param<sp/>acc_cost<sp/><sp/><sp/>in/out,<sp/>2^L<sp/>entries</highlight></codeline>
+<codeline lineno="131"><highlight class="comment"><sp/>*<sp/>@param<sp/>acc_split<sp/><sp/>in/out,<sp/>2^L<sp/>entries<sp/>(full<sp/>n-bit<sp/>splits)</highlight></codeline>
+<codeline lineno="132"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="133" refid="namespacefaiss_1a3ab8d601c4bdae209fb8faee49286f40" refkind="member"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a3ab8d601c4bdae209fb8faee49286f40" kindref="member">optimal_kmeans_combine_block</ref>(</highlight></codeline>
+<codeline lineno="134"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>n,</highlight></codeline>
+<codeline lineno="135"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>L,</highlight></codeline>
+<codeline lineno="136"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t<sp/>s_hi,</highlight></codeline>
+<codeline lineno="137"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>A,</highlight></codeline>
+<codeline lineno="138"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>B,</highlight></codeline>
+<codeline lineno="139"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>sym,</highlight></codeline>
+<codeline lineno="140"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>acc_cost,</highlight></codeline>
+<codeline lineno="141"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t*<sp/>acc_split,</highlight></codeline>
+<codeline lineno="142"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams" kindref="compound">OptimalKMeansCombineParams</ref>&amp;<sp/>params,</highlight></codeline>
+<codeline lineno="143"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref>*<sp/>stats<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="144"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="145"><highlight class="comment">/**<sp/>The<sp/>combination<sp/>of<sp/>one<sp/>block,<sp/>in<sp/>steps,<sp/>so<sp/>that<sp/>the<sp/>work<sp/>items<sp/>can<sp/>be<sp/>run</highlight></codeline>
+<codeline lineno="146"><highlight class="comment"><sp/>*<sp/>by<sp/>several<sp/>threads<sp/>(05_threads.md).<sp/>Usage:</highlight></codeline>
+<codeline lineno="147"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="148"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/>c-&gt;setup();</highlight></codeline>
+<codeline lineno="149"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/>while<sp/>(size_t<sp/>n<sp/>=<sp/>c-&gt;next_phase())<sp/>{</highlight></codeline>
+<codeline lineno="150"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>c-&gt;run_items(i0,<sp/>i1,<sp/>stats)<sp/>for<sp/>ranges<sp/>covering<sp/>[0,<sp/>n),<sp/>or</highlight></codeline>
+<codeline lineno="151"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>c-&gt;run_pending_items(stats),<sp/>from<sp/>one<sp/>or<sp/>several<sp/>threads<sp/>at<sp/>the</highlight></codeline>
+<codeline lineno="152"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>same<sp/>time</highlight></codeline>
+<codeline lineno="153"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline lineno="154"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/>c-&gt;finish(stats);</highlight></codeline>
+<codeline lineno="155"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="156"><highlight class="comment"><sp/>*<sp/>The<sp/>items<sp/>of<sp/>a<sp/>phase<sp/>can<sp/>run<sp/>in<sp/>any<sp/>order;<sp/>a<sp/>phase<sp/>must<sp/>be<sp/>finished<sp/>before</highlight></codeline>
+<codeline lineno="157"><highlight class="comment"><sp/>*<sp/>next_phase()<sp/>is<sp/>called.<sp/>The<sp/>stats<sp/>objects<sp/>passed<sp/>to<sp/>concurrent<sp/>calls<sp/>must</highlight></codeline>
+<codeline lineno="158"><highlight class="comment"><sp/>*<sp/>be<sp/>different.<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="159" refid="structfaiss_1_1OptimalKMeansBlockCombiner" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner" kindref="compound">OptimalKMeansBlockCombiner</ref><sp/>{</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="160"><highlight class="comment"><sp/><sp/><sp/><sp/>/**<sp/>Optional,<sp/>before<sp/>setup():<sp/>the<sp/>split<sp/>table<sp/>of<sp/>the<sp/>whole<sp/>output</highlight></codeline>
+<codeline lineno="161"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>(2^n<sp/>entries).<sp/>For<sp/>each<sp/>context<sp/>point<sp/>b<sp/>of<sp/>the<sp/>block,<sp/>the<sp/>entries<sp/>of</highlight></codeline>
+<codeline lineno="162"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>the<sp/>block<sp/>s_hi<sp/>^<sp/>(1<sp/>&lt;&lt;<sp/>(b<sp/>-<sp/>L))<sp/>must<sp/>be<sp/>final;<sp/>they<sp/>are<sp/>used<sp/>as</highlight></codeline>
+<codeline lineno="163"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>guesses.<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="164" refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a7887647b9b35f93f6f0ea6f129750e52" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a7887647b9b35f93f6f0ea6f129750e52" kindref="member">set_context</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint64_t*<sp/>split)<sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="165"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>guess<sp/>pass,<sp/>offsets,<sp/>trees,<sp/>list<sp/>of<sp/>pairs</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="166" refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a8cdaf76841e1e8208395e937e54a3b50" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a8cdaf76841e1e8208395e937e54a3b50" kindref="member">setup</ref>()<sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="167"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>start<sp/>the<sp/>next<sp/>phase,<sp/>return<sp/>its<sp/>number<sp/>of<sp/>items<sp/>(0:<sp/>done)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="168" refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a4af2afe2b67f415173dc8ea45f6ac700" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a4af2afe2b67f415173dc8ea45f6ac700" kindref="member">next_phase</ref>()<sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="169"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>run<sp/>the<sp/>items<sp/>[i0,<sp/>i1)<sp/>of<sp/>the<sp/>current<sp/>phase</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="170" refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a79b38017eac8c22b09a0f178950a2c05" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a79b38017eac8c22b09a0f178950a2c05" kindref="member">run_items</ref>(</highlight></codeline>
+<codeline lineno="171"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>i0,</highlight></codeline>
+<codeline lineno="172"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>i1,</highlight></codeline>
+<codeline lineno="173"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref>*<sp/>stats<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">)<sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="174"><highlight class="comment"><sp/><sp/><sp/><sp/>/**<sp/>run<sp/>the<sp/>items<sp/>of<sp/>the<sp/>current<sp/>phase<sp/>that<sp/>no<sp/>other<sp/>call<sp/>has<sp/>claimed</highlight></codeline>
+<codeline lineno="175"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>(items<sp/>are<sp/>claimed<sp/>one<sp/>by<sp/>one,<sp/>from<sp/>an<sp/>atomic<sp/>counter),<sp/>until<sp/>there</highlight></codeline>
+<codeline lineno="176"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>are<sp/>none<sp/>left.<sp/>Several<sp/>threads<sp/>can<sp/>call<sp/>it<sp/>at<sp/>the<sp/>same<sp/>time;<sp/>do<sp/>not</highlight></codeline>
+<codeline lineno="177"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>mix<sp/>with<sp/>run_items<sp/>in<sp/>the<sp/>same<sp/>phase.<sp/>Returns<sp/>the<sp/>number<sp/>of<sp/>items</highlight></codeline>
+<codeline lineno="178"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>run.<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="179" refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a260ccbc0f7d7f342e758b3923d6e4b95" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a260ccbc0f7d7f342e758b3923d6e4b95" kindref="member">run_pending_items</ref>(<ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref>*<sp/>stats<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">)<sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="180"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>add<sp/>the<sp/>counters<sp/>of<sp/>the<sp/>setup<sp/>and<sp/>of<sp/>the<sp/>result<sp/>to<sp/>stats</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="181" refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a43770f4c2deb40c45caa7d2fadcb1a9d" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a43770f4c2deb40c45caa7d2fadcb1a9d" kindref="member">finish</ref>(<ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref>*<sp/>stats<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">)<sp/>=<sp/>0;</highlight></codeline>
+<codeline lineno="182"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner" kindref="compound">~OptimalKMeansBlockCombiner</ref>()<sp/>{}</highlight></codeline>
+<codeline lineno="183"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="184"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="185"><highlight class="comment">/**<sp/>Engine<sp/>for<sp/>the<sp/>block<sp/>combination<sp/>(same<sp/>arguments<sp/>as</highlight></codeline>
+<codeline lineno="186"><highlight class="comment"><sp/>*<sp/>optimal_kmeans_combine_block,<sp/>which<sp/>it<sp/>implements);<sp/>the<sp/>arrays<sp/>must<sp/>stay</highlight></codeline>
+<codeline lineno="187"><highlight class="comment"><sp/>*<sp/>valid<sp/>until<sp/>finish().<sp/>The<sp/>caller<sp/>owns<sp/>the<sp/>returned<sp/>object.<sp/>The<sp/>kernels</highlight></codeline>
+<codeline lineno="188"><highlight class="comment"><sp/>*<sp/>are<sp/>those<sp/>of<sp/>the<sp/>current<sp/>SIMD<sp/>level<sp/>of<sp/>Faiss<sp/>(SIMDConfig,<sp/>04_simd.md).<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="189" refid="namespacefaiss_1a4e9cf3320e5272e541cf9dce6f6fced7" refkind="member"><highlight class="normal"><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner" kindref="compound">OptimalKMeansBlockCombiner</ref>*<sp/><ref refid="namespacefaiss_1a4e9cf3320e5272e541cf9dce6f6fced7" kindref="member">optimal_kmeans_block_combiner</ref>(</highlight></codeline>
+<codeline lineno="190"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>n,</highlight></codeline>
+<codeline lineno="191"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>L,</highlight></codeline>
+<codeline lineno="192"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t<sp/>s_hi,</highlight></codeline>
+<codeline lineno="193"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>A,</highlight></codeline>
+<codeline lineno="194"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>B,</highlight></codeline>
+<codeline lineno="195"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>sym,</highlight></codeline>
+<codeline lineno="196"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>acc_cost,</highlight></codeline>
+<codeline lineno="197"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t*<sp/>acc_split,</highlight></codeline>
+<codeline lineno="198"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams" kindref="compound">OptimalKMeansCombineParams</ref>&amp;<sp/>params);</highlight></codeline>
+<codeline lineno="199"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="200"><highlight class="comment">/**<sp/>Combine<sp/>two<sp/>whole<sp/>tables:<sp/>C[S],<sp/>split[S]<sp/>for<sp/>all<sp/>2^n<sp/>groups<sp/>(the<sp/>block</highlight></codeline>
+<codeline lineno="201"><highlight class="comment"><sp/>*<sp/>combination<sp/>with<sp/>L<sp/>=<sp/>n,<sp/>starting<sp/>from<sp/>(+inf,<sp/>0)).<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="202" refid="namespacefaiss_1adf894ac39eef3fbbbaaff636a9c0a2a8" refkind="member"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1adf894ac39eef3fbbbaaff636a9c0a2a8" kindref="member">optimal_kmeans_combine</ref>(</highlight></codeline>
+<codeline lineno="203"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>n,</highlight></codeline>
+<codeline lineno="204"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>A,</highlight></codeline>
+<codeline lineno="205"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>B,</highlight></codeline>
+<codeline lineno="206"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>sym,</highlight></codeline>
+<codeline lineno="207"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>C,</highlight></codeline>
+<codeline lineno="208"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t*<sp/>split,</highlight></codeline>
+<codeline lineno="209"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1OptimalKMeansCombineParams" kindref="compound">OptimalKMeansCombineParams</ref>&amp;<sp/>params,</highlight></codeline>
+<codeline lineno="210"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref>*<sp/>stats<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="211"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="212"><highlight class="comment">/**<sp/>Row<sp/>of<sp/>the<sp/>full<sp/>set<sp/>U<sp/>=<sp/>2^n<sp/>-<sp/>1,<sp/>restricted<sp/>to<sp/>lo<sp/>&lt;=<sp/>L<sp/>&lt;<sp/>hi:</highlight></codeline>
+<codeline lineno="213"><highlight class="comment"><sp/>*<sp/>the<sp/>lexicographic<sp/>minimum<sp/>of<sp/>(A[L]<sp/>+<sp/>B[U<sp/>^<sp/>L],<sp/>L),<sp/>merged<sp/>into</highlight></codeline>
+<codeline lineno="214"><highlight class="comment"><sp/>*<sp/>(*cost,<sp/>*split).<sp/>Used<sp/>for<sp/>the<sp/>last<sp/>combination,<sp/>by<sp/>chunks.</highlight></codeline>
+<codeline lineno="215"><highlight class="comment"><sp/>*<sp/>@param<sp/>A<sp/><sp/>entries<sp/>lo..hi-1<sp/>of<sp/>the<sp/>first<sp/>table<sp/>(A[0]<sp/>is<sp/>entry<sp/>lo),<sp/>so<sp/>that</highlight></codeline>
+<codeline lineno="216"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>a<sp/>chunk<sp/>of<sp/>T1<sp/>can<sp/>be<sp/>generated<sp/>just<sp/>before<sp/>the<sp/>call</highlight></codeline>
+<codeline lineno="217"><highlight class="comment"><sp/>*<sp/>@param<sp/>B<sp/><sp/>the<sp/>whole<sp/>second<sp/>table<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="218" refid="namespacefaiss_1a8d4169b92c25983935316823c0238703" refkind="member"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a8d4169b92c25983935316823c0238703" kindref="member">optimal_kmeans_full_set_row</ref>(</highlight></codeline>
+<codeline lineno="219"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>n,</highlight></codeline>
+<codeline lineno="220"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>A,</highlight></codeline>
+<codeline lineno="221"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>B,</highlight></codeline>
+<codeline lineno="222"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t<sp/>lo,</highlight></codeline>
+<codeline lineno="223"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t<sp/>hi,</highlight></codeline>
+<codeline lineno="224"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>cost,</highlight></codeline>
+<codeline lineno="225"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>uint64_t*<sp/>split);</highlight></codeline>
+<codeline lineno="226"><highlight class="normal"></highlight></codeline>
+<codeline lineno="227"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
+    </programlisting>
+    <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h"/>
+  </compounddef>
+</doxygen>

@@ -1,11 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1TopkBlockResultHandler" kind="struct" language="C++" prot="public">
     <compoundname>faiss::TopkBlockResultHandler</compoundname>
     <basecompoundref refid="structfaiss_1_1BlockResultHandler" prot="public" virt="non-virtual">faiss::BlockResultHandler&lt; C, false &gt;</basecompoundref>
-    <derivedcompoundref refid="structfaiss_1_1HeapBlockResultHandler" prot="public" virt="non-virtual">faiss::HeapBlockResultHandler&lt; C, use_sel &gt;</derivedcompoundref>
-    <derivedcompoundref refid="structfaiss_1_1ReservoirBlockResultHandler" prot="public" virt="non-virtual">faiss::ReservoirBlockResultHandler&lt; C, use_sel &gt;</derivedcompoundref>
-    <derivedcompoundref refid="structfaiss_1_1Top1BlockResultHandler" prot="public" virt="non-virtual">faiss::Top1BlockResultHandler&lt; C, use_sel &gt;</derivedcompoundref>
     <templateparamlist>
       <param>
         <type>class C</type>
@@ -95,7 +92,7 @@
         <definition>size_t faiss::BlockResultHandler&lt; C, use_sel &gt;::nq</definition>
         <argsstring></argsstring>
         <name>nq</name>
-        <qualifiedname>faiss::BlockResultHandler::nq</qualifiedname>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, false &gt;::nq</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -109,7 +106,7 @@
         <definition>const IDSelector* faiss::BlockResultHandler&lt; C, use_sel &gt;::sel</definition>
         <argsstring></argsstring>
         <name>sel</name>
-        <qualifiedname>faiss::BlockResultHandler::sel</qualifiedname>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, false &gt;::sel</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -123,8 +120,7 @@
         <definition>size_t faiss::BlockResultHandler&lt; C, use_sel &gt;::i0</definition>
         <argsstring></argsstring>
         <name>i0</name>
-        <qualifiedname>faiss::BlockResultHandler::i0</qualifiedname>
-        <initializer>= 0</initializer>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, false &gt;::i0</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -138,8 +134,7 @@
         <definition>size_t faiss::BlockResultHandler&lt; C, use_sel &gt;::i1</definition>
         <argsstring></argsstring>
         <name>i1</name>
-        <qualifiedname>faiss::BlockResultHandler::i1</qualifiedname>
-        <initializer>= 0</initializer>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, false &gt;::i1</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -204,11 +199,8 @@
         <definition>virtual void faiss::BlockResultHandler&lt; C, use_sel &gt;::begin_multiple</definition>
         <argsstring>(size_t i0_2, size_t i1_2)</argsstring>
         <name>begin_multiple</name>
-        <qualifiedname>faiss::BlockResultHandler::begin_multiple</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1ReservoirBlockResultHandler_1a5c1ecb241b622441dba447dac3d0010f">begin_multiple</reimplementedby>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, false &gt;::begin_multiple</qualifiedname>
         <reimplementedby refid="structfaiss_1_1RangeSearchBlockResultHandler_1a70d1224d4881aecd43cd4b8674009461">begin_multiple</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1HeapBlockResultHandler_1a10e5ce933348f3f2b9d03500b6acf4bd">begin_multiple</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1Top1BlockResultHandler_1a0e90dab78e03acf519c35be4d176a845">begin_multiple</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>i0_2</declname>
@@ -230,7 +222,7 @@
         <definition>virtual void faiss::BlockResultHandler&lt; C, use_sel &gt;::add_results</definition>
         <argsstring>(size_t, size_t, const typename C::T *)</argsstring>
         <name>add_results</name>
-        <qualifiedname>faiss::BlockResultHandler::add_results</qualifiedname>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, false &gt;::add_results</qualifiedname>
         <param>
           <type>size_t</type>
         </param>
@@ -253,9 +245,7 @@
         <definition>virtual void faiss::BlockResultHandler&lt; C, use_sel &gt;::end_multiple</definition>
         <argsstring>()</argsstring>
         <name>end_multiple</name>
-        <qualifiedname>faiss::BlockResultHandler::end_multiple</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1HeapBlockResultHandler_1ac195e5664ea4c2e286ee60f88ac42d89">end_multiple</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1ReservoirBlockResultHandler_1a69d5995ceb23214316dd46bfd892baf5">end_multiple</reimplementedby>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, false &gt;::end_multiple</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -269,9 +259,9 @@
         <definition>bool faiss::BlockResultHandler&lt; C, use_sel &gt;::is_in_selection</definition>
         <argsstring>(idx_t i) const</argsstring>
         <name>is_in_selection</name>
-        <qualifiedname>faiss::BlockResultHandler::is_in_selection</qualifiedname>
+        <qualifiedname>faiss::BlockResultHandler&lt; C, false &gt;::is_in_selection</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>i</declname>
         </param>
         <briefdescription>
@@ -289,26 +279,8 @@
     </detaileddescription>
     <inheritancegraph>
       <node id="2">
-        <label>faiss::BlockResultHandler&lt; C, use_sel &gt;</label>
+        <label>faiss::BlockResultHandler&lt; C, false &gt;</label>
         <link refid="structfaiss_1_1BlockResultHandler"/>
-      </node>
-      <node id="3">
-        <label>faiss::HeapBlockResultHandler&lt; C, use_sel &gt;</label>
-        <link refid="structfaiss_1_1HeapBlockResultHandler"/>
-        <childnode refid="1" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="4">
-        <label>faiss::ReservoirBlockResultHandler&lt; C, use_sel &gt;</label>
-        <link refid="structfaiss_1_1ReservoirBlockResultHandler"/>
-        <childnode refid="1" relation="public-inheritance">
-        </childnode>
-      </node>
-      <node id="5">
-        <label>faiss::Top1BlockResultHandler&lt; C, use_sel &gt;</label>
-        <link refid="structfaiss_1_1Top1BlockResultHandler"/>
-        <childnode refid="1" relation="public-inheritance">
-        </childnode>
       </node>
       <node id="1">
         <label>faiss::TopkBlockResultHandler&lt; C, use_sel &gt;</label>
@@ -319,7 +291,7 @@
     </inheritancegraph>
     <collaborationgraph>
       <node id="2">
-        <label>faiss::BlockResultHandler&lt; C, use_sel &gt;</label>
+        <label>faiss::BlockResultHandler&lt; C, false &gt;</label>
         <link refid="structfaiss_1_1BlockResultHandler"/>
         <childnode refid="3" relation="usage">
           <edgelabel>sel</edgelabel>

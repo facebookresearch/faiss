@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="pq__code__distance_8h" kind="file" language="C++">
     <compoundname>pq_code_distance.h</compoundname>
     <includes local="no">cstddef</includes>
@@ -14,7 +14,7 @@
         <link refid="Clustering_8h_source"/>
         <childnode refid="9" relation="include">
         </childnode>
-        <childnode refid="22" relation="include">
+        <childnode refid="23" relation="include">
         </childnode>
         <childnode refid="7" relation="include">
         </childnode>
@@ -41,7 +41,7 @@
         <childnode refid="13" relation="include">
         </childnode>
       </node>
-      <node id="22">
+      <node id="23">
         <label>faiss/impl/ClusteringInitialization.h</label>
         <link refid="ClusteringInitialization_8h_source"/>
         <childnode refid="2" relation="include">
@@ -56,7 +56,7 @@
         </childnode>
         <childnode refid="18" relation="include">
         </childnode>
-        <childnode refid="20" relation="include">
+        <childnode refid="21" relation="include">
         </childnode>
         <childnode refid="11" relation="include">
         </childnode>
@@ -64,7 +64,7 @@
         </childnode>
         <childnode refid="16" relation="include">
         </childnode>
-        <childnode refid="21" relation="include">
+        <childnode refid="22" relation="include">
         </childnode>
       </node>
       <node id="14">
@@ -79,7 +79,7 @@
         <childnode refid="7" relation="include">
         </childnode>
       </node>
-      <node id="30">
+      <node id="31">
         <label>faiss/impl/ProductQuantizer-inl.h</label>
         <link refid="ProductQuantizer-inl_8h_source"/>
       </node>
@@ -92,16 +92,16 @@
         </childnode>
         <childnode refid="8" relation="include">
         </childnode>
-        <childnode refid="23" relation="include">
+        <childnode refid="24" relation="include">
         </childnode>
         <childnode refid="18" relation="include">
         </childnode>
-        <childnode refid="24" relation="include">
+        <childnode refid="25" relation="include">
         </childnode>
-        <childnode refid="30" relation="include">
+        <childnode refid="31" relation="include">
         </childnode>
       </node>
-      <node id="23">
+      <node id="24">
         <label>faiss/impl/Quantizer.h</label>
         <link refid="Quantizer_8h_source"/>
         <childnode refid="6" relation="include">
@@ -112,41 +112,45 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="19" relation="include">
         </childnode>
+        <childnode refid="20" relation="include">
+        </childnode>
         <childnode refid="3" relation="include">
         </childnode>
         <childnode refid="11" relation="include">
         </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
       </node>
-      <node id="24">
+      <node id="25">
         <label>faiss/utils/Heap.h</label>
         <link refid="Heap_8h_source"/>
-        <childnode refid="25" relation="include">
-        </childnode>
         <childnode refid="26" relation="include">
         </childnode>
         <childnode refid="27" relation="include">
         </childnode>
-        <childnode refid="6" relation="include">
-        </childnode>
         <childnode refid="28" relation="include">
         </childnode>
-        <childnode refid="11" relation="include">
-        </childnode>
-        <childnode refid="21" relation="include">
-        </childnode>
-        <childnode refid="17" relation="include">
+        <childnode refid="6" relation="include">
         </childnode>
         <childnode refid="29" relation="include">
         </childnode>
+        <childnode refid="11" relation="include">
+        </childnode>
+        <childnode refid="22" relation="include">
+        </childnode>
+        <childnode refid="17" relation="include">
+        </childnode>
+        <childnode refid="30" relation="include">
+        </childnode>
       </node>
-      <node id="29">
+      <node id="30">
         <label>faiss/utils/ordered_key_value.h</label>
         <link refid="ordered__key__value_8h_source"/>
-        <childnode refid="25" relation="include">
-        </childnode>
         <childnode refid="26" relation="include">
         </childnode>
-        <childnode refid="21" relation="include">
+        <childnode refid="27" relation="include">
+        </childnode>
+        <childnode refid="22" relation="include">
         </childnode>
       </node>
       <node id="1">
@@ -162,10 +166,10 @@
         </childnode>
         <childnode refid="18" relation="include">
         </childnode>
-        <childnode refid="31" relation="include">
+        <childnode refid="32" relation="include">
         </childnode>
       </node>
-      <node id="31">
+      <node id="32">
         <label>faiss/utils/simd_levels.h</label>
         <link refid="simd__levels_8h_source"/>
         <childnode refid="3" relation="include">
@@ -178,16 +182,19 @@
       <node id="19">
         <label>atomic</label>
       </node>
-      <node id="28">
+      <node id="29">
         <label>cassert</label>
       </node>
       <node id="20">
+        <label>cerrno</label>
+      </node>
+      <node id="21">
         <label>cinttypes</label>
       </node>
-      <node id="25">
+      <node id="26">
         <label>climits</label>
       </node>
-      <node id="26">
+      <node id="27">
         <label>cmath</label>
       </node>
       <node id="2">
@@ -202,13 +209,13 @@
       <node id="12">
         <label>cstdlib</label>
       </node>
-      <node id="27">
+      <node id="28">
         <label>cstring</label>
       </node>
       <node id="15">
         <label>exception</label>
       </node>
-      <node id="21">
+      <node id="22">
         <label>limits</label>
       </node>
       <node id="6">
@@ -292,14 +299,14 @@
 <codeline lineno="54"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="55"><highlight class="comment">///<sp/>Scalar<sp/>PQ<sp/>code<sp/>distance<sp/>implementation.</highlight></codeline>
 <codeline lineno="56"><highlight class="comment">///<sp/>Used<sp/>directly<sp/>by<sp/>non-PQDecoder8<sp/>decoders<sp/>(PQDecoder16,</highlight></codeline>
-<codeline lineno="57"><highlight class="comment">///<sp/>PQDecoderGeneric)<sp/>and<sp/>as<sp/>fallback<sp/>for<sp/>PQDecoder8<sp/>at<sp/>NONE/NEON.</highlight></codeline>
-<codeline lineno="58"><highlight class="comment"></highlight><highlight class="comment">//<sp/>SL<sp/>keeps<sp/>each<sp/>SIMD-level<sp/>TU&apos;s<sp/>instantiation<sp/>a<sp/>distinct<sp/>symbol.<sp/>Without<sp/>it</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="57"><highlight class="comment">///<sp/>PQDecoderGeneric)<sp/>and<sp/>as<sp/>fallback<sp/>for<sp/>PQDecoder8<sp/>at<sp/>NONE/NEON.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="58"><highlight class="normal"></highlight><highlight class="comment">//<sp/>SL<sp/>keeps<sp/>each<sp/>SIMD-level<sp/>TU&apos;s<sp/>instantiation<sp/>a<sp/>distinct<sp/>symbol.<sp/>Without<sp/>it</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="59"><highlight class="normal"></highlight><highlight class="comment">//<sp/>the<sp/>linker<sp/>merges<sp/>them<sp/>and<sp/>may<sp/>keep<sp/>one<sp/>compiled<sp/>with<sp/>-mavx512*,<sp/>which</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="60"><highlight class="normal"></highlight><highlight class="comment">//<sp/>then<sp/>runs<sp/>on<sp/>the<sp/>AVX2<sp/>path<sp/>and<sp/>raises<sp/>SIGILL<sp/>on<sp/>CPUs<sp/>without<sp/>AVX512.</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="61"><highlight class="normal"></highlight><highlight class="comment">//<sp/>The<sp/>default<sp/>keeps<sp/>callers<sp/>outside<sp/>faiss<sp/>that<sp/>name<sp/>only<sp/>the<sp/>decoder<sp/>(e.g.</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="62"><highlight class="normal"></highlight><highlight class="comment">//<sp/>unicorn/features/encoders/PQFSTable.h)<sp/>compiling;<sp/>faiss<sp/>passes<sp/>SL<sp/>itself.</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="63"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keyword">typename</highlight><highlight class="normal"><sp/>PQDecoderT,<sp/>SIMDLevel<sp/>SL<sp/>=<sp/>SIMDLevel::NONE&gt;</highlight></codeline>
-<codeline lineno="64"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">PQCodeDistanceScalar<sp/>{</highlight></codeline>
+<codeline lineno="64"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1pq__code__distance_1_1PQCodeDistanceScalar" kindref="compound">PQCodeDistanceScalar</ref><sp/>{</highlight></codeline>
 <codeline lineno="65"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">PQDecoder<sp/>=<sp/>PQDecoderT;</highlight></codeline>
 <codeline lineno="66"><highlight class="normal"></highlight></codeline>
 <codeline lineno="67"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>distance_single_code(</highlight></codeline>
@@ -389,9 +396,9 @@
 <codeline lineno="151"><highlight class="comment">///<sp/>Primary<sp/>template<sp/>—<sp/>always<sp/>complete.</highlight></codeline>
 <codeline lineno="152"><highlight class="comment">///<sp/>For<sp/>PQDecoder8,<sp/>delegates<sp/>to<sp/>_impl<sp/>dispatch<sp/>bridges<sp/>(resolved<sp/>at</highlight></codeline>
 <codeline lineno="153"><highlight class="comment">///<sp/>link<sp/>time<sp/>to<sp/>per-SIMD<sp/>implementations).<sp/>For<sp/>other<sp/>decoders,<sp/>uses</highlight></codeline>
-<codeline lineno="154"><highlight class="comment">///<sp/>scalar<sp/>—<sp/>their<sp/>sequential<sp/>decode()<sp/>methods<sp/>don&apos;t<sp/>benefit<sp/>from<sp/>SIMD.</highlight></codeline>
-<codeline lineno="155"><highlight class="comment"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keyword">typename</highlight><highlight class="normal"><sp/>PQDecoderT,<sp/>SIMDLevel<sp/>SL&gt;</highlight></codeline>
-<codeline lineno="156"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">PQCodeDistance<sp/>{</highlight></codeline>
+<codeline lineno="154"><highlight class="comment">///<sp/>scalar<sp/>—<sp/>their<sp/>sequential<sp/>decode()<sp/>methods<sp/>don&apos;t<sp/>benefit<sp/>from<sp/>SIMD.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="155"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keyword">typename</highlight><highlight class="normal"><sp/>PQDecoderT,<sp/>SIMDLevel<sp/>SL&gt;</highlight></codeline>
+<codeline lineno="156"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1pq__code__distance_1_1PQCodeDistance" kindref="compound">PQCodeDistance</ref><sp/>{</highlight></codeline>
 <codeline lineno="157"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal">PQDecoder<sp/>=<sp/>PQDecoderT;</highlight></codeline>
 <codeline lineno="158"><highlight class="normal"></highlight></codeline>
 <codeline lineno="159"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>distance_single_code(</highlight></codeline>
@@ -460,16 +467,16 @@
 <codeline lineno="222"><highlight class="comment"><sp/>*********************************************************************/</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="223"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="224"><highlight class="comment">///<sp/>Compute<sp/>PQ<sp/>distance<sp/>for<sp/>a<sp/>single<sp/>code,<sp/>dispatching<sp/>to<sp/>the<sp/>best</highlight></codeline>
-<codeline lineno="225"><highlight class="comment">///<sp/>available<sp/>SIMD<sp/>level.</highlight></codeline>
-<codeline lineno="226"><highlight class="comment"></highlight><highlight class="normal">FAISS_API<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>pq_code_distance_single(</highlight></codeline>
+<codeline lineno="225"><highlight class="comment">///<sp/>available<sp/>SIMD<sp/>level.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="226" refid="namespacefaiss_1a1918813645287593e72cce615ece1863" refkind="member"><highlight class="normal">FAISS_API<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a1918813645287593e72cce615ece1863" kindref="member">pq_code_distance_single</ref>(</highlight></codeline>
 <codeline lineno="227"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>M,</highlight></codeline>
 <codeline lineno="228"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>nbits,</highlight></codeline>
 <codeline lineno="229"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>sim_table,</highlight></codeline>
 <codeline lineno="230"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint8_t*<sp/>code);</highlight></codeline>
 <codeline lineno="231"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="232"><highlight class="comment">///<sp/>Compute<sp/>PQ<sp/>distances<sp/>for<sp/>four<sp/>codes<sp/>simultaneously,<sp/>dispatching</highlight></codeline>
-<codeline lineno="233"><highlight class="comment">///<sp/>to<sp/>the<sp/>best<sp/>available<sp/>SIMD<sp/>level.</highlight></codeline>
-<codeline lineno="234"><highlight class="comment"></highlight><highlight class="normal">FAISS_API<sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>pq_code_distance_four(</highlight></codeline>
+<codeline lineno="233"><highlight class="comment">///<sp/>to<sp/>the<sp/>best<sp/>available<sp/>SIMD<sp/>level.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="234" refid="namespacefaiss_1aa271346d82ed780f8b8e65431a8021ce" refkind="member"><highlight class="normal">FAISS_API<sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1aa271346d82ed780f8b8e65431a8021ce" kindref="member">pq_code_distance_four</ref>(</highlight></codeline>
 <codeline lineno="235"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>M,</highlight></codeline>
 <codeline lineno="236"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>nbits,</highlight></codeline>
 <codeline lineno="237"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>sim_table,</highlight></codeline>

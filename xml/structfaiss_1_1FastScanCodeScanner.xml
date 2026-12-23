@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1FastScanCodeScanner" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::FastScanCodeScanner</compoundname>
     <derivedcompoundref refid="structfaiss_1_1ScannerMixIn" prot="public" virt="non-virtual">faiss::ScannerMixIn&lt; Handler, SL &gt;</derivedcompoundref>
@@ -16,7 +16,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/fast_scan.h" line="189" column="13"/>
+        <location file="faiss/impl/fast_scan/fast_scan.h" line="246" column="13"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1FastScanCodeScanner_1a0af7645f58fb55f768d90363ba3b3fd2" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
         <type><ref refid="structfaiss_1_1SIMDResultHandlerToFloat" kindref="compound">SIMDResultHandlerToFloat</ref> *</type>
@@ -26,13 +26,13 @@
         <qualifiedname>faiss::FastScanCodeScanner::handler</qualifiedname>
         <reimplementedby refid="structfaiss_1_1ScannerMixIn_1a845401d12c7b8f1319dc3ece990c1f55">handler</reimplementedby>
         <briefdescription>
-<para>Access the underlying result handler (for begin/end/normalizer calls) </para>
+<para>Access the underlying result handler (for begin/end/normalizer calls). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/fast_scan.h" line="192" column="38"/>
+        <location file="faiss/impl/fast_scan/fast_scan.h" line="249" column="38"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1FastScanCodeScanner_1ae2cec99c36ede244e20670032cb80e34" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
         <type>void</type>
@@ -74,13 +74,13 @@
           <declname>block_stride</declname>
         </param>
         <briefdescription>
-<para>Run the search_1 accumulation loop (bbs &gt; 32, multi-BB kernel) </para>
+<para>Run the search_1 accumulation loop (bbs &gt; 32, multi-BB kernel). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/fast_scan.h" line="195" column="18"/>
+        <location file="faiss/impl/fast_scan/fast_scan.h" line="252" column="18"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1FastScanCodeScanner_1aec4fc179b44c1153c833cb95660c3981" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
         <type>void</type>
@@ -118,13 +118,13 @@
           <declname>block_stride</declname>
         </param>
         <briefdescription>
-<para>Run the QBS accumulation loop (bbs == 32) </para>
+<para>Run the QBS accumulation loop (bbs == 32). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/fast_scan.h" line="206" column="18"/>
+        <location file="faiss/impl/fast_scan/fast_scan.h" line="263" column="18"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -143,7 +143,7 @@
         </childnode>
       </node>
     </inheritancegraph>
-    <location file="faiss/impl/fast_scan/fast_scan.h" line="188" column="1" bodyfile="faiss/impl/fast_scan/fast_scan.h" bodystart="188" bodyend="214"/>
+    <location file="faiss/impl/fast_scan/fast_scan.h" line="245" column="1" bodyfile="faiss/impl/fast_scan/fast_scan.h" bodystart="245" bodyend="271"/>
     <listofallmembers>
       <member refid="structfaiss_1_1FastScanCodeScanner_1ae2cec99c36ede244e20670032cb80e34" prot="public" virt="pure-virtual"><scope>faiss::FastScanCodeScanner</scope><name>accumulate_loop</name></member>
       <member refid="structfaiss_1_1FastScanCodeScanner_1aec4fc179b44c1153c833cb95660c3981" prot="public" virt="pure-virtual"><scope>faiss::FastScanCodeScanner</scope><name>accumulate_loop_qbs</name></member>

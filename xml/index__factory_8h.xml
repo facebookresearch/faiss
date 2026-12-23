@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="index__factory_8h" kind="file" language="C++">
     <compoundname>index_factory.h</compoundname>
     <includes refid="Index_8h" local="no">faiss/Index.h</includes>
@@ -15,7 +15,7 @@
         <childnode refid="5" relation="include">
         </childnode>
       </node>
-      <node id="17">
+      <node id="19">
         <label>faiss/IndexBinary.h</label>
         <link refid="IndexBinary_8h_source"/>
         <childnode refid="4" relation="include">
@@ -44,7 +44,7 @@
         </childnode>
         <childnode refid="13" relation="include">
         </childnode>
-        <childnode refid="15" relation="include">
+        <childnode refid="17" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
         </childnode>
@@ -52,7 +52,7 @@
         </childnode>
         <childnode refid="10" relation="include">
         </childnode>
-        <childnode refid="16" relation="include">
+        <childnode refid="18" relation="include">
         </childnode>
       </node>
       <node id="8">
@@ -72,9 +72,13 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="14" relation="include">
         </childnode>
+        <childnode refid="15" relation="include">
+        </childnode>
         <childnode refid="4" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
         </childnode>
       </node>
       <node id="1">
@@ -82,13 +86,16 @@
         <link refid="index__factory_8h"/>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="17" relation="include">
+        <childnode refid="19" relation="include">
         </childnode>
       </node>
       <node id="14">
         <label>atomic</label>
       </node>
       <node id="15">
+        <label>cerrno</label>
+      </node>
+      <node id="17">
         <label>cinttypes</label>
       </node>
       <node id="4">
@@ -103,11 +110,14 @@
       <node id="9">
         <label>exception</label>
       </node>
-      <node id="16">
+      <node id="18">
         <label>limits</label>
       </node>
       <node id="10">
         <label>string</label>
+      </node>
+      <node id="16">
+        <label>type_traits</label>
       </node>
       <node id="11">
         <label>utility</label>
@@ -146,8 +156,8 @@
 <codeline lineno="22"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>to<sp/>IndexIVF*)</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="23"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>own_invlists<sp/>=<sp/></highlight><highlight class="keyword">true</highlight><highlight class="normal">);</highlight></codeline>
 <codeline lineno="24"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="25"><highlight class="comment">///<sp/>set<sp/>to<sp/>&gt;<sp/>0<sp/>to<sp/>get<sp/>more<sp/>logs<sp/>from<sp/>index_factory</highlight></codeline>
-<codeline lineno="26"><highlight class="comment"></highlight><highlight class="normal">FAISS_API<sp/></highlight><highlight class="keyword">extern</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a4be4e1eb72f2c8a0b9e634b7a658514a" kindref="member">index_factory_verbose</ref>;</highlight></codeline>
+<codeline lineno="25"><highlight class="comment">///<sp/>set<sp/>to<sp/>&gt;<sp/>0<sp/>to<sp/>get<sp/>more<sp/>logs<sp/>from<sp/>index_factory</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="26"><highlight class="normal">FAISS_API<sp/></highlight><highlight class="keyword">extern</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a4be4e1eb72f2c8a0b9e634b7a658514a" kindref="member">index_factory_verbose</ref>;</highlight></codeline>
 <codeline lineno="27"><highlight class="normal"></highlight></codeline>
 <codeline lineno="28"><highlight class="normal"><ref refid="structfaiss_1_1IndexBinary" kindref="compound">IndexBinary</ref>*<sp/>index_binary_factory(</highlight></codeline>
 <codeline lineno="29"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>d,</highlight></codeline>

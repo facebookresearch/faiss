@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1nn_1_1Tensor2DTemplate" kind="struct" language="C++" prot="public">
     <compoundname>faiss::nn::Tensor2DTemplate</compoundname>
     <templateparamlist>
@@ -66,13 +66,13 @@
         <location file="faiss/utils/NeuralNet.h" line="27" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1nn_1_1Tensor2DTemplate_1a56703158b8c69308ed83bec4f40d4dca" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">Tensor2DTemplate</ref> &amp;</type>
+        <type>Tensor2DTemplate &amp;</type>
         <definition>Tensor2DTemplate &amp; faiss::nn::Tensor2DTemplate&lt; T &gt;::operator+=</definition>
         <argsstring>(const Tensor2DTemplate &amp;)</argsstring>
         <name>operator+=</name>
         <qualifiedname>faiss::nn::Tensor2DTemplate::operator+=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">Tensor2DTemplate</ref> &amp;</type>
+          <type>const Tensor2DTemplate &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -83,7 +83,7 @@
         <location file="faiss/utils/NeuralNet.h" line="29" column="22"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1nn_1_1Tensor2DTemplate_1aa15131e677ab30193ec1d60d041f7325" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1nn_1_1Tensor2DTemplate" kindref="compound">Tensor2DTemplate</ref></type>
+        <type>Tensor2DTemplate</type>
         <definition>Tensor2DTemplate faiss::nn::Tensor2DTemplate&lt; T &gt;::column</definition>
         <argsstring>(size_t j) const</argsstring>
         <name>column</name>

@@ -1,0 +1,269 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1IVFRaBitQSSDSearchParameters" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::IVFRaBitQSSDSearchParameters</compoundname>
+    <basecompoundref refid="structfaiss_1_1SearchParametersIVF" prot="public" virt="non-virtual">faiss::SearchParametersIVF</basecompoundref>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1IVFRaBitQSSDSearchParameters_1a3691ca3aa30f47b27aeadf779e63c1ee" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::IVFRaBitQSSDSearchParameters::use_hacc</definition>
+        <argsstring></argsstring>
+        <name>use_hacc</name>
+        <qualifiedname>faiss::IVFRaBitQSSDSearchParameters::use_hacc</qualifiedname>
+        <initializer>= true</initializer>
+        <briefdescription>
+<para>overrides <ref refid="structfaiss_1_1IndexIVFRaBitQSSD_1a08101fcf325c514e630850dae1651901" kindref="member">IndexIVFRaBitQSSD::use_hacc</ref> </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVFRaBitQSSD.h" line="23" column="10" bodyfile="faiss/IndexIVFRaBitQSSD.h" bodystart="23" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1IVFRaBitQSSDSearchParameters_1aa7af94ad1fad09d294e1f30c36f2a96d" prot="public" static="no" mutable="no">
+        <type>float</type>
+        <definition>float faiss::IVFRaBitQSSDSearchParameters::drain_alpha</definition>
+        <argsstring></argsstring>
+        <name>drain_alpha</name>
+        <qualifiedname>faiss::IVFRaBitQSSDSearchParameters::drain_alpha</qualifiedname>
+        <initializer>= 1.0f</initializer>
+        <briefdescription>
+<para>overrides <ref refid="structfaiss_1_1IndexIVFRaBitQSSD_1a0e77736935b6b59485f1d0bd1330adb9" kindref="member">IndexIVFRaBitQSSD::drain_alpha</ref> </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVFRaBitQSSD.h" line="25" column="11" bodyfile="faiss/IndexIVFRaBitQSSD.h" bodystart="25" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1IVFRaBitQSSDSearchParameters_1af59502fd5b20e82dec853b7629399ded" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::IVFRaBitQSSDSearchParameters::qd_per_thread</definition>
+        <argsstring></argsstring>
+        <name>qd_per_thread</name>
+        <qualifiedname>faiss::IVFRaBitQSSDSearchParameters::qd_per_thread</qualifiedname>
+        <initializer>= 16</initializer>
+        <briefdescription>
+<para>overrides <ref refid="structfaiss_1_1IndexIVFRaBitQSSD_1a805248d36d249a671c57e9000905a0a8" kindref="member">IndexIVFRaBitQSSD::qd_per_thread</ref> </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVFRaBitQSSD.h" line="27" column="12" bodyfile="faiss/IndexIVFRaBitQSSD.h" bodystart="27" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SearchParametersIVF_1a8367077ad30dca0bf5cc4daa6ee195e7" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::SearchParametersIVF::nprobe</definition>
+        <argsstring></argsstring>
+        <name>nprobe</name>
+        <qualifiedname>faiss::SearchParametersIVF::nprobe</qualifiedname>
+        <initializer>= 1</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>number of probes at query time </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVF.h" line="97" column="12" bodyfile="faiss/IndexIVF.h" bodystart="97" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SearchParametersIVF_1a788469f3fe0e143365f6d5637e249a1b" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::SearchParametersIVF::max_codes</definition>
+        <argsstring></argsstring>
+        <name>max_codes</name>
+        <qualifiedname>faiss::SearchParametersIVF::max_codes</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Code budget per query; 0 means unlimited. Generic IVF k-NN supports it in parallel_mode 0 and 3, and generic IVF range search in mode 0. Range search limits each list prefix to the remaining budget and charges only the distances computed by the scanner. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVF.h" line="102" column="12" bodyfile="faiss/IndexIVF.h" bodystart="102" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SearchParametersIVF_1a9792e2394117a6602cf576cbbfc889e0" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::SearchParametersIVF::max_lists_num</definition>
+        <argsstring></argsstring>
+        <name>max_lists_num</name>
+        <qualifiedname>faiss::SearchParametersIVF::max_lists_num</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>FastScan k-NN only: maximum number of inverted lists to visit. 0 means unlimited, i.e. bounded only by nprobe. When set together with max_codes, either budget may stop the scan. With ensure_topk_full, this limit is treated as at least k lists. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVF.h" line="108" column="12" bodyfile="faiss/IndexIVF.h" bodystart="108" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SearchParametersIVF_1a04fdb1d7439e158e3ae1696a6e38e355" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::SearchParametersIVF::ensure_topk_full</definition>
+        <argsstring></argsstring>
+        <name>ensure_topk_full</name>
+        <qualifiedname>faiss::SearchParametersIVF::ensure_topk_full</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>For k-NN search, make small early-stop budgets less aggressive: max_codes is treated as at least k post-IDSelector scans. Supported by generic IVF in parallel_mode 0 and 3, and by FastScan k-NN implementations 10 and 11. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVF.h" line="114" column="10" bodyfile="faiss/IndexIVF.h" bodystart="114" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SearchParametersIVF_1a893b527d1d6a4cee0159684e1d6a7aa7" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::SearchParametersIVF::max_empty_result_buckets</definition>
+        <argsstring></argsstring>
+        <name>max_empty_result_buckets</name>
+        <qualifiedname>faiss::SearchParametersIVF::max_empty_result_buckets</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Range-search only: stop after this many consecutive probed lists add no in-radius results. 0 disables the heuristic. This trades recall for less work. Supported in parallel_mode 0; FastScan range search uses implementation 10 for this option. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVF.h" line="120" column="12" bodyfile="faiss/IndexIVF.h" bodystart="120" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SearchParametersIVF_1aaa60f054f435057ccb9738c86bf31bd6" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::SearchParametersIVF::sel_after_distance</definition>
+        <argsstring></argsstring>
+        <name>sel_after_distance</name>
+        <qualifiedname>faiss::SearchParametersIVF::sel_after_distance</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>k-NN only: test the <ref refid="structfaiss_1_1IDSelector" kindref="compound">IDSelector</ref> only on codes whose distance would enter the result heap. Faster when the selector costs more than a distance and accepts most codes; slower when it rejects most codes.</para>
+<para>is_member must return the same answer for an id during the whole search. Then the results are the same with or without this option, so a scan that does not implement it ignores it. With it, IndexIVFStats::ndis counts every scanned code.</para>
+<para>Only the batched IVF-SQ scan implements it, and only with unlimited max_codes. The uniform, TurboQuant and 0-bit SQ types and the other IVF indexes test the selector first. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVF.h" line="134" column="10" bodyfile="faiss/IndexIVF.h" bodystart="134" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SearchParametersIVF_1aa2506404e1b9a40cd3f76dd4c903c922" prot="public" static="no" mutable="no">
+        <type><ref refid="structfaiss_1_1SearchParameters" kindref="compound">SearchParameters</ref> *</type>
+        <definition>SearchParameters* faiss::SearchParametersIVF::quantizer_params</definition>
+        <argsstring></argsstring>
+        <name>quantizer_params</name>
+        <qualifiedname>faiss::SearchParametersIVF::quantizer_params</qualifiedname>
+        <initializer>= nullptr</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVF.h" line="136" column="22" bodyfile="faiss/IndexIVF.h" bodystart="136" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SearchParametersIVF_1af9194acd1c6c94c1d2edaf26ce54a9d8" prot="public" static="no" mutable="no">
+        <type>void *</type>
+        <definition>void* faiss::SearchParametersIVF::inverted_list_context</definition>
+        <argsstring></argsstring>
+        <name>inverted_list_context</name>
+        <qualifiedname>faiss::SearchParametersIVF::inverted_list_context</qualifiedname>
+        <initializer>= nullptr</initializer>
+        <briefdescription>
+<para>context object to pass to <ref refid="structfaiss_1_1InvertedLists" kindref="compound">InvertedLists</ref> </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVF.h" line="138" column="10" bodyfile="faiss/IndexIVF.h" bodystart="138" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SearchParameters_1a85e6514f1599673eb1cf3d0276f00e3a" prot="public" static="no" mutable="no">
+        <type><ref refid="structfaiss_1_1IDSelector" kindref="compound">IDSelector</ref> *</type>
+        <definition>IDSelector* faiss::SearchParameters::sel</definition>
+        <argsstring></argsstring>
+        <name>sel</name>
+        <qualifiedname>faiss::SearchParameters::sel</qualifiedname>
+        <initializer>= nullptr</initializer>
+        <briefdescription>
+<para>if non-null, only these IDs will be considered during search. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Index.h" line="94" column="16" bodyfile="faiss/Index.h" bodystart="94" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <inheritancegraph>
+      <node id="2">
+        <label>IVFSearchParameters</label>
+        <link refid="structfaiss_1_1SearchParametersIVF"/>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="1">
+        <label>faiss::IVFRaBitQSSDSearchParameters</label>
+        <link refid="structfaiss_1_1IVFRaBitQSSDSearchParameters"/>
+        <childnode refid="2" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="3">
+        <label>faiss::SearchParameters</label>
+        <link refid="structfaiss_1_1SearchParameters"/>
+      </node>
+    </inheritancegraph>
+    <collaborationgraph>
+      <node id="2">
+        <label>IVFSearchParameters</label>
+        <link refid="structfaiss_1_1SearchParametersIVF"/>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+        <childnode refid="3" relation="usage">
+          <edgelabel>quantizer_params</edgelabel>
+        </childnode>
+      </node>
+      <node id="4">
+        <label>faiss::IDSelector</label>
+        <link refid="structfaiss_1_1IDSelector"/>
+      </node>
+      <node id="1">
+        <label>faiss::IVFRaBitQSSDSearchParameters</label>
+        <link refid="structfaiss_1_1IVFRaBitQSSDSearchParameters"/>
+        <childnode refid="2" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="3">
+        <label>faiss::SearchParameters</label>
+        <link refid="structfaiss_1_1SearchParameters"/>
+        <childnode refid="4" relation="usage">
+          <edgelabel>sel</edgelabel>
+        </childnode>
+      </node>
+    </collaborationgraph>
+    <location file="faiss/IndexIVFRaBitQSSD.h" line="21" column="1" bodyfile="faiss/IndexIVFRaBitQSSD.h" bodystart="21" bodyend="28"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1IVFRaBitQSSDSearchParameters_1aa7af94ad1fad09d294e1f30c36f2a96d" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>drain_alpha</name></member>
+      <member refid="structfaiss_1_1SearchParametersIVF_1a04fdb1d7439e158e3ae1696a6e38e355" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>ensure_topk_full</name></member>
+      <member refid="structfaiss_1_1SearchParametersIVF_1af9194acd1c6c94c1d2edaf26ce54a9d8" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>inverted_list_context</name></member>
+      <member refid="structfaiss_1_1SearchParametersIVF_1a788469f3fe0e143365f6d5637e249a1b" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>max_codes</name></member>
+      <member refid="structfaiss_1_1SearchParametersIVF_1a893b527d1d6a4cee0159684e1d6a7aa7" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>max_empty_result_buckets</name></member>
+      <member refid="structfaiss_1_1SearchParametersIVF_1a9792e2394117a6602cf576cbbfc889e0" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>max_lists_num</name></member>
+      <member refid="structfaiss_1_1SearchParametersIVF_1a8367077ad30dca0bf5cc4daa6ee195e7" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>nprobe</name></member>
+      <member refid="structfaiss_1_1IVFRaBitQSSDSearchParameters_1af59502fd5b20e82dec853b7629399ded" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>qd_per_thread</name></member>
+      <member refid="structfaiss_1_1SearchParametersIVF_1aa2506404e1b9a40cd3f76dd4c903c922" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>quantizer_params</name></member>
+      <member refid="structfaiss_1_1SearchParameters_1a85e6514f1599673eb1cf3d0276f00e3a" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>sel</name></member>
+      <member refid="structfaiss_1_1SearchParametersIVF_1aaa60f054f435057ccb9738c86bf31bd6" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>sel_after_distance</name></member>
+      <member refid="structfaiss_1_1IVFRaBitQSSDSearchParameters_1a3691ca3aa30f47b27aeadf779e63c1ee" prot="public" virt="non-virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>use_hacc</name></member>
+      <member refid="structfaiss_1_1SearchParameters_1a8642013315dc5f9e4e6dd603c89b29ae" prot="public" virt="virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>~SearchParameters</name></member>
+      <member refid="structfaiss_1_1SearchParametersIVF_1ab03d390a3bbb120e23304fe3794c04df" prot="public" virt="virtual"><scope>faiss::IVFRaBitQSSDSearchParameters</scope><name>~SearchParametersIVF</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

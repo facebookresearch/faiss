@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1ScannerMixIn" kind="struct" language="C++" prot="public">
     <compoundname>faiss::ScannerMixIn</compoundname>
     <basecompoundref refid="structfaiss_1_1FastScanCodeScanner" prot="public" virt="non-virtual">faiss::FastScanCodeScanner</basecompoundref>
@@ -64,7 +64,7 @@
         <qualifiedname>faiss::ScannerMixIn::handler</qualifiedname>
         <reimplements refid="structfaiss_1_1FastScanCodeScanner_1a0af7645f58fb55f768d90363ba3b3fd2">handler</reimplements>
         <briefdescription>
-<para>Access the underlying result handler (for begin/end/normalizer calls) </para>
+<para>Access the underlying result handler (for begin/end/normalizer calls). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -112,7 +112,7 @@
           <declname>block_stride</declname>
         </param>
         <briefdescription>
-<para>Run the search_1 accumulation loop (bbs &gt; 32, multi-BB kernel) </para>
+<para>Run the search_1 accumulation loop (bbs &gt; 32, multi-BB kernel). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -156,7 +156,7 @@
           <declname>block_stride</declname>
         </param>
         <briefdescription>
-<para>Run the QBS accumulation loop (bbs == 32) </para>
+<para>Run the QBS accumulation loop (bbs == 32). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>

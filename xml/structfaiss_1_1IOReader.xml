@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1IOReader" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::IOReader</compoundname>
     <derivedcompoundref refid="structPyCallbackIOReader" prot="public" virt="non-virtual">PyCallbackIOReader</derivedcompoundref>
@@ -31,10 +31,10 @@
         <argsstring>(void *ptr, size_t size, size_t nitems)=0</argsstring>
         <name>operator()</name>
         <qualifiedname>faiss::IOReader::operator()</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1VectorIOReader_1a7eb8ab296df82e601420c5073f19fa43">operator()</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1FileIOReader_1a7b255677a3b90783243ca666d2613a06">operator()</reimplementedby>
         <reimplementedby refid="structfaiss_1_1BufferedIOReader_1aaa0d9fcd666e0b6f8f4b9751f78228da">operator()</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1FileIOReader_1a7b255677a3b90783243ca666d2613a06">operator()</reimplementedby>
         <reimplementedby refid="structfaiss_1_1MappedFileIOReader_1a84447096d23cc9f28f4e080292a153d6">operator()</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1VectorIOReader_1a7eb8ab296df82e601420c5073f19fa43">operator()</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ZeroCopyIOReader_1a51c2b32ab4e44ee1b1b4e3279f0bc9b6">operator()</reimplementedby>
         <reimplementedby refid="structPyCallbackIOReader_1a4224ba74d895e3026d40ecf4a13d2c3d">operator()</reimplementedby>
         <param>

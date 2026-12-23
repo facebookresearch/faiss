@@ -1,10 +1,10 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1ivflib" kind="namespace" language="C++">
     <compoundname>faiss::ivflib</compoundname>
-    <innerclass refid="structfaiss_1_1ivflib_1_1DefaultShardingFunction" prot="public">faiss::ivflib::DefaultShardingFunction</innerclass>
-    <innerclass refid="structfaiss_1_1ivflib_1_1ShardingFunction" prot="public">faiss::ivflib::ShardingFunction</innerclass>
     <innerclass refid="structfaiss_1_1ivflib_1_1SlidingIndexWindow" prot="public">faiss::ivflib::SlidingIndexWindow</innerclass>
+    <innerclass refid="structfaiss_1_1ivflib_1_1ShardingFunction" prot="public">faiss::ivflib::ShardingFunction</innerclass>
+    <innerclass refid="structfaiss_1_1ivflib_1_1DefaultShardingFunction" prot="public">faiss::ivflib::DefaultShardingFunction</innerclass>
     <sectiondef kind="func">
       <memberdef kind="function" id="IVFlib_8h_1aeb9efc826d09730a24d5f3b179222033" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -160,7 +160,7 @@
           <declname>n</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>centroid_ids</declname>
         </param>
         <briefdescription>
@@ -198,15 +198,15 @@
           <declname>distances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>labels</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>query_centroid_ids</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>result_centroid_ids</declname>
         </param>
         <briefdescription>
@@ -236,7 +236,7 @@
           <declname>i1</declname>
         </param>
         <briefdescription>
-<para>Get a subset of inverted lists [i0, i1) </para>
+<para>Get a subset of inverted lists [i0, i1). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -286,7 +286,7 @@
           <declname>index</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -294,7 +294,7 @@
           <declname>x</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>k</declname>
         </param>
         <param>
@@ -302,11 +302,11 @@
           <declname>distances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>labels</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1SearchParametersIVF" kindref="compound">IVFSearchParameters</ref> *</type>
+          <type>const IVFSearchParameters *</type>
           <declname>params</declname>
         </param>
         <param>
@@ -344,7 +344,7 @@
           <declname>index</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -352,7 +352,7 @@
           <declname>x</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>k</declname>
         </param>
         <param>
@@ -360,7 +360,7 @@
           <declname>distances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>labels</declname>
         </param>
         <param>
@@ -387,7 +387,7 @@
           <declname>index</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -403,7 +403,7 @@
           <declname>result</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1SearchParametersIVF" kindref="compound">IVFSearchParameters</ref> *</type>
+          <type>const IVFSearchParameters *</type>
           <declname>params</declname>
         </param>
         <param>
@@ -505,14 +505,14 @@
         </inbodydescription>
         <location file="faiss/IVFlib.h" line="180" column="6" declfile="faiss/IVFlib.h" declline="180" declcolumn="6"/>
       </memberdef>
-      <memberdef kind="function" id="IVFlib_8h_1a75fc271debbf354dbf739b8cffc8a725" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="IVFlib_8h_1a10ff2f65d0784726b3d76c8d8fa879a2" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::ivflib::shard_ivf_index_centroids</definition>
-        <argsstring>(IndexIVF *index, int64_t shard_count=20, const std::string &amp;filename_template=&quot;shard.%d.index&quot;, ShardingFunction *sharding_function=nullptr, bool generate_ids=false)</argsstring>
+        <argsstring>(Index *index, int64_t shard_count=20, const std::string &amp;filename_template=&quot;shard.%d.index&quot;, ShardingFunction *sharding_function=nullptr, bool generate_ids=false)</argsstring>
         <name>shard_ivf_index_centroids</name>
         <qualifiedname>faiss::ivflib::shard_ivf_index_centroids</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1IndexIVF" kindref="compound">IndexIVF</ref> *</type>
+          <type><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> *</type>
           <declname>index</declname>
         </param>
         <param>
@@ -544,7 +544,7 @@
 <parametername>index</parametername>
 </parameternamelist>
 <parameterdescription>
-<para>The IVF index containing centroids to shard. </para>
+<para>The IVF index containing centroids to shard: an <ref refid="structfaiss_1_1IndexIVF" kindref="compound">IndexIVF</ref>, or an <ref refid="structfaiss_1_1IndexPreTransform" kindref="compound">IndexPreTransform</ref> whose sub-index is an <ref refid="structfaiss_1_1IndexIVF" kindref="compound">IndexIVF</ref>. Each shard of an <ref refid="structfaiss_1_1IndexPreTransform" kindref="compound">IndexPreTransform</ref> is an <ref refid="structfaiss_1_1IndexPreTransform" kindref="compound">IndexPreTransform</ref> with a copy of the transform chain. </para>
 </parameterdescription>
 </parameteritem>
 <parameteritem>
@@ -586,7 +586,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IVFlib.h" line="213" column="6" declfile="faiss/IVFlib.h" declline="213" declcolumn="6"/>
+        <location file="faiss/IVFlib.h" line="217" column="6" declfile="faiss/IVFlib.h" declline="217" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="IVFlib_8h_1a7386ca19b896152c0af3d9ae4edf45c3" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -624,7 +624,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IVFlib.h" line="220" column="6" declfile="faiss/IVFlib.h" declline="220" declcolumn="6"/>
+        <location file="faiss/IVFlib.h" line="224" column="6" declfile="faiss/IVFlib.h" declline="224" declcolumn="6"/>
       </memberdef>
     </sectiondef>
     <briefdescription>

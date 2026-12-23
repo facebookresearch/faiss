@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1gpu_1_1AllocRequest" kind="struct" language="C++" prot="public">
     <compoundname>faiss::gpu::AllocRequest</compoundname>
     <basecompoundref refid="structfaiss_1_1gpu_1_1AllocInfo" prot="public" virt="non-virtual">faiss::gpu::AllocInfo</basecompoundref>
@@ -109,7 +109,7 @@
         <name>AllocRequest</name>
         <qualifiedname>faiss::gpu::AllocRequest::AllocRequest</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1gpu_1_1AllocInfo" kindref="compound">AllocInfo</ref> &amp;</type>
+          <type>const AllocInfo &amp;</type>
           <declname>info</declname>
         </param>
         <param>

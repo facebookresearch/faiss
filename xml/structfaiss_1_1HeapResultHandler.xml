@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
-  <compounddef id="structfaiss_1_1HeapResultHandler" kind="struct" language="C++" prot="public">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1HeapResultHandler" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::HeapResultHandler</compoundname>
     <basecompoundref refid="structfaiss_1_1ResultHandlerT" prot="public" virt="non-virtual">faiss::ResultHandlerT&lt; C &gt;</basecompoundref>
     <templateparamlist>
@@ -27,7 +27,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="265" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="265" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="371" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="371" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="structfaiss_1_1HeapResultHandler_1aea8940d083e037ea6f056958e451d820" prot="public" static="no">
         <type>typename C::TI</type>
@@ -41,7 +41,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="266" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="266" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="372" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="372" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-attrib">
@@ -57,7 +57,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="268" column="12" bodyfile="faiss/impl/ResultHandler.h" bodystart="268" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="374" column="12" bodyfile="faiss/impl/ResultHandler.h" bodystart="374" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1HeapResultHandler_1a3ef214979a249b2073e5354027ab320b" prot="public" static="no" mutable="no">
         <type>T *</type>
@@ -71,7 +71,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="270" column="7" bodyfile="faiss/impl/ResultHandler.h" bodystart="270" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="376" column="7" bodyfile="faiss/impl/ResultHandler.h" bodystart="376" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1HeapResultHandler_1ad5b6e362a916f08077f613cf588c620c" prot="public" static="no" mutable="no">
         <type>TI *</type>
@@ -85,11 +85,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="271" column="8" bodyfile="faiss/impl/ResultHandler.h" bodystart="271" bodyend="-1"/>
+        <location file="faiss/impl/ResultHandler.h" line="377" column="8" bodyfile="faiss/impl/ResultHandler.h" bodystart="377" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1ResultHandlerUnordered_1a1ada12ca763782120f2c1b8bc47c2584" prot="public" static="no" mutable="no">
-        <type>C::T</type>
-        <definition>C::T  faiss::ResultHandlerUnordered&lt; C::T , C::TI  &gt;::threshold</definition>
+        <type>T</type>
+        <definition>T faiss::ResultHandlerUnordered&lt; T, TI &gt;::threshold</definition>
         <argsstring></argsstring>
         <name>threshold</name>
         <qualifiedname>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;::threshold</qualifiedname>
@@ -103,7 +103,7 @@
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1ResultHandlerUnordered_1a4f036aa994636a558a6815ed4cb97015" prot="public" static="no" mutable="no">
         <type><ref refid="structfaiss_1_1InvertedListScannerStats" kindref="compound">InvertedListScannerStats</ref></type>
-        <definition>InvertedListScannerStats faiss::ResultHandlerUnordered&lt; C::T , C::TI  &gt;::stats</definition>
+        <definition>InvertedListScannerStats faiss::ResultHandlerUnordered&lt; T, TI &gt;::stats</definition>
         <argsstring></argsstring>
         <name>stats</name>
         <qualifiedname>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;::stats</qualifiedname>
@@ -141,15 +141,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="273" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="273" bodyend="278"/>
+        <location file="faiss/impl/ResultHandler.h" line="379" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="379" bodyend="384"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1HeapResultHandler_1ae9eeac3c217d4cd935e8c05a276057f7" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="virtual">
+      <memberdef kind="function" id="structfaiss_1_1HeapResultHandler_1ae9eeac3c217d4cd935e8c05a276057f7" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="non-virtual">
         <type>bool</type>
         <definition>bool faiss::HeapResultHandler&lt; C, use_sel &gt;::add_result</definition>
         <argsstring>(T dis, TI idx) final</argsstring>
         <name>add_result</name>
         <qualifiedname>faiss::HeapResultHandler::add_result</qualifiedname>
-        <reimplements refid="structfaiss_1_1ResultHandlerUnordered_1ab45ce5bc55959438c08d17c785c22320">add_result</reimplements>
         <param>
           <type>T</type>
           <declname>dis</declname>
@@ -165,7 +164,29 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/ResultHandler.h" line="281" column="10" bodyfile="faiss/impl/ResultHandler.h" bodystart="281" bodyend="288"/>
+        <location file="faiss/impl/ResultHandler.h" line="387" column="10" bodyfile="faiss/impl/ResultHandler.h" bodystart="387" bodyend="394"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1ResultHandlerUnordered_1ab45ce5bc55959438c08d17c785c22320" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>bool</type>
+        <definition>virtual bool faiss::ResultHandlerUnordered&lt; T, TI &gt;::add_result</definition>
+        <argsstring>(T dis, TI idx)=0</argsstring>
+        <name>add_result</name>
+        <qualifiedname>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;::add_result</qualifiedname>
+        <param>
+          <type>T</type>
+          <declname>dis</declname>
+        </param>
+        <param>
+          <type>TI</type>
+          <declname>idx</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="38" column="18"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -173,10 +194,6 @@
     <detaileddescription>
     </detaileddescription>
     <inheritancegraph>
-      <node id="3">
-        <label>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;</label>
-        <link refid="structfaiss_1_1ResultHandlerUnordered"/>
-      </node>
       <node id="1">
         <label>faiss::HeapResultHandler&lt; C, use_sel &gt;</label>
         <link refid="structfaiss_1_1HeapResultHandler"/>
@@ -189,15 +206,12 @@
         <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
-    </inheritancegraph>
-    <collaborationgraph>
       <node id="3">
         <label>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;</label>
         <link refid="structfaiss_1_1ResultHandlerUnordered"/>
-        <childnode refid="4" relation="usage">
-          <edgelabel>stats</edgelabel>
-        </childnode>
       </node>
+    </inheritancegraph>
+    <collaborationgraph>
       <node id="1">
         <label>faiss::HeapResultHandler&lt; C, use_sel &gt;</label>
         <link refid="structfaiss_1_1HeapResultHandler"/>
@@ -214,10 +228,18 @@
         <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
+      <node id="3">
+        <label>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;</label>
+        <link refid="structfaiss_1_1ResultHandlerUnordered"/>
+        <childnode refid="4" relation="usage">
+          <edgelabel>stats</edgelabel>
+        </childnode>
+      </node>
     </collaborationgraph>
-    <location file="faiss/impl/ResultHandler.h" line="264" column="1" bodyfile="faiss/impl/ResultHandler.h" bodystart="264" bodyend="289"/>
+    <location file="faiss/impl/ResultHandler.h" line="370" column="1" bodyfile="faiss/impl/ResultHandler.h" bodystart="370" bodyend="395"/>
     <listofallmembers>
-      <member refid="structfaiss_1_1HeapResultHandler_1ae9eeac3c217d4cd935e8c05a276057f7" prot="public" virt="virtual"><scope>faiss::HeapResultHandler</scope><name>add_result</name></member>
+      <member refid="structfaiss_1_1HeapResultHandler_1ae9eeac3c217d4cd935e8c05a276057f7" prot="public" virt="non-virtual"><scope>faiss::HeapResultHandler</scope><name>add_result</name></member>
+      <member refid="structfaiss_1_1ResultHandlerUnordered_1ab45ce5bc55959438c08d17c785c22320" prot="public" virt="pure-virtual" ambiguityscope="faiss::ResultHandlerT::"><scope>faiss::HeapResultHandler</scope><name>add_result</name></member>
       <member refid="structfaiss_1_1HeapResultHandler_1a3ef214979a249b2073e5354027ab320b" prot="public" virt="non-virtual"><scope>faiss::HeapResultHandler</scope><name>heap_dis</name></member>
       <member refid="structfaiss_1_1HeapResultHandler_1ad5b6e362a916f08077f613cf588c620c" prot="public" virt="non-virtual"><scope>faiss::HeapResultHandler</scope><name>heap_ids</name></member>
       <member refid="structfaiss_1_1HeapResultHandler_1a384ebd774cfcc73532248368c570bcb3" prot="public" virt="non-virtual"><scope>faiss::HeapResultHandler</scope><name>HeapResultHandler</name></member>

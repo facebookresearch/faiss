@@ -1,0 +1,98 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1detail_1_1GenHammingComputer32__x86" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::detail::GenHammingComputer32_x86</compoundname>
+    <templateparamlist>
+      <param>
+        <type>SIMDLevel</type>
+        <declname>SL</declname>
+        <defname>SL</defname>
+      </param>
+    </templateparamlist>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1GenHammingComputer32__x86_1a37dc5ffeda652ff2c5b6daa5f75410f0" prot="public" static="no" mutable="no">
+        <type>__m256i</type>
+        <definition>__m256i faiss::detail::GenHammingComputer32_x86&lt; SL &gt;::a</definition>
+        <argsstring></argsstring>
+        <name>a</name>
+        <qualifiedname>faiss::detail::GenHammingComputer32_x86::a</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="177" column="13" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="177" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1GenHammingComputer32__x86_1a1f1a8db830657ff7be72f04b4bb7af40" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>faiss::detail::GenHammingComputer32_x86&lt; SL &gt;::GenHammingComputer32_x86</definition>
+        <argsstring>(const uint8_t *a8, FAISS_MAYBE_UNUSED int code_size)</argsstring>
+        <name>GenHammingComputer32_x86</name>
+        <qualifiedname>faiss::detail::GenHammingComputer32_x86::GenHammingComputer32_x86</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>a8</declname>
+        </param>
+        <param>
+          <type>FAISS_MAYBE_UNUSED int</type>
+          <declname>code_size</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="179" column="5" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="179" bodyend="184"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1GenHammingComputer32__x86_1a0dd7fb974bb6f41b3308be17008bca07" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>int faiss::detail::GenHammingComputer32_x86&lt; SL &gt;::hamming</definition>
+        <argsstring>(const uint8_t *b8) const</argsstring>
+        <name>hamming</name>
+        <qualifiedname>faiss::detail::GenHammingComputer32_x86::hamming</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>b8</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="186" column="16" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="186" bodyend="191"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-static-func">
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1GenHammingComputer32__x86_1abf3ce86860cae78f20ebcc449e1a1b35" prot="public" static="yes" constexpr="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>static constexpr int faiss::detail::GenHammingComputer32_x86&lt; SL &gt;::get_code_size</definition>
+        <argsstring>()</argsstring>
+        <name>get_code_size</name>
+        <qualifiedname>faiss::detail::GenHammingComputer32_x86::get_code_size</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="193" column="33" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="193" bodyend="195"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/utils/hamming_distance/hamming_computer-avx512.h" line="176" column="1" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx512.h" bodystart="176" bodyend="196"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputer32__x86_1a37dc5ffeda652ff2c5b6daa5f75410f0" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputer32_x86</scope><name>a</name></member>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputer32__x86_1a1f1a8db830657ff7be72f04b4bb7af40" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputer32_x86</scope><name>GenHammingComputer32_x86</name></member>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputer32__x86_1abf3ce86860cae78f20ebcc449e1a1b35" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputer32_x86</scope><name>get_code_size</name></member>
+      <member refid="structfaiss_1_1detail_1_1GenHammingComputer32__x86_1a0dd7fb974bb6f41b3308be17008bca07" prot="public" virt="non-virtual"><scope>faiss::detail::GenHammingComputer32_x86</scope><name>hamming</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

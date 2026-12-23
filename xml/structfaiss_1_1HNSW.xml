@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1HNSW" kind="struct" language="C++" prot="public">
     <compoundname>faiss::HNSW</compoundname>
     <innerclass refid="structfaiss_1_1HNSW_1_1NodeDistCloserT" prot="public">faiss::HNSW::NodeDistCloserT</innerclass>
@@ -83,7 +83,7 @@
         <location file="faiss/impl/HNSW.h" line="71" column="5" bodyfile="faiss/impl/HNSW.h" bodystart="71" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="structfaiss_1_1HNSW_1aa30cd1bc43d4bceff7119f0bc4d17e37" prot="public" static="no">
-        <type><ref refid="structfaiss_1_1CMax" kindref="compound">C_distance</ref></type>
+        <type>C_distance</type>
         <definition>using faiss::HNSW::C =  C_distance</definition>
         <argsstring></argsstring>
         <name>C</name>
@@ -111,7 +111,7 @@
         <location file="faiss/impl/HNSW.h" line="77" column="23" bodyfile="faiss/impl/HNSW.h" bodystart="77" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="structfaiss_1_1HNSW_1a7d8d1b7a0f6158f70a4aff5289c5f246" prot="public" static="no">
-        <type><ref refid="structfaiss_1_1HNSW_1_1NodeDistCloserT" kindref="compound">NodeDistCloserT</ref>&lt; <ref refid="structfaiss_1_1CMax" kindref="compound">C_distance</ref> &gt;</type>
+        <type><ref refid="structfaiss_1_1HNSW_1_1NodeDistCloserT" kindref="compound">NodeDistCloserT</ref>&lt; C_distance &gt;</type>
         <definition>using faiss::HNSW::NodeDistCloser =  NodeDistCloserT&lt;C_distance&gt;</definition>
         <argsstring></argsstring>
         <name>NodeDistCloser</name>
@@ -125,7 +125,7 @@
         <location file="faiss/impl/HNSW.h" line="110" column="5" bodyfile="faiss/impl/HNSW.h" bodystart="110" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="structfaiss_1_1HNSW_1a30f48260adce160b36765213c37c298d" prot="public" static="no">
-        <type><ref refid="structfaiss_1_1HNSW_1_1NodeDistFartherT" kindref="compound">NodeDistFartherT</ref>&lt; <ref refid="structfaiss_1_1CMax" kindref="compound">C_distance</ref> &gt;</type>
+        <type><ref refid="structfaiss_1_1HNSW_1_1NodeDistFartherT" kindref="compound">NodeDistFartherT</ref>&lt; C_distance &gt;</type>
         <definition>using faiss::HNSW::NodeDistFarther =  NodeDistFartherT&lt;C_distance&gt;</definition>
         <argsstring></argsstring>
         <name>NodeDistFarther</name>
@@ -170,9 +170,9 @@
         </inbodydescription>
         <location file="faiss/impl/HNSW.h" line="118" column="17" bodyfile="faiss/impl/HNSW.h" bodystart="118" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1HNSW_1a44847954c98957404829182c7db1b8af" prot="public" static="no" mutable="no">
-        <type>std::vector&lt; int &gt;</type>
-        <definition>std::vector&lt;int&gt; faiss::HNSW::levels</definition>
+      <memberdef kind="variable" id="structfaiss_1_1HNSW_1adc18fb40f3d9b7c4309db902f1cc2405" prot="public" static="no" mutable="no">
+        <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref>&lt; int &gt;</type>
+        <definition>MaybeOwnedVector&lt;int&gt; faiss::HNSW::levels</definition>
         <argsstring></argsstring>
         <name>levels</name>
         <qualifiedname>faiss::HNSW::levels</qualifiedname>
@@ -183,11 +183,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/HNSW.h" line="121" column="17" bodyfile="faiss/impl/HNSW.h" bodystart="121" bodyend="-1"/>
+        <location file="faiss/impl/HNSW.h" line="121" column="22" bodyfile="faiss/impl/HNSW.h" bodystart="121" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1HNSW_1a0b456c521194903b29ce7c157539d771" prot="public" static="no" mutable="no">
-        <type>std::vector&lt; size_t &gt;</type>
-        <definition>std::vector&lt;size_t&gt; faiss::HNSW::offsets</definition>
+      <memberdef kind="variable" id="structfaiss_1_1HNSW_1a84fcf60a906bf7a782650095e3575db6" prot="public" static="no" mutable="no">
+        <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref>&lt; size_t &gt;</type>
+        <definition>MaybeOwnedVector&lt;size_t&gt; faiss::HNSW::offsets</definition>
         <argsstring></argsstring>
         <name>offsets</name>
         <qualifiedname>faiss::HNSW::offsets</qualifiedname>
@@ -198,7 +198,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/HNSW.h" line="125" column="17" bodyfile="faiss/impl/HNSW.h" bodystart="125" bodyend="-1"/>
+        <location file="faiss/impl/HNSW.h" line="125" column="22" bodyfile="faiss/impl/HNSW.h" bodystart="125" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1HNSW_1aedac64067c015215bfccdc33918bc353" prot="public" static="no" mutable="no">
         <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref>&lt; <ref refid="structfaiss_1_1HNSW_1a382cd6d2641ad241e804c1fa4d2b03c6" kindref="member">storage_idx_t</ref> &gt;</type>
@@ -479,7 +479,7 @@
         <name>neighbor_range</name>
         <qualifiedname>faiss::HNSW::neighbor_range</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>no</declname>
         </param>
         <param>
@@ -695,7 +695,7 @@
           <declname>index</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref> &amp;</type>
+          <type>ResultHandler &amp;</type>
           <declname>res</declname>
         </param>
         <param>
@@ -728,11 +728,11 @@
           <declname>qdis</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref> &amp;</type>
+          <type>ResultHandler &amp;</type>
           <declname>res</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>nprobe</declname>
         </param>
         <param>
@@ -849,7 +849,7 @@
         <name>permute_entries</name>
         <qualifiedname>faiss::HNSW::permute_entries</qualifiedname>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>map</declname>
         </param>
         <briefdescription>
@@ -865,8 +865,8 @@
       <memberdef kind="function" id="structfaiss_1_1HNSW_1a7352de34016a15677b1cfd103e0fc546" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
           <param>
-            <type>class <ref refid="structfaiss_1_1CMax" kindref="compound">C</ref></type>
-            <defval><ref refid="structfaiss_1_1CMax" kindref="compound">C_distance</ref></defval>
+            <type>class C</type>
+            <defval>C_distance</defval>
           </param>
         </templateparamlist>
         <type>void</type>
@@ -879,11 +879,11 @@
           <declname>qdis</declname>
         </param>
         <param>
-          <type>std::priority_queue&lt; <ref refid="structfaiss_1_1HNSW_1_1NodeDistFartherT" kindref="compound">NodeDistFartherT</ref>&lt; <ref refid="structfaiss_1_1CMax" kindref="compound">C</ref> &gt; &gt; &amp;</type>
+          <type>std::priority_queue&lt; <ref refid="structfaiss_1_1HNSW_1_1NodeDistFartherT" kindref="compound">NodeDistFartherT</ref>&lt; C &gt; &gt; &amp;</type>
           <declname>input</declname>
         </param>
         <param>
-          <type>std::vector&lt; <ref refid="structfaiss_1_1HNSW_1_1NodeDistFartherT" kindref="compound">NodeDistFartherT</ref>&lt; <ref refid="structfaiss_1_1CMax" kindref="compound">C</ref> &gt; &gt; &amp;</type>
+          <type>std::vector&lt; <ref refid="structfaiss_1_1HNSW_1_1NodeDistFartherT" kindref="compound">NodeDistFartherT</ref>&lt; C &gt; &gt; &amp;</type>
           <declname>output</declname>
         </param>
         <param>
@@ -909,21 +909,35 @@
     <detaileddescription>
     </detaileddescription>
     <collaborationgraph>
-      <node id="2">
-        <label>faiss::MaybeOwnedVector&lt; storage_idx_t &gt;</label>
-        <link refid="structfaiss_1_1MaybeOwnedVector"/>
-      </node>
       <node id="1">
         <label>faiss::HNSW</label>
         <link refid="structfaiss_1_1HNSW"/>
         <childnode refid="2" relation="usage">
-          <edgelabel>neighbors</edgelabel>
+          <edgelabel>levels</edgelabel>
         </childnode>
         <childnode refid="3" relation="usage">
+          <edgelabel>offsets</edgelabel>
+        </childnode>
+        <childnode refid="4" relation="usage">
+          <edgelabel>neighbors</edgelabel>
+        </childnode>
+        <childnode refid="5" relation="usage">
           <edgelabel>rng</edgelabel>
         </childnode>
       </node>
+      <node id="2">
+        <label>faiss::MaybeOwnedVector&lt; int &gt;</label>
+        <link refid="structfaiss_1_1MaybeOwnedVector"/>
+      </node>
       <node id="3">
+        <label>faiss::MaybeOwnedVector&lt; size_t &gt;</label>
+        <link refid="structfaiss_1_1MaybeOwnedVector"/>
+      </node>
+      <node id="4">
+        <label>faiss::MaybeOwnedVector&lt; storage_idx_t &gt;</label>
+        <link refid="structfaiss_1_1MaybeOwnedVector"/>
+      </node>
+      <node id="5">
         <label>faiss::RandomGenerator</label>
         <link refid="structfaiss_1_1RandomGenerator"/>
       </node>
@@ -946,7 +960,7 @@
       <member refid="structfaiss_1_1HNSW_1a26710980aaca3c1c8729e5e055a42ebe" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>fill_with_random_links</name></member>
       <member refid="structfaiss_1_1HNSW_1a1fc852810a2497a8eb2c41635ec05520" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>HNSW</name></member>
       <member refid="structfaiss_1_1HNSW_1a10bb7d05fdd8504fe4a0cc288ebd590b" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>is_similarity</name></member>
-      <member refid="structfaiss_1_1HNSW_1a44847954c98957404829182c7db1b8af" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>levels</name></member>
+      <member refid="structfaiss_1_1HNSW_1adc18fb40f3d9b7c4309db902f1cc2405" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>levels</name></member>
       <member refid="structfaiss_1_1HNSW_1afba18a290f5f759a8a7a64ed35b950eb" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>max_level</name></member>
       <member refid="structfaiss_1_1HNSW_1a105707ed0eee42e61dc5cba23651783b" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>merge_reverse_links_deterministic</name></member>
       <member refid="structfaiss_1_1HNSW_1a38058dce99434348548759d0d6b0a4b4" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>nb_neighbors</name></member>
@@ -955,7 +969,7 @@
       <member refid="structfaiss_1_1HNSW_1a7354bfe0fedc510d73071ebefd37dcb2" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>Node</name></member>
       <member refid="structfaiss_1_1HNSW_1a7d8d1b7a0f6158f70a4aff5289c5f246" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>NodeDistCloser</name></member>
       <member refid="structfaiss_1_1HNSW_1a30f48260adce160b36765213c37c298d" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>NodeDistFarther</name></member>
-      <member refid="structfaiss_1_1HNSW_1a0b456c521194903b29ce7c157539d771" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>offsets</name></member>
+      <member refid="structfaiss_1_1HNSW_1a84fcf60a906bf7a782650095e3575db6" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>offsets</name></member>
       <member refid="structfaiss_1_1HNSW_1abbacf5baeb561cc994dfa5e628882a47" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>permute_entries</name></member>
       <member refid="structfaiss_1_1HNSW_1a805fdc261eb2d1fa66e6a457d7cde2a0" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>prepare_level_tab</name></member>
       <member refid="structfaiss_1_1HNSW_1a1281423ad5d779d8c71e6e61bbabd543" prot="public" virt="non-virtual"><scope>faiss::HNSW</scope><name>print_neighbor_stats</name></member>

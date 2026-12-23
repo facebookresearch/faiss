@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1ivflib_1_1ShardingFunction" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::ivflib::ShardingFunction</compoundname>
     <derivedcompoundref refid="structPyCallbackShardingFunction" prot="public" virt="non-virtual">PyCallbackShardingFunction</derivedcompoundref>
@@ -64,7 +64,7 @@
         <name>ShardingFunction</name>
         <qualifiedname>faiss::ivflib::ShardingFunction::ShardingFunction</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1ivflib_1_1ShardingFunction" kindref="compound">ShardingFunction</ref> &amp;</type>
+          <type>const ShardingFunction &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -81,7 +81,7 @@
         <name>ShardingFunction</name>
         <qualifiedname>faiss::ivflib::ShardingFunction::ShardingFunction</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1ivflib_1_1ShardingFunction" kindref="compound">ShardingFunction</ref> &amp;&amp;</type>
+          <type>ShardingFunction &amp;&amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -92,13 +92,13 @@
         <location file="faiss/IVFlib.h" line="191" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1ivflib_1_1ShardingFunction_1a9c90bb4a3f24e459bc6ead596772a34a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1ivflib_1_1ShardingFunction" kindref="compound">ShardingFunction</ref> &amp;</type>
+        <type>ShardingFunction &amp;</type>
         <definition>ShardingFunction &amp; faiss::ivflib::ShardingFunction::operator=</definition>
         <argsstring>(const ShardingFunction &amp;)=default</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::ivflib::ShardingFunction::operator=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1ivflib_1_1ShardingFunction" kindref="compound">ShardingFunction</ref> &amp;</type>
+          <type>const ShardingFunction &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -109,13 +109,13 @@
         <location file="faiss/IVFlib.h" line="192" column="22"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1ivflib_1_1ShardingFunction_1a7b7240ba0a89dde1a872fd38190da8dc" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1ivflib_1_1ShardingFunction" kindref="compound">ShardingFunction</ref> &amp;</type>
+        <type>ShardingFunction &amp;</type>
         <definition>ShardingFunction &amp; faiss::ivflib::ShardingFunction::operator=</definition>
         <argsstring>(ShardingFunction &amp;&amp;)=default</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::ivflib::ShardingFunction::operator=</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1ivflib_1_1ShardingFunction" kindref="compound">ShardingFunction</ref> &amp;&amp;</type>
+          <type>ShardingFunction &amp;&amp;</type>
         </param>
         <briefdescription>
         </briefdescription>

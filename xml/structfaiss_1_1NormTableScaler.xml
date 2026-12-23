@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1NormTableScaler" kind="struct" language="C++" prot="public">
     <compoundname>faiss::NormTableScaler</compoundname>
     <includes refid="LookupTableScaler_8h" local="no">LookupTableScaler.h</includes>
@@ -71,8 +71,8 @@
     </sectiondef>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1NormTableScaler_1a4db0edefd2bf93d2d6cda2de9e91826d" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::NormTableScaler&lt; SL &gt;::nscale</definition>
+        <type>int</type>
+        <definition>int faiss::NormTableScaler&lt; SL &gt;::nscale</definition>
         <argsstring></argsstring>
         <name>nscale</name>
         <qualifiedname>faiss::NormTableScaler::nscale</qualifiedname>
@@ -86,8 +86,8 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="74" column="26" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="74" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1NormTableScaler_1ad46e44830db2f6a61b83f4fa3b717b02" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr SIMDLevel</type>
-        <definition>constexpr SIMDLevel faiss::NormTableScaler&lt; SL &gt;::SL256</definition>
+        <type>SIMDLevel</type>
+        <definition>SIMDLevel faiss::NormTableScaler&lt; SL &gt;::SL256</definition>
         <argsstring></argsstring>
         <name>SL256</name>
         <qualifiedname>faiss::NormTableScaler::SL256</qualifiedname>
@@ -101,8 +101,8 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="75" column="32" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="75" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1NormTableScaler_1a432e46c636ba28684c0bed69822c693a" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr SIMDLevel</type>
-        <definition>constexpr SIMDLevel faiss::NormTableScaler&lt; SL &gt;::SL512</definition>
+        <type>SIMDLevel</type>
+        <definition>SIMDLevel faiss::NormTableScaler&lt; SL &gt;::SL512</definition>
         <argsstring></argsstring>
         <name>SL512</name>
         <qualifiedname>faiss::NormTableScaler::SL512</qualifiedname>
@@ -132,7 +132,7 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="82" column="9" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="82" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1NormTableScaler_1a6e43e9174454abc65cc233c60ce4fbb2" prot="public" static="no" mutable="no">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16</ref></type>
+        <type>simd16uint16</type>
         <definition>simd16uint16 faiss::NormTableScaler&lt; SL &gt;::scale_simd</definition>
         <argsstring></argsstring>
         <name>scale_simd</name>
@@ -166,17 +166,17 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="85" column="14" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="85" bodyend="85"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NormTableScaler_1a29aec66688fed4d4e03bf25689094e30" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd32uint8__tpl" kindref="compound">simd32uint8</ref></type>
+        <type>simd32uint8</type>
         <definition>simd32uint8 faiss::NormTableScaler&lt; SL &gt;::lookup</definition>
         <argsstring>(const simd32uint8 &amp;lut, const simd32uint8 &amp;c) const</argsstring>
         <name>lookup</name>
         <qualifiedname>faiss::NormTableScaler::lookup</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd32uint8__tpl" kindref="compound">simd32uint8</ref> &amp;</type>
+          <type>const simd32uint8 &amp;</type>
           <declname>lut</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd32uint8__tpl" kindref="compound">simd32uint8</ref> &amp;</type>
+          <type>const simd32uint8 &amp;</type>
           <declname>c</declname>
         </param>
         <briefdescription>
@@ -188,13 +188,13 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="87" column="24" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="87" bodyend="90"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NormTableScaler_1a7b14088c8b79a426052a7ed463f9e610" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16</ref></type>
+        <type>simd16uint16</type>
         <definition>simd16uint16 faiss::NormTableScaler&lt; SL &gt;::scale_lo</definition>
         <argsstring>(const simd32uint8 &amp;res) const</argsstring>
         <name>scale_lo</name>
         <qualifiedname>faiss::NormTableScaler::scale_lo</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd32uint8__tpl" kindref="compound">simd32uint8</ref> &amp;</type>
+          <type>const simd32uint8 &amp;</type>
           <declname>res</declname>
         </param>
         <briefdescription>
@@ -206,13 +206,13 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="92" column="25" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="92" bodyend="94"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NormTableScaler_1a2e937c042a9bf46f84a43703909e106d" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16</ref></type>
+        <type>simd16uint16</type>
         <definition>simd16uint16 faiss::NormTableScaler&lt; SL &gt;::scale_hi</definition>
         <argsstring>(const simd32uint8 &amp;res) const</argsstring>
         <name>scale_hi</name>
         <qualifiedname>faiss::NormTableScaler::scale_hi</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd32uint8__tpl" kindref="compound">simd32uint8</ref> &amp;</type>
+          <type>const simd32uint8 &amp;</type>
           <declname>res</declname>
         </param>
         <briefdescription>
@@ -224,17 +224,17 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="96" column="25" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="96" bodyend="98"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NormTableScaler_1a9f969585161af6767da5f370270cb073" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd64uint8__tpl" kindref="compound">simd64uint8</ref></type>
+        <type>simd64uint8</type>
         <definition>simd64uint8 faiss::NormTableScaler&lt; SL &gt;::lookup</definition>
         <argsstring>(const simd64uint8 &amp;lut, const simd64uint8 &amp;c) const</argsstring>
         <name>lookup</name>
         <qualifiedname>faiss::NormTableScaler::lookup</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd64uint8__tpl" kindref="compound">simd64uint8</ref> &amp;</type>
+          <type>const simd64uint8 &amp;</type>
           <declname>lut</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd64uint8__tpl" kindref="compound">simd64uint8</ref> &amp;</type>
+          <type>const simd64uint8 &amp;</type>
           <declname>c</declname>
         </param>
         <briefdescription>
@@ -246,13 +246,13 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="100" column="24" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="100" bodyend="103"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NormTableScaler_1aaf9f386e7ba404a838559b8c6fd003ff" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd32uint16__tpl" kindref="compound">simd32uint16</ref></type>
+        <type>simd32uint16</type>
         <definition>simd32uint16 faiss::NormTableScaler&lt; SL &gt;::scale_lo</definition>
         <argsstring>(const simd64uint8 &amp;res) const</argsstring>
         <name>scale_lo</name>
         <qualifiedname>faiss::NormTableScaler::scale_lo</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd64uint8__tpl" kindref="compound">simd64uint8</ref> &amp;</type>
+          <type>const simd64uint8 &amp;</type>
           <declname>res</declname>
         </param>
         <briefdescription>
@@ -264,13 +264,13 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="105" column="25" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="105" bodyend="108"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NormTableScaler_1a9a61a7d626e9d9aa3d095f2695a4119e" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd32uint16__tpl" kindref="compound">simd32uint16</ref></type>
+        <type>simd32uint16</type>
         <definition>simd32uint16 faiss::NormTableScaler&lt; SL &gt;::scale_hi</definition>
         <argsstring>(const simd64uint8 &amp;res) const</argsstring>
         <name>scale_hi</name>
         <qualifiedname>faiss::NormTableScaler::scale_hi</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd64uint8__tpl" kindref="compound">simd64uint8</ref> &amp;</type>
+          <type>const simd64uint8 &amp;</type>
           <declname>res</declname>
         </param>
         <briefdescription>
@@ -318,15 +318,15 @@
           <edgelabel>scale_simd</edgelabel>
         </childnode>
       </node>
-      <node id="3">
-        <label>faiss::simd256bit_tpl&lt; SL &gt;</label>
-        <link refid="structfaiss_1_1simd256bit__tpl"/>
-      </node>
       <node id="2">
         <label>faiss::simd16uint16_tpl&lt; SL256 &gt;</label>
         <link refid="structfaiss_1_1simd16uint16__tpl"/>
         <childnode refid="3" relation="public-inheritance">
         </childnode>
+      </node>
+      <node id="3">
+        <label>faiss::simd256bit_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd256bit__tpl"/>
       </node>
     </collaborationgraph>
     <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="73" column="1" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="73" bodyend="120"/>

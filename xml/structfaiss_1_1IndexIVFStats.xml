@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1IndexIVFStats" kind="struct" language="C++" prot="public">
     <compoundname>faiss::IndexIVFStats</compoundname>
     <sectiondef kind="public-attrib">
@@ -15,7 +15,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="636" column="12" bodyfile="faiss/IndexIVF.h" bodystart="636" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="657" column="12" bodyfile="faiss/IndexIVF.h" bodystart="657" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IndexIVFStats_1a17f1e02b488a05d2dd117d540c16e86d" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -29,7 +29,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="637" column="12" bodyfile="faiss/IndexIVF.h" bodystart="637" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="658" column="12" bodyfile="faiss/IndexIVF.h" bodystart="658" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IndexIVFStats_1a9a1c44adba73e94c5d46dcf5c0076942" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -43,7 +43,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="638" column="12" bodyfile="faiss/IndexIVF.h" bodystart="638" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="659" column="12" bodyfile="faiss/IndexIVF.h" bodystart="659" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IndexIVFStats_1a8c235053dcbbaa31ca15abc0af619e37" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -57,7 +57,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="639" column="12" bodyfile="faiss/IndexIVF.h" bodystart="639" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="660" column="12" bodyfile="faiss/IndexIVF.h" bodystart="660" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IndexIVFStats_1a76921d378c428b0448664e9a2c797942" prot="public" static="no" mutable="no">
         <type>double</type>
@@ -71,7 +71,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="640" column="12" bodyfile="faiss/IndexIVF.h" bodystart="640" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="661" column="12" bodyfile="faiss/IndexIVF.h" bodystart="661" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IndexIVFStats_1a121510b37cfa603d7a40c5d7c8f8501c" prot="public" static="no" mutable="no">
         <type>double</type>
@@ -85,7 +85,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="641" column="12" bodyfile="faiss/IndexIVF.h" bodystart="641" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="662" column="12" bodyfile="faiss/IndexIVF.h" bodystart="662" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -101,7 +101,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="643" column="5" bodyfile="faiss/IndexIVF.h" bodystart="643" bodyend="645"/>
+        <location file="faiss/IndexIVF.h" line="664" column="5" bodyfile="faiss/IndexIVF.h" bodystart="664" bodyend="666"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexIVFStats_1a211fe212aeb58cb10c0f0083cb9fbff9" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -115,7 +115,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="646" column="10"/>
+        <location file="faiss/IndexIVF.h" line="667" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexIVFStats_1a369d717ea654ebfc1dc393ca28e82fc0" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -124,23 +124,24 @@
         <name>add</name>
         <qualifiedname>faiss::IndexIVFStats::add</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1IndexIVFStats" kindref="compound">IndexIVFStats</ref> &amp;</type>
+          <type>const IndexIVFStats &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
+<para>Adds the counters of other to this one. The adds are atomic, so several threads can add to the same <ref refid="structfaiss_1_1IndexIVFStats" kindref="compound">IndexIVFStats</ref> at once. This is what makes concurrent searches safe on the global indexIVF_stats. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="647" column="10"/>
+        <location file="faiss/IndexIVF.h" line="671" column="10"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/IndexIVF.h" line="635" column="1" bodyfile="faiss/IndexIVF.h" bodystart="635" bodyend="648"/>
+    <location file="faiss/IndexIVF.h" line="656" column="1" bodyfile="faiss/IndexIVF.h" bodystart="656" bodyend="672"/>
     <listofallmembers>
       <member refid="structfaiss_1_1IndexIVFStats_1a369d717ea654ebfc1dc393ca28e82fc0" prot="public" virt="non-virtual"><scope>faiss::IndexIVFStats</scope><name>add</name></member>
       <member refid="structfaiss_1_1IndexIVFStats_1a05922812f1133c096bf2c8e1f3123d15" prot="public" virt="non-virtual"><scope>faiss::IndexIVFStats</scope><name>IndexIVFStats</name></member>

@@ -1,10 +1,10 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1_1Triplet" kind="struct" language="C++" prot="public">
     <compoundname>faiss::simd_result_handlers::RangeHandler::Triplet</compoundname>
     <sectiondef kind="public-attrib">
       <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1_1Triplet_1a261e56c8229741da72b6348441c5f100" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::simd_result_handlers::RangeHandler&lt; C, with_id_map, SL &gt;::Triplet::q</definition>
         <argsstring></argsstring>
         <name>q</name>
@@ -15,10 +15,10 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="744" column="15" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="744" bodyend="-1"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="753" column="15" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="753" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1_1Triplet_1a6542c7a9833c4f8506c11993933d49e3" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::simd_result_handlers::RangeHandler&lt; C, with_id_map, SL &gt;::Triplet::b</definition>
         <argsstring></argsstring>
         <name>b</name>
@@ -29,7 +29,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="745" column="15" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="745" bodyend="-1"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="754" column="15" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="754" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1_1Triplet_1a1a3397d5e541424d36d6f0c3ee13a0f5" prot="public" static="no" mutable="no">
         <type>uint16_t</type>
@@ -43,14 +43,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="746" column="18" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="746" bodyend="-1"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="755" column="18" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="755" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="743" column="5" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="743" bodyend="747"/>
+    <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="752" column="5" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="752" bodyend="756"/>
     <listofallmembers>
       <member refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1_1Triplet_1a6542c7a9833c4f8506c11993933d49e3" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::RangeHandler::Triplet</scope><name>b</name></member>
       <member refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1_1Triplet_1a1a3397d5e541424d36d6f0c3ee13a0f5" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::RangeHandler::Triplet</scope><name>dis</name></member>

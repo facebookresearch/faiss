@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1HadamardRotation" kind="struct" language="C++" prot="public">
     <compoundname>faiss::HadamardRotation</compoundname>
     <basecompoundref refid="structfaiss_1_1VectorTransform" prot="public" virt="non-virtual">faiss::VectorTransform</basecompoundref>
@@ -18,7 +18,23 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="134" column="14" bodyfile="faiss/VectorTransform.h" bodystart="134" bodyend="134"/>
+        <location file="faiss/VectorTransform.h" line="146" column="14" bodyfile="faiss/VectorTransform.h" bodystart="146" bodyend="146"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1HadamardRotation_1a6336db876420739ab63b51de7cf28808" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::HadamardRotation::pad_to_power_of_2</definition>
+        <argsstring></argsstring>
+        <name>pad_to_power_of_2</name>
+        <qualifiedname>faiss::HadamardRotation::pad_to_power_of_2</qualifiedname>
+        <initializer>= true</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>d_out is the smallest power of 2 &gt;= d_in if true (the default), the smallest multiple of 64 &gt;= d_in if false </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/VectorTransform.h" line="150" column="10" bodyfile="faiss/VectorTransform.h" bodystart="150" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1HadamardRotation_1a1c132fb43763a79abb6669eabf1b58c4" prot="public" static="no" mutable="no">
         <type>std::vector&lt; float &gt;</type>
@@ -33,7 +49,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="137" column="17" bodyfile="faiss/VectorTransform.h" bodystart="137" bodyend="-1"/>
+        <location file="faiss/VectorTransform.h" line="153" column="17" bodyfile="faiss/VectorTransform.h" bodystart="153" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1HadamardRotation_1a37c0de897839bded104d29490508047d" prot="public" static="no" mutable="no">
         <type>std::vector&lt; float &gt;</type>
@@ -47,7 +63,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="137" column="24" bodyfile="faiss/VectorTransform.h" bodystart="137" bodyend="-1"/>
+        <location file="faiss/VectorTransform.h" line="153" column="24" bodyfile="faiss/VectorTransform.h" bodystart="153" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1HadamardRotation_1acc6fec44d3a99d1a246b2fa85c107f41" prot="public" static="no" mutable="no">
         <type>std::vector&lt; float &gt;</type>
@@ -61,7 +77,22 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="137" column="31" bodyfile="faiss/VectorTransform.h" bodystart="137" bodyend="-1"/>
+        <location file="faiss/VectorTransform.h" line="153" column="31" bodyfile="faiss/VectorTransform.h" bodystart="153" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1HadamardRotation_1acdf14561ace0008593533b861ed6b5a4" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; faiss::HadamardRotation::signs4</definition>
+        <argsstring></argsstring>
+        <name>signs4</name>
+        <qualifiedname>faiss::HadamardRotation::signs4</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Sign-flip vector of the fourth round. Only used, and only non-empty, when d_out is not a power of 2. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/VectorTransform.h" line="157" column="17" bodyfile="faiss/VectorTransform.h" bodystart="157" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1VectorTransform_1afdf56cbd261a571cf6b8872be5bd43b6" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -109,10 +140,10 @@
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="structfaiss_1_1HadamardRotation_1a84542c09fad43be41c450d6e0db1a0a8" prot="public" static="no" const="no" explicit="yes" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1HadamardRotation_1ad21a8f460943c2a8680fcc647468b2e0" prot="public" static="no" const="no" explicit="yes" inline="no" virt="non-virtual">
         <type></type>
         <definition>faiss::HadamardRotation::HadamardRotation</definition>
-        <argsstring>(int d, uint32_t seed=12345)</argsstring>
+        <argsstring>(int d, uint32_t seed=12345, bool pad_to_power_of_2=true)</argsstring>
         <name>HadamardRotation</name>
         <qualifiedname>faiss::HadamardRotation::HadamardRotation</qualifiedname>
         <param>
@@ -124,13 +155,18 @@
           <declname>seed</declname>
           <defval>12345</defval>
         </param>
+        <param>
+          <type>bool</type>
+          <declname>pad_to_power_of_2</declname>
+          <defval>true</defval>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="139" column="14"/>
+        <location file="faiss/VectorTransform.h" line="159" column="14"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1HadamardRotation_1aa1ce92b4a61a605755011fe0a8233cad" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -148,7 +184,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="141" column="10"/>
+        <location file="faiss/VectorTransform.h" line="164" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1HadamardRotation_1a36e4f4f76f451e7b4724aabca37d867c" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -158,7 +194,7 @@
         <qualifiedname>faiss::HadamardRotation::train</qualifiedname>
         <reimplements refid="structfaiss_1_1VectorTransform_1ab781e04a6c8afe04689b3fc64be512d5">train</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -190,7 +226,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="143" column="10"/>
+        <location file="faiss/VectorTransform.h" line="166" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1HadamardRotation_1a8b51c06a5b6ba821394c7f9ae313043c" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -200,7 +236,7 @@
         <qualifiedname>faiss::HadamardRotation::apply_noalloc</qualifiedname>
         <reimplements refid="structfaiss_1_1VectorTransform_1a90f1a218c224c049f1bd8b77a78d6aa0">apply_noalloc</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -243,7 +279,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="145" column="10"/>
+        <location file="faiss/VectorTransform.h" line="168" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1HadamardRotation_1a843bd3c452ad07f0288fccf155b9bc36" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -253,7 +289,7 @@
         <qualifiedname>faiss::HadamardRotation::reverse_transform</qualifiedname>
         <reimplements refid="structfaiss_1_1VectorTransform_1a0913e3b521a6d34f523c291508e82adb">reverse_transform</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -271,7 +307,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="148" column="10"/>
+        <location file="faiss/VectorTransform.h" line="171" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1HadamardRotation_1a026d7491ad09a3cd017752aebaf2a11e" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -281,7 +317,7 @@
         <qualifiedname>faiss::HadamardRotation::check_identical</qualifiedname>
         <reimplements refid="structfaiss_1_1VectorTransform_1ab6ac3b3be9e794a5eaa6b122709b4f99">check_identical</reimplements>
         <param>
-          <type>const <ref refid="structfaiss_1_1VectorTransform" kindref="compound">VectorTransform</ref> &amp;</type>
+          <type>const <ref refid="structfaiss_1_1VectorTransform_1a6af0c21e5b727f2202ab2e2fedea5034" kindref="member">VectorTransform</ref> &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -290,7 +326,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="150" column="10"/>
+        <location file="faiss/VectorTransform.h" line="173" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1HadamardRotation_1a4daf2a8a3b1a30d6f4659c8032cd65ba" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
@@ -304,7 +340,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/VectorTransform.h" line="152" column="5" bodyfile="faiss/VectorTransform.h" bodystart="152" bodyend="152"/>
+        <location file="faiss/VectorTransform.h" line="175" column="5" bodyfile="faiss/VectorTransform.h" bodystart="175" bodyend="175"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1VectorTransform_1a99fb80aeff049dc92300d2ed79d30883" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>float *</type>
@@ -313,7 +349,7 @@
         <name>apply</name>
         <qualifiedname>faiss::VectorTransform::apply</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -352,7 +388,9 @@
     <briefdescription>
     </briefdescription>
     <detaileddescription>
-<para>Three rounds of random sign-flip + Fast Walsh-Hadamard Transform. Produces a pseudo-random rotation in O(d log d) time. d_out is the smallest power of 2 &gt;= d_in (zero-padded as needed). </para>
+<para>Three rounds of random sign-flip + Fast Walsh-Hadamard Transform. Produces a pseudo-random rotation in O(d log d) time. d_out is the smallest power of 2 &gt;= d_in (zero-padded as needed).</para>
+<para>With pad_to_power_of_2 = false, d_out is the smallest multiple of 64 &gt;= d_in instead, which avoids e.g. padding d = 1536 to 2048. When that d_out is not a power of 2, the transform runs four rounds. Each round flips the signs of all d_out components, applies a normalized FWHT to the first (rounds 1 and 3) or the last (rounds 2 and 4) t of them, t being the largest power of 2 &lt;= d_out, and then mixes the two halves of the vector with the butterfly (x_j, x_{j + d_out/2}) -&gt; (x_j + x_{j + d_out/2}, x_j - x_{j + d_out/2}) / sqrt(2). This is the FHT-Kac rotation of the RaBitQ library.</para>
+<para>In index_factory: &quot;HR&quot; (power of 2) or &quot;HRk&quot; (multiple of 64), optionally followed by the seed, e.g. &quot;HRk7&quot;. </para>
     </detaileddescription>
     <inheritancegraph>
       <node id="1">
@@ -378,22 +416,24 @@
         <link refid="structfaiss_1_1VectorTransform"/>
       </node>
     </collaborationgraph>
-    <location file="faiss/VectorTransform.h" line="133" column="1" bodyfile="faiss/VectorTransform.h" bodystart="133" bodyend="153"/>
+    <location file="faiss/VectorTransform.h" line="145" column="1" bodyfile="faiss/VectorTransform.h" bodystart="145" bodyend="176"/>
     <listofallmembers>
       <member refid="structfaiss_1_1VectorTransform_1a99fb80aeff049dc92300d2ed79d30883" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>apply</name></member>
       <member refid="structfaiss_1_1HadamardRotation_1a8b51c06a5b6ba821394c7f9ae313043c" prot="public" virt="virtual"><scope>faiss::HadamardRotation</scope><name>apply_noalloc</name></member>
       <member refid="structfaiss_1_1HadamardRotation_1a026d7491ad09a3cd017752aebaf2a11e" prot="public" virt="virtual"><scope>faiss::HadamardRotation</scope><name>check_identical</name></member>
       <member refid="structfaiss_1_1VectorTransform_1afdf56cbd261a571cf6b8872be5bd43b6" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>d_in</name></member>
       <member refid="structfaiss_1_1VectorTransform_1a589d612f7b1773614619a0cbecd728a9" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>d_out</name></member>
-      <member refid="structfaiss_1_1HadamardRotation_1a84542c09fad43be41c450d6e0db1a0a8" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>HadamardRotation</name></member>
+      <member refid="structfaiss_1_1HadamardRotation_1ad21a8f460943c2a8680fcc647468b2e0" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>HadamardRotation</name></member>
       <member refid="structfaiss_1_1HadamardRotation_1a4daf2a8a3b1a30d6f4659c8032cd65ba" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>HadamardRotation</name></member>
       <member refid="structfaiss_1_1HadamardRotation_1aa1ce92b4a61a605755011fe0a8233cad" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>init</name></member>
       <member refid="structfaiss_1_1VectorTransform_1ab511f1ddf608c00204555881ca28cb02" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>is_trained</name></member>
+      <member refid="structfaiss_1_1HadamardRotation_1a6336db876420739ab63b51de7cf28808" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>pad_to_power_of_2</name></member>
       <member refid="structfaiss_1_1HadamardRotation_1a843bd3c452ad07f0288fccf155b9bc36" prot="public" virt="virtual"><scope>faiss::HadamardRotation</scope><name>reverse_transform</name></member>
       <member refid="structfaiss_1_1HadamardRotation_1a26e7d67687f76be9a2aa8ad10ceda833" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>seed</name></member>
       <member refid="structfaiss_1_1HadamardRotation_1a1c132fb43763a79abb6669eabf1b58c4" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>signs1</name></member>
       <member refid="structfaiss_1_1HadamardRotation_1a37c0de897839bded104d29490508047d" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>signs2</name></member>
       <member refid="structfaiss_1_1HadamardRotation_1acc6fec44d3a99d1a246b2fa85c107f41" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>signs3</name></member>
+      <member refid="structfaiss_1_1HadamardRotation_1acdf14561ace0008593533b861ed6b5a4" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>signs4</name></member>
       <member refid="structfaiss_1_1HadamardRotation_1a36e4f4f76f451e7b4724aabca37d867c" prot="public" virt="virtual"><scope>faiss::HadamardRotation</scope><name>train</name></member>
       <member refid="structfaiss_1_1VectorTransform_1a6af0c21e5b727f2202ab2e2fedea5034" prot="public" virt="non-virtual"><scope>faiss::HadamardRotation</scope><name>VectorTransform</name></member>
       <member refid="structfaiss_1_1VectorTransform_1a6e003e61f6f88afb18e65f1493b904a8" prot="public" virt="virtual"><scope>faiss::HadamardRotation</scope><name>~VectorTransform</name></member>

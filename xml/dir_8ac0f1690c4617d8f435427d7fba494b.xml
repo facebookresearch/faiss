@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="dir_8ac0f1690c4617d8f435427d7fba494b" kind="dir">
+    <compoundname>faiss/impl/optimal_kmeans</compoundname>
+    <innerfile refid="BlockCombiner-inl_8h">BlockCombiner-inl.h</innerfile>
+    <innerfile refid="OptimalKMeans_8h">OptimalKMeans.h</innerfile>
+    <innerfile refid="OptimalKMeansCompressed_8h">OptimalKMeansCompressed.h</innerfile>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/impl/optimal_kmeans/"/>
+  </compounddef>
+</doxygen>

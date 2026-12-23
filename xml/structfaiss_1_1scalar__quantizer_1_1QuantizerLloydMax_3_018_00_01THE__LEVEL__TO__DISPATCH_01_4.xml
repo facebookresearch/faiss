@@ -1,13 +1,14 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</compoundname>
+    <basecompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;</basecompoundref>
     <basecompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</basecompoundref>
     <templateparamlist>
     </templateparamlist>
     <sectiondef kind="public-type">
       <memberdef kind="typedef" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4_1a357063e62ca152bf4fcfd5de21654510" prot="public" static="no">
-        <type><ref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase" kindref="compound">QuantizerLloydMaxBase</ref>&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</type>
+        <type>QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</type>
         <definition>using faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::Base =  QuantizerLloydMaxBase&lt;8, THE_LEVEL_TO_DISPATCH&gt;</definition>
         <argsstring></argsstring>
         <name>Base</name>
@@ -22,15 +23,15 @@
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4_1a747ad4ee548ae3bc3a1784993d6fd90d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4_1af896a40328ba2aca44b2bdeb3e05c21e" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
         <definition>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::QuantizerLloydMax</definition>
-        <argsstring>(size_t d, const std::vector&lt; float &gt; &amp;trained)</argsstring>
+        <argsstring>(size_t d_in, const std::vector&lt; float &gt; &amp;trained)</argsstring>
         <name>QuantizerLloydMax</name>
         <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::QuantizerLloydMax</qualifiedname>
         <param>
           <type>size_t</type>
-          <declname>d</declname>
+          <declname>d_in</declname>
         </param>
         <param>
           <type>const std::vector&lt; float &gt; &amp;</type>
@@ -45,7 +46,7 @@
         <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="332" column="5" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="332" bodyend="335"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4_1a328b6a647f8230a3937015580a80de79" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type>FAISS_ALWAYS_INLINE <ref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" kindref="compound">simd16float32</ref></type>
+        <type>FAISS_ALWAYS_INLINE simd16float32</type>
         <definition>FAISS_ALWAYS_INLINE simd16float32 faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::reconstruct_16_components</definition>
         <argsstring>(const uint8_t *code, int i) const</argsstring>
         <name>reconstruct_16_components</name>
@@ -94,7 +95,7 @@
         <definition>uint8_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::select_index</definition>
         <argsstring>(float x) const</argsstring>
         <name>select_index</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::select_index</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::select_index</qualifiedname>
         <param>
           <type>float</type>
           <declname>x</declname>
@@ -112,7 +113,7 @@
         <definition>void faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::encode_index</definition>
         <argsstring>(uint8_t idx, uint8_t *code, size_t i) const</argsstring>
         <name>encode_index</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::encode_index</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::encode_index</qualifiedname>
         <param>
           <type>uint8_t</type>
           <declname>idx</declname>
@@ -138,7 +139,7 @@
         <definition>uint8_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::decode_index</definition>
         <argsstring>(const uint8_t *code, size_t i) const</argsstring>
         <name>decode_index</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::decode_index</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::decode_index</qualifiedname>
         <param>
           <type>const uint8_t *</type>
           <declname>code</declname>
@@ -155,13 +156,12 @@
         </inbodydescription>
         <location file="faiss/impl/scalar_quantizer/quantizers.h" line="193" column="13" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="193" bodyend="203"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a8c096c6294b58efdcf4ee76594af4e69" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
+      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a8c096c6294b58efdcf4ee76594af4e69" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::encode_vector</definition>
         <argsstring>(const float *x, uint8_t *code) const override</argsstring>
         <name>encode_vector</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::encode_vector</qualifiedname>
-        <reimplements refid="structfaiss_1_1ScalarQuantizer_1_1SQuantizer_1a4c94383b46a19a999fc19cb09de9e31d">encode_vector</reimplements>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::encode_vector</qualifiedname>
         <param>
           <type>const float *</type>
           <declname>x</declname>
@@ -178,12 +178,34 @@
         </inbodydescription>
         <location file="faiss/impl/scalar_quantizer/quantizers.h" line="205" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="205" bodyend="209"/>
       </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a373bd7dadccb792d256a887c5bb236b4" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::decode_vector</definition>
+        <argsstring>(const uint8_t *code, float *x) const override</argsstring>
+        <name>decode_vector</name>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::decode_vector</qualifiedname>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>code</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>x</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="211" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="211" bodyend="215"/>
+      </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1ae1be09ad8bed386cacbc17b382ac8846" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>float</type>
         <definition>float faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::reconstruct_component</definition>
         <argsstring>(const uint8_t *code, size_t i) const</argsstring>
         <name>reconstruct_component</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::reconstruct_component</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::reconstruct_component</qualifiedname>
         <param>
           <type>const uint8_t *</type>
           <declname>code</declname>
@@ -203,11 +225,11 @@
     </sectiondef>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a295a9d6e0692d0a47f88e6d89eb681bb" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::kCentroidsCount</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::kCentroidsCount</definition>
         <argsstring></argsstring>
         <name>kCentroidsCount</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::kCentroidsCount</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::kCentroidsCount</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -217,11 +239,11 @@
         <location file="faiss/impl/scalar_quantizer/quantizers.h" line="159" column="29" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="159" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a9faddd9bc4c463392dee7d7a5766df72" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr uint16_t</type>
-        <definition>constexpr uint16_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::kIndexMask</definition>
+        <type>uint16_t</type>
+        <definition>uint16_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::kIndexMask</definition>
         <argsstring></argsstring>
         <name>kIndexMask</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::kIndexMask</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::kIndexMask</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -237,7 +259,7 @@
         <definition>const size_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::d</definition>
         <argsstring></argsstring>
         <name>d</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::d</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::d</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -251,7 +273,7 @@
         <definition>const float* faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::centroids</definition>
         <argsstring></argsstring>
         <name>centroids</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::centroids</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::centroids</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -265,7 +287,7 @@
         <definition>const float* faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::boundaries</definition>
         <argsstring></argsstring>
         <name>boundaries</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::boundaries</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::boundaries</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -280,12 +302,6 @@
     <detaileddescription>
     </detaileddescription>
     <inheritancegraph>
-      <node id="2">
-        <label>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</label>
-        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase"/>
-        <childnode refid="3" relation="public-inheritance">
-        </childnode>
-      </node>
       <node id="3">
         <label>faiss::ScalarQuantizer::SQuantizer</label>
         <link refid="structfaiss_1_1ScalarQuantizer_1_1SQuantizer"/>
@@ -294,16 +310,24 @@
         <label>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</label>
         <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4"/>
         <childnode refid="2" relation="public-inheritance">
+        </childnode>
+        <childnode refid="4" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="4">
+        <label>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase"/>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase"/>
+        <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
     </inheritancegraph>
     <collaborationgraph>
-      <node id="2">
-        <label>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</label>
-        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase"/>
-        <childnode refid="3" relation="public-inheritance">
-        </childnode>
-      </node>
       <node id="3">
         <label>faiss::ScalarQuantizer::SQuantizer</label>
         <link refid="structfaiss_1_1ScalarQuantizer_1_1SQuantizer"/>
@@ -312,6 +336,20 @@
         <label>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</label>
         <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4"/>
         <childnode refid="2" relation="public-inheritance">
+        </childnode>
+        <childnode refid="4" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="4">
+        <label>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase"/>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase"/>
+        <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
     </collaborationgraph>
@@ -323,12 +361,14 @@
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a449c1ff79bb73efff73bb82d5619a0bd" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>d</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a3131492243100af09e1ce8b1b7419ad2" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>decode_index</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4_1a19a8a0ab90767e4ab84d93db454054ba" prot="public" virt="virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>decode_vector</name></member>
+      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a373bd7dadccb792d256a887c5bb236b4" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>decode_vector</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1aa87b8f0b1ff7a792e9f155d0d05b3cf5" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>encode_index</name></member>
-      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a8c096c6294b58efdcf4ee76594af4e69" prot="public" virt="virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>encode_vector</name></member>
+      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a8c096c6294b58efdcf4ee76594af4e69" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>encode_vector</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a295a9d6e0692d0a47f88e6d89eb681bb" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>kCentroidsCount</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a9faddd9bc4c463392dee7d7a5766df72" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>kIndexMask</name></member>
-      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4_1a747ad4ee548ae3bc3a1784993d6fd90d" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>QuantizerLloydMax</name></member>
-      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a78f136a3b985bf12147cd63ff90cd710" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>QuantizerLloydMaxBase</name></member>
+      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4_1af896a40328ba2aca44b2bdeb3e05c21e" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>QuantizerLloydMax</name></member>
+      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a78f136a3b985bf12147cd63ff90cd710" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>QuantizerLloydMaxBase</name></member>
+      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a78f136a3b985bf12147cd63ff90cd710" prot="public" virt="non-virtual" ambiguityscope="faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; 8, THE_LEVEL_TO_DISPATCH &gt;::"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>QuantizerLloydMaxBase</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4_1a328b6a647f8230a3937015580a80de79" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>reconstruct_16_components</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1ae1be09ad8bed386cacbc17b382ac8846" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>reconstruct_component</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a7ec22df13a3bc185176447cc14cc95cd" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</scope><name>select_index</name></member>

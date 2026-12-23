@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1SingleQueryBlockResultHandler" kind="struct" language="C++" prot="public">
     <compoundname>faiss::SingleQueryBlockResultHandler</compoundname>
     <basecompoundref refid="structfaiss_1_1BlockResultHandler" prot="public" virt="non-virtual">faiss::BlockResultHandler&lt; C, use_sel &gt;</basecompoundref>
@@ -46,7 +46,7 @@
     </sectiondef>
     <sectiondef kind="public-attrib">
       <memberdef kind="variable" id="structfaiss_1_1SingleQueryBlockResultHandler_1a0c2fa226f99bee04ecc8c32e299f622d" prot="public" static="no" mutable="no">
-        <type><ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref> &amp;</type>
+        <type>ResultHandler &amp;</type>
         <definition>ResultHandler&amp; faiss::SingleQueryBlockResultHandler&lt; C, use_sel &gt;::the_handler</definition>
         <argsstring></argsstring>
         <name>the_handler</name>
@@ -124,7 +124,7 @@
         <name>SingleQueryBlockResultHandler</name>
         <qualifiedname>faiss::SingleQueryBlockResultHandler::SingleQueryBlockResultHandler</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref> &amp;</type>
+          <type>ResultHandler &amp;</type>
           <declname>the_handler_in</declname>
         </param>
         <param>
@@ -146,6 +146,10 @@
         <argsstring>(size_t i0_2, size_t i1_2)</argsstring>
         <name>begin_multiple</name>
         <qualifiedname>faiss::BlockResultHandler&lt; C, use_sel &gt;::begin_multiple</qualifiedname>
+        <reimplementedby refid="structfaiss_1_1HeapBlockResultHandler_1a10e5ce933348f3f2b9d03500b6acf4bd">begin_multiple</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1ReservoirBlockResultHandler_1a5c1ecb241b622441dba447dac3d0010f">begin_multiple</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1Top1BlockResultHandler_1a0e90dab78e03acf519c35be4d176a845">begin_multiple</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1Top2BlockResultHandler_1a480d3c47c85ce8d8a075820206174c68">begin_multiple</reimplementedby>
         <param>
           <type>size_t</type>
           <declname>i0_2</declname>
@@ -191,6 +195,8 @@
         <argsstring>()</argsstring>
         <name>end_multiple</name>
         <qualifiedname>faiss::BlockResultHandler&lt; C, use_sel &gt;::end_multiple</qualifiedname>
+        <reimplementedby refid="structfaiss_1_1HeapBlockResultHandler_1ac195e5664ea4c2e286ee60f88ac42d89">end_multiple</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1ReservoirBlockResultHandler_1a69d5995ceb23214316dd46bfd892baf5">end_multiple</reimplementedby>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -206,7 +212,7 @@
         <name>is_in_selection</name>
         <qualifiedname>faiss::BlockResultHandler&lt; C, use_sel &gt;::is_in_selection</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>i</declname>
         </param>
         <briefdescription>
@@ -246,16 +252,9 @@
         <label>faiss::IDSelector</label>
         <link refid="structfaiss_1_1IDSelector"/>
       </node>
-      <node id="5">
-        <label>faiss::InvertedListScannerStats</label>
-        <link refid="structfaiss_1_1InvertedListScannerStats"/>
-      </node>
       <node id="4">
-        <label>faiss::ResultHandlerUnordered&lt; T, TI &gt;</label>
+        <label>faiss::ResultHandlerUnordered&lt; float, idx_t &gt;</label>
         <link refid="structfaiss_1_1ResultHandlerUnordered"/>
-        <childnode refid="5" relation="usage">
-          <edgelabel>stats</edgelabel>
-        </childnode>
       </node>
       <node id="1">
         <label>faiss::SingleQueryBlockResultHandler&lt; C, use_sel &gt;</label>

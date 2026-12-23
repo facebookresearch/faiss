@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1DeterministicNNDescent" kind="struct" language="C++" prot="public">
     <compoundname>faiss::DeterministicNNDescent</compoundname>
     <basecompoundref refid="structfaiss_1_1NNDescentParams" prot="public" virt="non-virtual">faiss::NNDescentParams</basecompoundref>
@@ -84,7 +84,7 @@
         <location file="faiss/impl/DeterministicNNDescent.h" line="69" column="10" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="69" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1a957f05e46e6d291375a5019cb0c8d5d7" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::DeterministicNNDescent::n</definition>
         <argsstring></argsstring>
         <name>n</name>
@@ -273,7 +273,7 @@
         <location file="faiss/impl/DeterministicNNDescent.h" line="83" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1DeterministicNNDescent_1aeb8faa5bc6ce1c7ecf749838fd9e1eed" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::DeterministicNNDescent::round</definition>
         <argsstring>(const Index &amp;storage)</argsstring>
         <name>round</name>

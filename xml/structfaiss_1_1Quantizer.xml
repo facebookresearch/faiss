@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1Quantizer" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::Quantizer</compoundname>
     <derivedcompoundref refid="structfaiss_1_1AdditiveQuantizer" prot="public" virt="non-virtual">faiss::AdditiveQuantizer</derivedcompoundref>
@@ -158,11 +158,11 @@
         <argsstring>(const uint8_t *code, float *x, size_t n) const =0</argsstring>
         <name>decode</name>
         <qualifiedname>faiss::Quantizer::decode</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1ProductQuantizer_1ad8c4cd19b05301ef3afca0589d16a199">decode</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1ScalarQuantizer_1af605deafd19bab5777d29e035ed5e510">decode</reimplementedby>
         <reimplementedby refid="structfaiss_1_1AdditiveQuantizer_1a851fda9f520d3a358abbf0bffe34135f">decode</reimplementedby>
         <reimplementedby refid="structfaiss_1_1ProductAdditiveQuantizer_1a1cbf18c081882301bc41d447f3845295">decode</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1ProductQuantizer_1ad8c4cd19b05301ef3afca0589d16a199">decode</reimplementedby>
         <reimplementedby refid="structfaiss_1_1RaBitQuantizer_1a733cdb4c3e88c41f1dd9be63efff3267">decode</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1ScalarQuantizer_1af605deafd19bab5777d29e035ed5e510">decode</reimplementedby>
         <param>
           <type>const uint8_t *</type>
           <declname>code</declname>

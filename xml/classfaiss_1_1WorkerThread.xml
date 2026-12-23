@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="classfaiss_1_1WorkerThread" kind="class" language="C++" prot="public">
     <compoundname>faiss::WorkerThread</compoundname>
-    <sectiondef kind="private-attrib">
-      <memberdef kind="variable" id="classfaiss_1_1WorkerThread_1a82689a11d49bb1a4d98850543b462087" prot="private" static="no" mutable="no">
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="classfaiss_1_1WorkerThread_1a82689a11d49bb1a4d98850543b462087" prot="public" static="no" mutable="no">
         <type>std::thread</type>
         <definition>std::thread faiss::WorkerThread::thread_</definition>
         <argsstring></argsstring>
@@ -16,9 +16,9 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/WorkerThread.h" line="46" column="17" bodyfile="faiss/utils/WorkerThread.h" bodystart="46" bodyend="-1"/>
+        <location file="faiss/utils/WorkerThread.h" line="45" column="17" bodyfile="faiss/utils/WorkerThread.h" bodystart="45" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="classfaiss_1_1WorkerThread_1ada0210696e69a082e226305052928f30" prot="private" static="no" mutable="no">
+      <memberdef kind="variable" id="classfaiss_1_1WorkerThread_1ada0210696e69a082e226305052928f30" prot="public" static="no" mutable="no">
         <type>std::mutex</type>
         <definition>std::mutex faiss::WorkerThread::mutex_</definition>
         <argsstring></argsstring>
@@ -31,9 +31,9 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/WorkerThread.h" line="49" column="16" bodyfile="faiss/utils/WorkerThread.h" bodystart="49" bodyend="-1"/>
+        <location file="faiss/utils/WorkerThread.h" line="48" column="16" bodyfile="faiss/utils/WorkerThread.h" bodystart="48" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="classfaiss_1_1WorkerThread_1a1ac0f05c57f14389d12ec34d3cd7cd65" prot="private" static="no" mutable="no">
+      <memberdef kind="variable" id="classfaiss_1_1WorkerThread_1a1ac0f05c57f14389d12ec34d3cd7cd65" prot="public" static="no" mutable="no">
         <type>std::condition_variable</type>
         <definition>std::condition_variable faiss::WorkerThread::monitor_</definition>
         <argsstring></argsstring>
@@ -46,9 +46,9 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/WorkerThread.h" line="52" column="29" bodyfile="faiss/utils/WorkerThread.h" bodystart="52" bodyend="-1"/>
+        <location file="faiss/utils/WorkerThread.h" line="51" column="29" bodyfile="faiss/utils/WorkerThread.h" bodystart="51" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="classfaiss_1_1WorkerThread_1a4f9eb3eabaf5f4adf6612180060ed65e" prot="private" static="no" mutable="no">
+      <memberdef kind="variable" id="classfaiss_1_1WorkerThread_1a4f9eb3eabaf5f4adf6612180060ed65e" prot="public" static="no" mutable="no">
         <type>bool</type>
         <definition>bool faiss::WorkerThread::wantStop_</definition>
         <argsstring></argsstring>
@@ -61,9 +61,9 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/WorkerThread.h" line="55" column="10" bodyfile="faiss/utils/WorkerThread.h" bodystart="55" bodyend="-1"/>
+        <location file="faiss/utils/WorkerThread.h" line="54" column="10" bodyfile="faiss/utils/WorkerThread.h" bodystart="54" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="classfaiss_1_1WorkerThread_1ac334da22a126dcd565b835c93ea8193f" prot="private" static="no" mutable="no">
+      <memberdef kind="variable" id="classfaiss_1_1WorkerThread_1ac334da22a126dcd565b835c93ea8193f" prot="public" static="no" mutable="no">
         <type>std::deque&lt; std::pair&lt; std::function&lt; void()&gt;, std::promise&lt; bool &gt; &gt; &gt;</type>
         <definition>std::deque&lt;std::pair&lt;std::function&lt;void()&gt;, std::promise&lt;bool&gt; &gt; &gt; faiss::WorkerThread::queue_</definition>
         <argsstring></argsstring>
@@ -76,7 +76,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/WorkerThread.h" line="58" column="16" bodyfile="faiss/utils/WorkerThread.h" bodystart="58" bodyend="-1"/>
+        <location file="faiss/utils/WorkerThread.h" line="57" column="16" bodyfile="faiss/utils/WorkerThread.h" bodystart="57" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -158,9 +158,7 @@
         </inbodydescription>
         <location file="faiss/utils/WorkerThread.h" line="38" column="17"/>
       </memberdef>
-    </sectiondef>
-    <sectiondef kind="private-func">
-      <memberdef kind="function" id="classfaiss_1_1WorkerThread_1ac572863d6d90142a28176ab8508a5c0c" prot="private" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="classfaiss_1_1WorkerThread_1ac572863d6d90142a28176ab8508a5c0c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::WorkerThread::startThread</definition>
         <argsstring>()</argsstring>
@@ -172,9 +170,9 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/WorkerThread.h" line="41" column="10"/>
+        <location file="faiss/utils/WorkerThread.h" line="40" column="10"/>
       </memberdef>
-      <memberdef kind="function" id="classfaiss_1_1WorkerThread_1a3bcba1e74bc0106710834cebba8109a9" prot="private" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="classfaiss_1_1WorkerThread_1a3bcba1e74bc0106710834cebba8109a9" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::WorkerThread::threadMain</definition>
         <argsstring>()</argsstring>
@@ -186,9 +184,9 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/WorkerThread.h" line="42" column="10"/>
+        <location file="faiss/utils/WorkerThread.h" line="41" column="10"/>
       </memberdef>
-      <memberdef kind="function" id="classfaiss_1_1WorkerThread_1a1995b2a276e75326778af7e108d5a696" prot="private" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="classfaiss_1_1WorkerThread_1a1995b2a276e75326778af7e108d5a696" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::WorkerThread::threadLoop</definition>
         <argsstring>()</argsstring>
@@ -200,26 +198,26 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/WorkerThread.h" line="43" column="10"/>
+        <location file="faiss/utils/WorkerThread.h" line="42" column="10"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/utils/WorkerThread.h" line="18" column="1" bodyfile="faiss/utils/WorkerThread.h" bodystart="18" bodyend="59"/>
+    <location file="faiss/utils/WorkerThread.h" line="18" column="1" bodyfile="faiss/utils/WorkerThread.h" bodystart="18" bodyend="58"/>
     <listofallmembers>
       <member refid="classfaiss_1_1WorkerThread_1a484b472c878bb35e4fed5f5ec6733d79" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>add</name></member>
-      <member refid="classfaiss_1_1WorkerThread_1a1ac0f05c57f14389d12ec34d3cd7cd65" prot="private" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>monitor_</name></member>
-      <member refid="classfaiss_1_1WorkerThread_1ada0210696e69a082e226305052928f30" prot="private" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>mutex_</name></member>
-      <member refid="classfaiss_1_1WorkerThread_1ac334da22a126dcd565b835c93ea8193f" prot="private" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>queue_</name></member>
-      <member refid="classfaiss_1_1WorkerThread_1ac572863d6d90142a28176ab8508a5c0c" prot="private" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>startThread</name></member>
+      <member refid="classfaiss_1_1WorkerThread_1a1ac0f05c57f14389d12ec34d3cd7cd65" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>monitor_</name></member>
+      <member refid="classfaiss_1_1WorkerThread_1ada0210696e69a082e226305052928f30" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>mutex_</name></member>
+      <member refid="classfaiss_1_1WorkerThread_1ac334da22a126dcd565b835c93ea8193f" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>queue_</name></member>
+      <member refid="classfaiss_1_1WorkerThread_1ac572863d6d90142a28176ab8508a5c0c" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>startThread</name></member>
       <member refid="classfaiss_1_1WorkerThread_1a5230264fa557f6d77c5fed5601a8c857" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>stop</name></member>
-      <member refid="classfaiss_1_1WorkerThread_1a82689a11d49bb1a4d98850543b462087" prot="private" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>thread_</name></member>
-      <member refid="classfaiss_1_1WorkerThread_1a1995b2a276e75326778af7e108d5a696" prot="private" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>threadLoop</name></member>
-      <member refid="classfaiss_1_1WorkerThread_1a3bcba1e74bc0106710834cebba8109a9" prot="private" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>threadMain</name></member>
+      <member refid="classfaiss_1_1WorkerThread_1a82689a11d49bb1a4d98850543b462087" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>thread_</name></member>
+      <member refid="classfaiss_1_1WorkerThread_1a1995b2a276e75326778af7e108d5a696" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>threadLoop</name></member>
+      <member refid="classfaiss_1_1WorkerThread_1a3bcba1e74bc0106710834cebba8109a9" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>threadMain</name></member>
       <member refid="classfaiss_1_1WorkerThread_1a29c8cfced812372adb93440545c05edc" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>waitForThreadExit</name></member>
-      <member refid="classfaiss_1_1WorkerThread_1a4f9eb3eabaf5f4adf6612180060ed65e" prot="private" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>wantStop_</name></member>
+      <member refid="classfaiss_1_1WorkerThread_1a4f9eb3eabaf5f4adf6612180060ed65e" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>wantStop_</name></member>
       <member refid="classfaiss_1_1WorkerThread_1aa9b8104ac86a2221e836db4457fea2a3" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>WorkerThread</name></member>
       <member refid="classfaiss_1_1WorkerThread_1abe8c60d6c08a7287013d82c7b77bc8b1" prot="public" virt="non-virtual"><scope>faiss::WorkerThread</scope><name>~WorkerThread</name></member>
     </listofallmembers>

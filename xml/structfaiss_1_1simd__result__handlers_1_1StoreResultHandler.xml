@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler" kind="struct" language="C++" prot="public">
     <compoundname>faiss::simd_result_handlers::StoreResultHandler</compoundname>
     <basecompoundref refid="structfaiss_1_1SIMDResultHandler" prot="public" virt="non-virtual">faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;</basecompoundref>
@@ -11,11 +11,15 @@
         <defname>SL</defname>
         <defval><ref refid="namespacefaiss_1aca360ba1cc6270b79a9228cdf3e63df5" kindref="member">SINGLE_SIMD_LEVEL_256</ref></defval>
       </param>
+      <param>
+        <type>class LinkageTag</type>
+        <defval>void</defval>
+      </param>
     </templateparamlist>
     <sectiondef kind="public-attrib">
-      <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1ac5f93ed8096ed75326f844720286abb1" prot="public" static="no" mutable="no">
+      <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a4fc5a48f267039df2ea974e3231c46f2" prot="public" static="no" mutable="no">
         <type>uint16_t *</type>
-        <definition>uint16_t* faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;::data</definition>
+        <definition>uint16_t* faiss::simd_result_handlers::StoreResultHandler&lt; SL, LinkageTag &gt;::data</definition>
         <argsstring></argsstring>
         <name>data</name>
         <qualifiedname>faiss::simd_result_handlers::StoreResultHandler::data</qualifiedname>
@@ -25,11 +29,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="199" column="14" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="199" bodyend="-1"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="201" column="14" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="201" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1ac63140d6b583f58d352e10ef234d604d" prot="public" static="no" mutable="no">
+      <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a30d7495394af238bcd6e0815595c514e" prot="public" static="no" mutable="no">
         <type>size_t</type>
-        <definition>size_t faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;::ld</definition>
+        <definition>size_t faiss::simd_result_handlers::StoreResultHandler&lt; SL, LinkageTag &gt;::ld</definition>
         <argsstring></argsstring>
         <name>ld</name>
         <qualifiedname>faiss::simd_result_handlers::StoreResultHandler::ld</qualifiedname>
@@ -39,11 +43,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="200" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="200" bodyend="-1"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="202" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="202" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1aa8c20651626d5b92ecb69bb38ad61e09" prot="public" static="no" mutable="no">
+      <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a3c10111990d40285e936adda26d8fced" prot="public" static="no" mutable="no">
         <type>size_t</type>
-        <definition>size_t faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;::i0</definition>
+        <definition>size_t faiss::simd_result_handlers::StoreResultHandler&lt; SL, LinkageTag &gt;::i0</definition>
         <argsstring></argsstring>
         <name>i0</name>
         <qualifiedname>faiss::simd_result_handlers::StoreResultHandler::i0</qualifiedname>
@@ -54,11 +58,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="201" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="201" bodyend="-1"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="203" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="203" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a47051abb669dd36678af582568d8dfaa" prot="public" static="no" mutable="no">
+      <memberdef kind="variable" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a0ae5e4c622ff3992f8567b50631960da" prot="public" static="no" mutable="no">
         <type>size_t</type>
-        <definition>size_t faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;::j0</definition>
+        <definition>size_t faiss::simd_result_handlers::StoreResultHandler&lt; SL, LinkageTag &gt;::j0</definition>
         <argsstring></argsstring>
         <name>j0</name>
         <qualifiedname>faiss::simd_result_handlers::StoreResultHandler::j0</qualifiedname>
@@ -69,7 +73,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="202" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="202" bodyend="-1"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="204" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="204" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a49f49013e5e6d40ed8643798d957ef83" prot="public" static="no" mutable="no">
         <type>bool</type>
@@ -78,6 +82,20 @@
         <name>is_CMax</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::is_CMax</qualifiedname>
         <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="92" column="10" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="92" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a49f49013e5e6d40ed8643798d957ef83" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::SIMDResultHandlerToFloat::is_CMax</definition>
+        <argsstring></argsstring>
+        <name>is_CMax</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::is_CMax</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -101,6 +119,20 @@
         </inbodydescription>
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="93" column="13" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="93" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a2888bde7a0907e7f1f3f1acb2ec96336" prot="public" static="no" mutable="no">
+        <type>uint8_t</type>
+        <definition>uint8_t faiss::SIMDResultHandlerToFloat::sizeof_ids</definition>
+        <argsstring></argsstring>
+        <name>sizeof_ids</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::sizeof_ids</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="93" column="13" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="93" bodyend="-1"/>
+      </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a7a72f56901a69265da592167b484c00c" prot="public" static="no" mutable="no">
         <type>bool</type>
         <definition>bool faiss::SIMDResultHandlerToFloat::with_fields</definition>
@@ -108,6 +140,20 @@
         <name>with_fields</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::with_fields</qualifiedname>
         <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="94" column="10" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="94" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a7a72f56901a69265da592167b484c00c" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::SIMDResultHandlerToFloat::with_fields</definition>
+        <argsstring></argsstring>
+        <name>with_fields</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::with_fields</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -131,6 +177,20 @@
         </inbodydescription>
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="100" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="100" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a722f2bb64370b1891808d328f2094cf8" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::SIMDResultHandlerToFloat::in_range_num</definition>
+        <argsstring></argsstring>
+        <name>in_range_num</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::in_range_num</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="100" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="100" bodyend="-1"/>
+      </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a30494be4f565d354faf49c9c2db31b07" prot="public" static="no" mutable="no">
         <type>size_t</type>
         <definition>size_t faiss::SIMDResultHandlerToFloat::nq</definition>
@@ -138,6 +198,20 @@
         <name>nq</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::nq</qualifiedname>
         <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="102" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="102" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a30494be4f565d354faf49c9c2db31b07" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::SIMDResultHandlerToFloat::nq</definition>
+        <argsstring></argsstring>
+        <name>nq</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::nq</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -161,13 +235,42 @@
         </inbodydescription>
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="103" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="103" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a9c3b4afb6e9d2327c65e7bbfcdc80d76" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::SIMDResultHandlerToFloat::ntotal</definition>
+        <argsstring></argsstring>
+        <name>ntotal</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::ntotal</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="103" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="103" bodyend="-1"/>
+      </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1aa0cd900277b35f820861167b221f3b07" prot="public" static="no" mutable="no">
-        <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+        <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
         <definition>const idx_t* faiss::SIMDResultHandlerToFloat::id_map</definition>
         <argsstring></argsstring>
         <name>id_map</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::id_map</qualifiedname>
         <initializer>= nullptr</initializer>
+        <briefdescription>
+<para>these fields are used mainly for the IVF variants (with_id_map=true) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="106" column="17" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="106" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1aa0cd900277b35f820861167b221f3b07" prot="public" static="no" mutable="no">
+        <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
+        <definition>const idx_t* faiss::SIMDResultHandlerToFloat::id_map</definition>
+        <argsstring></argsstring>
+        <name>id_map</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::id_map</qualifiedname>
         <briefdescription>
 <para>these fields are used mainly for the IVF variants (with_id_map=true) </para>
         </briefdescription>
@@ -192,6 +295,20 @@
         </inbodydescription>
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="107" column="15" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="107" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a434326ed5aca83b4d48f5c85587b8c48" prot="public" static="no" mutable="no">
+        <type>const int *</type>
+        <definition>const int* faiss::SIMDResultHandlerToFloat::q_map</definition>
+        <argsstring></argsstring>
+        <name>q_map</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::q_map</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="107" column="15" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="107" bodyend="-1"/>
+      </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a40766ad7b1c6b0b248d8a4bdab29fbba" prot="public" static="no" mutable="no">
         <type>const uint8_t *</type>
         <definition>const uint8_t* faiss::SIMDResultHandlerToFloat::list_codes_ptr</definition>
@@ -199,6 +316,20 @@
         <name>list_codes_ptr</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::list_codes_ptr</qualifiedname>
         <initializer>= nullptr</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="108" column="19" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="108" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a40766ad7b1c6b0b248d8a4bdab29fbba" prot="public" static="no" mutable="no">
+        <type>const uint8_t *</type>
+        <definition>const uint8_t* faiss::SIMDResultHandlerToFloat::list_codes_ptr</definition>
+        <argsstring></argsstring>
+        <name>list_codes_ptr</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::list_codes_ptr</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -223,6 +354,20 @@
         </inbodydescription>
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="109" column="20" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="109" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a67796e9243267d22ead7d678a77fc6a1" prot="public" static="no" mutable="no">
+        <type>const uint16_t *</type>
+        <definition>const uint16_t* faiss::SIMDResultHandlerToFloat::dbias</definition>
+        <argsstring></argsstring>
+        <name>dbias</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::dbias</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="109" column="20" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="109" bodyend="-1"/>
+      </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a5cab3c9b7ffdcd62d507147aa99ab4c5" prot="public" static="no" mutable="no">
         <type>const float *</type>
         <definition>const float* faiss::SIMDResultHandlerToFloat::normalizers</definition>
@@ -230,6 +375,20 @@
         <name>normalizers</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::normalizers</qualifiedname>
         <initializer>= nullptr</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="111" column="17" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="111" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a5cab3c9b7ffdcd62d507147aa99ab4c5" prot="public" static="no" mutable="no">
+        <type>const float *</type>
+        <definition>const float* faiss::SIMDResultHandlerToFloat::normalizers</definition>
+        <argsstring></argsstring>
+        <name>normalizers</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::normalizers</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -253,21 +412,35 @@
         </inbodydescription>
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="113" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="113" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandlerToFloat_1a46f20a1f71eff2fca145c440ef997939" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::SIMDResultHandlerToFloat::scan_cnt</definition>
+        <argsstring></argsstring>
+        <name>scan_cnt</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::scan_cnt</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="113" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="113" bodyend="-1"/>
+      </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a85f4e53ac171e10b991a956e5fe3709c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1af6f6b1ec4e8454e545771599d248fe02" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
-        <definition>faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;::StoreResultHandler</definition>
-        <argsstring>(uint16_t *data, size_t ld)</argsstring>
+        <definition>faiss::simd_result_handlers::StoreResultHandler&lt; SL, LinkageTag &gt;::StoreResultHandler</definition>
+        <argsstring>(uint16_t *data_in, size_t ld_in)</argsstring>
         <name>StoreResultHandler</name>
         <qualifiedname>faiss::simd_result_handlers::StoreResultHandler::StoreResultHandler</qualifiedname>
         <param>
           <type>uint16_t *</type>
-          <declname>data</declname>
+          <declname>data_in</declname>
         </param>
         <param>
           <type>size_t</type>
-          <declname>ld</declname>
+          <declname>ld_in</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -275,11 +448,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="204" column="5" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="204" bodyend="204"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="206" column="5" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="206" bodyend="207"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1abde45326f30291212997991d35b1379f" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="virtual">
+      <memberdef kind="function" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a4978ff6a1ed29becb9a0b15515438ae7" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="virtual">
         <type>void</type>
-        <definition>void faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;::handle</definition>
+        <definition>void faiss::simd_result_handlers::StoreResultHandler&lt; SL, LinkageTag &gt;::handle</definition>
         <argsstring>(size_t q, size_t b, simd16uint16 d0, simd16uint16 d1) final</argsstring>
         <name>handle</name>
         <qualifiedname>faiss::simd_result_handlers::StoreResultHandler::handle</qualifiedname>
@@ -293,11 +466,11 @@
           <declname>b</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16</ref></type>
+          <type>simd16uint16</type>
           <declname>d0</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16</ref></type>
+          <type>simd16uint16</type>
           <declname>d1</declname>
         </param>
         <briefdescription>
@@ -306,11 +479,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="206" column="10" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="206" bodyend="210"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="209" column="10" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="209" bodyend="213"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a52370624697a0a43fc50809ac46cab76" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="virtual">
+      <memberdef kind="function" id="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1ab8400bd1dfb7981a8d67d4b495824674" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="virtual">
         <type>void</type>
-        <definition>void faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;::set_block_origin</definition>
+        <definition>void faiss::simd_result_handlers::StoreResultHandler&lt; SL, LinkageTag &gt;::set_block_origin</definition>
         <argsstring>(size_t i0_in, size_t j0_in) final</argsstring>
         <name>set_block_origin</name>
         <qualifiedname>faiss::simd_result_handlers::StoreResultHandler::set_block_origin</qualifiedname>
@@ -329,14 +502,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="212" column="10" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="212" bodyend="215"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="215" column="10" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="215" bodyend="218"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1SIMDResultHandler_1ac8d227a65f209475e668b2ef625b2d09" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
-        <definition>faiss::SIMDResultHandlerToFloat::SIMDResultHandlerToFloat</definition>
+        <definition></definition>
         <argsstring>()=default</argsstring>
         <name>SIMDResultHandlerToFloat</name>
-        <qualifiedname>faiss::SIMDResultHandler::SIMDResultHandlerToFloat</qualifiedname>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::SIMDResultHandlerToFloat</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -345,19 +518,19 @@
         </inbodydescription>
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="162" column="5"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1SIMDResultHandler_1ae11e305aeb4d8845fe9efe6a7a833ae8" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1SIMDResultHandler_1a609671db255a98f02c333f1dbdf0f80f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
-        <definition>faiss::SIMDResultHandlerToFloat::SIMDResultHandlerToFloat</definition>
-        <argsstring>(size_t nq, size_t ntotal)</argsstring>
+        <definition></definition>
+        <argsstring>(size_t nq_in, size_t ntotal_in)</argsstring>
         <name>SIMDResultHandlerToFloat</name>
-        <qualifiedname>faiss::SIMDResultHandler::SIMDResultHandlerToFloat</qualifiedname>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::SIMDResultHandlerToFloat</qualifiedname>
         <param>
           <type>size_t</type>
-          <declname>nq</declname>
+          <declname>nq_in</declname>
         </param>
         <param>
           <type>size_t</type>
-          <declname>ntotal</declname>
+          <declname>ntotal_in</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -365,7 +538,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="162" column="5" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="116" bodyend="117"/>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="162" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1SIMDResultHandlerToFloat_1a74f32a4cce1b9da87de4a2149d8efb44" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -373,11 +546,30 @@
         <argsstring>(const float *norms)</argsstring>
         <name>begin</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::begin</qualifiedname>
+        <reimplementedby refid="structfaiss_1_1RaBitQHeapHandler_1aca11d9d95187be40398407f0b2f5dcc3">begin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a21468ced783eb7a62e79106b165f76cc">begin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a875f0f99bbb133ebe061be563b12158c">begin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a875f0f99bbb133ebe061be563b12158c">begin</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1a875f0f99bbb133ebe061be563b12158c">begin</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleQueryResultCollectHandler_1af6303cd43e826a848612ddd3ff63fb32">begin</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1RaBitQHeapHandler_1aca11d9d95187be40398407f0b2f5dcc3">begin</reimplementedby>
+        <param>
+          <type>const float *</type>
+          <declname>norms</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="119" column="18" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="119" bodyend="122"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1SIMDResultHandlerToFloat_1a74f32a4cce1b9da87de4a2149d8efb44" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
+        <type>void</type>
+        <definition>virtual void faiss::SIMDResultHandlerToFloat::begin</definition>
+        <argsstring>(const float *norms)</argsstring>
+        <name>begin</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::begin</qualifiedname>
         <param>
           <type>const float *</type>
           <declname>norms</declname>
@@ -396,15 +588,30 @@
         <argsstring>()</argsstring>
         <name>end</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::end</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a3f3e58a641ad88a557e793ba9add591f">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleResultHandler_1a21229ed93883d212d473f624010ef1d1">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1HeapHandler_1ab784919870083ce6df78e4f04239db11">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ReservoirHandler_1a3d799cce0b29364f0b32870812091360">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1aaf38c9ba5d73429457a93eb7e3cee707">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1aaf38c9ba5d73429457a93eb7e3cee707">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1PartialRangeHandler_1a134cc2227c06dde5cedf245e3cf4ad31">end</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleQueryResultCollectHandler_1ab448408a2f610114faf083601fdfd9ca">end</reimplementedby>
         <reimplementedby refid="structfaiss_1_1RaBitQHeapHandler_1a12c34bf1d6c04c6b8292bf5f01114484">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1HeapHandler_1ab784919870083ce6df78e4f04239db11">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a3f3e58a641ad88a557e793ba9add591f">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1PartialRangeHandler_1a134cc2227c06dde5cedf245e3cf4ad31">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1aaf38c9ba5d73429457a93eb7e3cee707">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1aaf38c9ba5d73429457a93eb7e3cee707">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1RangeHandler_1aaf38c9ba5d73429457a93eb7e3cee707">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1ReservoirHandler_1a3d799cce0b29364f0b32870812091360">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleQueryResultCollectHandler_1ab448408a2f610114faf083601fdfd9ca">end</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1SingleResultHandler_1a21229ed93883d212d473f624010ef1d1">end</reimplementedby>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="126" column="18"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1SIMDResultHandlerToFloat_1a707f8e0cbcd9674627d734518ae29fb6" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
+        <type>void</type>
+        <definition>virtual void faiss::SIMDResultHandlerToFloat::end</definition>
+        <argsstring>()</argsstring>
+        <name>end</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::end</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -427,14 +634,42 @@
         </inbodydescription>
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="129" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="129" bodyend="131"/>
       </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1SIMDResultHandlerToFloat_1a23a416943defceea8d0cd7811a61fa60" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>size_t</type>
+        <definition>size_t faiss::SIMDResultHandlerToFloat::count_scanned_rows</definition>
+        <argsstring>()</argsstring>
+        <name>count_scanned_rows</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::count_scanned_rows</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="129" column="12" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="129" bodyend="131"/>
+      </memberdef>
       <memberdef kind="function" id="structfaiss_1_1SIMDResultHandlerToFloat_1a7242b05f6297ae26519d5a90e07403a8" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type>size_t</type>
         <definition>virtual size_t faiss::SIMDResultHandlerToFloat::num_updates</definition>
         <argsstring>()</argsstring>
         <name>num_updates</name>
         <qualifiedname>faiss::SIMDResultHandlerToFloat::num_updates</qualifiedname>
-        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a14b042dad87fd5ad316436c5b6e5ac1f">num_updates</reimplementedby>
         <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1HeapHandler_1aa0f917f7c2e9b77f3ee20c16ea816baf">num_updates</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1simd__result__handlers_1_1IVFRaBitQHeapHandler_1a14b042dad87fd5ad316436c5b6e5ac1f">num_updates</reimplementedby>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="135" column="20" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="135" bodyend="137"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1SIMDResultHandlerToFloat_1a7242b05f6297ae26519d5a90e07403a8" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
+        <type>size_t</type>
+        <definition>virtual size_t faiss::SIMDResultHandlerToFloat::num_updates</definition>
+        <argsstring>()</argsstring>
+        <name>num_updates</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::num_updates</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -484,14 +719,54 @@
         </inbodydescription>
         <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="148" column="18" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="148" bodyend="150"/>
       </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1SIMDResultHandlerToFloat_1acf5c696ddb1a7c507fa0de0cff998b1c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
+        <type>void</type>
+        <definition>virtual void faiss::SIMDResultHandlerToFloat::set_list_context</definition>
+        <argsstring>(size_t, const std::vector&lt; int &gt; &amp;)</argsstring>
+        <name>set_list_context</name>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::set_list_context</qualifiedname>
+        <param>
+          <type>size_t</type>
+        </param>
+        <param>
+          <type>const std::vector&lt; int &gt; &amp;</type>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Set context information for handlers that need additional data</para>
+<para>This method can be overridden by handlers that need list numbers and probe mappings (e.g., RaBitQ handlers). Base implementation does nothing since most handlers don&apos;t need this context.</para>
+<para><parameterlist kind="param"><parameteritem>
+<parameternamelist>
+<parametername>list_no</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>current inverted list number being processed </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>probe_map</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>mapping from local query index to probe index </para>
+</parameterdescription>
+</parameteritem>
+</parameterlist>
+</para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="148" column="18" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="148" bodyend="150"/>
+      </memberdef>
     </sectiondef>
     <sectiondef kind="public-type">
       <memberdef kind="typedef" id="structfaiss_1_1SIMDResultHandler_1a2b2ed4eb9b4e3b05e03c7085c6092240" prot="public" static="no">
         <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16_tpl</ref>&lt; SL256 &gt;</type>
-        <definition>using faiss::SIMDResultHandler&lt; SL &gt;::simd16uint16 =  simd16uint16_tpl&lt;SL256&gt;</definition>
+        <definition>using faiss::SIMDResultHandler&lt; SL &gt;::simd16uint16 = </definition>
         <argsstring></argsstring>
         <name>simd16uint16</name>
-        <qualifiedname>faiss::SIMDResultHandler::simd16uint16</qualifiedname>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::simd16uint16</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -503,12 +778,11 @@
     </sectiondef>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1SIMDResultHandler_1ae7a493ebdd78f2889531670ed630a4f1" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr SIMDLevel</type>
-        <definition>constexpr SIMDLevel faiss::SIMDResultHandler&lt; SL &gt;::SL256</definition>
+        <type>SIMDLevel</type>
+        <definition>SIMDLevel faiss::SIMDResultHandler&lt; SL &gt;::SL256</definition>
         <argsstring></argsstring>
         <name>SL256</name>
-        <qualifiedname>faiss::SIMDResultHandler::SL256</qualifiedname>
-        <initializer>= <ref refid="structfaiss_1_1simd256__level__selector" kindref="compound">simd256_level_selector</ref>&lt;SL&gt;::value</initializer>
+        <qualifiedname>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;::SL256</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -522,11 +796,12 @@
     </briefdescription>
     <detaileddescription>
 <para>memorize results in a nq-by-nb matrix.</para>
-<para>j0 is the current upper-left block of the matrix </para>
+<para>j0 is the current upper-left block of the matrix.</para>
+<para>LinkageTag is unused by the handler; see <ref refid="structfaiss_1_1simd__result__handlers_1_1FixedStorageHandler" kindref="compound">FixedStorageHandler</ref>. </para>
     </detaileddescription>
     <inheritancegraph>
       <node id="2">
-        <label>faiss::SIMDResultHandler&lt; SL &gt;</label>
+        <label>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;</label>
         <link refid="structfaiss_1_1SIMDResultHandler"/>
         <childnode refid="3" relation="public-inheritance">
         </childnode>
@@ -536,7 +811,7 @@
         <link refid="structfaiss_1_1SIMDResultHandlerToFloat"/>
       </node>
       <node id="1">
-        <label>faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;</label>
+        <label>faiss::simd_result_handlers::StoreResultHandler&lt; SL, LinkageTag &gt;</label>
         <link refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
@@ -544,7 +819,7 @@
     </inheritancegraph>
     <collaborationgraph>
       <node id="2">
-        <label>faiss::SIMDResultHandler&lt; SL &gt;</label>
+        <label>faiss::SIMDResultHandler&lt; SINGLE_SIMD_LEVEL_256 &gt;</label>
         <link refid="structfaiss_1_1SIMDResultHandler"/>
         <childnode refid="3" relation="public-inheritance">
         </childnode>
@@ -554,41 +829,58 @@
         <link refid="structfaiss_1_1SIMDResultHandlerToFloat"/>
       </node>
       <node id="1">
-        <label>faiss::simd_result_handlers::StoreResultHandler&lt; SL &gt;</label>
+        <label>faiss::simd_result_handlers::StoreResultHandler&lt; SL, LinkageTag &gt;</label>
         <link refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="196" column="1" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="196" bodyend="216"/>
+    <location file="faiss/impl/fast_scan/simd_result_handlers.h" line="198" column="1" bodyfile="faiss/impl/fast_scan/simd_result_handlers.h" bodystart="198" bodyend="219"/>
     <listofallmembers>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a74f32a4cce1b9da87de4a2149d8efb44" prot="public" virt="virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>begin</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a74f32a4cce1b9da87de4a2149d8efb44" prot="public" virt="virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>begin</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a23a416943defceea8d0cd7811a61fa60" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>count_scanned_rows</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a23a416943defceea8d0cd7811a61fa60" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>count_scanned_rows</name></member>
-      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1ac5f93ed8096ed75326f844720286abb1" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>data</name></member>
+      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a4fc5a48f267039df2ea974e3231c46f2" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>data</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a67796e9243267d22ead7d678a77fc6a1" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>dbias</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a67796e9243267d22ead7d678a77fc6a1" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>dbias</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a707f8e0cbcd9674627d734518ae29fb6" prot="public" virt="virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>end</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a707f8e0cbcd9674627d734518ae29fb6" prot="public" virt="virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>end</name></member>
-      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1abde45326f30291212997991d35b1379f" prot="public" virt="virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>handle</name></member>
-      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1aa8c20651626d5b92ecb69bb38ad61e09" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>i0</name></member>
+      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a4978ff6a1ed29becb9a0b15515438ae7" prot="public" virt="virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>handle</name></member>
+      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a3c10111990d40285e936adda26d8fced" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>i0</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1aa0cd900277b35f820861167b221f3b07" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>id_map</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1aa0cd900277b35f820861167b221f3b07" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>id_map</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a722f2bb64370b1891808d328f2094cf8" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>in_range_num</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a722f2bb64370b1891808d328f2094cf8" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>in_range_num</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a49f49013e5e6d40ed8643798d957ef83" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>is_CMax</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a49f49013e5e6d40ed8643798d957ef83" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>is_CMax</name></member>
-      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a47051abb669dd36678af582568d8dfaa" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>j0</name></member>
-      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1ac63140d6b583f58d352e10ef234d604d" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>ld</name></member>
+      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a0ae5e4c622ff3992f8567b50631960da" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>j0</name></member>
+      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a30d7495394af238bcd6e0815595c514e" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>ld</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a40766ad7b1c6b0b248d8a4bdab29fbba" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>list_codes_ptr</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a40766ad7b1c6b0b248d8a4bdab29fbba" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>list_codes_ptr</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a5cab3c9b7ffdcd62d507147aa99ab4c5" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>normalizers</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a5cab3c9b7ffdcd62d507147aa99ab4c5" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>normalizers</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a30494be4f565d354faf49c9c2db31b07" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>nq</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a30494be4f565d354faf49c9c2db31b07" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>nq</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a9c3b4afb6e9d2327c65e7bbfcdc80d76" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>ntotal</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a9c3b4afb6e9d2327c65e7bbfcdc80d76" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>ntotal</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a7242b05f6297ae26519d5a90e07403a8" prot="public" virt="virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>num_updates</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a7242b05f6297ae26519d5a90e07403a8" prot="public" virt="virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>num_updates</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a434326ed5aca83b4d48f5c85587b8c48" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>q_map</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a434326ed5aca83b4d48f5c85587b8c48" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>q_map</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a46f20a1f71eff2fca145c440ef997939" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>scan_cnt</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a46f20a1f71eff2fca145c440ef997939" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>scan_cnt</name></member>
-      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a52370624697a0a43fc50809ac46cab76" prot="public" virt="virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>set_block_origin</name></member>
+      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1ab8400bd1dfb7981a8d67d4b495824674" prot="public" virt="virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>set_block_origin</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1acf5c696ddb1a7c507fa0de0cff998b1c" prot="public" virt="virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>set_list_context</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1acf5c696ddb1a7c507fa0de0cff998b1c" prot="public" virt="virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>set_list_context</name></member>
       <member refid="structfaiss_1_1SIMDResultHandler_1a2b2ed4eb9b4e3b05e03c7085c6092240" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>simd16uint16</name></member>
       <member refid="structfaiss_1_1SIMDResultHandler_1ac8d227a65f209475e668b2ef625b2d09" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>SIMDResultHandlerToFloat</name></member>
-      <member refid="structfaiss_1_1SIMDResultHandler_1ae11e305aeb4d8845fe9efe6a7a833ae8" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>SIMDResultHandlerToFloat</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandler_1a609671db255a98f02c333f1dbdf0f80f" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>SIMDResultHandlerToFloat</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a2888bde7a0907e7f1f3f1acb2ec96336" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>sizeof_ids</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a2888bde7a0907e7f1f3f1acb2ec96336" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>sizeof_ids</name></member>
       <member refid="structfaiss_1_1SIMDResultHandler_1ae7a493ebdd78f2889531670ed630a4f1" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>SL256</name></member>
-      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1a85f4e53ac171e10b991a956e5fe3709c" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>StoreResultHandler</name></member>
+      <member refid="structfaiss_1_1simd__result__handlers_1_1StoreResultHandler_1af6f6b1ec4e8454e545771599d248fe02" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>StoreResultHandler</name></member>
+      <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a7a72f56901a69265da592167b484c00c" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>with_fields</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a7a72f56901a69265da592167b484c00c" prot="public" virt="non-virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>with_fields</name></member>
       <member refid="structfaiss_1_1SIMDResultHandlerToFloat_1a06d023979100286e8353342e400cfc89" prot="public" virt="virtual"><scope>faiss::simd_result_handlers::StoreResultHandler</scope><name>~SIMDResultHandlerToFloat</name></member>
     </listofallmembers>

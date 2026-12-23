@@ -1,0 +1,559 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="RaBitQSSDInvertedLists_8h" kind="file" language="C++">
+    <compoundname>RaBitQSSDInvertedLists.h</compoundname>
+    <includes local="no">cstddef</includes>
+    <includes local="no">cstdint</includes>
+    <includes local="no">memory</includes>
+    <includes local="no">string</includes>
+    <includes local="no">vector</includes>
+    <includes refid="maybe__owned__vector_8h" local="no">faiss/impl/maybe_owned_vector.h</includes>
+    <includes refid="InvertedLists_8h" local="no">faiss/invlists/InvertedLists.h</includes>
+    <includes refid="InvertedListsIOHook_8h" local="no">faiss/invlists/InvertedListsIOHook.h</includes>
+    <includes refid="AlignedTable_8h" local="no">faiss/utils/AlignedTable.h</includes>
+    <incdepgraph>
+      <node id="22">
+        <label>faiss/MetricType.h</label>
+        <link refid="MetricType_8h_source"/>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
+        <childnode refid="19" relation="include">
+        </childnode>
+        <childnode refid="9" relation="include">
+        </childnode>
+      </node>
+      <node id="9">
+        <label>faiss/impl/FaissAssert.h</label>
+        <link refid="FaissAssert_8h_source"/>
+        <childnode refid="10" relation="include">
+        </childnode>
+        <childnode refid="13" relation="include">
+        </childnode>
+        <childnode refid="18" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
+        <childnode refid="19" relation="include">
+        </childnode>
+        <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="20" relation="include">
+        </childnode>
+      </node>
+      <node id="10">
+        <label>faiss/impl/FaissException.h</label>
+        <link refid="FaissException_8h_source"/>
+        <childnode refid="11" relation="include">
+        </childnode>
+        <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="12" relation="include">
+        </childnode>
+        <childnode refid="6" relation="include">
+        </childnode>
+      </node>
+      <node id="24">
+        <label>faiss/impl/IDSelector.h</label>
+        <link refid="IDSelector_8h_source"/>
+        <childnode refid="25" relation="include">
+        </childnode>
+        <childnode refid="6" relation="include">
+        </childnode>
+        <childnode refid="22" relation="include">
+        </childnode>
+      </node>
+      <node id="23">
+        <label>faiss/impl/Panorama.h</label>
+        <link refid="Panorama_8h_source"/>
+        <childnode refid="22" relation="include">
+        </childnode>
+        <childnode refid="24" relation="include">
+        </childnode>
+        <childnode refid="26" relation="include">
+        </childnode>
+        <childnode refid="27" relation="include">
+        </childnode>
+        <childnode refid="34" relation="include">
+        </childnode>
+        <childnode refid="35" relation="include">
+        </childnode>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
+        <childnode refid="6" relation="include">
+        </childnode>
+      </node>
+      <node id="26">
+        <label>faiss/impl/PanoramaStats.h</label>
+        <link refid="PanoramaStats_8h_source"/>
+        <childnode refid="13" relation="include">
+        </childnode>
+      </node>
+      <node id="37">
+        <label>faiss/impl/io.h</label>
+        <link refid="io_8h_source"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
+        <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="6" relation="include">
+        </childnode>
+      </node>
+      <node id="7">
+        <label>faiss/impl/maybe_owned_vector.h</label>
+        <link refid="maybe__owned__vector_8h_source"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="6" relation="include">
+        </childnode>
+        <childnode refid="9" relation="include">
+        </childnode>
+      </node>
+      <node id="13">
+        <label>faiss/impl/platform_macros.h</label>
+        <link refid="platform__macros_8h_source"/>
+        <childnode refid="14" relation="include">
+        </childnode>
+        <childnode refid="15" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
+        <childnode refid="17" relation="include">
+        </childnode>
+      </node>
+      <node id="21">
+        <label>faiss/invlists/InvertedLists.h</label>
+        <link refid="InvertedLists_8h_source"/>
+        <childnode refid="6" relation="include">
+        </childnode>
+        <childnode refid="22" relation="include">
+        </childnode>
+        <childnode refid="23" relation="include">
+        </childnode>
+        <childnode refid="7" relation="include">
+        </childnode>
+      </node>
+      <node id="36">
+        <label>faiss/invlists/InvertedListsIOHook.h</label>
+        <link refid="InvertedListsIOHook_8h_source"/>
+        <childnode refid="37" relation="include">
+        </childnode>
+        <childnode refid="21" relation="include">
+        </childnode>
+        <childnode refid="5" relation="include">
+        </childnode>
+      </node>
+      <node id="1">
+        <label>faiss/invlists/RaBitQSSDInvertedLists.h</label>
+        <link refid="RaBitQSSDInvertedLists_8h"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="6" relation="include">
+        </childnode>
+        <childnode refid="7" relation="include">
+        </childnode>
+        <childnode refid="21" relation="include">
+        </childnode>
+        <childnode refid="36" relation="include">
+        </childnode>
+        <childnode refid="38" relation="include">
+        </childnode>
+      </node>
+      <node id="38">
+        <label>faiss/utils/AlignedTable.h</label>
+        <link refid="AlignedTable_8h_source"/>
+        <childnode refid="32" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="19" relation="include">
+        </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
+        <childnode refid="35" relation="include">
+        </childnode>
+        <childnode refid="13" relation="include">
+        </childnode>
+      </node>
+      <node id="29">
+        <label>faiss/utils/Heap.h</label>
+        <link refid="Heap_8h_source"/>
+        <childnode refid="30" relation="include">
+        </childnode>
+        <childnode refid="31" relation="include">
+        </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
+        <childnode refid="28" relation="include">
+        </childnode>
+        <childnode refid="32" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
+        <childnode refid="20" relation="include">
+        </childnode>
+        <childnode refid="12" relation="include">
+        </childnode>
+        <childnode refid="33" relation="include">
+        </childnode>
+      </node>
+      <node id="27">
+        <label>faiss/utils/distances.h</label>
+        <link refid="distances_8h_source"/>
+        <childnode refid="28" relation="include">
+        </childnode>
+        <childnode refid="13" relation="include">
+        </childnode>
+        <childnode refid="29" relation="include">
+        </childnode>
+        <childnode refid="34" relation="include">
+        </childnode>
+      </node>
+      <node id="33">
+        <label>faiss/utils/ordered_key_value.h</label>
+        <link refid="ordered__key__value_8h_source"/>
+        <childnode refid="30" relation="include">
+        </childnode>
+        <childnode refid="31" relation="include">
+        </childnode>
+        <childnode refid="20" relation="include">
+        </childnode>
+      </node>
+      <node id="34">
+        <label>faiss/utils/simd_levels.h</label>
+        <link refid="simd__levels_8h_source"/>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="13" relation="include">
+        </childnode>
+      </node>
+      <node id="35">
+        <label>algorithm</label>
+      </node>
+      <node id="14">
+        <label>atomic</label>
+      </node>
+      <node id="32">
+        <label>cassert</label>
+      </node>
+      <node id="15">
+        <label>cerrno</label>
+      </node>
+      <node id="18">
+        <label>cinttypes</label>
+      </node>
+      <node id="30">
+        <label>climits</label>
+      </node>
+      <node id="31">
+        <label>cmath</label>
+      </node>
+      <node id="2">
+        <label>cstddef</label>
+      </node>
+      <node id="3">
+        <label>cstdint</label>
+      </node>
+      <node id="16">
+        <label>cstdio</label>
+      </node>
+      <node id="19">
+        <label>cstdlib</label>
+      </node>
+      <node id="8">
+        <label>cstring</label>
+      </node>
+      <node id="11">
+        <label>exception</label>
+      </node>
+      <node id="20">
+        <label>limits</label>
+      </node>
+      <node id="4">
+        <label>memory</label>
+      </node>
+      <node id="28">
+        <label>stdint.h</label>
+      </node>
+      <node id="5">
+        <label>string</label>
+      </node>
+      <node id="17">
+        <label>type_traits</label>
+      </node>
+      <node id="25">
+        <label>unordered_set</label>
+      </node>
+      <node id="12">
+        <label>utility</label>
+      </node>
+      <node id="6">
+        <label>vector</label>
+      </node>
+    </incdepgraph>
+    <innerclass refid="structfaiss_1_1RaBitQSSDInvertedLists" prot="public">faiss::RaBitQSSDInvertedLists</innerclass>
+    <innerclass refid="structfaiss_1_1RaBitQSSDInvertedLists_1_1Extent" prot="public">faiss::RaBitQSSDInvertedLists::Extent</innerclass>
+    <innerclass refid="structfaiss_1_1RaBitQSSDInvertedListsIOHook" prot="public">faiss::RaBitQSSDInvertedListsIOHook</innerclass>
+    <innernamespace refid="namespacefaiss">faiss</innernamespace>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <programlisting>
+<codeline lineno="1"><highlight class="comment">/*</highlight></codeline>
+<codeline lineno="2"><highlight class="comment"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>affiliates.</highlight></codeline>
+<codeline lineno="3"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="4"><highlight class="comment"><sp/>*<sp/>This<sp/>source<sp/>code<sp/>is<sp/>licensed<sp/>under<sp/>the<sp/>MIT<sp/>license<sp/>found<sp/>in<sp/>the</highlight></codeline>
+<codeline lineno="5"><highlight class="comment"><sp/>*<sp/>LICENSE<sp/>file<sp/>in<sp/>the<sp/>root<sp/>directory<sp/>of<sp/>this<sp/>source<sp/>tree.</highlight></codeline>
+<codeline lineno="6"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="7"><highlight class="normal"></highlight></codeline>
+<codeline lineno="8"><highlight class="normal"></highlight><highlight class="preprocessor">#pragma<sp/>once</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="9"><highlight class="normal"></highlight></codeline>
+<codeline lineno="10"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;cstddef&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="11"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;cstdint&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="12"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;memory&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="13"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;string&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="14"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;vector&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="15"><highlight class="normal"></highlight></codeline>
+<codeline lineno="16"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;faiss/impl/maybe_owned_vector.h&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="17"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;faiss/invlists/InvertedLists.h&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="18"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;faiss/invlists/InvertedListsIOHook.h&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="19"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;faiss/utils/AlignedTable.h&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="20"><highlight class="normal"></highlight></codeline>
+<codeline lineno="21"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
+<codeline lineno="22"><highlight class="normal"></highlight></codeline>
+<codeline lineno="23"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1DiskIOBackend" kindref="compound">DiskIOBackend</ref>;</highlight></codeline>
+<codeline lineno="24"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="25"><highlight class="comment">/**<sp/>Inverted<sp/>lists<sp/>of<sp/>IndexIVFRaBitQSSD:<sp/>the<sp/>RaBitQ<sp/>code<sp/>of<sp/>each<sp/>vector<sp/>is</highlight></codeline>
+<codeline lineno="26"><highlight class="comment"><sp/>*<sp/>split<sp/>between<sp/>memory<sp/>and<sp/>a<sp/>file<sp/>on<sp/>an<sp/>SSD.</highlight></codeline>
+<codeline lineno="27"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="28"><highlight class="comment"><sp/>*<sp/>Memory<sp/>holds<sp/>each<sp/>list<sp/>as<sp/>batches<sp/>of<sp/>32<sp/>vectors.<sp/>A<sp/>batch<sp/>is<sp/>the<sp/>sign<sp/>bits</highlight></codeline>
+<codeline lineno="29"><highlight class="comment"><sp/>*<sp/>of<sp/>dimensions<sp/>[0,<sp/>mem_dim)<sp/>of<sp/>its<sp/>vectors,<sp/>packed<sp/>in<sp/>the<sp/>FastScan<sp/>block</highlight></codeline>
+<codeline lineno="30"><highlight class="comment"><sp/>*<sp/>layout,<sp/>followed<sp/>by<sp/>kMemFactors<sp/>arrays<sp/>of<sp/>32<sp/>floats<sp/>(f_add,<sp/>f_rescale,</highlight></codeline>
+<codeline lineno="31"><highlight class="comment"><sp/>*<sp/>f_error).</highlight></codeline>
+<codeline lineno="32"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="33"><highlight class="comment"><sp/>*<sp/>The<sp/>file<sp/>holds<sp/>one<sp/>fixed-size<sp/>record<sp/>per<sp/>vector:</highlight></codeline>
+<codeline lineno="34"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="35"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/>sign<sp/>bits<sp/>of<sp/>dimensions<sp/>[mem_dim,<sp/>d)<sp/><sp/>((d<sp/>-<sp/>mem_dim)<sp/>/<sp/>8<sp/>bytes)</highlight></codeline>
+<codeline lineno="36"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/>extra-bit<sp/>code<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>(d<sp/>*<sp/>ex_bits<sp/>/<sp/>8<sp/>bytes)</highlight></codeline>
+<codeline lineno="37"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/>f_add_ex,<sp/>f_rescale_ex<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>(2<sp/>floats)</highlight></codeline>
+<codeline lineno="38"><highlight class="comment"><sp/>*<sp/><sp/><sp/><sp/><sp/>id<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>(int64)</highlight></codeline>
+<codeline lineno="39"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="40"><highlight class="comment"><sp/>*<sp/>The<sp/>file<sp/>starts<sp/>with<sp/>a<sp/>kSectorSize-byte<sp/>header.<sp/>Records<sp/>are<sp/>packed<sp/>into</highlight></codeline>
+<codeline lineno="41"><highlight class="comment"><sp/>*<sp/>pages<sp/>of<sp/>page_size<sp/>bytes,<sp/>the<sp/>smallest<sp/>multiple<sp/>of<sp/>kSectorSize<sp/>that<sp/>holds</highlight></codeline>
+<codeline lineno="42"><highlight class="comment"><sp/>*<sp/>one<sp/>record,<sp/>and<sp/>never<sp/>straddle<sp/>two<sp/>pages.<sp/>The<sp/>pages<sp/>of<sp/>a<sp/>list<sp/>are<sp/>stored</highlight></codeline>
+<codeline lineno="43"><highlight class="comment"><sp/>*<sp/>in<sp/>a<sp/>few<sp/>extents,<sp/>allocated<sp/>as<sp/>the<sp/>list<sp/>grows,<sp/>so<sp/>the<sp/>records<sp/>of<sp/>a<sp/>list</highlight></codeline>
+<codeline lineno="44"><highlight class="comment"><sp/>*<sp/>are<sp/>in<sp/>add<sp/>order<sp/>and<sp/>a<sp/>page<sp/>is<sp/>one<sp/>aligned<sp/>read.</highlight></codeline>
+<codeline lineno="45"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="46"><highlight class="comment"><sp/>*<sp/>The<sp/>file<sp/>is<sp/>opened<sp/>with<sp/>O_DIRECT,<sp/>so<sp/>that<sp/>searches<sp/>read<sp/>from<sp/>the<sp/>device</highlight></codeline>
+<codeline lineno="47"><highlight class="comment"><sp/>*<sp/>and<sp/>not<sp/>from<sp/>the<sp/>page<sp/>cache.<sp/>Searches<sp/>read<sp/>it<sp/>with<sp/>libaio,<sp/>one<sp/>context<sp/>per</highlight></codeline>
+<codeline lineno="48"><highlight class="comment"><sp/>*<sp/>search<sp/>thread.<sp/>The<sp/>contexts<sp/>are<sp/>kept<sp/>between<sp/>searches<sp/>and<sp/>destroyed<sp/>with</highlight></codeline>
+<codeline lineno="49"><highlight class="comment"><sp/>*<sp/>the<sp/>inverted<sp/>lists.</highlight></codeline>
+<codeline lineno="50"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="51"><highlight class="comment"><sp/>*<sp/>The<sp/>codes<sp/>are<sp/>written<sp/>by<sp/>IndexIVFRaBitQSSD::add,<sp/>through<sp/>append();<sp/>the</highlight></codeline>
+<codeline lineno="52"><highlight class="comment"><sp/>*<sp/>generic<sp/>add_entries<sp/>/<sp/>update_entries<sp/>/<sp/>get_codes<sp/>calls<sp/>are<sp/>not<sp/>supported.</highlight></codeline>
+<codeline lineno="53"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="54"><highlight class="comment"><sp/>*<sp/>read_index<sp/>makes<sp/>the<sp/>lists<sp/>read-only,<sp/>whatever<sp/>the<sp/>io_flags,<sp/>and<sp/>does<sp/>not</highlight></codeline>
+<codeline lineno="55"><highlight class="comment"><sp/>*<sp/>open<sp/>the<sp/>file:<sp/>IndexIVFRaBitQSSD::attach_file<sp/>opens<sp/>it.</highlight></codeline>
+<codeline lineno="56"><highlight class="comment"><sp/>*<sp/>Mapped<sp/>and<sp/>zero-copy<sp/>readers<sp/>borrow<sp/>the<sp/>memory<sp/>batches.</highlight></codeline>
+<codeline lineno="57"><highlight class="comment"><sp/>*<sp/>IO_FLAG_ONDISK_SAME_DIR<sp/>sets<sp/>filename;<sp/>IO_FLAG_SKIP_IVF_DATA<sp/>and</highlight></codeline>
+<codeline lineno="58"><highlight class="comment"><sp/>*<sp/>IO_FLAG_MMAP<sp/>are<sp/>not<sp/>supported.</highlight></codeline>
+<codeline lineno="59"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="60" refid="structfaiss_1_1RaBitQSSDInvertedLists" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a0e048576b3319c492a4f68b0023b07fa" kindref="member">RaBitQSSDInvertedLists</ref><sp/>:<sp/>InvertedLists<sp/>{</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="61"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>alignment<sp/>and<sp/>size<sp/>unit<sp/>of<sp/>all<sp/>file<sp/>accesses</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="62" refid="structfaiss_1_1RaBitQSSDInvertedLists_1aff507f947309e9ed68adb68e43452ca6" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1aff507f947309e9ed68adb68e43452ca6" kindref="member">kSectorSize</ref><sp/>=<sp/>4096;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="63"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>vectors<sp/>per<sp/>in-memory<sp/>batch,<sp/>the<sp/>FastScan<sp/>block<sp/>size</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="64" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a2e7944dadf4d39032fc9fec69ba4854d" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a2e7944dadf4d39032fc9fec69ba4854d" kindref="member">kBatchSize</ref><sp/>=<sp/>32;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="65"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>floats<sp/>stored<sp/>in<sp/>memory<sp/>per<sp/>vector</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="66" refid="structfaiss_1_1RaBitQSSDInvertedLists_1ad69bacdf158c4da21dd7db6e8e0f2976" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1ad69bacdf158c4da21dd7db6e8e0f2976" kindref="member">kMemFactors</ref><sp/>=<sp/>3;</highlight></codeline>
+<codeline lineno="67"><highlight class="normal"></highlight></codeline>
+<codeline lineno="68" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a8fe0d4b4d5a51888beed0dc6c499c9be" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a8fe0d4b4d5a51888beed0dc6c499c9be" kindref="member">d</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>dimensionality</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="69" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a50a6ab162b0e6a141c8f64ae6aba17f3" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a50a6ab162b0e6a141c8f64ae6aba17f3" kindref="member">mem_dim</ref><sp/>=<sp/>0;<sp/></highlight><highlight class="comment">///&lt;<sp/>dimensions<sp/>whose<sp/>sign<sp/>bits<sp/>stay<sp/>in<sp/>memory</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="70" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a711e1136936ae2629044e2bc6e8633c6" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a711e1136936ae2629044e2bc6e8633c6" kindref="member">ex_bits</ref><sp/>=<sp/>0;<sp/></highlight><highlight class="comment">///&lt;<sp/>extra<sp/>bits<sp/>per<sp/>dimension,<sp/>in<sp/>the<sp/>file</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="71"><highlight class="normal"></highlight></codeline>
+<codeline lineno="72"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>derived<sp/>from<sp/>d,<sp/>mem_dim<sp/>and<sp/>ex_bits<sp/>by<sp/>set_derived_values()</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="73" refid="structfaiss_1_1RaBitQSSDInvertedLists_1aeb24bea403fa766a6f0d6d331abc6824" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1aeb24bea403fa766a6f0d6d331abc6824" kindref="member">batch_bytes</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>bytes<sp/>per<sp/>in-memory<sp/>batch</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="74" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a39fb6baf2c3821e42f313a70cab4c305" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a39fb6baf2c3821e42f313a70cab4c305" kindref="member">record_size</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>bytes<sp/>per<sp/>record<sp/>in<sp/>the<sp/>file</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="75" refid="structfaiss_1_1RaBitQSSDInvertedLists_1abe981a21a93b5d3bfe39f1aea0487c7d" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1abe981a21a93b5d3bfe39f1aea0487c7d" kindref="member">page_size</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>bytes<sp/>per<sp/>page<sp/>in<sp/>the<sp/>file</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="76" refid="structfaiss_1_1RaBitQSSDInvertedLists_1ae6cb229ca019f681cd79d5683b516d6f" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1ae6cb229ca019f681cd79d5683b516d6f" kindref="member">records_per_page</ref><sp/>=<sp/>0;<sp/></highlight><highlight class="comment">///&lt;<sp/>records<sp/>per<sp/>page</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="77"><highlight class="normal"></highlight></codeline>
+<codeline lineno="78" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a730e9cdd1db18f32d81a1be2d01358d8" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::string<sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a730e9cdd1db18f32d81a1be2d01358d8" kindref="member">filename</ref>;<sp/></highlight><highlight class="comment">///&lt;<sp/>path<sp/>of<sp/>the<sp/>file</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="79" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a6102efab4eb96a2a5f25b3da3f26e0a0" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a6102efab4eb96a2a5f25b3da3f26e0a0" kindref="member">fd</ref><sp/>=<sp/>-1;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>descriptor<sp/>of<sp/>filename,<sp/>opened<sp/>with<sp/>O_DIRECT</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="80"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>read_only<sp/>=<sp/></highlight><highlight class="keyword">false</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="81"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="82"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>a<sp/>run<sp/>of<sp/>pages<sp/>of<sp/>the<sp/>file,<sp/>owned<sp/>by<sp/>one<sp/>list</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="83" refid="structfaiss_1_1RaBitQSSDInvertedLists_1_1Extent" refkind="compound"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1_1Extent" kindref="compound">Extent</ref><sp/>{</highlight></codeline>
+<codeline lineno="84" refid="structfaiss_1_1RaBitQSSDInvertedLists_1_1Extent_1a547f4a77a2ed728c1855e8b14d3fac45" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1_1Extent_1a547f4a77a2ed728c1855e8b14d3fac45" kindref="member">first_page</ref>;<sp/></highlight><highlight class="comment">///&lt;<sp/>in<sp/>the<sp/>file</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="85"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n_pages;</highlight></codeline>
+<codeline lineno="86"><highlight class="normal"><sp/><sp/><sp/><sp/>};</highlight></codeline>
+<codeline lineno="87"><highlight class="normal"></highlight></codeline>
+<codeline lineno="88" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a583997466b5bcc51fcb76dc7066dc419" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;size_t&gt;<sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a583997466b5bcc51fcb76dc7066dc419" kindref="member">sizes</ref>;<sp/></highlight><highlight class="comment">///&lt;<sp/>number<sp/>of<sp/>vectors<sp/>in<sp/>each<sp/>list</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="89"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="90"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>in-memory<sp/>batches<sp/>of<sp/>each<sp/>list.<sp/>The<sp/>capacity<sp/>of<sp/>a<sp/>table<sp/>may<sp/>exceed</highlight></codeline>
+<codeline lineno="91"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>the<sp/>bytes<sp/>in<sp/>use,<sp/>batch_bytes<sp/>per<sp/>started<sp/>batch.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="92" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a9f8436e1f68847dc3670737a2a4e9883" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;MaybeOwnedVector&lt;uint8_t&gt;&gt;<sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a9f8436e1f68847dc3670737a2a4e9883" kindref="member">mem_data</ref>;</highlight></codeline>
+<codeline lineno="93"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="94"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>pages<sp/>of<sp/>each<sp/>list,<sp/>in<sp/>list<sp/>order</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="95" refid="structfaiss_1_1RaBitQSSDInvertedLists_1ad9a932d0c8c105e7677c7bb13f265d2c" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;std::vector&lt;Extent&gt;&gt;<sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1ad9a932d0c8c105e7677c7bb13f265d2c" kindref="member">extents</ref>;</highlight></codeline>
+<codeline lineno="96"><highlight class="normal"></highlight></codeline>
+<codeline lineno="97" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a9c8f8b2a3848ed00645c812ec39d13ea" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a9c8f8b2a3848ed00645c812ec39d13ea" kindref="member">total_pages</ref><sp/>=<sp/>0;<sp/></highlight><highlight class="comment">///&lt;<sp/>pages<sp/>allocated<sp/>in<sp/>the<sp/>file</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="98" refid="structfaiss_1_1RaBitQSSDInvertedLists_1adb28892ad57377bef15262f4807891fd" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>uint64_t<sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1adb28892ad57377bef15262f4807891fd" kindref="member">file_id</ref><sp/>=<sp/>0;<sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>random<sp/>tag,<sp/>also<sp/>written<sp/>to<sp/>the<sp/>file<sp/>header</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="99"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="100"><highlight class="comment"><sp/><sp/><sp/><sp/>/**<sp/>Create<sp/>the<sp/>inverted<sp/>lists<sp/>and<sp/>their<sp/>file<sp/>(truncating<sp/>it).</highlight></codeline>
+<codeline lineno="101"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*</highlight></codeline>
+<codeline lineno="102"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>nlist<sp/><sp/><sp/><sp/><sp/>number<sp/>of<sp/>lists</highlight></codeline>
+<codeline lineno="103"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>d<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>dimensionality,<sp/>a<sp/>multiple<sp/>of<sp/>64</highlight></codeline>
+<codeline lineno="104"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>mem_dim<sp/><sp/><sp/>dimensions<sp/>whose<sp/>sign<sp/>bits<sp/>stay<sp/>in<sp/>memory,<sp/>a</highlight></codeline>
+<codeline lineno="105"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>multiple<sp/>of<sp/>64<sp/>in<sp/>[64,<sp/>d]</highlight></codeline>
+<codeline lineno="106"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>ex_bits<sp/><sp/><sp/>extra<sp/>bits<sp/>per<sp/>dimension,<sp/>in<sp/>[1,<sp/>8]</highlight></codeline>
+<codeline lineno="107"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>filename<sp/><sp/>path<sp/>of<sp/>the<sp/>file</highlight></codeline>
+<codeline lineno="108"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="109" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a0e048576b3319c492a4f68b0023b07fa" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a0e048576b3319c492a4f68b0023b07fa" kindref="member">RaBitQSSDInvertedLists</ref>(</highlight></codeline>
+<codeline lineno="110"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1InvertedLists_1afaf8b7aa3e846aa4553f6aae67827ec8" kindref="member">nlist</ref>,</highlight></codeline>
+<codeline lineno="111"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a8fe0d4b4d5a51888beed0dc6c499c9be" kindref="member">d</ref>,</highlight></codeline>
+<codeline lineno="112"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a50a6ab162b0e6a141c8f64ae6aba17f3" kindref="member">mem_dim</ref>,</highlight></codeline>
+<codeline lineno="113"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a711e1136936ae2629044e2bc6e8633c6" kindref="member">ex_bits</ref>,</highlight></codeline>
+<codeline lineno="114"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">char</highlight><highlight class="normal">*<sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a730e9cdd1db18f32d81a1be2d01358d8" kindref="member">filename</ref>);</highlight></codeline>
+<codeline lineno="115"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="116"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>for<sp/>the<sp/>I/O<sp/>functions</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="117" refid="structfaiss_1_1RaBitQSSDInvertedLists_1aae631503179d026593afe5d5a1b6005b" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1aae631503179d026593afe5d5a1b6005b" kindref="member">RaBitQSSDInvertedLists</ref>();</highlight></codeline>
+<codeline lineno="118"><highlight class="normal"></highlight></codeline>
+<codeline lineno="119"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1aae631503179d026593afe5d5a1b6005b" kindref="member">RaBitQSSDInvertedLists</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a0e048576b3319c492a4f68b0023b07fa" kindref="member">RaBitQSSDInvertedLists</ref>&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="120"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a0e048576b3319c492a4f68b0023b07fa" kindref="member">RaBitQSSDInvertedLists</ref>&amp;<sp/>operator=(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a0e048576b3319c492a4f68b0023b07fa" kindref="member">RaBitQSSDInvertedLists</ref>&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="121"><highlight class="normal"></highlight></codeline>
+<codeline lineno="122"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a0e048576b3319c492a4f68b0023b07fa" kindref="member">~RaBitQSSDInvertedLists</ref>()<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="123"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="124"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>check<sp/>d,<sp/>mem_dim<sp/>and<sp/>ex_bits,<sp/>and<sp/>compute<sp/>the<sp/>derived<sp/>sizes</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="125" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a86d535be625046d267f0488f8f0edcab" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a86d535be625046d267f0488f8f0edcab" kindref="member">set_derived_values</ref>();</highlight></codeline>
+<codeline lineno="126"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="127"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>number<sp/>of<sp/>in-memory<sp/>batches<sp/>of<sp/>a<sp/>list</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="128" refid="structfaiss_1_1RaBitQSSDInvertedLists_1ad83061d9c6bbc06f417dc67798d24c2a" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1ad83061d9c6bbc06f417dc67798d24c2a" kindref="member">list_batches</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="129"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="130"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>pages<sp/>of<sp/>the<sp/>file<sp/>used<sp/>by<sp/>a<sp/>list</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="131" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a8cb38ab01b5d985fe9b4b3b0de9360fd" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a8cb38ab01b5d985fe9b4b3b0de9360fd" kindref="member">list_pages</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="132"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="133"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>byte<sp/>offset<sp/>in<sp/>the<sp/>file<sp/>of<sp/>page<sp/>page_no<sp/>of<sp/>a<sp/>list</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="134" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a8b5b53ec83974acae4a01f09598c1501" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a8b5b53ec83974acae4a01f09598c1501" kindref="member">page_offset</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>page_no)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="135"><highlight class="normal"></highlight></codeline>
+<codeline lineno="136"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>hidden<sp/>from<sp/>SWIG,<sp/>which<sp/>does<sp/>not<sp/>handle<sp/>std::unique_ptr<sp/>well</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="137"><highlight class="normal"></highlight><highlight class="preprocessor">#ifndef<sp/>SWIG</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="138"><highlight class="comment"><sp/><sp/><sp/><sp/>/**<sp/>A<sp/>libaio<sp/>context<sp/>for<sp/>one<sp/>search<sp/>thread,<sp/>for<sp/>up<sp/>to<sp/>max_events<sp/>reads</highlight></codeline>
+<codeline lineno="139"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>in<sp/>flight.<sp/>Creating<sp/>and<sp/>destroying<sp/>a<sp/>context<sp/>takes<sp/>tens<sp/>of</highlight></codeline>
+<codeline lineno="140"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>milliseconds,<sp/>so<sp/>the<sp/>contexts<sp/>are<sp/>kept<sp/>for<sp/>the<sp/>next<sp/>searches.</highlight></codeline>
+<codeline lineno="141"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>Thread-safe.</highlight></codeline>
+<codeline lineno="142"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*/</highlight><highlight class="preprocessor"></highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="143" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a92160768d87cf0c3a128fd59246189f7" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::unique_ptr&lt;DiskIOBackend&gt;<sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a92160768d87cf0c3a128fd59246189f7" kindref="member">acquire_io</ref>(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>max_events)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="144"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="145"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>give<sp/>back<sp/>a<sp/>context<sp/>of<sp/>acquire_io(),<sp/>with<sp/>no<sp/>read<sp/>in<sp/>flight</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="146" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a533fd9f0b164248b4a59b8e60e048516" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a533fd9f0b164248b4a59b8e60e048516" kindref="member">release_io</ref>(std::unique_ptr&lt;DiskIOBackend&gt;<sp/>io)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="147"><highlight class="normal"></highlight><highlight class="preprocessor">#endif</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="148"><highlight class="normal"></highlight></codeline>
+<codeline lineno="149"><highlight class="normal"></highlight><highlight class="comment"><sp/><sp/><sp/><sp/>/*************************</highlight></codeline>
+<codeline lineno="150"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>InvertedLists<sp/>interface<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="151"><highlight class="normal"></highlight></codeline>
+<codeline lineno="152" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a798b5ad8ef73579de1fe42c333dedeb3" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a798b5ad8ef73579de1fe42c333dedeb3" kindref="member">list_size</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="153"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="154"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>not<sp/>supported:<sp/>the<sp/>codes<sp/>are<sp/>split<sp/>between<sp/>memory<sp/>and<sp/>the<sp/>file</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="155" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a28603b98e2e99a4d5ec7842e28680aa2" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint8_t*<sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a28603b98e2e99a4d5ec7842e28680aa2" kindref="member">get_codes</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="156"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="157"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>read<sp/>the<sp/>ids<sp/>of<sp/>a<sp/>list<sp/>from<sp/>the<sp/>file.<sp/>Release<sp/>with<sp/>release_ids.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="158" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a60781318423b6c701d933715a370d8a5" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>*<sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a60781318423b6c701d933715a370d8a5" kindref="member">get_ids</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="159"><highlight class="normal"></highlight></codeline>
+<codeline lineno="160" refid="structfaiss_1_1RaBitQSSDInvertedLists_1ae3348c80db5f14651e64b67cd04748e2" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1ae3348c80db5f14651e64b67cd04748e2" kindref="member">release_ids</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>*<sp/>ids)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="161"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="162"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>read<sp/>one<sp/>id<sp/>from<sp/>the<sp/>file</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="163" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a50fe18ea0bff8e3a8b9f8cb400490ac3" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a50fe18ea0bff8e3a8b9f8cb400490ac3" kindref="member">get_single_id</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>offset)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="164"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="165"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>not<sp/>supported,<sp/>use<sp/>IndexIVFRaBitQSSD::add</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="166" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a217a0bfcc9343d662a59c8261cfa1f39" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a217a0bfcc9343d662a59c8261cfa1f39" kindref="member">add_entries</ref>(</highlight></codeline>
+<codeline lineno="167"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no,</highlight></codeline>
+<codeline lineno="168"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n_entry,</highlight></codeline>
+<codeline lineno="169"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>*<sp/>ids,</highlight></codeline>
+<codeline lineno="170"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint8_t*<sp/>code)<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="171"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="172"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>not<sp/>supported</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="173" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a68fc3e09088d11fb404e948b9ad6a1eb" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a68fc3e09088d11fb404e948b9ad6a1eb" kindref="member">update_entries</ref>(</highlight></codeline>
+<codeline lineno="174"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no,</highlight></codeline>
+<codeline lineno="175"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>offset,</highlight></codeline>
+<codeline lineno="176"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n_entry,</highlight></codeline>
+<codeline lineno="177"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>*<sp/>ids,</highlight></codeline>
+<codeline lineno="178"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint8_t*<sp/>code)<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="179"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="180"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>only<sp/>new_size<sp/>==<sp/>list_size(list_no)<sp/>is<sp/>supported</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="181" refid="structfaiss_1_1RaBitQSSDInvertedLists_1aac9688a80213a1b25c736deaaf3c7607" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1aac9688a80213a1b25c736deaaf3c7607" kindref="member">resize</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>new_size)<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="182"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="183"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>empty<sp/>all<sp/>lists,<sp/>truncate<sp/>the<sp/>file<sp/>to<sp/>its<sp/>header<sp/>and<sp/>invalidate</highlight></codeline>
+<codeline lineno="184"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>previously<sp/>written<sp/>index<sp/>files<sp/>by<sp/>changing<sp/>the<sp/>file<sp/>identifier</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="185" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a079747915dae1f2d09c68de3869b99f3" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a079747915dae1f2d09c68de3869b99f3" kindref="member">reset</ref>()<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="186"><highlight class="normal"></highlight></codeline>
+<codeline lineno="187"><highlight class="normal"></highlight><highlight class="comment"><sp/><sp/><sp/><sp/>/*************************</highlight></codeline>
+<codeline lineno="188"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>split-code<sp/>interface<sp/><sp/><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="189"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="190"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>make<sp/>room<sp/>in<sp/>the<sp/>file<sp/>for<sp/>n_more<sp/>vectors<sp/>in<sp/>a<sp/>list.<sp/>append()<sp/>does<sp/>it</highlight></codeline>
+<codeline lineno="191"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>as<sp/>needed;<sp/>calling<sp/>it<sp/>first<sp/>with<sp/>the<sp/>total<sp/>count<sp/>of<sp/>a<sp/>batch<sp/>of</highlight></codeline>
+<codeline lineno="192"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>appends<sp/>gives<sp/>the<sp/>list<sp/>a<sp/>single<sp/>extent.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="193" refid="structfaiss_1_1RaBitQSSDInvertedLists_1af51ff3fc1734223ae92b7b940e5f6d30" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1af51ff3fc1734223ae92b7b940e5f6d30" kindref="member">reserve</ref>(</highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n_more);</highlight></codeline>
+<codeline lineno="194"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="195"><highlight class="comment"><sp/><sp/><sp/><sp/>/**<sp/>Append<sp/>vectors<sp/>to<sp/>a<sp/>list.<sp/>Not<sp/>thread-safe<sp/>for<sp/>the<sp/>same<sp/>list.</highlight></codeline>
+<codeline lineno="196"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*</highlight></codeline>
+<codeline lineno="197"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>n<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>number<sp/>of<sp/>vectors</highlight></codeline>
+<codeline lineno="198"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>mem_codes<sp/><sp/><sp/>sign<sp/>bits<sp/>of<sp/>dimensions<sp/>[0,<sp/>mem_dim),<sp/>mem_dim<sp/>/<sp/>8</highlight></codeline>
+<codeline lineno="199"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>bytes<sp/>per<sp/>vector</highlight></codeline>
+<codeline lineno="200"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>factors<sp/><sp/><sp/><sp/><sp/>kMemFactors<sp/>floats<sp/>per<sp/>vector</highlight></codeline>
+<codeline lineno="201"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>@param<sp/>records<sp/><sp/><sp/><sp/><sp/>record_size<sp/>bytes<sp/>per<sp/>vector,<sp/>in<sp/>the<sp/>file<sp/>format</highlight></codeline>
+<codeline lineno="202"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="203" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a7df80cd2eadf0614b36e1018b121bb58" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a7df80cd2eadf0614b36e1018b121bb58" kindref="member">append</ref>(</highlight></codeline>
+<codeline lineno="204"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>list_no,</highlight></codeline>
+<codeline lineno="205"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n,</highlight></codeline>
+<codeline lineno="206"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint8_t*<sp/>mem_codes,</highlight></codeline>
+<codeline lineno="207"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>factors,</highlight></codeline>
+<codeline lineno="208"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint8_t*<sp/>records);</highlight></codeline>
+<codeline lineno="209"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="210"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>open<sp/>the<sp/>file<sp/>of<sp/>deserialized<sp/>inverted<sp/>lists<sp/>and<sp/>check<sp/>its<sp/>header</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="211" refid="structfaiss_1_1RaBitQSSDInvertedLists_1a0b276137e35c5d44af71b94785b145ce" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedLists_1a0b276137e35c5d44af71b94785b145ce" kindref="member">open_file</ref>();</highlight></codeline>
+<codeline lineno="212"><highlight class="normal"></highlight></codeline>
+<codeline lineno="213"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>opaque,<sp/>so<sp/>hidden<sp/>from<sp/>SWIG</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="214"><highlight class="normal"></highlight><highlight class="preprocessor">#ifndef<sp/>SWIG</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="215"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>pool<sp/>of<sp/>libaio<sp/>contexts<sp/>for<sp/>the<sp/>searches<sp/>and<sp/>its<sp/>mutex,<sp/>and<sp/>the</highlight></codeline>
+<codeline lineno="216"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>mutex<sp/>of<sp/>total_pages</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="217"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">IOState;</highlight></codeline>
+<codeline lineno="218"><highlight class="normal"><sp/><sp/><sp/><sp/>IOState*<sp/>io_state<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="219"><highlight class="normal"></highlight><highlight class="preprocessor">#endif</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="220"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="221"><highlight class="normal"></highlight></codeline>
+<codeline lineno="222" refid="structfaiss_1_1RaBitQSSDInvertedListsIOHook" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">RaBitQSSDInvertedListsIOHook<sp/>:<sp/>InvertedListsIOHook<sp/>{</highlight></codeline>
+<codeline lineno="223"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/>RaBitQSSDInvertedListsIOHook(</highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>legacy<sp/>=<sp/></highlight><highlight class="keyword">false</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="224" refid="structfaiss_1_1RaBitQSSDInvertedListsIOHook_1a17e73e4f759ad433ac4e349de559d919" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedListsIOHook_1a17e73e4f759ad433ac4e349de559d919" kindref="member">write</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1InvertedLists" kindref="compound">InvertedLists</ref>*<sp/>ils,<sp/><ref refid="structfaiss_1_1IOWriter" kindref="compound">IOWriter</ref>*<sp/>f)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="225" refid="structfaiss_1_1RaBitQSSDInvertedListsIOHook_1a0d2baa2fb67ac6a42bdacab7840b9f3f" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1InvertedLists" kindref="compound">InvertedLists</ref>*<sp/><ref refid="structfaiss_1_1RaBitQSSDInvertedListsIOHook_1a0d2baa2fb67ac6a42bdacab7840b9f3f" kindref="member">read</ref>(<ref refid="structfaiss_1_1IOReader" kindref="compound">IOReader</ref>*<sp/>f,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>io_flags)<sp/></highlight><highlight class="keyword">const<sp/>override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="226"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="227"><highlight class="normal"></highlight></codeline>
+<codeline lineno="228"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
+    </programlisting>
+    <location file="faiss/invlists/RaBitQSSDInvertedLists.h"/>
+  </compounddef>
+</doxygen>

@@ -1,13 +1,14 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16_3_01THE__LEVEL__TO__DISPATCH_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</compoundname>
+    <basecompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerBF16Base&lt; SL &gt;</basecompoundref>
     <basecompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerBF16Base&lt; THE_LEVEL_TO_DISPATCH &gt;</basecompoundref>
     <templateparamlist>
     </templateparamlist>
     <sectiondef kind="public-func">
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16_3_01THE__LEVEL__TO__DISPATCH_01_4_1a7cd6151771c0d913f02d8d5fa88e7d1c" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type>FAISS_ALWAYS_INLINE <ref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" kindref="compound">simd16float32</ref></type>
+        <type>FAISS_ALWAYS_INLINE simd16float32</type>
         <definition>FAISS_ALWAYS_INLINE simd16float32 faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;::reconstruct_16_components</definition>
         <argsstring>(const uint8_t *code, int i) const</argsstring>
         <name>reconstruct_16_components</name>
@@ -29,7 +30,7 @@
         <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="391" column="5" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="391" bodyend="394"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16_3_01THE__LEVEL__TO__DISPATCH_01_4_1a50fc2f843f23082be42ff0591329f7c4" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type>FAISS_ALWAYS_INLINE <ref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" kindref="compound">simd16float32</ref></type>
+        <type>FAISS_ALWAYS_INLINE simd16float32</type>
         <definition>FAISS_ALWAYS_INLINE simd16float32 faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;::reconstruct_16_components_masked</definition>
         <argsstring>(const uint8_t *code, int i, __mmask16 mask) const</argsstring>
         <name>reconstruct_16_components_masked</name>
@@ -55,13 +56,12 @@
         </inbodydescription>
         <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="398" column="39" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="398" bodyend="403"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1ae6a5a35f69255b5c333e14f970a849ac" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
+      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1ae6a5a35f69255b5c333e14f970a849ac" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::scalar_quantizer::QuantizerBF16Base&lt; SL &gt;::encode_vector</definition>
         <argsstring>(const float *x, uint8_t *code) const override</argsstring>
         <name>encode_vector</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerBF16Base&lt; THE_LEVEL_TO_DISPATCH &gt;::encode_vector</qualifiedname>
-        <reimplements refid="structfaiss_1_1ScalarQuantizer_1_1SQuantizer_1a4c94383b46a19a999fc19cb09de9e31d">encode_vector</reimplements>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;::encode_vector</qualifiedname>
         <param>
           <type>const float *</type>
           <declname>x</declname>
@@ -78,13 +78,12 @@
         </inbodydescription>
         <location file="faiss/impl/scalar_quantizer/quantizers.h" line="276" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="276" bodyend="278"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a52b729b3a5318f35591f51b6222135b8" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
+      <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a52b729b3a5318f35591f51b6222135b8" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::scalar_quantizer::QuantizerBF16Base&lt; SL &gt;::decode_vector</definition>
         <argsstring>(const uint8_t *code, float *x) const override</argsstring>
         <name>decode_vector</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerBF16Base&lt; THE_LEVEL_TO_DISPATCH &gt;::decode_vector</qualifiedname>
-        <reimplements refid="structfaiss_1_1ScalarQuantizer_1_1SQuantizer_1aa24632f6310a5047efee966cdb3301e4">decode_vector</reimplements>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;::decode_vector</qualifiedname>
         <param>
           <type>const uint8_t *</type>
           <declname>code</declname>
@@ -106,7 +105,7 @@
         <definition>FAISS_ALWAYS_INLINE float faiss::scalar_quantizer::QuantizerBF16Base&lt; SL &gt;::reconstruct_component</definition>
         <argsstring>(const uint8_t *code, size_t i) const</argsstring>
         <name>reconstruct_component</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerBF16Base&lt; THE_LEVEL_TO_DISPATCH &gt;::reconstruct_component</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;::reconstruct_component</qualifiedname>
         <param>
           <type>const uint8_t *</type>
           <declname>code</declname>
@@ -126,7 +125,7 @@
     </sectiondef>
     <sectiondef kind="public-static-func">
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16_3_01THE__LEVEL__TO__DISPATCH_01_4_1af5f778f4bcf590d729d1b1f018cfdbf0" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type>FAISS_ALWAYS_INLINE <ref refid="structfaiss_1_1simd16float32__tpl_3_01SIMDLevel_1_1AVX512_01_4" kindref="compound">simd16float32</ref></type>
+        <type>FAISS_ALWAYS_INLINE simd16float32</type>
         <definition>static FAISS_ALWAYS_INLINE simd16float32 faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;::widen</definition>
         <argsstring>(__m256i code_256i)</argsstring>
         <name>widen</name>
@@ -150,7 +149,7 @@
         <definition>const size_t faiss::scalar_quantizer::QuantizerBF16Base&lt; SL &gt;::d</definition>
         <argsstring></argsstring>
         <name>d</name>
-        <qualifiedname>faiss::scalar_quantizer::QuantizerBF16Base&lt; THE_LEVEL_TO_DISPATCH &gt;::d</qualifiedname>
+        <qualifiedname>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;::d</qualifiedname>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
@@ -165,12 +164,6 @@
     <detaileddescription>
     </detaileddescription>
     <inheritancegraph>
-      <node id="2">
-        <label>faiss::scalar_quantizer::QuantizerBF16Base&lt; THE_LEVEL_TO_DISPATCH &gt;</label>
-        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base"/>
-        <childnode refid="3" relation="public-inheritance">
-        </childnode>
-      </node>
       <node id="3">
         <label>faiss::ScalarQuantizer::SQuantizer</label>
         <link refid="structfaiss_1_1ScalarQuantizer_1_1SQuantizer"/>
@@ -179,16 +172,24 @@
         <label>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</label>
         <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16_3_01THE__LEVEL__TO__DISPATCH_01_4"/>
         <childnode refid="2" relation="public-inheritance">
+        </childnode>
+        <childnode refid="4" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::scalar_quantizer::QuantizerBF16Base&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base"/>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="4">
+        <label>faiss::scalar_quantizer::QuantizerBF16Base&lt; THE_LEVEL_TO_DISPATCH &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base"/>
+        <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
     </inheritancegraph>
     <collaborationgraph>
-      <node id="2">
-        <label>faiss::scalar_quantizer::QuantizerBF16Base&lt; THE_LEVEL_TO_DISPATCH &gt;</label>
-        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base"/>
-        <childnode refid="3" relation="public-inheritance">
-        </childnode>
-      </node>
       <node id="3">
         <label>faiss::ScalarQuantizer::SQuantizer</label>
         <link refid="structfaiss_1_1ScalarQuantizer_1_1SQuantizer"/>
@@ -197,15 +198,30 @@
         <label>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</label>
         <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16_3_01THE__LEVEL__TO__DISPATCH_01_4"/>
         <childnode refid="2" relation="public-inheritance">
+        </childnode>
+        <childnode refid="4" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::scalar_quantizer::QuantizerBF16Base&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base"/>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="4">
+        <label>faiss::scalar_quantizer::QuantizerBF16Base&lt; THE_LEVEL_TO_DISPATCH &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base"/>
+        <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
     </collaborationgraph>
     <location file="faiss/impl/scalar_quantizer/sq-avx512-impl.h" line="386" column="1" bodyfile="faiss/impl/scalar_quantizer/sq-avx512-impl.h" bodystart="387" bodyend="410"/>
     <listofallmembers>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1ab5685c1603f679dc19f011412fe91cbe" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>d</name></member>
-      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a52b729b3a5318f35591f51b6222135b8" prot="public" virt="virtual"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>decode_vector</name></member>
-      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1ae6a5a35f69255b5c333e14f970a849ac" prot="public" virt="virtual"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>encode_vector</name></member>
-      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a46391edc45e557b74631bea3021db509" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>QuantizerBF16Base</name></member>
+      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a52b729b3a5318f35591f51b6222135b8" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>decode_vector</name></member>
+      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1ae6a5a35f69255b5c333e14f970a849ac" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>encode_vector</name></member>
+      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a46391edc45e557b74631bea3021db509" prot="public" virt="non-virtual" ambiguityscope="faiss::"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>QuantizerBF16Base</name></member>
+      <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a46391edc45e557b74631bea3021db509" prot="public" virt="non-virtual" ambiguityscope="faiss::scalar_quantizer::QuantizerBF16Base&lt; THE_LEVEL_TO_DISPATCH &gt;::"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>QuantizerBF16Base</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16_3_01THE__LEVEL__TO__DISPATCH_01_4_1a7cd6151771c0d913f02d8d5fa88e7d1c" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>reconstruct_16_components</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16_3_01THE__LEVEL__TO__DISPATCH_01_4_1a50fc2f843f23082be42ff0591329f7c4" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>reconstruct_16_components_masked</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base_1a3cd79c55671a09da417df9e0abb42ede" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerBF16&lt; THE_LEVEL_TO_DISPATCH &gt;</scope><name>reconstruct_component</name></member>

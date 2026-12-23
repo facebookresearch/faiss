@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1IVFFlatScanner" kind="struct" language="C++" prot="public">
     <compoundname>faiss::IVFFlatScanner</compoundname>
     <basecompoundref refid="structfaiss_1_1InvertedListScanner" prot="public" virt="non-virtual">faiss::InvertedListScanner</basecompoundref>
@@ -55,7 +55,7 @@
         <location file="faiss/IndexIVFFlat.h" line="89" column="17" bodyfile="faiss/IndexIVFFlat.h" bodystart="89" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a843a53d7df43c6dd9f6c550708e3a7fc" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::InvertedListScanner::list_no</definition>
         <argsstring></argsstring>
         <name>list_no</name>
@@ -68,7 +68,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="544" column="11" bodyfile="faiss/IndexIVF.h" bodystart="544" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="562" column="11" bodyfile="faiss/IndexIVF.h" bodystart="562" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a00cb1d807f47fe2a21077919e3458db7" prot="public" static="no" mutable="no">
         <type>bool</type>
@@ -84,7 +84,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="545" column="10" bodyfile="faiss/IndexIVF.h" bodystart="545" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="563" column="10" bodyfile="faiss/IndexIVF.h" bodystart="563" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a005618e4c8d1198d8cd55a520778344e" prot="public" static="no" mutable="no">
         <type>bool</type>
@@ -99,7 +99,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="547" column="10" bodyfile="faiss/IndexIVF.h" bodystart="547" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="565" column="10" bodyfile="faiss/IndexIVF.h" bodystart="565" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a5599f24188e06b9c4d3db82a401e6ac2" prot="public" static="no" mutable="no">
         <type>const <ref refid="structfaiss_1_1IDSelector" kindref="compound">IDSelector</ref> *</type>
@@ -114,7 +114,23 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="550" column="22" bodyfile="faiss/IndexIVF.h" bodystart="550" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="568" column="22" bodyfile="faiss/IndexIVF.h" bodystart="568" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a42d16c426db1a8337fadf07ab6815eee" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::InvertedListScanner::sel_after_distance</definition>
+        <argsstring></argsstring>
+        <name>sel_after_distance</name>
+        <qualifiedname>faiss::InvertedListScanner::sel_after_distance</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+<para>see <ref refid="structfaiss_1_1SearchParametersIVF_1aaa60f054f435057ccb9738c86bf31bd6" kindref="member">SearchParametersIVF::sel_after_distance</ref> </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/IndexIVF.h" line="571" column="10" bodyfile="faiss/IndexIVF.h" bodystart="571" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1InvertedListScanner_1a5f1aeb6b7f06f79c3a2b2fc9e1404b3c" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -130,27 +146,27 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="558" column="12" bodyfile="faiss/IndexIVF.h" bodystart="558" bodyend="-1"/>
+        <location file="faiss/IndexIVF.h" line="579" column="12" bodyfile="faiss/IndexIVF.h" bodystart="579" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="structfaiss_1_1IVFFlatScanner_1a38dcbe4f07c5e6392eac1272ee73befd" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1IVFFlatScanner_1a8e0a11bdcf1aa225c1a7c811ee98ca2b" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type></type>
         <definition>faiss::IVFFlatScanner&lt; VectorDistance &gt;::IVFFlatScanner</definition>
-        <argsstring>(const VectorDistance &amp;vd, bool store_pairs, const IDSelector *sel)</argsstring>
+        <argsstring>(const VectorDistance &amp;vd_in, bool store_pairs_in, const IDSelector *sel_in)</argsstring>
         <name>IVFFlatScanner</name>
         <qualifiedname>faiss::IVFFlatScanner::IVFFlatScanner</qualifiedname>
         <param>
           <type>const <ref refid="structfaiss_1_1VectorDistance" kindref="compound">VectorDistance</ref> &amp;</type>
-          <declname>vd</declname>
+          <declname>vd_in</declname>
         </param>
         <param>
           <type>bool</type>
-          <declname>store_pairs</declname>
+          <declname>store_pairs_in</declname>
         </param>
         <param>
           <type>const <ref refid="structfaiss_1_1IDSelector" kindref="compound">IDSelector</ref> *</type>
-          <declname>sel</declname>
+          <declname>sel_in</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -180,15 +196,15 @@
         </inbodydescription>
         <location file="faiss/IndexIVFFlat.h" line="90" column="10" bodyfile="faiss/IndexIVFFlat.h" bodystart="90" bodyend="92"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1IVFFlatScanner_1a554a16daa1af18ccc551f92b9c098b71" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
+      <memberdef kind="function" id="structfaiss_1_1IVFFlatScanner_1aa1af7f11e33492c1a7636e6c4b18a843" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
         <definition>void faiss::IVFFlatScanner&lt; VectorDistance &gt;::set_list</definition>
-        <argsstring>(idx_t list_no, float) override</argsstring>
+        <argsstring>(idx_t list_no_in, float) override</argsstring>
         <name>set_list</name>
         <qualifiedname>faiss::IVFFlatScanner::set_list</qualifiedname>
         <reimplements refid="structfaiss_1_1InvertedListScanner_1a19e1c4d0e237eae9e24cad0a7b34e4b0">set_list</reimplements>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>list_no</declname>
         </param>
         <param>
@@ -240,11 +256,11 @@
           <declname>codes</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>ids</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref> &amp;</type>
+          <type>ResultHandler &amp;</type>
           <declname>handler</declname>
         </param>
         <briefdescription>
@@ -281,7 +297,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="571" column="18"/>
+        <location file="faiss/IndexIVF.h" line="592" column="18"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedListScanner_1a223ad1cbc52c397f55dc3ad70a7c9643" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>size_t</type>
@@ -298,7 +314,7 @@
           <declname>codes</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>ids</declname>
         </param>
         <param>
@@ -306,7 +322,7 @@
           <declname>distances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>labels</declname>
         </param>
         <param>
@@ -372,7 +388,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="588" column="12"/>
+        <location file="faiss/IndexIVF.h" line="609" column="12"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedListScanner_1a19253dd282bf8f07d35ca953d2c33b2c" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>size_t</type>
@@ -389,7 +405,7 @@
           <declname>distances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>labels</declname>
         </param>
         <param>
@@ -406,7 +422,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="597" column="20"/>
+        <location file="faiss/IndexIVF.h" line="618" column="20"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedListScanner_1a7c9489c951e682c72930b7a26b5418b2" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -423,7 +439,7 @@
           <declname>codes</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>ids</declname>
         </param>
         <param>
@@ -442,7 +458,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="608" column="18"/>
+        <location file="faiss/IndexIVF.h" line="629" column="18"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedListScanner_1a173186ff4f20b144f0066571fa2a50e4" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -472,7 +488,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIVF.h" line="616" column="18"/>
+        <location file="faiss/IndexIVF.h" line="637" column="18"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -526,14 +542,15 @@
       <member refid="structfaiss_1_1InvertedListScanner_1a567a5905d2c5a1a7afaeddc503dc2dbd" prot="public" virt="non-virtual"><scope>faiss::IVFFlatScanner</scope><name>InvertedListScanner</name></member>
       <member refid="structfaiss_1_1InvertedListScanner_1a19253dd282bf8f07d35ca953d2c33b2c" prot="public" virt="virtual"><scope>faiss::IVFFlatScanner</scope><name>iterate_codes</name></member>
       <member refid="structfaiss_1_1InvertedListScanner_1a173186ff4f20b144f0066571fa2a50e4" prot="public" virt="virtual"><scope>faiss::IVFFlatScanner</scope><name>iterate_codes_range</name></member>
-      <member refid="structfaiss_1_1IVFFlatScanner_1a38dcbe4f07c5e6392eac1272ee73befd" prot="public" virt="non-virtual"><scope>faiss::IVFFlatScanner</scope><name>IVFFlatScanner</name></member>
+      <member refid="structfaiss_1_1IVFFlatScanner_1a8e0a11bdcf1aa225c1a7c811ee98ca2b" prot="public" virt="non-virtual"><scope>faiss::IVFFlatScanner</scope><name>IVFFlatScanner</name></member>
       <member refid="structfaiss_1_1InvertedListScanner_1a00cb1d807f47fe2a21077919e3458db7" prot="public" virt="non-virtual"><scope>faiss::IVFFlatScanner</scope><name>keep_max</name></member>
       <member refid="structfaiss_1_1InvertedListScanner_1a843a53d7df43c6dd9f6c550708e3a7fc" prot="public" virt="non-virtual"><scope>faiss::IVFFlatScanner</scope><name>list_no</name></member>
       <member refid="structfaiss_1_1IVFFlatScanner_1adaab9927cefb200b5fd0cbd4ab5fe3d7" prot="public" virt="virtual"><scope>faiss::IVFFlatScanner</scope><name>scan_codes</name></member>
       <member refid="structfaiss_1_1InvertedListScanner_1a223ad1cbc52c397f55dc3ad70a7c9643" prot="public" virt="non-virtual" ambiguityscope="faiss::InvertedListScanner::"><scope>faiss::IVFFlatScanner</scope><name>scan_codes</name></member>
       <member refid="structfaiss_1_1InvertedListScanner_1a7c9489c951e682c72930b7a26b5418b2" prot="public" virt="virtual"><scope>faiss::IVFFlatScanner</scope><name>scan_codes_range</name></member>
       <member refid="structfaiss_1_1InvertedListScanner_1a5599f24188e06b9c4d3db82a401e6ac2" prot="public" virt="non-virtual"><scope>faiss::IVFFlatScanner</scope><name>sel</name></member>
-      <member refid="structfaiss_1_1IVFFlatScanner_1a554a16daa1af18ccc551f92b9c098b71" prot="public" virt="virtual"><scope>faiss::IVFFlatScanner</scope><name>set_list</name></member>
+      <member refid="structfaiss_1_1InvertedListScanner_1a42d16c426db1a8337fadf07ab6815eee" prot="public" virt="non-virtual"><scope>faiss::IVFFlatScanner</scope><name>sel_after_distance</name></member>
+      <member refid="structfaiss_1_1IVFFlatScanner_1aa1af7f11e33492c1a7636e6c4b18a843" prot="public" virt="virtual"><scope>faiss::IVFFlatScanner</scope><name>set_list</name></member>
       <member refid="structfaiss_1_1IVFFlatScanner_1aa2e6024a4b382cff5dde6b2f1a6b157f" prot="public" virt="virtual"><scope>faiss::IVFFlatScanner</scope><name>set_query</name></member>
       <member refid="structfaiss_1_1InvertedListScanner_1a005618e4c8d1198d8cd55a520778344e" prot="public" virt="non-virtual"><scope>faiss::IVFFlatScanner</scope><name>store_pairs</name></member>
       <member refid="structfaiss_1_1IVFFlatScanner_1abc5576ffc58db7d8997d34e92f4afa58" prot="public" virt="non-virtual"><scope>faiss::IVFFlatScanner</scope><name>vd</name></member>

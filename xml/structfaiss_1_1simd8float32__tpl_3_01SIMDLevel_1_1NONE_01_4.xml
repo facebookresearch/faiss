@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;</compoundname>
+    <basecompoundref refid="structfaiss_1_1simd256bit__tpl" prot="public" virt="non-virtual">faiss::simd256bit_tpl&lt; SL &gt;</basecompoundref>
     <basecompoundref refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4" prot="public" virt="non-virtual">faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</basecompoundref>
     <basecompoundref refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4" prot="public" virt="non-virtual">faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</basecompoundref>
     <templateparamlist>
@@ -28,7 +29,7 @@
         <name>simd8float32_tpl</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::simd8float32_tpl</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt; &amp;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;</type>
           <declname>x</declname>
         </param>
         <briefdescription>
@@ -140,13 +141,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="809" column="14" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="809" bodyend="826"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4_1a7e59afa411a55e28090e85a9cd9c7c84" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+        <type>simd8float32_tpl</type>
         <definition>simd8float32_tpl faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator*</definition>
         <argsstring>(const simd8float32_tpl &amp;other) const</argsstring>
         <name>operator*</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator*</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -158,13 +159,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="840" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="840" bodyend="843"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4_1a1843c7c73f0e42ec3c24d2da2e0fb953" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+        <type>simd8float32_tpl</type>
         <definition>simd8float32_tpl faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator+</definition>
         <argsstring>(const simd8float32_tpl &amp;other) const</argsstring>
         <name>operator+</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator+</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -176,13 +177,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="845" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="845" bodyend="848"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4_1a66e35507c40ccbabcb81eade33920830" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+        <type>simd8float32_tpl</type>
         <definition>simd8float32_tpl faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator-</definition>
         <argsstring>(const simd8float32_tpl &amp;other) const</argsstring>
         <name>operator-</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator-</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -194,13 +195,13 @@
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="850" column="22" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="850" bodyend="853"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4_1abba505133af9fefb97cb30b33d36c113" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+        <type>simd8float32_tpl &amp;</type>
         <definition>simd8float32_tpl &amp; faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator+=</definition>
         <argsstring>(const simd8float32_tpl &amp;other)</argsstring>
         <name>operator+=</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator+=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -218,7 +219,7 @@
         <name>operator==</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator==</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+          <type>simd8float32_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -236,7 +237,7 @@
         <name>operator!=</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator!=</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+          <type>simd8float32_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -282,7 +283,7 @@
         <name>simd8float32_tpl</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::simd8float32_tpl</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt; &amp;</type>
+          <type>const simd256bit_tpl&lt; SIMDLevel::NONE &gt; &amp;</type>
           <declname>x</declname>
         </param>
         <briefdescription>
@@ -394,13 +395,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="825" column="14" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="825" bodyend="842"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4_1a7e59afa411a55e28090e85a9cd9c7c84" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+        <type>simd8float32_tpl</type>
         <definition>simd8float32_tpl faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator*</definition>
         <argsstring>(const simd8float32_tpl &amp;other) const</argsstring>
         <name>operator*</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator*</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -412,13 +413,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="856" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="856" bodyend="859"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4_1a1843c7c73f0e42ec3c24d2da2e0fb953" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+        <type>simd8float32_tpl</type>
         <definition>simd8float32_tpl faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator+</definition>
         <argsstring>(const simd8float32_tpl &amp;other) const</argsstring>
         <name>operator+</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator+</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -430,13 +431,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="861" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="861" bodyend="864"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4_1a66e35507c40ccbabcb81eade33920830" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+        <type>simd8float32_tpl</type>
         <definition>simd8float32_tpl faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator-</definition>
         <argsstring>(const simd8float32_tpl &amp;other) const</argsstring>
         <name>operator-</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator-</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -448,13 +449,13 @@
         <location file="faiss/impl/simdlib/simdlib_ppc64.h" line="866" column="22" bodyfile="faiss/impl/simdlib/simdlib_ppc64.h" bodystart="866" bodyend="869"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4_1abba505133af9fefb97cb30b33d36c113" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+        <type>simd8float32_tpl &amp;</type>
         <definition>simd8float32_tpl &amp; faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator+=</definition>
         <argsstring>(const simd8float32_tpl &amp;other)</argsstring>
         <name>operator+=</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator+=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -472,7 +473,7 @@
         <name>operator==</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator==</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+          <type>simd8float32_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -490,7 +491,7 @@
         <name>operator!=</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::operator!=</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+          <type>simd8float32_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -724,7 +725,7 @@
         <name>is_same_as</name>
         <qualifiedname>faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;::is_same_as</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref></type>
+          <type>simd256bit_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -742,7 +743,7 @@
         <name>is_same_as</name>
         <qualifiedname>faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;::is_same_as</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">simd256bit_tpl</ref></type>
+          <type>simd256bit_tpl</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -761,17 +762,17 @@
             <type>typename F</type>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+        <type>simd8float32_tpl</type>
         <definition>static simd8float32_tpl faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::binary_func</definition>
         <argsstring>(const simd8float32_tpl &amp;a, const simd8float32_tpl &amp;b, F &amp;&amp;f)</argsstring>
         <name>binary_func</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::binary_func</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>a</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>b</declname>
         </param>
         <param>
@@ -792,17 +793,17 @@
             <type>typename F</type>
           </param>
         </templateparamlist>
-        <type><ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref></type>
+        <type>simd8float32_tpl</type>
         <definition>static simd8float32_tpl faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::binary_func</definition>
         <argsstring>(const simd8float32_tpl &amp;a, const simd8float32_tpl &amp;b, F &amp;&amp;f)</argsstring>
         <name>binary_func</name>
         <qualifiedname>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;::binary_func</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>a</declname>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd8float32__tpl" kindref="compound">simd8float32_tpl</ref> &amp;</type>
+          <type>const simd8float32_tpl &amp;</type>
           <declname>b</declname>
         </param>
         <param>
@@ -875,7 +876,7 @@
         </inbodydescription>
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="25" column="15" bodyfile="faiss/impl/simdlib/simdlib_emulated.h" bodystart="25" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4_1ac4da2c8772b770d059de8d300ea2cdc1" prot="public" static="no" mutable="no">
+      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4_1ac91ce31c569a977a7e33c1aaeef6e60c" prot="public" static="no" mutable="no">
         <type>union <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">faiss::simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt;</type>
         <definition>union faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt; faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</definition>
         <argsstring></argsstring>
@@ -889,7 +890,7 @@
         </inbodydescription>
         <location file="faiss/impl/simdlib/simdlib_emulated.h" line="26" column="5"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4_1a9e26613f0973e1dc13c0b805336b8270" prot="public" static="no" mutable="no">
+      <memberdef kind="variable" id="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4_1ab08335e807c78a85e6e29c635a3475fc" prot="public" static="no" mutable="no">
         <type>union <ref refid="structfaiss_1_1simd256bit__tpl" kindref="compound">faiss::simd256bit_tpl</ref>&lt; SIMDLevel::NONE &gt;</type>
         <definition>union faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt; faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</definition>
         <argsstring></argsstring>
@@ -909,34 +910,46 @@
     <detaileddescription>
     </detaileddescription>
     <inheritancegraph>
-      <node id="2">
+      <node id="3">
         <label>faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</label>
         <link refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4"/>
+      </node>
+      <node id="2">
+        <label>faiss::simd256bit_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd256bit__tpl"/>
       </node>
       <node id="1">
         <label>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;</label>
         <link refid="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
-        <childnode refid="2" relation="public-inheritance">
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+        <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
     </inheritancegraph>
     <collaborationgraph>
-      <node id="2">
+      <node id="3">
         <label>faiss::simd256bit_tpl&lt; SIMDLevel::NONE &gt;</label>
         <link refid="structfaiss_1_1simd256bit__tpl_3_01SIMDLevel_1_1NONE_01_4"/>
-        <childnode refid="2" relation="usage">
-          <edgelabel>@5</edgelabel>
-          <edgelabel>@7</edgelabel>
+        <childnode refid="3" relation="usage">
+          <edgelabel>@005002334233006051327041270305337122335311203063</edgelabel>
+          <edgelabel>@064122130057236266301107355210147300205237020335</edgelabel>
         </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::simd256bit_tpl&lt; SL &gt;</label>
+        <link refid="structfaiss_1_1simd256bit__tpl"/>
       </node>
       <node id="1">
         <label>faiss::simd8float32_tpl&lt; SIMDLevel::NONE &gt;</label>
         <link refid="structfaiss_1_1simd8float32__tpl_3_01SIMDLevel_1_1NONE_01_4"/>
         <childnode refid="2" relation="public-inheritance">
         </childnode>
-        <childnode refid="2" relation="public-inheritance">
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+        <childnode refid="3" relation="public-inheritance">
         </childnode>
       </node>
     </collaborationgraph>

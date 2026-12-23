@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1CodePacker" kind="struct" language="C++" prot="public" abstract="yes">
     <compoundname>faiss::CodePacker</compoundname>
     <derivedcompoundref refid="structfaiss_1_1CodePackerFlat" prot="public" virt="non-virtual">faiss::CodePackerFlat</derivedcompoundref>
@@ -75,7 +75,7 @@
         <name>CodePacker</name>
         <qualifiedname>faiss::CodePacker::CodePacker</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1CodePacker" kindref="compound">CodePacker</ref> &amp;</type>
+          <type>const CodePacker &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -86,13 +86,13 @@
         <location file="faiss/impl/CodePacker.h" line="26" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1CodePacker_1a5136126329056af77f6e3ad187845ae1" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1CodePacker" kindref="compound">CodePacker</ref> &amp;</type>
+        <type>CodePacker &amp;</type>
         <definition>CodePacker &amp; faiss::CodePacker::operator=</definition>
         <argsstring>(const CodePacker &amp;)=default</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::CodePacker::operator=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1CodePacker" kindref="compound">CodePacker</ref> &amp;</type>
+          <type>const CodePacker &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -109,8 +109,8 @@
         <name>pack_1</name>
         <qualifiedname>faiss::CodePacker::pack_1</qualifiedname>
         <reimplementedby refid="structfaiss_1_1CodePackerFlat_1a728656b0b175b69b77dcaadda13cfac9">pack_1</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1CodePackerRaBitQ_1a3f0126d2c8394a4c6e8dccaf2cd554e7">pack_1</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CodePackerPQ4_1a57db85858c57120ff1c9e1b5eb9e4c4c">pack_1</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1CodePackerRaBitQ_1a3f0126d2c8394a4c6e8dccaf2cd554e7">pack_1</reimplementedby>
         <param>
           <type>const uint8_t *</type>
           <declname>flat_code</declname>
@@ -138,8 +138,8 @@
         <name>unpack_1</name>
         <qualifiedname>faiss::CodePacker::unpack_1</qualifiedname>
         <reimplementedby refid="structfaiss_1_1CodePackerFlat_1a91f4886146f06de9dfe0aa1c2c5e1436">unpack_1</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1CodePackerRaBitQ_1a1e0e556f373ae81b97742a9feaf51ab3">unpack_1</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CodePackerPQ4_1aa9c40fec414f52f336b16a27536fb8a0">unpack_1</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1CodePackerRaBitQ_1a1e0e556f373ae81b97742a9feaf51ab3">unpack_1</reimplementedby>
         <param>
           <type>const uint8_t *</type>
           <declname>block</declname>
@@ -207,14 +207,14 @@
         <location file="faiss/impl/CodePacker.h" line="53" column="18"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1CodePacker_1ad9a9dd09842c7d077ff47d2170d43c65" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
-        <type><ref refid="structfaiss_1_1CodePacker" kindref="compound">CodePacker</ref> *</type>
+        <type>CodePacker *</type>
         <definition>virtual CodePacker * faiss::CodePacker::clone</definition>
         <argsstring>() const =0</argsstring>
         <name>clone</name>
         <qualifiedname>faiss::CodePacker::clone</qualifiedname>
         <reimplementedby refid="structfaiss_1_1CodePackerFlat_1a969e72bab9198d9d3143c430bf9dc2cf">clone</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1CodePackerRaBitQ_1ae109435ff946d87b0ca56a88144179b9">clone</reimplementedby>
         <reimplementedby refid="structfaiss_1_1CodePackerPQ4_1a721d6a11c8c0c6445a3102b1b6a4e6a3">clone</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1CodePackerRaBitQ_1ae109435ff946d87b0ca56a88144179b9">clone</reimplementedby>
         <briefdescription>
         </briefdescription>
         <detaileddescription>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1GenHammingComputer32__tpl_3_01SIMDLevel_1_1AVX2_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::GenHammingComputer32_tpl&lt; SIMDLevel::AVX2 &gt;</compoundname>
     <templateparamlist>
@@ -17,7 +17,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming_distance/hamming_computer-avx2.h" line="78" column="13" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx2.h" bodystart="78" bodyend="-1"/>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx2.h" line="79" column="13" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx2.h" bodystart="79" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -41,7 +41,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming_distance/hamming_computer-avx2.h" line="80" column="5" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx2.h" bodystart="80" bodyend="85"/>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx2.h" line="81" column="5" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx2.h" bodystart="81" bodyend="86"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1GenHammingComputer32__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a8bd0344444c5ac59ee5f752ad2ec1295" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>int</type>
@@ -59,12 +59,12 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming_distance/hamming_computer-avx2.h" line="87" column="16" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx2.h" bodystart="87" bodyend="92"/>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx2.h" line="88" column="16" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx2.h" bodystart="88" bodyend="93"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-func">
       <memberdef kind="function" id="structfaiss_1_1GenHammingComputer32__tpl_3_01SIMDLevel_1_1AVX2_01_4_1ac3196f2e5fb5d5481b2183577b81a2d2" prot="public" static="yes" constexpr="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type>constexpr int</type>
+        <type>int</type>
         <definition>static constexpr int faiss::GenHammingComputer32_tpl&lt; SIMDLevel::AVX2 &gt;::get_code_size</definition>
         <argsstring>()</argsstring>
         <name>get_code_size</name>
@@ -75,14 +75,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming_distance/hamming_computer-avx2.h" line="94" column="33" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx2.h" bodystart="94" bodyend="96"/>
+        <location file="faiss/utils/hamming_distance/hamming_computer-avx2.h" line="95" column="33" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx2.h" bodystart="95" bodyend="97"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/utils/hamming_distance/hamming_computer-avx2.h" line="77" column="1" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx2.h" bodystart="77" bodyend="97"/>
+    <location file="faiss/utils/hamming_distance/hamming_computer-avx2.h" line="78" column="1" bodyfile="faiss/utils/hamming_distance/hamming_computer-avx2.h" bodystart="78" bodyend="98"/>
     <listofallmembers>
       <member refid="structfaiss_1_1GenHammingComputer32__tpl_3_01SIMDLevel_1_1AVX2_01_4_1ab5869d347751feeb548bf0b8842196ee" prot="public" virt="non-virtual"><scope>faiss::GenHammingComputer32_tpl&lt; SIMDLevel::AVX2 &gt;</scope><name>a</name></member>
       <member refid="structfaiss_1_1GenHammingComputer32__tpl_3_01SIMDLevel_1_1AVX2_01_4_1a230e5374edda4aeb098da8dfcb95800c" prot="public" virt="non-virtual"><scope>faiss::GenHammingComputer32_tpl&lt; SIMDLevel::AVX2 &gt;</scope><name>GenHammingComputer32_tpl</name></member>

@@ -1,12 +1,16 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1pipnn" kind="namespace" language="C++">
     <compoundname>faiss::pipnn</compoundname>
+    <innerclass refid="structfaiss_1_1pipnn_1_1LeafNeighbors" prot="public">faiss::pipnn::LeafNeighbors</innerclass>
+    <innerclass refid="structfaiss_1_1pipnn_1_1BuildBackend" prot="public">faiss::pipnn::BuildBackend</innerclass>
+    <innerclass refid="structfaiss_1_1pipnn_1_1Slot" prot="public">faiss::pipnn::Slot</innerclass>
+    <innerclass refid="structfaiss_1_1pipnn_1_1ReservoirRef" prot="public">faiss::pipnn::ReservoirRef</innerclass>
     <innerclass refid="structfaiss_1_1pipnn_1_1Hyperplanes" prot="public">faiss::pipnn::Hyperplanes</innerclass>
     <innerclass refid="structfaiss_1_1pipnn_1_1PartitionParams" prot="public">faiss::pipnn::PartitionParams</innerclass>
     <innerclass refid="structfaiss_1_1pipnn_1_1PartitionStats" prot="public">faiss::pipnn::PartitionStats</innerclass>
-    <innerclass refid="structfaiss_1_1pipnn_1_1ReservoirRef" prot="public">faiss::pipnn::ReservoirRef</innerclass>
-    <innerclass refid="structfaiss_1_1pipnn_1_1Slot" prot="public">faiss::pipnn::Slot</innerclass>
+    <innerclass refid="structfaiss_1_1pipnn_1_1LeafTask" prot="public">faiss::pipnn::LeafTask</innerclass>
+    <innerclass refid="structfaiss_1_1pipnn_1_1SplitTask" prot="public">faiss::pipnn::SplitTask</innerclass>
     <innernamespace refid="namespacefaiss_1_1pipnn_1_1detail">faiss::pipnn::detail</innernamespace>
     <sectiondef kind="enum">
       <memberdef kind="enum" id="kernels_8h_1aae141051627f043b69a1877593aa2ff2" prot="public" static="no" strong="yes">
@@ -43,13 +47,28 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="35" column="1" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="35" bodyend="35"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="36" column="1" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="36" bodyend="36"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="typedef">
-      <memberdef kind="typedef" id="Partition_8h_1a3eb9cd49377f8f42a86b0a7db28b6467" prot="public" static="no">
+      <memberdef kind="typedef" id="BuildBackend_8h_1a25984046623a169f84873bafac6f0f70" prot="public" static="no">
+        <type>std::function&lt; void(size_t leaf, const <ref refid="structfaiss_1_1pipnn_1_1LeafNeighbors" kindref="compound">LeafNeighbors</ref> &amp;)&gt;</type>
+        <definition>using faiss::pipnn::LeafSink =  std::function&lt;void(size_t leaf, const LeafNeighbors&amp;)&gt;</definition>
+        <argsstring></argsstring>
+        <name>LeafSink</name>
+        <qualifiedname>faiss::pipnn::LeafSink</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>The backend calls the sink with the neighbours of one leaf, from any thread. The sink never throws: <ref refid="structfaiss_1_1PiPNN_1a11619aacef323ffcdb1dbad1af093b39" kindref="member">PiPNN::build</ref> throws a bad input after run_level returns. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/BuildBackend.h" line="44" column="1" bodyfile="faiss/impl/pipnn/BuildBackend.h" bodystart="44" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="typedef" id="Partition_8h_1ab6744fbeb8af7977eb935151e48d51a3" prot="public" static="no">
         <type>std::function&lt; void(const int32_t *ids, size_t s)&gt;</type>
-        <definition>using faiss::pipnn::LeafVisitor = typedef std::function&lt;void(const int32_t* ids, size_t s)&gt;</definition>
+        <definition>using faiss::pipnn::LeafVisitor =  std::function&lt;void(const int32_t* ids, size_t s)&gt;</definition>
         <argsstring></argsstring>
         <name>LeafVisitor</name>
         <qualifiedname>faiss::pipnn::LeafVisitor</qualifiedname>
@@ -62,11 +81,30 @@
         </inbodydescription>
         <location file="faiss/impl/pipnn/Partition.h" line="57" column="1" bodyfile="faiss/impl/pipnn/Partition.h" bodystart="57" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="typedef" id="Partition_8h_1a6aa67e06544fa35bd4f97fc3eec39670" prot="public" static="no">
+        <type>std::function&lt; void( const std::vector&lt; <ref refid="structfaiss_1_1pipnn_1_1LeafTask" kindref="compound">LeafTask</ref> &gt; &amp;leaves, const std::vector&lt; <ref refid="structfaiss_1_1pipnn_1_1SplitTask" kindref="compound">SplitTask</ref> &gt; &amp;splits, std::vector&lt; size_t &gt; &amp;cpu_leaves, std::vector&lt; size_t &gt; &amp;cpu_splits)&gt;</type>
+        <definition>using faiss::pipnn::LevelRunner =  std::function&lt;void(
+        const std::vector&lt;LeafTask&gt;&amp; leaves,
+        const std::vector&lt;SplitTask&gt;&amp; splits,
+        std::vector&lt;size_t&gt;&amp; cpu_leaves,
+        std::vector&lt;size_t&gt;&amp; cpu_splits)&gt;</definition>
+        <argsstring></argsstring>
+        <name>LevelRunner</name>
+        <qualifiedname>faiss::pipnn::LevelRunner</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Lets the caller run the work of each level elsewhere: <ref refid="structfaiss_1_1PiPNN_1a11619aacef323ffcdb1dbad1af093b39" kindref="member">PiPNN::build</ref> uses it to call a <ref refid="structfaiss_1_1pipnn_1_1BuildBackend" kindref="compound">BuildBackend</ref>. Called once per level with all of its leaves and splits. The runner lists those that it did not run in cpu_leaves and cpu_splits, and partition_and_visit runs them on the CPU. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/Partition.h" line="81" column="1" bodyfile="faiss/impl/pipnn/Partition.h" bodystart="81" bodyend="-1"/>
+      </memberdef>
     </sectiondef>
     <sectiondef kind="var">
       <memberdef kind="variable" id="PiPNN_8h_1a04488ad7a4ec1ddc7370cd35b9e76329" prot="public" static="no" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::pipnn::kMedoidBlock</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::pipnn::kMedoidBlock</definition>
         <argsstring></argsstring>
         <name>kMedoidBlock</name>
         <qualifiedname>faiss::pipnn::kMedoidBlock</qualifiedname>
@@ -78,11 +116,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="32" column="18" bodyfile="faiss/impl/PiPNN.h" bodystart="32" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="34" column="18" bodyfile="faiss/impl/PiPNN.h" bodystart="34" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="HashPrune_8h_1a53c3c9bca4e5115a2e00c0b17341f6a2" prot="public" static="no" constexpr="yes" mutable="no">
-        <type>constexpr uint8_t</type>
-        <definition>constexpr uint8_t faiss::pipnn::kNoFarthest</definition>
+        <type>uint8_t</type>
+        <definition>uint8_t faiss::pipnn::kNoFarthest</definition>
         <argsstring></argsstring>
         <name>kNoFarthest</name>
         <qualifiedname>faiss::pipnn::kNoFarthest</qualifiedname>
@@ -94,11 +132,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/HashPrune.h" line="25" column="19" bodyfile="faiss/impl/pipnn/HashPrune.h" bodystart="25" bodyend="-1"/>
+        <location file="faiss/impl/pipnn/HashPrune.h" line="26" column="19" bodyfile="faiss/impl/pipnn/HashPrune.h" bodystart="26" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="kernels_8h_1adb896744a24abec0aa41b51da99bf190" prot="public" static="no" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::pipnn::kStripe</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::pipnn::kStripe</definition>
         <argsstring></argsstring>
         <name>kStripe</name>
         <qualifiedname>faiss::pipnn::kStripe</qualifiedname>
@@ -110,11 +148,27 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="33" column="18" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="33" bodyend="-1"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="34" column="18" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="34" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="kernels_8h_1abb360b95138065442a2f3815ef1a070c" prot="public" static="no" constexpr="yes" mutable="no">
+        <type>int</type>
+        <definition>int faiss::pipnn::kInPlaceMinDim</definition>
+        <argsstring></argsstring>
+        <name>kInPlaceMinDim</name>
+        <qualifiedname>faiss::pipnn::kInPlaceMinDim</qualifiedname>
+        <initializer>= 768</initializer>
+        <briefdescription>
+<para>Smaller rows are faster to read from gathered copies. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/kernels.h" line="85" column="15" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="85" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="Partition_8h_1a98852f107aec096b38d669ce307c505c" prot="public" static="no" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::pipnn::kMaxCMax</definition>
+        <type>int</type>
+        <definition>int faiss::pipnn::kMaxCMax</definition>
         <argsstring></argsstring>
         <name>kMaxCMax</name>
         <qualifiedname>faiss::pipnn::kMaxCMax</qualifiedname>
@@ -129,8 +183,8 @@
         <location file="faiss/impl/pipnn/Partition.h" line="39" column="22" bodyfile="faiss/impl/pipnn/Partition.h" bodystart="39" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="Partition_8h_1ab787efea7bf5747332f391a2c4736b3e" prot="public" static="no" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::pipnn::kMaxLeaderCap</definition>
+        <type>int</type>
+        <definition>int faiss::pipnn::kMaxLeaderCap</definition>
         <argsstring></argsstring>
         <name>kMaxLeaderCap</name>
         <qualifiedname>faiss::pipnn::kMaxLeaderCap</qualifiedname>
@@ -143,6 +197,38 @@
         <inbodydescription>
         </inbodydescription>
         <location file="faiss/impl/pipnn/Partition.h" line="41" column="22" bodyfile="faiss/impl/pipnn/Partition.h" bodystart="41" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="simd__kernels_8h_1a33693af58e2dbd28e6c131d4ff0d7d89" prot="public" static="no" constexpr="yes" mutable="no">
+        <type>int32_t</type>
+        <definition>int32_t faiss::pipnn::kEmpty</definition>
+        <argsstring></argsstring>
+        <name>kEmpty</name>
+        <qualifiedname>faiss::pipnn::kEmpty</qualifiedname>
+        <initializer>= std::numeric_limits&lt;int32_t&gt;::max()</initializer>
+        <briefdescription>
+<para>Id of an empty top-k slot; sorts after every real id on equal distance. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/simd_kernels.h" line="20" column="19" bodyfile="faiss/impl/pipnn/simd_kernels.h" bodystart="20" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="simd__kernels_8h_1a7971edf0b91663ce5e92d97f690dc832" prot="public" static="no" constexpr="yes" mutable="no">
+        <type>int</type>
+        <definition>int faiss::pipnn::kSimdLevels</definition>
+        <argsstring></argsstring>
+        <name>kSimdLevels</name>
+        <qualifiedname>faiss::pipnn::kSimdLevels</qualifiedname>
+        <initializer>= (1 &lt;&lt; int(SIMDLevel::NONE)) |
+        (1 &lt;&lt; int(SIMDLevel::AVX2)) | (1 &lt;&lt; int(SIMDLevel::AVX512))</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/simd_kernels.h" line="22" column="15" bodyfile="faiss/impl/pipnn/simd_kernels.h" bodystart="22" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="func">
@@ -168,21 +254,29 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="36" column="9" declfile="faiss/impl/PiPNN.h" declline="36" declcolumn="9"/>
+        <location file="faiss/impl/PiPNN.h" line="38" column="9" declfile="faiss/impl/PiPNN.h" declline="38" declcolumn="9"/>
       </memberdef>
-      <memberdef kind="function" id="PiPNN_8h_1af11f43adc5e8c0f944c563fa0640f45a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="PiPNN_8h_1a8c50731cf99fe258385916ad82f6849d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::pipnn::robust_prune</definition>
-        <argsstring>(const float *D, size_t m, const int32_t *cand, MetricType metric, float alpha, int R, int *order, int32_t *out)</argsstring>
+        <argsstring>(const float *const *rows, const float *scale, size_t m, size_t d, const int32_t *cand, MetricType metric, float alpha, int R, float *dx, int *order, int32_t *out, bool saturate)</argsstring>
         <name>robust_prune</name>
         <qualifiedname>faiss::pipnn::robust_prune</qualifiedname>
         <param>
+          <type>const float *const *</type>
+          <declname>rows</declname>
+        </param>
+        <param>
           <type>const float *</type>
-          <declname>D</declname>
+          <declname>scale</declname>
         </param>
         <param>
           <type>size_t</type>
           <declname>m</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>d</declname>
         </param>
         <param>
           <type>const int32_t *</type>
@@ -201,6 +295,10 @@
           <declname>R</declname>
         </param>
         <param>
+          <type>float *</type>
+          <declname>dx</declname>
+        </param>
+        <param>
           <type>int *</type>
           <declname>order</declname>
         </param>
@@ -208,14 +306,18 @@
           <type>int32_t *</type>
           <declname>out</declname>
         </param>
+        <param>
+          <type>bool</type>
+          <declname>saturate</declname>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>RobustPrune of x (row 0 of the m x m D) over cand[t] (row 1 + t) in (D, id) order; writes &lt;= R ids to out, -1 padded. order: m - 1 ints. </para>
+<para>RobustPrune of x = rows[0] over cand[t] = rows[1 + t] in (dist, id) order, dist squared L2 or -dot (times scale[a] * scale[b] for rows a and b if scale is set). Writes &lt;= R ids to out, -1 padded; if saturate, fills out up to R with the nearest pruned candidates. dx, order: m - 1 entries. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="40" column="6" declfile="faiss/impl/PiPNN.h" declline="40" declcolumn="6"/>
+        <location file="faiss/impl/PiPNN.h" line="44" column="6" declfile="faiss/impl/PiPNN.h" declline="44" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="HashPrune_8h_1a020201bbbafec8555d0c9560026e702c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>uint16_t</type>
@@ -234,7 +336,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/HashPrune.h" line="29" column="10" declfile="faiss/impl/pipnn/HashPrune.h" declline="29" declcolumn="10"/>
+        <location file="faiss/impl/pipnn/HashPrune.h" line="30" column="10" declfile="faiss/impl/pipnn/HashPrune.h" declline="30" declcolumn="10"/>
       </memberdef>
       <memberdef kind="function" id="HashPrune_8h_1a5c654adca537b85aa29d879a95d047c6" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>bool</type>
@@ -265,7 +367,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/HashPrune.h" line="33" column="13" bodyfile="faiss/impl/pipnn/HashPrune.h" bodystart="33" bodyend="35"/>
+        <location file="faiss/impl/pipnn/HashPrune.h" line="34" column="13" bodyfile="faiss/impl/pipnn/HashPrune.h" bodystart="34" bodyend="36"/>
       </memberdef>
       <memberdef kind="function" id="HashPrune_8h_1a9f40c9196f22de05b08c2790628c7002" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>uint16_t</type>
@@ -292,16 +394,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/HashPrune.h" line="66" column="10" declfile="faiss/impl/pipnn/HashPrune.h" declline="66" declcolumn="10"/>
+        <location file="faiss/impl/pipnn/HashPrune.h" line="68" column="10" declfile="faiss/impl/pipnn/HashPrune.h" declline="68" declcolumn="10"/>
       </memberdef>
-      <memberdef kind="function" id="kernels_8h_1a6b6f1194ce0b3641500b3b792b70d7d6" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="kernels_8h_1a201b719a7b285aa3395da614b03329dc" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::pipnn::stripe_assign</definition>
-        <argsstring>(const float *points, size_t S, const float *leaders, const float *leader_norms, size_t L, size_t d, Ranking ranking, int fanout, float *scratch, uint16_t *out)</argsstring>
+        <argsstring>(const float *const *points, size_t S, const float *const *leaders, const float *leader_norms, size_t L, size_t d, Ranking ranking, int fanout, float *scratch, uint16_t *out)</argsstring>
         <name>stripe_assign</name>
         <qualifiedname>faiss::pipnn::stripe_assign</qualifiedname>
         <param>
-          <type>const float *</type>
+          <type>const float *const *</type>
           <declname>points</declname>
         </param>
         <param>
@@ -309,7 +411,7 @@
           <declname>S</declname>
         </param>
         <param>
-          <type>const float *</type>
+          <type>const float *const *</type>
           <declname>leaders</declname>
         </param>
         <param>
@@ -347,16 +449,16 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="40" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="40" declcolumn="6"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="41" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="41" declcolumn="6"/>
       </memberdef>
-      <memberdef kind="function" id="kernels_8h_1a45d2ccbb81ada446552a4ee76e145f35" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="kernels_8h_1a3e9180c41fc28bc859ef84aaa2cf0ebe" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::pipnn::leaf_knn</definition>
-        <argsstring>(const float *X, const float *norms, size_t s, size_t d, MetricType metric, int k, float *gram, int32_t *nn_idx, float *nn_dist)</argsstring>
+        <argsstring>(const float *const *X, const float *norms, size_t s, size_t d, MetricType metric, int k, float *gram, int32_t *nn_idx, float *nn_dist)</argsstring>
         <name>leaf_knn</name>
         <qualifiedname>faiss::pipnn::leaf_knn</qualifiedname>
         <param>
-          <type>const float *</type>
+          <type>const float *const *</type>
           <declname>X</declname>
         </param>
         <param>
@@ -398,7 +500,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="54" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="54" declcolumn="6"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="55" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="55" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="kernels_8h_1a72b9b36917b4ba2c310153852b3de166" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -437,7 +539,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="67" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="67" declcolumn="6"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="68" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="68" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="kernels_8h_1a2d94d6212454123c173bead0ce03ba45" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -468,7 +570,61 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="77" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="77" declcolumn="6"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="78" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="78" declcolumn="6"/>
+      </memberdef>
+      <memberdef kind="function" id="kernels_8h_1aa0c9d3379fc788415e461b25936b908c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>const float *</type>
+        <definition>const float * faiss::pipnn::flat_rows</definition>
+        <argsstring>(const Index &amp;storage)</argsstring>
+        <name>flat_rows</name>
+        <qualifiedname>faiss::pipnn::flat_rows</qualifiedname>
+        <param>
+          <type>const <ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> &amp;</type>
+          <declname>storage</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Rows to read in place, or null: exact <ref refid="structfaiss_1_1IndexFlat" kindref="compound">IndexFlat</ref>, <ref refid="structfaiss_1_1IndexFlatL2" kindref="compound">IndexFlatL2</ref> or <ref refid="structfaiss_1_1IndexFlatIP" kindref="compound">IndexFlatIP</ref> with d &gt;= kInPlaceMinDim (<ref refid="structfaiss_1_1IndexFlatPanorama" kindref="compound">IndexFlatPanorama</ref> stores rows in another layout). </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/kernels.h" line="89" column="13" declfile="faiss/impl/pipnn/kernels.h" declline="89" declcolumn="13"/>
+      </memberdef>
+      <memberdef kind="function" id="kernels_8h_1a391aa4803b79f25174b9bfb2957aab5e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::pipnn::row_pointers</definition>
+        <argsstring>(const Index &amp;storage, const int32_t *ids, size_t k, AlignedTable&lt; float, 64 &gt; &amp;buf, std::vector&lt; const float * &gt; &amp;rows)</argsstring>
+        <name>row_pointers</name>
+        <qualifiedname>faiss::pipnn::row_pointers</qualifiedname>
+        <param>
+          <type>const <ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> &amp;</type>
+          <declname>storage</declname>
+        </param>
+        <param>
+          <type>const int32_t *</type>
+          <declname>ids</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>k</declname>
+        </param>
+        <param>
+          <type><ref refid="structfaiss_1_1AlignedTable" kindref="compound">AlignedTable</ref>&lt; float, 64 &gt; &amp;</type>
+          <declname>buf</declname>
+        </param>
+        <param>
+          <type>std::vector&lt; const float * &gt; &amp;</type>
+          <declname>rows</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>rows[i] = row ids[i] of storage: in place if flat_rows is not null and the kernels run at AVX2 or AVX-512, else gathered into buf. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/kernels.h" line="93" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="93" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="kernels_8h_1a7c7b37eba7bf3d3a133b7d84c15e5a2c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -491,12 +647,12 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="85" column="13" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="85" bodyend="89"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="102" column="13" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="102" bodyend="106"/>
       </memberdef>
-      <memberdef kind="function" id="Partition_8h_1ad7807aa43f3c6c9e2fe1c197cc7870b2" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="Partition_8h_1ad1a02f6dccd36c22ed49950cb83887e6" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::pipnn::partition_and_visit</definition>
-        <argsstring>(const Index &amp;storage, const PartitionParams &amp;p, uint64_t root_seed, const LeafVisitor &amp;on_leaf, PartitionStats *stats, const std::vector&lt; int32_t &gt; &amp;ids={})</argsstring>
+        <argsstring>(const Index &amp;storage, const PartitionParams &amp;p, uint64_t root_seed, const LeafVisitor &amp;on_leaf, PartitionStats *stats, const std::vector&lt; int32_t &gt; &amp;ids={}, const LevelRunner &amp;level_runner={})</argsstring>
         <name>partition_and_visit</name>
         <qualifiedname>faiss::pipnn::partition_and_visit</qualifiedname>
         <param>
@@ -524,14 +680,19 @@
           <declname>ids</declname>
           <defval>{}</defval>
         </param>
+        <param>
+          <type>const LevelRunner &amp;</type>
+          <declname>level_runner</declname>
+          <defval>{}</defval>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>Randomized Ball Carving with multi-level fanout over the sorted <computeroutput>ids</computeroutput> (all of storage if empty). Calls <computeroutput>on_leaf</computeroutput> exactly once per leaf and fills <computeroutput>*stats</computeroutput> (if not null). On an exception or an interrupt it rethrows with some leaves unvisited and <computeroutput>*stats</computeroutput> unchanged. </para>
+<para>Randomized Ball Carving with multi-level fanout over the sorted <computeroutput>ids</computeroutput> (all of storage if empty). Gives each leaf once to <computeroutput>level_runner</computeroutput> (if set) or to <computeroutput>on_leaf</computeroutput>, and fills <computeroutput>*stats</computeroutput> (if not null). On an exception or an interrupt it rethrows with some leaves unvisited and <computeroutput>*stats</computeroutput> unchanged. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/Partition.h" line="63" column="6" declfile="faiss/impl/pipnn/Partition.h" declline="63" declcolumn="6"/>
+        <location file="faiss/impl/pipnn/Partition.h" line="91" column="6" declfile="faiss/impl/pipnn/Partition.h" declline="91" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="Partition_8h_1a937d784191c66bd80de02e0a24d9aea0" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>uint64_t</type>
@@ -554,7 +715,169 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/Partition.h" line="73" column="10" declfile="faiss/impl/pipnn/Partition.h" declline="73" declcolumn="10"/>
+        <location file="faiss/impl/pipnn/Partition.h" line="102" column="10" declfile="faiss/impl/pipnn/Partition.h" declline="102" declcolumn="10"/>
+      </memberdef>
+      <memberdef kind="function" id="simd__kernels_8h_1a4cc0470c39069b2317443ca357226add" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>SIMDLevel</type>
+            <declname>SL</declname>
+            <defname>SL</defname>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void faiss::pipnn::leaf_knn</definition>
+        <argsstring>(const float *const *X, const float *norms, size_t s, size_t d, bool is_l2, size_t k, float *gram, int32_t *nn_idx, float *nn_dist)</argsstring>
+        <name>leaf_knn</name>
+        <qualifiedname>faiss::pipnn::leaf_knn</qualifiedname>
+        <param>
+          <type>const float *const *</type>
+          <declname>X</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>norms</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>s</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>d</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>is_l2</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>k</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>gram</declname>
+        </param>
+        <param>
+          <type>int32_t *</type>
+          <declname>nn_idx</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>nn_dist</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>leaf_knn at one level with distance max(0, ni + nj - 2 xi.xj) if is_l2, else -xi.xj; NaN ranks +inf. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/simd_kernels.h" line="28" column="6" declfile="faiss/impl/pipnn/simd_kernels.h" declline="28" declcolumn="6"/>
+      </memberdef>
+      <memberdef kind="function" id="simd__kernels_8h_1af61af11b3a6004c298b58b6a3242ec0e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>SIMDLevel</type>
+            <declname>SL</declname>
+            <defname>SL</defname>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void faiss::pipnn::stripe_assign</definition>
+        <argsstring>(const float *const *P, size_t S, const float *const *leaders, size_t L, size_t d, const float *a, const float *b, size_t f, float *scratch, uint16_t *out)</argsstring>
+        <name>stripe_assign</name>
+        <qualifiedname>faiss::pipnn::stripe_assign</qualifiedname>
+        <param>
+          <type>const float *const *</type>
+          <declname>P</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>S</declname>
+        </param>
+        <param>
+          <type>const float *const *</type>
+          <declname>leaders</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>L</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>d</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>a</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>b</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>f</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>scratch</declname>
+        </param>
+        <param>
+          <type>uint16_t *</type>
+          <declname>out</declname>
+        </param>
+        <briefdescription>
+<para>stripe_assign at one level with rank a[j] + b[j] * p.l_j of leader j. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/simd_kernels.h" line="41" column="6" declfile="faiss/impl/pipnn/simd_kernels.h" declline="41" declcolumn="6"/>
+      </memberdef>
+      <memberdef kind="function" id="simd__kernels_8h_1a93e3a6a2ec0f7b302176dd56eda716b5" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>SIMDLevel</type>
+            <declname>SL</declname>
+            <defname>SL</defname>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void faiss::pipnn::sketch_rows</definition>
+        <argsstring>(const float *const *X, size_t n, size_t d, const float *ht, float *out)</argsstring>
+        <name>sketch_rows</name>
+        <qualifiedname>faiss::pipnn::sketch_rows</qualifiedname>
+        <param>
+          <type>const float *const *</type>
+          <declname>X</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>n</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>d</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>ht</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>out</declname>
+        </param>
+        <briefdescription>
+<para><ref refid="structfaiss_1_1pipnn_1_1Hyperplanes_1ace2fa0ff6c5a0356478047929c92c706" kindref="member">Hyperplanes::sketch_rows</ref> at one level. </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pipnn/simd_kernels.h" line="55" column="6" declfile="faiss/impl/pipnn/simd_kernels.h" declline="55" declcolumn="6"/>
       </memberdef>
     </sectiondef>
     <briefdescription>

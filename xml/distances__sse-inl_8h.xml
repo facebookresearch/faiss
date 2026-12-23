@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="distances__sse-inl_8h" kind="file" language="C++">
     <compoundname>distances_sse-inl.h</compoundname>
     <includes refid="distances_8h" local="no">faiss/utils/distances.h</includes>
@@ -14,27 +14,31 @@
         </childnode>
         <childnode refid="7" relation="include">
         </childnode>
-      </node>
-      <node id="8">
-        <label>faiss/utils/Heap.h</label>
-        <link refid="Heap_8h_source"/>
+        <childnode refid="8" relation="include">
+        </childnode>
         <childnode refid="9" relation="include">
         </childnode>
-        <childnode refid="10" relation="include">
-        </childnode>
+      </node>
+      <node id="10">
+        <label>faiss/utils/Heap.h</label>
+        <link refid="Heap_8h_source"/>
         <childnode refid="11" relation="include">
-        </childnode>
-        <childnode refid="3" relation="include">
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
-        <childnode refid="7" relation="include">
-        </childnode>
         <childnode refid="13" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
         </childnode>
         <childnode refid="14" relation="include">
         </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
         <childnode refid="15" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
+        <childnode refid="17" relation="include">
         </childnode>
       </node>
       <node id="2">
@@ -44,19 +48,19 @@
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="8" relation="include">
-        </childnode>
-        <childnode refid="16" relation="include">
-        </childnode>
-      </node>
-      <node id="15">
-        <label>faiss/utils/ordered_key_value.h</label>
-        <link refid="ordered__key__value_8h_source"/>
-        <childnode refid="9" relation="include">
-        </childnode>
         <childnode refid="10" relation="include">
         </childnode>
-        <childnode refid="13" relation="include">
+        <childnode refid="18" relation="include">
+        </childnode>
+      </node>
+      <node id="17">
+        <label>faiss/utils/ordered_key_value.h</label>
+        <link refid="ordered__key__value_8h_source"/>
+        <childnode refid="11" relation="include">
+        </childnode>
+        <childnode refid="12" relation="include">
+        </childnode>
+        <childnode refid="15" relation="include">
         </childnode>
       </node>
       <node id="1">
@@ -64,15 +68,15 @@
         <link refid="distances__sse-inl_8h"/>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="18" relation="include">
+        <childnode refid="20" relation="include">
         </childnode>
       </node>
-      <node id="16">
+      <node id="18">
         <label>faiss/utils/simd_levels.h</label>
         <link refid="simd__levels_8h_source"/>
-        <childnode refid="6" relation="include">
+        <childnode refid="7" relation="include">
         </childnode>
-        <childnode refid="17" relation="include">
+        <childnode refid="19" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
@@ -80,37 +84,43 @@
       <node id="5">
         <label>atomic</label>
       </node>
-      <node id="12">
+      <node id="14">
         <label>cassert</label>
       </node>
-      <node id="9">
-        <label>climits</label>
-      </node>
-      <node id="10">
-        <label>cmath</label>
-      </node>
       <node id="6">
-        <label>cstdint</label>
-      </node>
-      <node id="7">
-        <label>cstdio</label>
+        <label>cerrno</label>
       </node>
       <node id="11">
-        <label>cstring</label>
+        <label>climits</label>
       </node>
-      <node id="18">
-        <label>immintrin.h</label>
+      <node id="12">
+        <label>cmath</label>
+      </node>
+      <node id="7">
+        <label>cstdint</label>
+      </node>
+      <node id="8">
+        <label>cstdio</label>
       </node>
       <node id="13">
+        <label>cstring</label>
+      </node>
+      <node id="20">
+        <label>immintrin.h</label>
+      </node>
+      <node id="15">
         <label>limits</label>
       </node>
       <node id="3">
         <label>stdint.h</label>
       </node>
-      <node id="17">
+      <node id="19">
         <label>string</label>
       </node>
-      <node id="14">
+      <node id="9">
+        <label>type_traits</label>
+      </node>
+      <node id="16">
         <label>utility</label>
       </node>
     </incdepgraph>
@@ -132,7 +142,7 @@
         </inbodydescription>
         <location file="faiss/utils/simd_impl/distances_sse-inl.h" line="170" column="9"/>
       </memberdef>
-      <memberdef kind="define" id="distances__sse-inl_8h_1a4b09b278342a95c1ed54e1073cf35489" prot="public" static="no">
+      <memberdef kind="define" id="distances__sse-inl_8h_1afc6f3a7dad081ab4efd583f8b49c405d" prot="public" static="no">
         <name>DISPATCH</name>
         <param><defname>dval</defname></param>
         <initializer>    case dval:                                          \
@@ -187,8 +197,8 @@
 <codeline lineno="33"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
 <codeline lineno="34"><highlight class="normal">}</highlight></codeline>
 <codeline lineno="35"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="36"><highlight class="comment">///<sp/>helper<sp/>function</highlight></codeline>
-<codeline lineno="37" refid="namespacefaiss_1a921ab61fe231e910d725bb64d65ebcdc" refkind="member"><highlight class="comment"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a921ab61fe231e910d725bb64d65ebcdc" kindref="member">horizontal_sum</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>__m128<sp/>v)<sp/>{</highlight></codeline>
+<codeline lineno="36"><highlight class="comment">///<sp/>helper<sp/>function</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="37" refid="namespacefaiss_1a921ab61fe231e910d725bb64d65ebcdc" refkind="member"><highlight class="normal"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a921ab61fe231e910d725bb64d65ebcdc" kindref="member">horizontal_sum</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>__m128<sp/>v)<sp/>{</highlight></codeline>
 <codeline lineno="38"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>say,<sp/>v<sp/>is<sp/>[x0,<sp/>x1,<sp/>x2,<sp/>x3]</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="39"><highlight class="normal"></highlight></codeline>
 <codeline lineno="40"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>v0<sp/>is<sp/>[x2,<sp/>x3,<sp/>...,<sp/>...]</highlight><highlight class="normal"></highlight></codeline>
@@ -204,8 +214,8 @@
 <codeline lineno="50"><highlight class="normal">}</highlight></codeline>
 <codeline lineno="51"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="52"><highlight class="comment">///<sp/>Function<sp/>that<sp/>does<sp/>a<sp/>component-wise<sp/>operation<sp/>between<sp/>x<sp/>and<sp/>y</highlight></codeline>
-<codeline lineno="53"><highlight class="comment">///<sp/>to<sp/>compute<sp/>inner<sp/>products</highlight></codeline>
-<codeline lineno="54" refid="structfaiss_1_1ElementOpIP" refkind="compound"><highlight class="comment"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1ElementOpIP" kindref="compound">ElementOpIP</ref><sp/>{</highlight></codeline>
+<codeline lineno="53"><highlight class="comment">///<sp/>to<sp/>compute<sp/>inner<sp/>products</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="54" refid="structfaiss_1_1ElementOpIP" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1ElementOpIP" kindref="compound">ElementOpIP</ref><sp/>{</highlight></codeline>
 <codeline lineno="55"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>op(</highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>x,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>y)<sp/>{</highlight></codeline>
 <codeline lineno="56"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>x<sp/>*<sp/>y;</highlight></codeline>
 <codeline lineno="57"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
@@ -217,8 +227,8 @@
 <codeline lineno="63"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="64"><highlight class="comment">///<sp/>Function<sp/>that<sp/>does<sp/>a<sp/>component-wise<sp/>operation<sp/>between<sp/>x<sp/>and<sp/>y</highlight></codeline>
 <codeline lineno="65"><highlight class="comment">///<sp/>to<sp/>compute<sp/>L2<sp/>distances.<sp/>ElementOp<sp/>can<sp/>then<sp/>be<sp/>used<sp/>in<sp/>the<sp/>fvec_op_ny</highlight></codeline>
-<codeline lineno="66"><highlight class="comment">///<sp/>functions<sp/>below</highlight></codeline>
-<codeline lineno="67" refid="structfaiss_1_1ElementOpL2" refkind="compound"><highlight class="comment"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1ElementOpL2" kindref="compound">ElementOpL2</ref><sp/>{</highlight></codeline>
+<codeline lineno="66"><highlight class="comment">///<sp/>functions<sp/>below</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="67" refid="structfaiss_1_1ElementOpL2" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1ElementOpL2" kindref="compound">ElementOpL2</ref><sp/>{</highlight></codeline>
 <codeline lineno="68"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>op(</highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>x,<sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>y)<sp/>{</highlight></codeline>
 <codeline lineno="69"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal"><sp/>tmp<sp/>=<sp/>x<sp/>-<sp/>y;</highlight></codeline>
 <codeline lineno="70"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>tmp<sp/>*<sp/>tmp;</highlight></codeline>
@@ -360,7 +370,7 @@
 <codeline lineno="206"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>DISPATCH(8)</highlight></codeline>
 <codeline lineno="207"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>DISPATCH(12)</highlight></codeline>
 <codeline lineno="208"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>default:</highlight></codeline>
-<codeline lineno="209"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>fvec_L2sqr_ny&lt;SIMDLevel::NONE&gt;(dis,<sp/>x,<sp/>y,<sp/>d,<sp/>ny);</highlight></codeline>
+<codeline lineno="209"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1a0a7f001d0557158817fe02055f75c0fb" kindref="member">fvec_L2sqr_ny_generic</ref>&lt;SL&gt;(dis,<sp/>x,<sp/>y,<sp/>d,<sp/>ny);</highlight></codeline>
 <codeline lineno="210"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>return;</highlight></codeline>
 <codeline lineno="211"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
 <codeline lineno="212"><highlight class="normal"></highlight><highlight class="preprocessor">#undef<sp/>DISPATCH</highlight><highlight class="normal"></highlight></codeline>
@@ -444,7 +454,7 @@
 <codeline lineno="290"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>distances_tmp_buffer,<sp/>x,<sp/>y,<sp/>ny);</highlight></codeline>
 <codeline lineno="291"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
 <codeline lineno="292"><highlight class="normal"></highlight></codeline>
-<codeline lineno="293"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>fvec_L2sqr_ny_nearest&lt;SIMDLevel::NONE&gt;(</highlight></codeline>
+<codeline lineno="293"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>fvec_L2sqr_ny_nearest_generic&lt;SIMD&gt;(</highlight></codeline>
 <codeline lineno="294"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>distances_tmp_buffer,<sp/>x,<sp/>y,<sp/>d,<sp/>ny);</highlight></codeline>
 <codeline lineno="295"><highlight class="normal">}</highlight></codeline>
 <codeline lineno="296"><highlight class="normal"></highlight></codeline>
@@ -518,7 +528,7 @@
 <codeline lineno="364"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>((((uintptr_t)a)<sp/>|<sp/>((uintptr_t)b)<sp/>|<sp/>((uintptr_t)c))<sp/>&amp;<sp/>15)<sp/>==<sp/>0)<sp/>{</highlight></codeline>
 <codeline lineno="365"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>fvec_madd_and_argmin_sse_ref(n,<sp/>a,<sp/>bf,<sp/>b,<sp/>c);</highlight></codeline>
 <codeline lineno="366"><highlight class="normal"><sp/><sp/><sp/><sp/>}<sp/></highlight><highlight class="keywordflow">else</highlight><highlight class="normal"><sp/>{</highlight></codeline>
-<codeline lineno="367"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>fvec_madd_and_argmin&lt;SIMDLevel::NONE&gt;(n,<sp/>a,<sp/>bf,<sp/>b,<sp/>c);</highlight></codeline>
+<codeline lineno="367"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a9da63b8bb84460f5e8ccf8e17622cc7a" kindref="member">fvec_madd_and_argmin&lt;SIMDLevel::NONE&gt;</ref>(n,<sp/>a,<sp/>bf,<sp/>b,<sp/>c);</highlight></codeline>
 <codeline lineno="368"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
 <codeline lineno="369"><highlight class="normal">}</highlight></codeline>
 <codeline lineno="370"><highlight class="normal"></highlight></codeline>

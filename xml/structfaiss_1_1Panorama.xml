@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1Panorama" kind="struct" language="C++" prot="public">
     <compoundname>faiss::Panorama</compoundname>
     <includes refid="Panorama_8h" local="no">Panorama.h</includes>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1Panorama_1a03b9727771332834277dc56aaf1f35bc" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::Panorama::kDefaultBatchSize</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::Panorama::kDefaultBatchSize</definition>
         <argsstring></argsstring>
         <name>kDefaultBatchSize</name>
         <qualifiedname>faiss::Panorama::kDefaultBatchSize</qualifiedname>
@@ -20,8 +20,8 @@
         <location file="faiss/impl/Panorama.h" line="239" column="29" bodyfile="faiss/impl/Panorama.h" bodystart="239" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1Panorama_1aba5e9914d2c03740cc7236c83226ef86" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::Panorama::kLegacyBatchSize</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::Panorama::kLegacyBatchSize</definition>
         <argsstring></argsstring>
         <name>kLegacyBatchSize</name>
         <qualifiedname>faiss::Panorama::kLegacyBatchSize</qualifiedname>
@@ -337,7 +337,7 @@
           <declname>sel</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>ids</declname>
         </param>
         <param>
@@ -396,7 +396,7 @@
         <name>reconstruct</name>
         <qualifiedname>faiss::Panorama::reconstruct</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>key</declname>
         </param>
         <param>

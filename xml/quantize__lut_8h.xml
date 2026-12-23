@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="quantize__lut_8h" kind="file" language="C++">
     <compoundname>quantize_lut.h</compoundname>
     <includes local="no">cstddef</includes>
@@ -60,7 +60,7 @@
 <codeline lineno="25"><highlight class="comment"><sp/>*<sp/>the<sp/>sum<sp/>fits<sp/>in<sp/>a<sp/>uint16<sp/>accumulator.</highlight></codeline>
 <codeline lineno="26"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="27"><highlight class="normal"></highlight></codeline>
-<codeline lineno="28" refid="namespacefaiss_1_1quantize__lut" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">quantize_lut<sp/>{</highlight></codeline>
+<codeline lineno="28" refid="namespacefaiss_1_1quantize__lut" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss_1_1quantize__lut" kindref="compound">quantize_lut</ref><sp/>{</highlight></codeline>
 <codeline lineno="29"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="30"><highlight class="comment">/**<sp/>Scale<sp/>for<sp/>a<sp/>fast<sp/>scan<sp/>LUT,<sp/>bounding<sp/>both<sp/>the<sp/>uint8<sp/>entry<sp/>and<sp/>the<sp/>uint16</highlight></codeline>
 <codeline lineno="31"><highlight class="comment"><sp/>*<sp/><sp/>sum<sp/>the<sp/>kernel<sp/>accumulates.<sp/>`n_rounded_terms`<sp/>is<sp/>how<sp/>many<sp/>rounded<sp/>values</highlight></codeline>

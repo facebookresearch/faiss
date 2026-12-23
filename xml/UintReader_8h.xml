@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="UintReader_8h" kind="file" language="C++">
     <compoundname>UintReader.h</compoundname>
     <includes refid="platform__macros_8h" local="no">faiss/impl/platform_macros.h</includes>
@@ -14,7 +14,7 @@
         <link refid="UintReader_8h"/>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="4" relation="include">
+        <childnode refid="5" relation="include">
         </childnode>
       </node>
       <node id="2">
@@ -26,15 +26,25 @@
         </childnode>
         <childnode refid="5" relation="include">
         </childnode>
+        <childnode refid="6" relation="include">
+        </childnode>
+        <childnode refid="7" relation="include">
+        </childnode>
       </node>
       <node id="3">
         <label>atomic</label>
       </node>
       <node id="4">
-        <label>cstdint</label>
+        <label>cerrno</label>
       </node>
       <node id="5">
+        <label>cstdint</label>
+      </node>
+      <node id="6">
         <label>cstdio</label>
+      </node>
+      <node id="7">
+        <label>type_traits</label>
       </node>
     </incdepgraph>
     <invincdepgraph>
@@ -162,8 +172,8 @@
 <codeline lineno="85"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="86"><highlight class="normal"></highlight></codeline>
 <codeline lineno="87"><highlight class="normal"></highlight><highlight class="comment">//<sp/>reduces<sp/>the<sp/>number<sp/>of<sp/>read<sp/>operations<sp/>from<sp/>RAM</highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="88"><highlight class="comment">///////////////////////////////////////////////</highlight></codeline>
-<codeline lineno="89"><highlight class="comment"></highlight><highlight class="comment">//<sp/>76543210<sp/>76543210<sp/>76543210<sp/>76543210<sp/>76543210</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="88"><highlight class="comment">///////////////////////////////////////////////</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="89"><highlight class="normal"></highlight><highlight class="comment">//<sp/>76543210<sp/>76543210<sp/>76543210<sp/>76543210<sp/>76543210</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="90"><highlight class="normal"></highlight><highlight class="comment">//<sp/>00000000<sp/>00</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="91"><highlight class="normal"></highlight><highlight class="comment">//<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>111111<sp/>1111</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="92"><highlight class="normal"></highlight><highlight class="comment">//<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>2222<sp/>222222</highlight><highlight class="normal"></highlight></codeline>
@@ -243,8 +253,8 @@
 <codeline lineno="166"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="167"><highlight class="normal"></highlight></codeline>
 <codeline lineno="168"><highlight class="normal"></highlight><highlight class="comment">//<sp/>reduces<sp/>the<sp/>number<sp/>of<sp/>read<sp/>operations<sp/>from<sp/>RAM</highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="169"><highlight class="comment">///////////////////////////////////////////////</highlight></codeline>
-<codeline lineno="170"><highlight class="comment"></highlight><highlight class="comment">//<sp/>76543210<sp/>76543210<sp/>76543210<sp/>76543210<sp/>76543210<sp/>76543210</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="169"><highlight class="comment">///////////////////////////////////////////////</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="170"><highlight class="normal"></highlight><highlight class="comment">//<sp/>76543210<sp/>76543210<sp/>76543210<sp/>76543210<sp/>76543210<sp/>76543210</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="171"><highlight class="normal"></highlight><highlight class="comment">//<sp/>00000000<sp/>0000</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="172"><highlight class="normal"></highlight><highlight class="comment">//<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>1111<sp/>11111111</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="173"><highlight class="normal"></highlight><highlight class="comment">//<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>22222222<sp/>2222</highlight><highlight class="normal"></highlight></codeline>

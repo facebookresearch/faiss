@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1gpu_1_1StackDeviceMemory_1_1Stack" kind="struct" language="C++" prot="protected">
     <compoundname>faiss::gpu::StackDeviceMemory::Stack</compoundname>
     <sectiondef kind="public-attrib">
@@ -99,7 +99,7 @@
         <name>head_</name>
         <qualifiedname>faiss::gpu::StackDeviceMemory::Stack::head_</qualifiedname>
         <briefdescription>
-<para><ref refid="structfaiss_1_1gpu_1_1StackDeviceMemory_1_1Stack" kindref="compound">Stack</ref> head within [start, end) </para>
+<para><ref refid="structfaiss_1_1gpu_1_1StackDeviceMemory_1_1Stack" kindref="compound">Stack</ref> head within [start, end). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>

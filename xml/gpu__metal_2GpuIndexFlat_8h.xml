@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="gpu__metal_2GpuIndexFlat_8h" kind="file" language="C++">
     <compoundname>GpuIndexFlat.h</compoundname>
     <includes refid="MetalIndexFlat_8h" local="no">faiss/gpu_metal/MetalIndexFlat.h</includes>
@@ -26,7 +26,7 @@
         <childnode refid="9" relation="include">
         </childnode>
       </node>
-      <node id="20">
+      <node id="22">
         <label>faiss/gpu/GpuIndicesOptions.h</label>
         <link refid="GpuIndicesOptions_8h_source"/>
       </node>
@@ -36,16 +36,16 @@
         <childnode refid="2" relation="include">
         </childnode>
       </node>
-      <node id="19">
+      <node id="21">
         <label>faiss/gpu_metal/MetalIndex.h</label>
         <link refid="MetalIndex_8h_source"/>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="20" relation="include">
+        <childnode refid="22" relation="include">
         </childnode>
-        <childnode refid="21" relation="include">
+        <childnode refid="23" relation="include">
         </childnode>
-        <childnode refid="24" relation="include">
+        <childnode refid="26" relation="include">
         </childnode>
       </node>
       <node id="2">
@@ -55,19 +55,19 @@
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="19" relation="include">
+        <childnode refid="21" relation="include">
         </childnode>
-        <childnode refid="24" relation="include">
+        <childnode refid="26" relation="include">
         </childnode>
       </node>
-      <node id="21">
+      <node id="23">
         <label>faiss/gpu_metal/MetalResources.h</label>
         <link refid="MetalResources_8h_source"/>
-        <childnode refid="22" relation="include">
+        <childnode refid="24" relation="include">
         </childnode>
         <childnode refid="3" relation="include">
         </childnode>
-        <childnode refid="23" relation="include">
+        <childnode refid="25" relation="include">
         </childnode>
       </node>
       <node id="9">
@@ -77,7 +77,7 @@
         </childnode>
         <childnode refid="15" relation="include">
         </childnode>
-        <childnode refid="17" relation="include">
+        <childnode refid="19" relation="include">
         </childnode>
         <childnode refid="7" relation="include">
         </childnode>
@@ -85,7 +85,7 @@
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
-        <childnode refid="18" relation="include">
+        <childnode refid="20" relation="include">
         </childnode>
       </node>
       <node id="10">
@@ -105,12 +105,16 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="16" relation="include">
         </childnode>
+        <childnode refid="17" relation="include">
+        </childnode>
         <childnode refid="6" relation="include">
         </childnode>
         <childnode refid="7" relation="include">
         </childnode>
+        <childnode refid="18" relation="include">
+        </childnode>
       </node>
-      <node id="22">
+      <node id="24">
         <label>Foundation/Foundation.h</label>
       </node>
       <node id="3">
@@ -120,9 +124,12 @@
         <label>atomic</label>
       </node>
       <node id="17">
+        <label>cerrno</label>
+      </node>
+      <node id="19">
         <label>cinttypes</label>
       </node>
-      <node id="23">
+      <node id="25">
         <label>cstddef</label>
       </node>
       <node id="6">
@@ -137,14 +144,17 @@
       <node id="11">
         <label>exception</label>
       </node>
-      <node id="18">
+      <node id="20">
         <label>limits</label>
       </node>
-      <node id="24">
+      <node id="26">
         <label>memory</label>
       </node>
       <node id="12">
         <label>string</label>
+      </node>
+      <node id="18">
+        <label>type_traits</label>
       </node>
       <node id="13">
         <label>utility</label>
@@ -161,7 +171,7 @@
     <programlisting>
 <codeline lineno="1"><highlight class="comment">//<sp/>@lint-ignore-every<sp/>LICENSELINT</highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="2"><highlight class="comment">/**</highlight></codeline>
-<codeline lineno="3"><highlight class="comment"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>its<sp/>affiliates.</highlight></codeline>
+<codeline lineno="3"><highlight class="comment"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>affiliates.</highlight></codeline>
 <codeline lineno="4"><highlight class="comment"><sp/>*</highlight></codeline>
 <codeline lineno="5"><highlight class="comment"><sp/>*<sp/>This<sp/>source<sp/>code<sp/>is<sp/>licensed<sp/>under<sp/>the<sp/>MIT<sp/>license<sp/>found<sp/>in<sp/>the</highlight></codeline>
 <codeline lineno="6"><highlight class="comment"><sp/>*<sp/>LICENSE<sp/>file<sp/>in<sp/>the<sp/>root<sp/>directory<sp/>of<sp/>this<sp/>source<sp/>tree.</highlight></codeline>
@@ -177,8 +187,8 @@
 <codeline lineno="16"><highlight class="normal"></highlight></codeline>
 <codeline lineno="17"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
 <codeline lineno="18"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="19"><highlight class="comment">///<sp/>When<sp/>FAISS<sp/>is<sp/>built<sp/>with<sp/>Metal<sp/>backend,<sp/>GpuIndexFlat<sp/>is<sp/>MetalIndexFlat.</highlight></codeline>
-<codeline lineno="20" refid="namespacefaiss_1a867d4baa0cd4e14a398a457892a034d8" refkind="member"><highlight class="comment"></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal"><ref refid="classfaiss_1_1gpu__metal_1_1MetalIndexFlat" kindref="compound">GpuIndexFlat</ref><sp/>=<sp/><ref refid="classfaiss_1_1gpu__metal_1_1MetalIndexFlat" kindref="compound">gpu_metal::MetalIndexFlat</ref>;</highlight></codeline>
+<codeline lineno="19"><highlight class="comment">///<sp/>When<sp/>FAISS<sp/>is<sp/>built<sp/>with<sp/>Metal<sp/>backend,<sp/>GpuIndexFlat<sp/>is<sp/>MetalIndexFlat.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="20" refid="namespacefaiss_1a4bc9c1a01b1a3f525954fe9d41c140f9" refkind="member"><highlight class="normal"></highlight><highlight class="keyword">using<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss_1a4bc9c1a01b1a3f525954fe9d41c140f9" kindref="member">GpuIndexFlat</ref><sp/>=<sp/><ref refid="classfaiss_1_1gpu__metal_1_1MetalIndexFlat" kindref="compound">gpu_metal::MetalIndexFlat</ref>;</highlight></codeline>
 <codeline lineno="21"><highlight class="normal"></highlight></codeline>
 <codeline lineno="22"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
     </programlisting>

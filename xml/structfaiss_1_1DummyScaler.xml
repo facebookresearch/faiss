@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1DummyScaler" kind="struct" language="C++" prot="public">
     <compoundname>faiss::DummyScaler</compoundname>
     <includes refid="LookupTableScaler_8h" local="no">LookupTableScaler.h</includes>
@@ -71,8 +71,8 @@
     </sectiondef>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1DummyScaler_1a9739f2e17aad374588abc27456d55c59" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::DummyScaler&lt; SL &gt;::nscale</definition>
+        <type>int</type>
+        <definition>int faiss::DummyScaler&lt; SL &gt;::nscale</definition>
         <argsstring></argsstring>
         <name>nscale</name>
         <qualifiedname>faiss::DummyScaler::nscale</qualifiedname>
@@ -86,8 +86,8 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="25" column="26" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="25" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DummyScaler_1a657ecf29fff9c1927f51bf61b8a2dac7" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr SIMDLevel</type>
-        <definition>constexpr SIMDLevel faiss::DummyScaler&lt; SL &gt;::SL256</definition>
+        <type>SIMDLevel</type>
+        <definition>SIMDLevel faiss::DummyScaler&lt; SL &gt;::SL256</definition>
         <argsstring></argsstring>
         <name>SL256</name>
         <qualifiedname>faiss::DummyScaler::SL256</qualifiedname>
@@ -101,8 +101,8 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="26" column="32" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="26" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DummyScaler_1adcb5c86bb4ec4e28a03462467865f5b6" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr SIMDLevel</type>
-        <definition>constexpr SIMDLevel faiss::DummyScaler&lt; SL &gt;::SL512</definition>
+        <type>SIMDLevel</type>
+        <definition>SIMDLevel faiss::DummyScaler&lt; SL &gt;::SL512</definition>
         <argsstring></argsstring>
         <name>SL512</name>
         <qualifiedname>faiss::DummyScaler::SL512</qualifiedname>
@@ -118,16 +118,16 @@
     </sectiondef>
     <sectiondef kind="public-func">
       <memberdef kind="function" id="structfaiss_1_1DummyScaler_1aaa718e034dc1582ea8f8c844d4f0c982" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd32uint8__tpl" kindref="compound">simd32uint8</ref></type>
+        <type>simd32uint8</type>
         <definition>simd32uint8 faiss::DummyScaler&lt; SL &gt;::lookup</definition>
         <argsstring>(const simd32uint8 &amp;, const simd32uint8 &amp;) const</argsstring>
         <name>lookup</name>
         <qualifiedname>faiss::DummyScaler::lookup</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd32uint8__tpl" kindref="compound">simd32uint8</ref> &amp;</type>
+          <type>const simd32uint8 &amp;</type>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd32uint8__tpl" kindref="compound">simd32uint8</ref> &amp;</type>
+          <type>const simd32uint8 &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -138,13 +138,13 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="33" column="24" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="33" bodyend="36"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1DummyScaler_1adf880c12ee91a26cd527213d6c3f92f6" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16</ref></type>
+        <type>simd16uint16</type>
         <definition>simd16uint16 faiss::DummyScaler&lt; SL &gt;::scale_lo</definition>
         <argsstring>(const simd32uint8 &amp;) const</argsstring>
         <name>scale_lo</name>
         <qualifiedname>faiss::DummyScaler::scale_lo</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd32uint8__tpl" kindref="compound">simd32uint8</ref> &amp;</type>
+          <type>const simd32uint8 &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -155,13 +155,13 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="38" column="25" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="38" bodyend="41"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1DummyScaler_1a01f992a19d90c02e83dbfb384cd9a471" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd16uint16__tpl" kindref="compound">simd16uint16</ref></type>
+        <type>simd16uint16</type>
         <definition>simd16uint16 faiss::DummyScaler&lt; SL &gt;::scale_hi</definition>
         <argsstring>(const simd32uint8 &amp;) const</argsstring>
         <name>scale_hi</name>
         <qualifiedname>faiss::DummyScaler::scale_hi</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd32uint8__tpl" kindref="compound">simd32uint8</ref> &amp;</type>
+          <type>const simd32uint8 &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -172,16 +172,16 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="43" column="25" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="43" bodyend="46"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1DummyScaler_1ad47cc014a69f53ab86734644103f649e" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd64uint8__tpl" kindref="compound">simd64uint8</ref></type>
+        <type>simd64uint8</type>
         <definition>simd64uint8 faiss::DummyScaler&lt; SL &gt;::lookup</definition>
         <argsstring>(const simd64uint8 &amp;, const simd64uint8 &amp;) const</argsstring>
         <name>lookup</name>
         <qualifiedname>faiss::DummyScaler::lookup</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd64uint8__tpl" kindref="compound">simd64uint8</ref> &amp;</type>
+          <type>const simd64uint8 &amp;</type>
         </param>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd64uint8__tpl" kindref="compound">simd64uint8</ref> &amp;</type>
+          <type>const simd64uint8 &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -192,13 +192,13 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="48" column="24" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="48" bodyend="51"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1DummyScaler_1a69cf1b1103426151a6000caa5d3b4e6a" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd32uint16__tpl" kindref="compound">simd32uint16</ref></type>
+        <type>simd32uint16</type>
         <definition>simd32uint16 faiss::DummyScaler&lt; SL &gt;::scale_lo</definition>
         <argsstring>(const simd64uint8 &amp;) const</argsstring>
         <name>scale_lo</name>
         <qualifiedname>faiss::DummyScaler::scale_lo</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd64uint8__tpl" kindref="compound">simd64uint8</ref> &amp;</type>
+          <type>const simd64uint8 &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -209,13 +209,13 @@
         <location file="faiss/impl/fast_scan/LookupTableScaler.h" line="53" column="25" bodyfile="faiss/impl/fast_scan/LookupTableScaler.h" bodystart="53" bodyend="56"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1DummyScaler_1aa8626acb98f18b1f6a9b89f12364c97c" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1simd32uint16__tpl" kindref="compound">simd32uint16</ref></type>
+        <type>simd32uint16</type>
         <definition>simd32uint16 faiss::DummyScaler&lt; SL &gt;::scale_hi</definition>
         <argsstring>(const simd64uint8 &amp;) const</argsstring>
         <name>scale_hi</name>
         <qualifiedname>faiss::DummyScaler::scale_hi</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1simd64uint8__tpl" kindref="compound">simd64uint8</ref> &amp;</type>
+          <type>const simd64uint8 &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>

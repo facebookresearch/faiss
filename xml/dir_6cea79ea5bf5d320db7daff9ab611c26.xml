@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="dir_6cea79ea5bf5d320db7daff9ab611c26" kind="dir">
+    <compoundname>faiss/gpu/impl/optimal_kmeans</compoundname>
+    <innerfile refid="GpuOptimalKMeans_8h">GpuOptimalKMeans.h</innerfile>
+    <innerfile refid="OptimalKMeansCommon_8cuh">OptimalKMeansCommon.cuh</innerfile>
+    <innerfile refid="OptimalKMeansDense_8cuh">OptimalKMeansDense.cuh</innerfile>
+    <innerfile refid="OptimalKMeansPruned_8cuh">OptimalKMeansPruned.cuh</innerfile>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/gpu/impl/optimal_kmeans/"/>
+  </compounddef>
+</doxygen>

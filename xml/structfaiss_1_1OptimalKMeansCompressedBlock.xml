@@ -1,0 +1,322 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1OptimalKMeansCompressedBlock" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::OptimalKMeansCompressedBlock</compoundname>
+    <includes refid="OptimalKMeansCompressed_8h" local="no">OptimalKMeansCompressed.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a4c1ba6aac509251148c8f0626a2feab5" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; double &gt;</type>
+        <definition>std::vector&lt;double&gt; faiss::OptimalKMeansCompressedBlock::C</definition>
+        <argsstring></argsstring>
+        <name>C</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::C</qualifiedname>
+        <briefdescription>
+<para>offset of each popcount (L + 1) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="71" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="71" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a6d88984cdc458575665f7c6c46965635" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; faiss::OptimalKMeansCompressedBlock::gmin</definition>
+        <argsstring></argsstring>
+        <name>gmin</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::gmin</qualifiedname>
+        <briefdescription>
+<para>lower end of each group </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="72" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="72" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1aa38e5463b2a6132c8ca23f7c52f71d6a" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; faiss::OptimalKMeansCompressedBlock::step</definition>
+        <argsstring></argsstring>
+        <name>step</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::step</qualifiedname>
+        <briefdescription>
+<para>code step of each group (q &gt; 0) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="73" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="73" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1aa91b136ed903625b22253fdbfa680ebb" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; uint8_t &gt;</type>
+        <definition>std::vector&lt;uint8_t&gt; faiss::OptimalKMeansCompressedBlock::codes</definition>
+        <argsstring></argsstring>
+        <name>codes</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::codes</qualifiedname>
+        <briefdescription>
+<para>q bits per entry </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="74" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="74" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a12e765fe067bbce629a680ec226a8071" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansCompressedBlock::k</definition>
+        <argsstring></argsstring>
+        <name>k</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::k</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>number of exact entries </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="76" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="76" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1ae8c940f405ee66ff14f774244b093ec2" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCompressedBlock::ef_lbits</definition>
+        <argsstring></argsstring>
+        <name>ef_lbits</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::ef_lbits</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>low bits of the Elias-Fano code </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="77" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="77" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1ac39f17db0670b5d7beaa249d30c1545d" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; uint32_t &gt;</type>
+        <definition>std::vector&lt;uint32_t&gt; faiss::OptimalKMeansCompressedBlock::ef_lo</definition>
+        <argsstring></argsstring>
+        <name>ef_lo</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::ef_lo</qualifiedname>
+        <briefdescription>
+<para>packed low parts (+ 1 padding word) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="78" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="78" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a9ad15c9c955e1b7d8dc7aa3759f57fd3" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; uint64_t &gt;</type>
+        <definition>std::vector&lt;uint64_t&gt; faiss::OptimalKMeansCompressedBlock::ef_hi</definition>
+        <argsstring></argsstring>
+        <name>ef_hi</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::ef_hi</qualifiedname>
+        <briefdescription>
+<para>unary high parts (+ 1 padding word) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="79" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="79" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a4bf0a7e1a8bd3058f052cab21445b2d5" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; uint32_t &gt;</type>
+        <definition>std::vector&lt;uint32_t&gt; faiss::OptimalKMeansCompressedBlock::ef_samples</definition>
+        <argsstring></argsstring>
+        <name>ef_samples</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::ef_samples</qualifiedname>
+        <briefdescription>
+<para>start of every 64th bucket in ef_hi </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="80" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="80" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a3ca2c152da952fe2ea8a5ed2bed21242" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; faiss::OptimalKMeansCompressedBlock::e_cost</definition>
+        <argsstring></argsstring>
+        <name>e_cost</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::e_cost</qualifiedname>
+        <briefdescription>
+<para>costs of the exact entries </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="81" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="81" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a6e3f9bb99d9888685032cf59b5b83951" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; uint64_t &gt;</type>
+        <definition>std::vector&lt;uint64_t&gt; faiss::OptimalKMeansCompressedBlock::e_split</definition>
+        <argsstring></argsstring>
+        <name>e_split</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::e_split</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>splits of the exact entries </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="82" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="82" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1ae94dd88e165c5a5520697600e7967cb3" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::OptimalKMeansCompressedBlock::clamp</definition>
+        <argsstring></argsstring>
+        <name>clamp</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::clamp</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+<para>all the costs of the block are &gt;= +0: the bounds are clamped to &gt;= 0 </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="84" column="10" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="84" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCompressedBlock_1ade4252a001e825b9401c554e9dcd51cc" prot="public" static="no" mutable="no">
+        <type>uint64_t</type>
+        <definition>uint64_t faiss::OptimalKMeansCompressedBlock::ncert</definition>
+        <argsstring></argsstring>
+        <name>ncert</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::ncert</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>certified entries (the exact ones are among them) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="85" column="14" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="85" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a5f46c6f1d7d08dfb23c0a6ff362331cf" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>int64_t</type>
+        <definition>int64_t faiss::OptimalKMeansCompressedBlock::find</definition>
+        <argsstring>(uint32_t z) const</argsstring>
+        <name>find</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::find</qualifiedname>
+        <param>
+          <type>uint32_t</type>
+          <declname>z</declname>
+        </param>
+        <briefdescription>
+<para>index of entry z among the exact entries, or -1 </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="88" column="13"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a463c8aeb473bf162686ac36bf8fbb3f7" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>std::vector&lt; uint32_t &gt;</type>
+        <definition>std::vector&lt; uint32_t &gt; faiss::OptimalKMeansCompressedBlock::exact_offsets</definition>
+        <argsstring>() const</argsstring>
+        <name>exact_offsets</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::exact_offsets</qualifiedname>
+        <briefdescription>
+<para>offsets of the exact entries (decoded Elias-Fano list) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="90" column="17"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a6ed763150406c8aa51f37f1863bb766e" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>size_t</type>
+        <definition>size_t faiss::OptimalKMeansCompressedBlock::nbytes</definition>
+        <argsstring>() const</argsstring>
+        <name>nbytes</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::nbytes</qualifiedname>
+        <briefdescription>
+<para>memory used by the block </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="92" column="12"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansCompressedBlock_1adf0fd911a003165e46119f29eb597b70" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::OptimalKMeansCompressedBlock::write</definition>
+        <argsstring>(IOWriter *f) const</argsstring>
+        <name>write</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::write</qualifiedname>
+        <param>
+          <type><ref refid="structfaiss_1_1IOWriter" kindref="compound">IOWriter</ref> *</type>
+          <declname>f</declname>
+        </param>
+        <briefdescription>
+<para>serialization (without e_split) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="95" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansCompressedBlock_1a5b09dcf1a26b7d16bb847cc09aac27fa" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::OptimalKMeansCompressedBlock::read</definition>
+        <argsstring>(IOReader *f)</argsstring>
+        <name>read</name>
+        <qualifiedname>faiss::OptimalKMeansCompressedBlock::read</qualifiedname>
+        <param>
+          <type><ref refid="structfaiss_1_1IOReader" kindref="compound">IOReader</ref> *</type>
+          <declname>f</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="96" column="10"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>One compressed block. The exact entries are listed by offset in an Elias-Fano code (low parts of ef_lbits bits packed in ef_lo, high parts in unary in the bit array ef_hi). </para>
+    </detaileddescription>
+    <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="70" column="1" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="70" bodyend="97"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a4c1ba6aac509251148c8f0626a2feab5" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>C</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1ae94dd88e165c5a5520697600e7967cb3" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>clamp</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1aa91b136ed903625b22253fdbfa680ebb" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>codes</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a3ca2c152da952fe2ea8a5ed2bed21242" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>e_cost</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a6e3f9bb99d9888685032cf59b5b83951" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>e_split</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a9ad15c9c955e1b7d8dc7aa3759f57fd3" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>ef_hi</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1ae8c940f405ee66ff14f774244b093ec2" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>ef_lbits</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1ac39f17db0670b5d7beaa249d30c1545d" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>ef_lo</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a4bf0a7e1a8bd3058f052cab21445b2d5" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>ef_samples</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a463c8aeb473bf162686ac36bf8fbb3f7" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>exact_offsets</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a5f46c6f1d7d08dfb23c0a6ff362331cf" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>find</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a6d88984cdc458575665f7c6c46965635" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>gmin</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a12e765fe067bbce629a680ec226a8071" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>k</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a6ed763150406c8aa51f37f1863bb766e" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>nbytes</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1ade4252a001e825b9401c554e9dcd51cc" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>ncert</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1a5b09dcf1a26b7d16bb847cc09aac27fa" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>read</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1aa38e5463b2a6132c8ca23f7c52f71d6a" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>step</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCompressedBlock_1adf0fd911a003165e46119f29eb597b70" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCompressedBlock</scope><name>write</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

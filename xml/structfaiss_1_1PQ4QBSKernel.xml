@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1PQ4QBSKernel" kind="struct" language="C++" prot="public">
     <compoundname>faiss::PQ4QBSKernel</compoundname>
     <templateparamlist>
@@ -18,7 +18,7 @@
             <defname>NQ</defname>
           </param>
           <param>
-            <type>class <ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref></type>
+            <type>class ResultHandler</type>
           </param>
           <param>
             <type>class Scaler</type>
@@ -42,7 +42,7 @@
           <declname>LUT</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref> &amp;</type>
+          <type>ResultHandler &amp;</type>
           <declname>res</declname>
         </param>
         <param>
@@ -55,14 +55,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/fast_scan/kernels_simd256.h" line="224" column="37" bodyfile="faiss/impl/fast_scan/kernels_simd256.h" bodystart="224" bodyend="231"/>
+        <location file="faiss/impl/fast_scan/kernels_simd256.h" line="308" column="37" bodyfile="faiss/impl/fast_scan/kernels_simd256.h" bodystart="308" bodyend="315"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/impl/fast_scan/kernels_simd256.h" line="222" column="1" bodyfile="faiss/impl/fast_scan/kernels_simd256.h" bodystart="222" bodyend="232"/>
+    <location file="faiss/impl/fast_scan/kernels_simd256.h" line="306" column="1" bodyfile="faiss/impl/fast_scan/kernels_simd256.h" bodystart="306" bodyend="316"/>
     <listofallmembers>
       <member refid="structfaiss_1_1PQ4QBSKernel_1af5bb6b8d8e20339cd0583e84f7c3e129" prot="public" virt="non-virtual"><scope>faiss::PQ4QBSKernel</scope><name>run</name></member>
     </listofallmembers>

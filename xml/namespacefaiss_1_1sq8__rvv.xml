@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1sq8__rvv" kind="namespace" language="C++">
     <compoundname>faiss::sq8_rvv</compoundname>
     <sectiondef kind="var">
       <memberdef kind="variable" id="sq8__rvv__kernel_8h_1a063f5628e8843b7efb871317d7cb8436" prot="public" static="no" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::sq8_rvv::kBlockVectors</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::sq8_rvv::kBlockVectors</definition>
         <argsstring></argsstring>
         <name>kBlockVectors</name>
         <qualifiedname>faiss::sq8_rvv::kBlockVectors</qualifiedname>
@@ -507,7 +507,8 @@
         <detaileddescription>
 <para>Inner product between a query and one 8-bit code, without the constant.</para>
 <para>Expanding the reconstruction, <verbatim>sum q[i] * v[i] = sum q[i]*rmin[i]  +  sum (q[i]*a[i]) * code[i]
-</verbatim> the first term does not depend on the code, so the caller adds it. This computes the second, with u[i] = q[i] * a[i]. </para>
+</verbatim></para>
+<para>the first term does not depend on the code, so the caller adds it. This computes the second, with u[i] = q[i] * a[i]. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
@@ -539,7 +540,8 @@
         </briefdescription>
         <detaileddescription>
 <para>Squared L2 distance with the query quantized onto the same 8-bit grid. <verbatim>sum (q[i] - v[i])^2  =  sum a[i]^2 * (qcode[i] - code[i])^2
-</verbatim> The weights hold a[i]^2 as integers, so the loop is integer only. The caller scales the result back and must keep max(w) * 65025 * d inside int32. </para>
+</verbatim></para>
+<para>The weights hold a[i]^2 as integers, so the loop is integer only. The caller scales the result back and must keep max(w) * 65025 * d inside int32. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>

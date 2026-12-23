@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="classfaiss_1_1gpu_1_1Dataset" kind="class" language="C++" prot="public">
     <compoundname>faiss::gpu::Dataset</compoundname>
     <includes refid="Dataset_8h" local="no">Dataset.h</includes>
@@ -51,7 +51,7 @@
         <name>CuvsCagra</name>
         <qualifiedname>faiss::gpu::Dataset::CuvsCagra</qualifiedname>
         <param>
-          <type><ref refid="classfaiss_1_1gpu_1_1CuvsCagra" kindref="compound">CuvsCagra</ref></type>
+          <type>CuvsCagra</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -100,7 +100,7 @@
         <name>Dataset</name>
         <qualifiedname>faiss::gpu::Dataset::Dataset</qualifiedname>
         <param>
-          <type><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref> &amp;&amp;</type>
+          <type>Dataset &amp;&amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -111,13 +111,13 @@
         <location file="faiss/gpu/Dataset.h" line="65" column="5"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1Dataset_1a9aab571e1fd9b534b41c85a2c0ca7e6a" prot="public" static="no" const="no" explicit="no" inline="no" noexcept="yes" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref> &amp;</type>
+        <type>Dataset &amp;</type>
         <definition>Dataset &amp; faiss::gpu::Dataset::operator=</definition>
         <argsstring>(Dataset &amp;&amp;) noexcept</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::gpu::Dataset::operator=</qualifiedname>
         <param>
-          <type><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref> &amp;&amp;</type>
+          <type>Dataset &amp;&amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -134,7 +134,7 @@
         <name>Dataset</name>
         <qualifiedname>faiss::gpu::Dataset::Dataset</qualifiedname>
         <param>
-          <type>const <ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref> &amp;</type>
+          <type>const Dataset &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -145,13 +145,13 @@
         <location file="faiss/gpu/Dataset.h" line="67" column="5"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1Dataset_1aa3e1d524a1f1ee7027c553392b1c798c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref> &amp;</type>
+        <type>Dataset &amp;</type>
         <definition>Dataset &amp; faiss::gpu::Dataset::operator=</definition>
         <argsstring>(const Dataset &amp;)=delete</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::gpu::Dataset::operator=</qualifiedname>
         <param>
-          <type>const <ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref> &amp;</type>
+          <type>const Dataset &amp;</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -177,7 +177,7 @@
         <location file="faiss/gpu/Dataset.h" line="126" column="16"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1Dataset_1a8c4ce229575d42bbe6fe33d42e4af58b" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::gpu::Dataset::getNumRows</definition>
         <argsstring>() const</argsstring>
         <name>getNumRows</name>
@@ -205,7 +205,7 @@
         <location file="faiss/gpu/Dataset.h" line="128" column="9"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1Dataset_1a9441348f16c3fa87ed0f7257657fd50d" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::gpu::Dataset::getRowStride</definition>
         <argsstring>() const</argsstring>
         <name>getRowStride</name>
@@ -305,7 +305,7 @@
         <location file="faiss/gpu/Dataset.h" line="140" column="10"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1Dataset_1a296f1a54a40143d07571d378170659c4" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref></type>
+        <type>Dataset</type>
         <definition>Dataset faiss::gpu::Dataset::view</definition>
         <argsstring>() const</argsstring>
         <name>view</name>
@@ -341,7 +341,7 @@
     </sectiondef>
     <sectiondef kind="public-static-func">
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1Dataset_1ad7a15482649a59ca440c3c923142c032" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref></type>
+        <type>Dataset</type>
         <definition>static Dataset faiss::gpu::Dataset::viewHost</definition>
         <argsstring>(const void *data, idx_t numRows, int dim, NumericType numericType, idx_t rowStride)</argsstring>
         <name>viewHost</name>
@@ -351,7 +351,7 @@
           <declname>data</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>numRows</declname>
         </param>
         <param>
@@ -363,7 +363,7 @@
           <declname>numericType</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>rowStride</declname>
         </param>
         <briefdescription>
@@ -376,7 +376,7 @@
         <location file="faiss/gpu/Dataset.h" line="71" column="20"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1Dataset_1af754dc936d27fb6389c84c83a2e11bb1" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref></type>
+        <type>Dataset</type>
         <definition>static Dataset faiss::gpu::Dataset::viewDevice</definition>
         <argsstring>(const void *data, idx_t numRows, int dim, NumericType numericType, idx_t rowStride, int device)</argsstring>
         <name>viewDevice</name>
@@ -386,7 +386,7 @@
           <declname>data</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>numRows</declname>
         </param>
         <param>
@@ -398,7 +398,7 @@
           <declname>numericType</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>rowStride</declname>
         </param>
         <param>
@@ -415,7 +415,7 @@
         <location file="faiss/gpu/Dataset.h" line="81" column="20"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1Dataset_1aaea35478c3be899068586c6625ef23fc" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref></type>
+        <type>Dataset</type>
         <definition>static Dataset faiss::gpu::Dataset::viewDevicePadded</definition>
         <argsstring>(const void *data, idx_t numRows, int dim, NumericType numericType, idx_t rowStride, int device)</argsstring>
         <name>viewDevicePadded</name>
@@ -425,7 +425,7 @@
           <declname>data</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>numRows</declname>
         </param>
         <param>
@@ -437,7 +437,7 @@
           <declname>numericType</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>rowStride</declname>
         </param>
         <param>
@@ -454,7 +454,7 @@
         <location file="faiss/gpu/Dataset.h" line="93" column="20"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1Dataset_1ab80b09bc5f9d38122bc9347bec71752a" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref></type>
+        <type>Dataset</type>
         <definition>static Dataset faiss::gpu::Dataset::viewDeviceBBQ</definition>
         <argsstring>(const BBQQuantizer &amp;source, idx_t numRows, int dim, NumericType numericType, int device, const BBQQuantizer *secondary=nullptr)</argsstring>
         <name>viewDeviceBBQ</name>
@@ -464,7 +464,7 @@
           <declname>source</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>numRows</declname>
         </param>
         <param>
@@ -494,7 +494,7 @@
         <location file="faiss/gpu/Dataset.h" line="105" column="20"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1Dataset_1a0b1c5ef746689bde846f68bf1dc86a0f" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref></type>
+        <type>Dataset</type>
         <definition>static Dataset faiss::gpu::Dataset::makeDevicePadded</definition>
         <argsstring>(GpuResourcesProvider *resources, const Dataset &amp;source, int device)</argsstring>
         <name>makeDevicePadded</name>
@@ -504,7 +504,7 @@
           <declname>resources</declname>
         </param>
         <param>
-          <type>const <ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref> &amp;</type>
+          <type>const Dataset &amp;</type>
           <declname>source</declname>
         </param>
         <param>

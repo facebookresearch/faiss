@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="GpuFaissAssert_8h" kind="file" language="C++">
     <compoundname>GpuFaissAssert.h</compoundname>
     <includes local="no">cuda.h</includes>
@@ -20,15 +20,15 @@
         </childnode>
         <childnode refid="9" relation="include">
         </childnode>
+        <childnode refid="15" relation="include">
+        </childnode>
         <childnode refid="13" relation="include">
         </childnode>
-        <childnode refid="12" relation="include">
-        </childnode>
-        <childnode refid="14" relation="include">
+        <childnode refid="16" relation="include">
         </childnode>
         <childnode refid="6" relation="include">
         </childnode>
-        <childnode refid="15" relation="include">
+        <childnode refid="17" relation="include">
         </childnode>
       </node>
       <node id="4">
@@ -52,20 +52,27 @@
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
+        <childnode refid="13" relation="include">
+        </childnode>
+        <childnode refid="14" relation="include">
+        </childnode>
       </node>
       <node id="10">
         <label>atomic</label>
       </node>
-      <node id="13">
+      <node id="11">
+        <label>cerrno</label>
+      </node>
+      <node id="15">
         <label>cinttypes</label>
       </node>
-      <node id="11">
+      <node id="12">
         <label>cstdint</label>
       </node>
-      <node id="12">
+      <node id="13">
         <label>cstdio</label>
       </node>
-      <node id="14">
+      <node id="16">
         <label>cstdlib</label>
       </node>
       <node id="2">
@@ -74,11 +81,14 @@
       <node id="5">
         <label>exception</label>
       </node>
-      <node id="15">
+      <node id="17">
         <label>limits</label>
       </node>
       <node id="6">
         <label>string</label>
+      </node>
+      <node id="14">
+        <label>type_traits</label>
       </node>
       <node id="7">
         <label>utility</label>
@@ -149,8 +159,8 @@
 <codeline lineno="13"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="14"><highlight class="comment">///</highlight></codeline>
 <codeline lineno="15"><highlight class="comment">///<sp/>Assertions</highlight></codeline>
-<codeline lineno="16"><highlight class="comment">///</highlight></codeline>
-<codeline lineno="17"><highlight class="comment"></highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="16"><highlight class="comment">///</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="17"><highlight class="normal"></highlight></codeline>
 <codeline lineno="18"><highlight class="normal"></highlight><highlight class="preprocessor">#if<sp/>defined(__CUDA_ARCH__)<sp/>||<sp/>defined(USE_AMD_ROCM)</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="19"><highlight class="normal"></highlight><highlight class="preprocessor">#define<sp/>GPU_FAISS_ASSERT(X)<sp/>assert(X)</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="20"><highlight class="normal"></highlight><highlight class="preprocessor">#define<sp/>GPU_FAISS_ASSERT_MSG(X,<sp/>MSG)<sp/>assert(X)</highlight><highlight class="normal"></highlight></codeline>

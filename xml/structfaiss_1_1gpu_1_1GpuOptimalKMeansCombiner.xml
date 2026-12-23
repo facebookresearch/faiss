@@ -1,0 +1,383 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::gpu::GpuOptimalKMeansCombiner</compoundname>
+    <includes refid="GpuOptimalKMeans_8h" local="no">GpuOptimalKMeans.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1aa9c4269516d10f23cfdb199e691e8e00" prot="public" static="no" mutable="no">
+        <type><ref refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams" kindref="compound">GpuOptimalKMeansParams</ref></type>
+        <definition>GpuOptimalKMeansParams faiss::gpu::GpuOptimalKMeansCombiner::params</definition>
+        <argsstring></argsstring>
+        <name>params</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::params</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="139" column="28" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="139" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a58d2e74cd6d0200605db74f3d680bf5a" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::gpu::GpuOptimalKMeansCombiner::device</definition>
+        <argsstring></argsstring>
+        <name>device</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::device</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="140" column="9" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="140" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1ab8c93a09018d858de0f71e6f40ae8a11" prot="public" static="no" mutable="no">
+        <type>std::shared_ptr&lt; GpuOptimalKMeansState &gt;</type>
+        <definition>std::shared_ptr&lt;GpuOptimalKMeansState&gt; faiss::gpu::GpuOptimalKMeansCombiner::state</definition>
+        <argsstring></argsstring>
+        <name>state</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::state</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="141" column="21" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="141" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a03e4f23d01cbb9c9099c77094d91ce2d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::gpu::GpuOptimalKMeansCombiner::GpuOptimalKMeansCombiner</definition>
+        <argsstring>(GpuResourcesProvider *prov, int device, int L_max, int n_max, const GpuOptimalKMeansParams &amp;params=GpuOptimalKMeansParams())</argsstring>
+        <name>GpuOptimalKMeansCombiner</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::GpuOptimalKMeansCombiner</qualifiedname>
+        <param>
+          <type><ref refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" kindref="compound">GpuResourcesProvider</ref> *</type>
+          <declname>prov</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>device</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>L_max</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>n_max</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams" kindref="compound">GpuOptimalKMeansParams</ref> &amp;</type>
+          <declname>params</declname>
+          <defval><ref refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams" kindref="compound">GpuOptimalKMeansParams</ref>()</defval>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="68" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a73452ec38b9d8c34a9b65f7b9406a49d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::gpu::GpuOptimalKMeansCombiner::~GpuOptimalKMeansCombiner</definition>
+        <argsstring>()</argsstring>
+        <name>~GpuOptimalKMeansCombiner</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::~GpuOptimalKMeansCombiner</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="74" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a165a0b165289de09753d3671978607f5" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::gpu::GpuOptimalKMeansCombiner::combine_block</definition>
+        <argsstring>(int n, int L, uint64_t s_hi, const float *A, const float *B, bool sym, const uint64_t *ctx_split, float *acc_cost, uint64_t *acc_split)</argsstring>
+        <name>combine_block</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::combine_block</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>n</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>L</declname>
+        </param>
+        <param>
+          <type>uint64_t</type>
+          <declname>s_hi</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>A</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>B</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>sym</declname>
+        </param>
+        <param>
+          <type>const uint64_t *</type>
+          <declname>ctx_split</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>acc_cost</declname>
+        </param>
+        <param>
+          <type>uint64_t *</type>
+          <declname>acc_split</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Combine the block s_hi of A and B into (acc_cost, acc_split).</para>
+<para><parameterlist kind="param"><parameteritem>
+<parameternamelist>
+<parametername>A</parametername>
+<parametername>B</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>device tables of 2^n entries </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>ctx_split</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>optional device split table of the whole output (2^n entries): the blocks s_hi ^ (1 &lt;&lt; j), j bit of s_hi, must be final; used for the context guesses </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>acc_cost</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>device, 2^L entries, in/out </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>acc_split</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>device, 2^L entries, in/out </para>
+</parameterdescription>
+</parameteritem>
+</parameterlist>
+</para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="85" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1ab480ee77441dc93b257fcb5149295759" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::gpu::GpuOptimalKMeansCombiner::block_begin</definition>
+        <argsstring>(int n, int L, uint64_t s_hi, bool sym, float *acc_cost, uint64_t *acc_split)</argsstring>
+        <name>block_begin</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::block_begin</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>n</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>L</declname>
+        </param>
+        <param>
+          <type>uint64_t</type>
+          <declname>s_hi</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>sym</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>acc_cost</declname>
+        </param>
+        <param>
+          <type>uint64_t *</type>
+          <declname>acc_split</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Streaming combination of one block (07_compressed.md): the input blocks are given per pair, in device memory, instead of whole tables: <verbatim>block_begin(n, L, s_hi, sym, acc_cost, acc_split);
+block_pairs(...);   // one or several batches
+block_end();
+</verbatim></para>
+<para>Every pair (l_hi, r_hi) of s_hi must be given once (sym: l_hi &lt; r_hi, plus (0, 0) for s_hi = 0). The guess pass only uses the candidates of the first batch. Same result as combine_block. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="106" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1ac2f575999e67c09007f1e16bf75a38c5" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::gpu::GpuOptimalKMeansCombiner::block_pairs</definition>
+        <argsstring>(size_t npairs, const uint64_t *l_hi, const uint64_t *r_hi, const float *slots, const int32_t *a_slot, const int32_t *b_slot)</argsstring>
+        <name>block_pairs</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::block_pairs</qualifiedname>
+        <param>
+          <type>size_t</type>
+          <declname>npairs</declname>
+        </param>
+        <param>
+          <type>const uint64_t *</type>
+          <declname>l_hi</declname>
+        </param>
+        <param>
+          <type>const uint64_t *</type>
+          <declname>r_hi</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>slots</declname>
+        </param>
+        <param>
+          <type>const int32_t *</type>
+          <declname>a_slot</declname>
+        </param>
+        <param>
+          <type>const int32_t *</type>
+          <declname>b_slot</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>A batch of pairs.</para>
+<para><parameterlist kind="param"><parameteritem>
+<parameternamelist>
+<parametername>l_hi</parametername>
+<parametername>r_hi</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>host arrays of npairs upper divisions of s_hi </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>slots</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>device array of blocks of 2^L floats </para>
+</parameterdescription>
+</parameteritem>
+<parameteritem>
+<parameternamelist>
+<parametername>a_slot</parametername>
+<parametername>b_slot</parametername>
+</parameternamelist>
+<parameterdescription>
+<para>host arrays: the A block of pair i is slots + a_slot[i] * 2^L, its B block slots + b_slot[i] * 2^L The blocks must stay unchanged until the work is done (stream order). </para>
+</parameterdescription>
+</parameteritem>
+</parameterlist>
+</para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="123" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a16d8df5b38e95fd727153be98e44599a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::gpu::GpuOptimalKMeansCombiner::block_end</definition>
+        <argsstring>()</argsstring>
+        <name>block_end</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::block_end</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="131" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a6182e757abeb6cff7e9064011d49c1bc" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::gpu::GpuOptimalKMeansCombiner::get_stats</definition>
+        <argsstring>(OptimalKMeansStats *stats, bool reset=true)</argsstring>
+        <name>get_stats</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::get_stats</qualifiedname>
+        <param>
+          <type><ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref> *</type>
+          <declname>stats</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>reset</declname>
+          <defval>true</defval>
+        </param>
+        <briefdescription>
+<para>add the counters of the blocks combined so far (synchronizes) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="134" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1ac1f74a1934f4fc296e21f2908117a278" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::gpu::GpuOptimalKMeansCombiner::synchronize</definition>
+        <argsstring>()</argsstring>
+        <name>synchronize</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansCombiner::synchronize</qualifiedname>
+        <briefdescription>
+<para>synchronize with the work enqueued so far </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="137" column="10"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Block combinations on one GPU (same semantics as optimal_kmeans_combine_block). The work is enqueued on the default stream of the device in the resources; the object can be reused for many blocks, but by one thread at a time. </para>
+    </detaileddescription>
+    <collaborationgraph>
+      <node id="1">
+        <label>faiss::gpu::GpuOptimalKMeansCombiner</label>
+        <link refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner"/>
+        <childnode refid="2" relation="usage">
+          <edgelabel>params</edgelabel>
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::gpu::GpuOptimalKMeansParams</label>
+        <link refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams"/>
+      </node>
+    </collaborationgraph>
+    <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="67" column="1" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="67" bodyend="142"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1ab480ee77441dc93b257fcb5149295759" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>block_begin</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a16d8df5b38e95fd727153be98e44599a" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>block_end</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1ac2f575999e67c09007f1e16bf75a38c5" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>block_pairs</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a165a0b165289de09753d3671978607f5" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>combine_block</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a58d2e74cd6d0200605db74f3d680bf5a" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>device</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a6182e757abeb6cff7e9064011d49c1bc" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>get_stats</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a03e4f23d01cbb9c9099c77094d91ce2d" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>GpuOptimalKMeansCombiner</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1aa9c4269516d10f23cfdb199e691e8e00" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>params</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1ab8c93a09018d858de0f71e6f40ae8a11" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>state</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1ac1f74a1934f4fc296e21f2908117a278" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>synchronize</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner_1a73452ec38b9d8c34a9b65f7b9406a49d" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansCombiner</scope><name>~GpuOptimalKMeansCombiner</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

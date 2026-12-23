@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1AlignedTableTightAlloc" kind="struct" language="C++" prot="public">
     <compoundname>faiss::AlignedTableTightAlloc</compoundname>
     <templateparamlist>
@@ -257,13 +257,13 @@
         <location file="faiss/utils/AlignedTable.h" line="96" column="5" bodyfile="faiss/utils/AlignedTable.h" bodystart="96" bodyend="98"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1AlignedTableTightAlloc_1a8eac76889a3c401a89d0074eb9dba103" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1AlignedTableTightAlloc" kindref="compound">AlignedTableTightAlloc</ref>&lt; T, A &gt; &amp;</type>
+        <type>AlignedTableTightAlloc&lt; T, A &gt; &amp;</type>
         <definition>AlignedTableTightAlloc&lt; T, A &gt; &amp; faiss::AlignedTableTightAlloc&lt; T, A &gt;::operator=</definition>
         <argsstring>(const AlignedTableTightAlloc&lt; T, A &gt; &amp;other)</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::AlignedTableTightAlloc::operator=</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1AlignedTableTightAlloc" kindref="compound">AlignedTableTightAlloc</ref>&lt; T, A &gt; &amp;</type>
+          <type>const AlignedTableTightAlloc&lt; T, A &gt; &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>
@@ -281,7 +281,7 @@
         <name>AlignedTableTightAlloc</name>
         <qualifiedname>faiss::AlignedTableTightAlloc::AlignedTableTightAlloc</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1AlignedTableTightAlloc" kindref="compound">AlignedTableTightAlloc</ref>&lt; T, A &gt; &amp;</type>
+          <type>const AlignedTableTightAlloc&lt; T, A &gt; &amp;</type>
           <declname>other</declname>
         </param>
         <briefdescription>

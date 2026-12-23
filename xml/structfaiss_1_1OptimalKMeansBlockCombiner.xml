@@ -1,0 +1,163 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1OptimalKMeansBlockCombiner" kind="struct" language="C++" prot="public" abstract="yes">
+    <compoundname>faiss::OptimalKMeansBlockCombiner</compoundname>
+    <includes refid="OptimalKMeans_8h" local="no">OptimalKMeans.h</includes>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansBlockCombiner_1a7887647b9b35f93f6f0ea6f129750e52" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>void</type>
+        <definition>virtual void faiss::OptimalKMeansBlockCombiner::set_context</definition>
+        <argsstring>(const uint64_t *split)=0</argsstring>
+        <name>set_context</name>
+        <qualifiedname>faiss::OptimalKMeansBlockCombiner::set_context</qualifiedname>
+        <param>
+          <type>const uint64_t *</type>
+          <declname>split</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Optional, before <ref refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a8cdaf76841e1e8208395e937e54a3b50" kindref="member">setup()</ref>: the split table of the whole output (2^n entries). For each context point b of the block, the entries of the block s_hi ^ (1 &lt;&lt; (b - L)) must be final; they are used as guesses. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="164" column="18"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansBlockCombiner_1a8cdaf76841e1e8208395e937e54a3b50" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>void</type>
+        <definition>virtual void faiss::OptimalKMeansBlockCombiner::setup</definition>
+        <argsstring>()=0</argsstring>
+        <name>setup</name>
+        <qualifiedname>faiss::OptimalKMeansBlockCombiner::setup</qualifiedname>
+        <briefdescription>
+<para>guess pass, offsets, trees, list of pairs </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="166" column="18"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansBlockCombiner_1a4af2afe2b67f415173dc8ea45f6ac700" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>size_t</type>
+        <definition>virtual size_t faiss::OptimalKMeansBlockCombiner::next_phase</definition>
+        <argsstring>()=0</argsstring>
+        <name>next_phase</name>
+        <qualifiedname>faiss::OptimalKMeansBlockCombiner::next_phase</qualifiedname>
+        <briefdescription>
+<para>start the next phase, return its number of items (0: done) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="168" column="20"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansBlockCombiner_1a79b38017eac8c22b09a0f178950a2c05" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>void</type>
+        <definition>virtual void faiss::OptimalKMeansBlockCombiner::run_items</definition>
+        <argsstring>(size_t i0, size_t i1, OptimalKMeansStats *stats=nullptr)=0</argsstring>
+        <name>run_items</name>
+        <qualifiedname>faiss::OptimalKMeansBlockCombiner::run_items</qualifiedname>
+        <param>
+          <type>size_t</type>
+          <declname>i0</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>i1</declname>
+        </param>
+        <param>
+          <type><ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref> *</type>
+          <declname>stats</declname>
+          <defval>nullptr</defval>
+        </param>
+        <briefdescription>
+<para>run the items [i0, i1) of the current phase </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="170" column="18"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansBlockCombiner_1a260ccbc0f7d7f342e758b3923d6e4b95" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>size_t</type>
+        <definition>virtual size_t faiss::OptimalKMeansBlockCombiner::run_pending_items</definition>
+        <argsstring>(OptimalKMeansStats *stats=nullptr)=0</argsstring>
+        <name>run_pending_items</name>
+        <qualifiedname>faiss::OptimalKMeansBlockCombiner::run_pending_items</qualifiedname>
+        <param>
+          <type><ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref> *</type>
+          <declname>stats</declname>
+          <defval>nullptr</defval>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>run the items of the current phase that no other call has claimed (items are claimed one by one, from an atomic counter), until there are none left. Several threads can call it at the same time; do not mix with run_items in the same phase. Returns the number of items run. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="179" column="20"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansBlockCombiner_1a43770f4c2deb40c45caa7d2fadcb1a9d" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>void</type>
+        <definition>virtual void faiss::OptimalKMeansBlockCombiner::finish</definition>
+        <argsstring>(OptimalKMeansStats *stats=nullptr)=0</argsstring>
+        <name>finish</name>
+        <qualifiedname>faiss::OptimalKMeansBlockCombiner::finish</qualifiedname>
+        <param>
+          <type><ref refid="structfaiss_1_1OptimalKMeansStats" kindref="compound">OptimalKMeansStats</ref> *</type>
+          <declname>stats</declname>
+          <defval>nullptr</defval>
+        </param>
+        <briefdescription>
+<para>add the counters of the setup and of the result to stats </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="181" column="18"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansBlockCombiner_1a573e57bca9af229a2d94eae5075a043d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="virtual">
+        <type></type>
+        <definition>virtual faiss::OptimalKMeansBlockCombiner::~OptimalKMeansBlockCombiner</definition>
+        <argsstring>()</argsstring>
+        <name>~OptimalKMeansBlockCombiner</name>
+        <qualifiedname>faiss::OptimalKMeansBlockCombiner::~OptimalKMeansBlockCombiner</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="182" column="13" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="182" bodyend="182"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>The combination of one block, in steps, so that the work items can be run by several threads (05_threads.md). Usage: <verbatim>c-&gt;setup();
+while (size_t n = c-&gt;next_phase()) {
+    c-&gt;run_items(i0, i1, stats) for ranges covering [0, n), or
+    c-&gt;run_pending_items(stats), from one or several threads at the
+    same time
+}
+c-&gt;finish(stats);
+</verbatim></para>
+<para>The items of a phase can run in any order; a phase must be finished before <ref refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a4af2afe2b67f415173dc8ea45f6ac700" kindref="member">next_phase()</ref> is called. The stats objects passed to concurrent calls must be different. </para>
+    </detaileddescription>
+    <location file="faiss/impl/optimal_kmeans/OptimalKMeans.h" line="159" column="1" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeans.h" bodystart="159" bodyend="183"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a43770f4c2deb40c45caa7d2fadcb1a9d" prot="public" virt="pure-virtual"><scope>faiss::OptimalKMeansBlockCombiner</scope><name>finish</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a4af2afe2b67f415173dc8ea45f6ac700" prot="public" virt="pure-virtual"><scope>faiss::OptimalKMeansBlockCombiner</scope><name>next_phase</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a79b38017eac8c22b09a0f178950a2c05" prot="public" virt="pure-virtual"><scope>faiss::OptimalKMeansBlockCombiner</scope><name>run_items</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a260ccbc0f7d7f342e758b3923d6e4b95" prot="public" virt="pure-virtual"><scope>faiss::OptimalKMeansBlockCombiner</scope><name>run_pending_items</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a7887647b9b35f93f6f0ea6f129750e52" prot="public" virt="pure-virtual"><scope>faiss::OptimalKMeansBlockCombiner</scope><name>set_context</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a8cdaf76841e1e8208395e937e54a3b50" prot="public" virt="pure-virtual"><scope>faiss::OptimalKMeansBlockCombiner</scope><name>setup</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansBlockCombiner_1a573e57bca9af229a2d94eae5075a043d" prot="public" virt="virtual"><scope>faiss::OptimalKMeansBlockCombiner</scope><name>~OptimalKMeansBlockCombiner</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

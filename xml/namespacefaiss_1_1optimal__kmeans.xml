@@ -1,0 +1,123 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="namespacefaiss_1_1optimal__kmeans" kind="namespace" language="C++">
+    <compoundname>faiss::optimal_kmeans</compoundname>
+    <sectiondef kind="func">
+      <memberdef kind="function" id="BlockCombiner-inl_8h_1afdc5d23d686f53f3e2054d9e0fd88adb" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>SIMDLevel</type>
+            <declname>SL</declname>
+            <defname>SL</defname>
+          </param>
+        </templateparamlist>
+        <type><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner" kindref="compound">OptimalKMeansBlockCombiner</ref> *</type>
+        <definition>OptimalKMeansBlockCombiner * faiss::optimal_kmeans::make_block_combiner</definition>
+        <argsstring>(int n, int L, uint64_t s_hi, const float *A, const float *B, bool sym, float *acc_cost, uint64_t *acc_split, const OptimalKMeansCombineParams &amp;params)</argsstring>
+        <name>make_block_combiner</name>
+        <qualifiedname>faiss::optimal_kmeans::make_block_combiner</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>n</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>L</declname>
+        </param>
+        <param>
+          <type>uint64_t</type>
+          <declname>s_hi</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>A</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>B</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>sym</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>acc_cost</declname>
+        </param>
+        <param>
+          <type>uint64_t *</type>
+          <declname>acc_split</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1OptimalKMeansCombineParams" kindref="compound">OptimalKMeansCombineParams</ref> &amp;</type>
+          <declname>params</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>engine for one SIMD level; specialized in OptimalKMeans.cpp (NONE) and BlockCombiner-avx512.cpp (AVX512) </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/BlockCombiner-inl.h" line="45" column="28" declfile="faiss/impl/optimal_kmeans/BlockCombiner-inl.h" declline="45" declcolumn="28"/>
+      </memberdef>
+      <memberdef kind="function" id="BlockCombiner-inl_8h_1a8f7926250bb9299c0302fc929ab1575f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <templateparamlist>
+        </templateparamlist>
+        <type><ref refid="structfaiss_1_1OptimalKMeansBlockCombiner" kindref="compound">OptimalKMeansBlockCombiner</ref> *</type>
+        <definition>OptimalKMeansBlockCombiner * faiss::optimal_kmeans::make_block_combiner&lt; SIMDLevel::NONE &gt;</definition>
+        <argsstring>(int n, int L, uint64_t s_hi, const float *A, const float *B, bool sym, float *acc_cost, uint64_t *acc_split, const OptimalKMeansCombineParams &amp;params)</argsstring>
+        <name>make_block_combiner&lt; SIMDLevel::NONE &gt;</name>
+        <qualifiedname>faiss::optimal_kmeans::make_block_combiner&lt; SIMDLevel::NONE &gt;</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>n</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>L</declname>
+        </param>
+        <param>
+          <type>uint64_t</type>
+          <declname>s_hi</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>A</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>B</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>sym</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>acc_cost</declname>
+        </param>
+        <param>
+          <type>uint64_t *</type>
+          <declname>acc_split</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1OptimalKMeansCombineParams" kindref="compound">OptimalKMeansCombineParams</ref> &amp;</type>
+          <declname>params</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/BlockCombiner-inl.h" line="57" column="1" declfile="faiss/impl/optimal_kmeans/BlockCombiner-inl.h" declline="57" declcolumn="1"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/impl/optimal_kmeans/BlockCombiner-inl.h" line="40" column="1"/>
+  </compounddef>
+</doxygen>

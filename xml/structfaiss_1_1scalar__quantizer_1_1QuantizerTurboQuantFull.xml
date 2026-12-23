@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull" kind="struct" language="C++" prot="public">
     <compoundname>faiss::scalar_quantizer::QuantizerTurboQuantFull</compoundname>
     <basecompoundref refid="structfaiss_1_1ScalarQuantizer_1_1SQuantizer" prot="public" virt="non-virtual">faiss::ScalarQuantizer::SQuantizer</basecompoundref>
@@ -17,8 +17,8 @@
     </templateparamlist>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a536d7ef384a6de0594dc8731f98b08e7" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr int</type>
-        <definition>constexpr int faiss::scalar_quantizer::QuantizerTurboQuantFull&lt; NBits, SL &gt;::kMSEBits</definition>
+        <type>int</type>
+        <definition>int faiss::scalar_quantizer::QuantizerTurboQuantFull&lt; NBits, SL &gt;::kMSEBits</definition>
         <argsstring></argsstring>
         <name>kMSEBits</name>
         <qualifiedname>faiss::scalar_quantizer::QuantizerTurboQuantFull::kMSEBits</qualifiedname>
@@ -32,8 +32,8 @@
         <location file="faiss/impl/scalar_quantizer/quantizers.h" line="396" column="26" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="396" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a68e75c83ec88d70eec31c0e0e350bbde" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::scalar_quantizer::QuantizerTurboQuantFull&lt; NBits, SL &gt;::kCentroidsCount</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::scalar_quantizer::QuantizerTurboQuantFull&lt; NBits, SL &gt;::kCentroidsCount</definition>
         <argsstring></argsstring>
         <name>kCentroidsCount</name>
         <qualifiedname>faiss::scalar_quantizer::QuantizerTurboQuantFull::kCentroidsCount</qualifiedname>
@@ -249,7 +249,7 @@
           <declname>out</declname>
         </param>
         <briefdescription>
-<para>Forward QJL projection: residual -&gt; projected (d outputs) </para>
+<para>Forward QJL projection: residual -&gt; projected (d outputs). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -272,7 +272,7 @@
           <declname>out</declname>
         </param>
         <briefdescription>
-<para>Inverse QJL projection: signs_buf -&gt; reconstructed (d outputs) </para>
+<para>Inverse QJL projection: signs_buf -&gt; reconstructed (d outputs). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>

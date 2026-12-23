@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1OnDiskInvertedListsIOHook" kind="struct" language="C++" prot="public">
     <compoundname>faiss::OnDiskInvertedListsIOHook</compoundname>
     <basecompoundref refid="structfaiss_1_1InvertedListsIOHook" prot="public" virt="non-virtual">faiss::InvertedListsIOHook</basecompoundref>
@@ -144,7 +144,7 @@
         <name>add_callback</name>
         <qualifiedname>faiss::InvertedListsIOHook::add_callback</qualifiedname>
         <param>
-          <type><ref refid="structfaiss_1_1InvertedListsIOHook" kindref="compound">InvertedListsIOHook</ref> *</type>
+          <type>InvertedListsIOHook *</type>
         </param>
         <briefdescription>
         </briefdescription>
@@ -169,7 +169,7 @@
         <location file="faiss/invlists/InvertedListsIOHook.h" line="57" column="17"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedListsIOHook_1a9505b4864c04e8c6645139fb21c352b1" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1InvertedListsIOHook" kindref="compound">InvertedListsIOHook</ref> *</type>
+        <type>InvertedListsIOHook *</type>
         <definition>static InvertedListsIOHook * faiss::InvertedListsIOHook::lookup</definition>
         <argsstring>(int h)</argsstring>
         <name>lookup</name>
@@ -187,7 +187,7 @@
         <location file="faiss/invlists/InvertedListsIOHook.h" line="58" column="32"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedListsIOHook_1a2f737877c32b09bbef87f6a37a1c0f52" prot="public" static="yes" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="structfaiss_1_1InvertedListsIOHook" kindref="compound">InvertedListsIOHook</ref> *</type>
+        <type>InvertedListsIOHook *</type>
         <definition>static InvertedListsIOHook * faiss::InvertedListsIOHook::lookup_classname</definition>
         <argsstring>(const std::string &amp;classname)</argsstring>
         <name>lookup_classname</name>

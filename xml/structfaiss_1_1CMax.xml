@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1CMax" kind="struct" language="C++" prot="public">
     <compoundname>faiss::CMax</compoundname>
     <templateparamlist>
@@ -161,7 +161,8 @@
     </briefdescription>
     <detaileddescription>
 <para>The C object gives the type T of the values of a key-value storage, the type of the keys, TI and the comparison that is done: <ref refid="structfaiss_1_1CMax" kindref="compound">CMax</ref> for a decreasing series and <ref refid="structfaiss_1_1CMin" kindref="compound">CMin</ref> for increasing series. In other words, for a given threshold threshold, an incoming value x is kept if <verbatim>C::cmp(threshold, x)
-</verbatim> is true. </para>
+</verbatim></para>
+<para>is true. </para>
     </detaileddescription>
     <location file="faiss/utils/ordered_key_value.h" line="65" column="1" bodyfile="faiss/utils/ordered_key_value.h" bodystart="65" bodyend="84"/>
     <listofallmembers>

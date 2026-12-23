@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1PiPNN" kind="struct" language="C++" prot="public">
     <compoundname>faiss::PiPNN</compoundname>
     <includes refid="PiPNN_8h" local="no">PiPNN.h</includes>
@@ -18,7 +18,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="68" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="68" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="79" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="79" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1ad04c3ff63ac047640246754c6d71517d" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -26,15 +26,15 @@
         <argsstring></argsstring>
         <name>leaf_k</name>
         <qualifiedname>faiss::PiPNN::leaf_k</qualifiedname>
-        <initializer>= 2</initializer>
+        <initializer>= 0</initializer>
         <briefdescription>
-<para>neighbours each point offers per leaf </para>
+<para>neighbours each point offers per leaf; 0 = auto </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="69" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="69" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="80" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="80" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1a3d0db57d5c9d9834a3a5b09e0cfbe075" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -50,7 +50,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="70" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="70" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="81" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="81" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1ad796b8cd5ab20808141724363e201954" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -58,15 +58,15 @@
         <argsstring></argsstring>
         <name>reservoir_size</name>
         <qualifiedname>faiss::PiPNN::reservoir_size</qualifiedname>
-        <initializer>= 64</initializer>
+        <initializer>= 0</initializer>
         <briefdescription>
-<para>candidates kept per point </para>
+<para>candidates kept per point; 0 = auto </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="71" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="71" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="82" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="82" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1afd52f518a8e0825b588daaf2528e7757" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -82,7 +82,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="72" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="72" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="83" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="83" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1a1c73b83b98f07e915ce9fe455e01abcb" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -98,7 +98,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="73" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="73" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="84" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="84" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1ac6eda5d3056c5ae0309b028301096864" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -114,7 +114,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="74" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="74" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="85" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="85" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1a65a0c0bf3ecc3f635c4f67b9ce45a519" prot="public" static="no" mutable="no">
         <type>float</type>
@@ -130,7 +130,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="75" column="11" bodyfile="faiss/impl/PiPNN.h" bodystart="75" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="86" column="11" bodyfile="faiss/impl/PiPNN.h" bodystart="86" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1a1984ee2af491162161353a5f725967d0" prot="public" static="no" mutable="no">
         <type>float</type>
@@ -146,7 +146,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="76" column="11" bodyfile="faiss/impl/PiPNN.h" bodystart="76" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="87" column="11" bodyfile="faiss/impl/PiPNN.h" bodystart="87" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1a7033b3fc0a7cede50ed0936fbb74397b" prot="public" static="no" mutable="no">
         <type>std::vector&lt; int &gt;</type>
@@ -162,7 +162,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="77" column="17" bodyfile="faiss/impl/PiPNN.h" bodystart="77" bodyend="77"/>
+        <location file="faiss/impl/PiPNN.h" line="88" column="17" bodyfile="faiss/impl/PiPNN.h" bodystart="88" bodyend="88"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1a356a13b0518734202d61ba82ec0056af" prot="public" static="no" mutable="no">
         <type>int64_t</type>
@@ -177,7 +177,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="78" column="13" bodyfile="faiss/impl/PiPNN.h" bodystart="78" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="89" column="13" bodyfile="faiss/impl/PiPNN.h" bodystart="89" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1a829b3bc5f2aba5fe1da209733a5d8d77" prot="public" static="no" mutable="no">
         <type>bool</type>
@@ -193,7 +193,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="80" column="10" bodyfile="faiss/impl/PiPNN.h" bodystart="80" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="91" column="10" bodyfile="faiss/impl/PiPNN.h" bodystart="91" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1ae47bb3062a5cb2b811c000a2c81b3f2c" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -209,7 +209,23 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="82" column="12" bodyfile="faiss/impl/PiPNN.h" bodystart="82" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="93" column="12" bodyfile="faiss/impl/PiPNN.h" bodystart="93" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1PiPNN_1a1747f83b508d6c12b080ca2158613380" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::PiPNN::saturate</definition>
+        <argsstring></argsstring>
+        <name>saturate</name>
+        <qualifiedname>faiss::PiPNN::saturate</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+<para>fill each row up to R with the nearest pruned candidates; not serialized </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/PiPNN.h" line="95" column="10" bodyfile="faiss/impl/PiPNN.h" bodystart="95" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1a1139045c734f925c23c44fcdaeff1265" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -225,7 +241,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="84" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="84" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="97" column="9" bodyfile="faiss/impl/PiPNN.h" bodystart="97" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1ab3963da4ed5e5627d48613eb6def876f" prot="public" static="no" mutable="no">
         <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref>&lt; int32_t &gt;</type>
@@ -240,7 +256,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="87" column="22" bodyfile="faiss/impl/PiPNN.h" bodystart="87" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="100" column="22" bodyfile="faiss/impl/PiPNN.h" bodystart="100" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1ab7e7a0ee3cd66394aefe4442bbb5dc5f" prot="public" static="no" mutable="no">
         <type><ref refid="structfaiss_1_1MaybeOwnedVector" kindref="compound">MaybeOwnedVector</ref>&lt; int32_t &gt;</type>
@@ -255,7 +271,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="90" column="22" bodyfile="faiss/impl/PiPNN.h" bodystart="90" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="103" column="22" bodyfile="faiss/impl/PiPNN.h" bodystart="103" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1a8644f9eed652e2184fc83f4919a48161" prot="public" static="no" mutable="no">
         <type>int32_t</type>
@@ -271,10 +287,10 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="91" column="13" bodyfile="faiss/impl/PiPNN.h" bodystart="91" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="104" column="13" bodyfile="faiss/impl/PiPNN.h" bodystart="104" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1PiPNN_1aeb442fb111a5d291207cf9c6372582ba" prot="public" static="no" mutable="no">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::PiPNN::ntotal</definition>
         <argsstring></argsstring>
         <name>ntotal</name>
@@ -286,7 +302,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="92" column="11" bodyfile="faiss/impl/PiPNN.h" bodystart="92" bodyend="-1"/>
+        <location file="faiss/impl/PiPNN.h" line="105" column="11" bodyfile="faiss/impl/PiPNN.h" bodystart="105" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -302,17 +318,17 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="94" column="5"/>
+        <location file="faiss/impl/PiPNN.h" line="107" column="5"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1PiPNN_1a9b8897afab62a4c9937e6faea7da90e0" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1PiPNN_1a065d6346e90b46015e2b3fc5603e162d" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
         <type></type>
         <definition>faiss::PiPNN::PiPNN</definition>
-        <argsstring>(int R)</argsstring>
+        <argsstring>(int R_in)</argsstring>
         <name>PiPNN</name>
         <qualifiedname>faiss::PiPNN::PiPNN</qualifiedname>
         <param>
           <type>int</type>
-          <declname>R</declname>
+          <declname>R_in</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -320,7 +336,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="95" column="14" bodyfile="faiss/impl/PiPNN.h" bodystart="95" bodyend="95"/>
+        <location file="faiss/impl/PiPNN.h" line="108" column="14" bodyfile="faiss/impl/PiPNN.h" bodystart="108" bodyend="108"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1PiPNN_1a844669f152d61c0acde5a3020262d915" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>float</type>
@@ -338,7 +354,37 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="97" column="11"/>
+        <location file="faiss/impl/PiPNN.h" line="110" column="11"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1PiPNN_1a0eb7f6a68378400ffdeb34ea95216a01" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>int</type>
+        <definition>int faiss::PiPNN::effective_leaf_k</definition>
+        <argsstring>() const</argsstring>
+        <name>effective_leaf_k</name>
+        <qualifiedname>faiss::PiPNN::effective_leaf_k</qualifiedname>
+        <briefdescription>
+<para>leaf_k, or max(2, ceil(R / 32)) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/PiPNN.h" line="112" column="9"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1PiPNN_1a358c29216f60d0ab1e7d7b317b589063" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>int</type>
+        <definition>int faiss::PiPNN::effective_reservoir_size</definition>
+        <argsstring>() const</argsstring>
+        <name>effective_reservoir_size</name>
+        <qualifiedname>faiss::PiPNN::effective_reservoir_size</qualifiedname>
+        <briefdescription>
+<para>reservoir_size, or max(64, R) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/PiPNN.h" line="114" column="9"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1PiPNN_1a86c1e8aed2845b61254ddd2dbcf5fa7d" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -352,12 +398,12 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="99" column="10"/>
+        <location file="faiss/impl/PiPNN.h" line="116" column="10"/>
       </memberdef>
-      <memberdef kind="function" id="structfaiss_1_1PiPNN_1aa6f5d12979d19f0088ca2848d072dbec" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1PiPNN_1a11619aacef323ffcdb1dbad1af093b39" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::PiPNN::build</definition>
-        <argsstring>(const Index &amp;storage, bool verbose=false)</argsstring>
+        <argsstring>(const Index &amp;storage, bool verbose=false, pipnn::BuildBackend *backend=nullptr)</argsstring>
         <name>build</name>
         <qualifiedname>faiss::PiPNN::build</qualifiedname>
         <param>
@@ -369,14 +415,19 @@
           <declname>verbose</declname>
           <defval>false</defval>
         </param>
+        <param>
+          <type><ref refid="structfaiss_1_1pipnn_1_1BuildBackend" kindref="compound">pipnn::BuildBackend</ref> *</type>
+          <declname>backend</declname>
+          <defval>nullptr</defval>
+        </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>Builds over the vectors and metric of storage. Strong guarantee: the results are unchanged if it throws. </para>
+<para>Builds over the vectors and metric of storage. Strong guarantee: the results are unchanged if it throws. A backend, if given, runs the leaf k-NN and the leader assignments (see <ref refid="BuildBackend_8h_source" kindref="compound">pipnn/BuildBackend.h</ref>). </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="104" column="10"/>
+        <location file="faiss/impl/PiPNN.h" line="122" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1PiPNN_1afecdd8a6a7fce16ec533a1aeb5f71694" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -393,11 +444,11 @@
           <declname>L</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>k</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>I</declname>
         </param>
         <param>
@@ -419,7 +470,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="108" column="10"/>
+        <location file="faiss/impl/PiPNN.h" line="129" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1PiPNN_1ae5ad97cfc8e37f74203c9b618234d17c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -434,7 +485,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/PiPNN.h" line="119" column="10"/>
+        <location file="faiss/impl/PiPNN.h" line="140" column="10"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -456,14 +507,16 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/PiPNN.h" line="66" column="1" bodyfile="faiss/impl/PiPNN.h" bodystart="66" bodyend="120"/>
+    <location file="faiss/impl/PiPNN.h" line="77" column="1" bodyfile="faiss/impl/PiPNN.h" bodystart="77" bodyend="141"/>
     <listofallmembers>
       <member refid="structfaiss_1_1PiPNN_1a1984ee2af491162161353a5f725967d0" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>alpha</name></member>
-      <member refid="structfaiss_1_1PiPNN_1aa6f5d12979d19f0088ca2848d072dbec" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>build</name></member>
+      <member refid="structfaiss_1_1PiPNN_1a11619aacef323ffcdb1dbad1af093b39" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>build</name></member>
       <member refid="structfaiss_1_1PiPNN_1afd52f518a8e0825b588daaf2528e7757" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>c_max</name></member>
       <member refid="structfaiss_1_1PiPNN_1a1c73b83b98f07e915ce9fe455e01abcb" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>c_min</name></member>
       <member refid="structfaiss_1_1PiPNN_1a86c1e8aed2845b61254ddd2dbcf5fa7d" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>check_params</name></member>
       <member refid="structfaiss_1_1PiPNN_1a844669f152d61c0acde5a3020262d915" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>effective_alpha</name></member>
+      <member refid="structfaiss_1_1PiPNN_1a0eb7f6a68378400ffdeb34ea95216a01" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>effective_leaf_k</name></member>
+      <member refid="structfaiss_1_1PiPNN_1a358c29216f60d0ab1e7d7b317b589063" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>effective_reservoir_size</name></member>
       <member refid="structfaiss_1_1PiPNN_1a8644f9eed652e2184fc83f4919a48161" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>entry_point</name></member>
       <member refid="structfaiss_1_1PiPNN_1a7033b3fc0a7cede50ed0936fbb74397b" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>fanout</name></member>
       <member refid="structfaiss_1_1PiPNN_1ab3963da4ed5e5627d48613eb6def876f" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>graph</name></member>
@@ -476,10 +529,11 @@
       <member refid="structfaiss_1_1PiPNN_1aeb442fb111a5d291207cf9c6372582ba" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>ntotal</name></member>
       <member refid="structfaiss_1_1PiPNN_1ae47bb3062a5cb2b811c000a2c81b3f2c" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>partition_wave_budget</name></member>
       <member refid="structfaiss_1_1PiPNN_1a9617a630e2fca305fcd6abe209ce3fb6" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>PiPNN</name></member>
-      <member refid="structfaiss_1_1PiPNN_1a9b8897afab62a4c9937e6faea7da90e0" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>PiPNN</name></member>
+      <member refid="structfaiss_1_1PiPNN_1a065d6346e90b46015e2b3fc5603e162d" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>PiPNN</name></member>
       <member refid="structfaiss_1_1PiPNN_1a07fe5dc1488e679d4c09888514ccf5cd" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>R</name></member>
       <member refid="structfaiss_1_1PiPNN_1ad796b8cd5ab20808141724363e201954" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>reservoir_size</name></member>
       <member refid="structfaiss_1_1PiPNN_1ae5ad97cfc8e37f74203c9b618234d17c" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>reset</name></member>
+      <member refid="structfaiss_1_1PiPNN_1a1747f83b508d6c12b080ca2158613380" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>saturate</name></member>
       <member refid="structfaiss_1_1PiPNN_1afecdd8a6a7fce16ec533a1aeb5f71694" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>search</name></member>
       <member refid="structfaiss_1_1PiPNN_1a1139045c734f925c23c44fcdaeff1265" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>search_L</name></member>
       <member refid="structfaiss_1_1PiPNN_1a356a13b0518734202d61ba82ec0056af" prot="public" virt="non-virtual"><scope>faiss::PiPNN</scope><name>seed</name></member>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1SuperKMeansParameters" kind="struct" language="C++" prot="public">
     <compoundname>faiss::SuperKMeansParameters</compoundname>
     <basecompoundref refid="structfaiss_1_1ClusteringParameters" prot="public" virt="non-virtual">faiss::ClusteringParameters</basecompoundref>
@@ -218,7 +218,7 @@
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>whether to normalize centroids after each iteration (useful for inner product clustering) </para>
+<para>normalize centroids after each iteration. The index passed to <ref refid="structfaiss_1_1Clustering_1a097ae80bb9d39da6657f35bd00da39f2" kindref="member">Clustering::train</ref> determines the assignment metric. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
@@ -432,6 +432,38 @@
         </inbodydescription>
         <location file="faiss/Clustering.h" line="85" column="10" bodyfile="faiss/Clustering.h" bodystart="85" bodyend="-1"/>
       </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1ClusteringParameters_1ae9697f894f582a6101d2d69d8a0c4aa0" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::ClusteringParameters::use_emeans</definition>
+        <argsstring></argsstring>
+        <name>use_emeans</name>
+        <qualifiedname>faiss::ClusteringParameters::use_emeans</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Whether CPU IVF level-1 quantizer training uses e-means instead of Lloyd&apos;s algorithm, for emeans_nepochs passes over the training set. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Clustering.h" line="89" column="10" bodyfile="faiss/Clustering.h" bodystart="89" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1ClusteringParameters_1a32c417ca667b86dcffad2cf21ed9b87b" prot="public" static="no" mutable="no">
+        <type>double</type>
+        <definition>double faiss::ClusteringParameters::emeans_nepochs</definition>
+        <argsstring></argsstring>
+        <name>emeans_nepochs</name>
+        <qualifiedname>faiss::ClusteringParameters::emeans_nepochs</qualifiedname>
+        <initializer>= 3</initializer>
+        <briefdescription>
+<para>passes over the training set when use_emeans is set; may be fractional </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Clustering.h" line="91" column="12" bodyfile="faiss/Clustering.h" bodystart="91" bodyend="-1"/>
+      </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
@@ -471,6 +503,7 @@
       <member refid="structfaiss_1_1SuperKMeansParameters_1ab6e71f639d4191ff739f506bad342ba6" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>d_prime_min</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1a46448d2ab0341faedc18a613264ad44f" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>decode_block_size</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1ae8330537c993d9e649196c85b31066fa" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>early_stop_threshold</name></member>
+      <member refid="structfaiss_1_1ClusteringParameters_1a32c417ca667b86dcffad2cf21ed9b87b" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>emeans_nepochs</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1ad142063e035f2a0414233f9711e16215" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>frozen_centroids</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1aff8bc9b060e71281fa5f71a9ffe050f5" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>init_method</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1ae01573d8d4cbff7c3d6eaded883537a4" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>int_centroids</name></member>
@@ -485,6 +518,7 @@
       <member refid="structfaiss_1_1ClusteringParameters_1a509c65e2ebe6ecabebd163ecb03c5579" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>seed</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1ad997fb511f574f7ddc69938c21612f8d" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>spherical</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1a27d6192097920fa981cff0acedfaac91" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>update_index</name></member>
+      <member refid="structfaiss_1_1ClusteringParameters_1ae9697f894f582a6101d2d69d8a0c4aa0" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>use_emeans</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1aff5ba035913f4d228329302b56971089" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>use_faster_subsampling</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1a84a51c2d506530e8900272e5beef8780" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>use_super_kmeans</name></member>
       <member refid="structfaiss_1_1ClusteringParameters_1a932139ba9b62b37d9121b4c6a4518b52" prot="public" virt="non-virtual"><scope>faiss::SuperKMeansParameters</scope><name>verbose</name></member>

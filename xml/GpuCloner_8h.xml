@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="GpuCloner_8h" kind="file" language="C++">
     <compoundname>GpuCloner.h</compoundname>
     <includes local="no">vector</includes>
@@ -16,7 +16,7 @@
         <link refid="Clustering_8h_source"/>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="18" relation="include">
+        <childnode refid="20" relation="include">
         </childnode>
         <childnode refid="2" relation="include">
         </childnode>
@@ -31,7 +31,7 @@
         <childnode refid="7" relation="include">
         </childnode>
       </node>
-      <node id="20">
+      <node id="22">
         <label>faiss/IndexBinary.h</label>
         <link refid="IndexBinary_8h_source"/>
         <childnode refid="6" relation="include">
@@ -53,7 +53,7 @@
         <childnode refid="9" relation="include">
         </childnode>
       </node>
-      <node id="21">
+      <node id="23">
         <label>faiss/clone_index.h</label>
         <link refid="clone__index_8h_source"/>
       </node>
@@ -66,55 +66,55 @@
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="20" relation="include">
-        </childnode>
-        <childnode refid="21" relation="include">
-        </childnode>
         <childnode refid="22" relation="include">
+        </childnode>
+        <childnode refid="23" relation="include">
         </childnode>
         <childnode refid="24" relation="include">
         </childnode>
-        <childnode refid="23" relation="include">
-        </childnode>
-      </node>
-      <node id="22">
-        <label>faiss/gpu/GpuClonerOptions.h</label>
-        <link refid="GpuClonerOptions_8h_source"/>
-        <childnode refid="23" relation="include">
-        </childnode>
-      </node>
-      <node id="24">
-        <label>faiss/gpu/GpuIndex.h</label>
-        <link refid="GpuIndex_8h_source"/>
-        <childnode refid="4" relation="include">
+        <childnode refid="26" relation="include">
         </childnode>
         <childnode refid="25" relation="include">
         </childnode>
       </node>
-      <node id="23">
-        <label>faiss/gpu/GpuIndicesOptions.h</label>
-        <link refid="GpuIndicesOptions_8h_source"/>
+      <node id="24">
+        <label>faiss/gpu/GpuClonerOptions.h</label>
+        <link refid="GpuClonerOptions_8h_source"/>
+        <childnode refid="25" relation="include">
+        </childnode>
       </node>
-      <node id="25">
-        <label>faiss/gpu/GpuResources.h</label>
-        <link refid="GpuResources_8h_source"/>
-        <childnode refid="26" relation="include">
+      <node id="26">
+        <label>faiss/gpu/GpuIndex.h</label>
+        <link refid="GpuIndex_8h_source"/>
+        <childnode refid="4" relation="include">
         </childnode>
         <childnode refid="27" relation="include">
         </childnode>
+      </node>
+      <node id="25">
+        <label>faiss/gpu/GpuIndicesOptions.h</label>
+        <link refid="GpuIndicesOptions_8h_source"/>
+      </node>
+      <node id="27">
+        <label>faiss/gpu/GpuResources.h</label>
+        <link refid="GpuResources_8h_source"/>
+        <childnode refid="28" relation="include">
+        </childnode>
+        <childnode refid="29" relation="include">
+        </childnode>
         <childnode refid="9" relation="include">
         </childnode>
-        <childnode refid="28" relation="include">
+        <childnode refid="30" relation="include">
         </childnode>
         <childnode refid="13" relation="include">
         </childnode>
         <childnode refid="2" relation="include">
         </childnode>
       </node>
-      <node id="18">
+      <node id="20">
         <label>faiss/impl/ClusteringInitialization.h</label>
         <link refid="ClusteringInitialization_8h_source"/>
-        <childnode refid="19" relation="include">
+        <childnode refid="21" relation="include">
         </childnode>
         <childnode refid="6" relation="include">
         </childnode>
@@ -126,7 +126,7 @@
         </childnode>
         <childnode refid="14" relation="include">
         </childnode>
-        <childnode refid="16" relation="include">
+        <childnode refid="18" relation="include">
         </childnode>
         <childnode refid="7" relation="include">
         </childnode>
@@ -134,7 +134,7 @@
         </childnode>
         <childnode refid="12" relation="include">
         </childnode>
-        <childnode refid="17" relation="include">
+        <childnode refid="19" relation="include">
         </childnode>
       </node>
       <node id="10">
@@ -154,18 +154,25 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="15" relation="include">
         </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
         <childnode refid="6" relation="include">
         </childnode>
         <childnode refid="7" relation="include">
+        </childnode>
+        <childnode refid="17" relation="include">
         </childnode>
       </node>
       <node id="15">
         <label>atomic</label>
       </node>
       <node id="16">
+        <label>cerrno</label>
+      </node>
+      <node id="18">
         <label>cinttypes</label>
       </node>
-      <node id="19">
+      <node id="21">
         <label>cstddef</label>
       </node>
       <node id="6">
@@ -177,23 +184,26 @@
       <node id="8">
         <label>cstdlib</label>
       </node>
-      <node id="26">
+      <node id="28">
         <label>cublas_v2.h</label>
       </node>
-      <node id="27">
+      <node id="29">
         <label>cuda_runtime.h</label>
       </node>
       <node id="11">
         <label>exception</label>
       </node>
-      <node id="17">
+      <node id="19">
         <label>limits</label>
       </node>
-      <node id="28">
+      <node id="30">
         <label>memory</label>
       </node>
       <node id="12">
         <label>string</label>
+      </node>
+      <node id="17">
+        <label>type_traits</label>
       </node>
       <node id="13">
         <label>utility</label>
@@ -233,22 +243,22 @@
 <codeline lineno="18"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;faiss/gpu/GpuIndicesOptions.h&gt;</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="19"><highlight class="normal"></highlight></codeline>
 <codeline lineno="20"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
-<codeline lineno="21"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">gpu<sp/>{</highlight></codeline>
+<codeline lineno="21"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss_1_1gpu" kindref="compound">gpu</ref><sp/>{</highlight></codeline>
 <codeline lineno="22"><highlight class="normal"></highlight></codeline>
-<codeline lineno="23"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal">GpuResourcesProvider;</highlight></codeline>
+<codeline lineno="23"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" kindref="compound">GpuResourcesProvider</ref>;</highlight></codeline>
 <codeline lineno="24"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="25"><highlight class="comment">///<sp/>Cloner<sp/>specialized<sp/>for<sp/>GPU<sp/>-&gt;<sp/>CPU</highlight></codeline>
-<codeline lineno="26" refid="structfaiss_1_1gpu_1_1ToCPUCloner" refkind="compound"><highlight class="comment"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1gpu_1_1ToCPUCloner" kindref="compound">ToCPUCloner</ref><sp/>:<sp/><ref refid="structfaiss_1_1Cloner" kindref="compound">faiss::Cloner</ref><sp/>{</highlight></codeline>
+<codeline lineno="25"><highlight class="comment">///<sp/>Cloner<sp/>specialized<sp/>for<sp/>GPU<sp/>-&gt;<sp/>CPU</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="26" refid="structfaiss_1_1gpu_1_1ToCPUCloner" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1gpu_1_1ToCPUCloner" kindref="compound">ToCPUCloner</ref><sp/>:<sp/><ref refid="structfaiss_1_1Cloner" kindref="compound">faiss::Cloner</ref><sp/>{</highlight></codeline>
 <codeline lineno="27"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>merge_index(<ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>dst,<sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>src,<sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>successive_ids);</highlight></codeline>
 <codeline lineno="28"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>clone_Index(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>index)<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="29"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="30"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="31"><highlight class="comment">///<sp/>Cloner<sp/>specialized<sp/>for<sp/>CPU<sp/>-&gt;<sp/>1<sp/>GPU</highlight></codeline>
-<codeline lineno="32" refid="structfaiss_1_1gpu_1_1ToGpuCloner" refkind="compound"><highlight class="comment"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1gpu_1_1ToGpuCloner" kindref="compound">ToGpuCloner</ref><sp/>:<sp/><ref refid="structfaiss_1_1Cloner" kindref="compound">faiss::Cloner</ref>,<sp/><ref refid="structfaiss_1_1gpu_1_1GpuClonerOptions" kindref="compound">GpuClonerOptions</ref><sp/>{</highlight></codeline>
+<codeline lineno="31"><highlight class="comment">///<sp/>Cloner<sp/>specialized<sp/>for<sp/>CPU<sp/>-&gt;<sp/>1<sp/>GPU</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="32" refid="structfaiss_1_1gpu_1_1ToGpuCloner" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">ToGpuCloner<sp/>:<sp/><ref refid="structfaiss_1_1Cloner" kindref="compound">faiss::Cloner</ref>,<sp/><ref refid="structfaiss_1_1gpu_1_1GpuClonerOptions" kindref="compound">GpuClonerOptions</ref><sp/>{</highlight></codeline>
 <codeline lineno="33"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" kindref="compound">GpuResourcesProvider</ref>*<sp/>provider;</highlight></codeline>
 <codeline lineno="34"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>device;</highlight></codeline>
 <codeline lineno="35"><highlight class="normal"></highlight></codeline>
-<codeline lineno="36"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1gpu_1_1ToGpuCloner" kindref="compound">ToGpuCloner</ref>(</highlight></codeline>
+<codeline lineno="36"><highlight class="normal"><sp/><sp/><sp/><sp/>ToGpuCloner(</highlight></codeline>
 <codeline lineno="37"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" kindref="compound">GpuResourcesProvider</ref>*<sp/>prov,</highlight></codeline>
 <codeline lineno="38"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>device,</highlight></codeline>
 <codeline lineno="39"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1gpu_1_1GpuClonerOptions" kindref="compound">GpuClonerOptions</ref>&amp;<sp/>options);</highlight></codeline>
@@ -256,38 +266,38 @@
 <codeline lineno="41"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>clone_Index(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>index)<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="42"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="43"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="44"><highlight class="comment">///<sp/>Cloner<sp/>specialized<sp/>for<sp/>CPU<sp/>-&gt;<sp/>multiple<sp/>GPUs</highlight></codeline>
-<codeline lineno="45" refid="structfaiss_1_1gpu_1_1ToGpuClonerMultiple" refkind="compound"><highlight class="comment"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1gpu_1_1ToGpuClonerMultiple" kindref="compound">ToGpuClonerMultiple</ref><sp/>:<sp/><ref refid="structfaiss_1_1Cloner" kindref="compound">faiss::Cloner</ref>,<sp/><ref refid="structfaiss_1_1gpu_1_1GpuMultipleClonerOptions" kindref="compound">GpuMultipleClonerOptions</ref><sp/>{</highlight></codeline>
+<codeline lineno="44"><highlight class="comment">///<sp/>Cloner<sp/>specialized<sp/>for<sp/>CPU<sp/>-&gt;<sp/>multiple<sp/>GPUs</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="45" refid="structfaiss_1_1gpu_1_1ToGpuClonerMultiple" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">ToGpuClonerMultiple<sp/>:<sp/><ref refid="structfaiss_1_1Cloner" kindref="compound">faiss::Cloner</ref>,<sp/><ref refid="structfaiss_1_1gpu_1_1GpuMultipleClonerOptions" kindref="compound">GpuMultipleClonerOptions</ref><sp/>{</highlight></codeline>
 <codeline lineno="46"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;ToGpuCloner&gt;<sp/>sub_cloners;</highlight></codeline>
 <codeline lineno="47"><highlight class="normal"></highlight></codeline>
-<codeline lineno="48"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1gpu_1_1ToGpuClonerMultiple" kindref="compound">ToGpuClonerMultiple</ref>(</highlight></codeline>
+<codeline lineno="48"><highlight class="normal"><sp/><sp/><sp/><sp/>ToGpuClonerMultiple(</highlight></codeline>
 <codeline lineno="49"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;GpuResourcesProvider*&gt;&amp;<sp/>provider,</highlight></codeline>
 <codeline lineno="50"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;int&gt;&amp;<sp/>devices,</highlight></codeline>
 <codeline lineno="51"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1gpu_1_1GpuMultipleClonerOptions" kindref="compound">GpuMultipleClonerOptions</ref>&amp;<sp/>options);</highlight></codeline>
 <codeline lineno="52"><highlight class="normal"></highlight></codeline>
-<codeline lineno="53"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1gpu_1_1ToGpuClonerMultiple" kindref="compound">ToGpuClonerMultiple</ref>(</highlight></codeline>
+<codeline lineno="53"><highlight class="normal"><sp/><sp/><sp/><sp/>ToGpuClonerMultiple(</highlight></codeline>
 <codeline lineno="54"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>std::vector&lt;ToGpuCloner&gt;&amp;<sp/>sub_cloners,</highlight></codeline>
 <codeline lineno="55"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1gpu_1_1GpuMultipleClonerOptions" kindref="compound">GpuMultipleClonerOptions</ref>&amp;<sp/>options);</highlight></codeline>
 <codeline lineno="56"><highlight class="normal"></highlight></codeline>
 <codeline lineno="57"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>copy_ivf_shard(</highlight></codeline>
 <codeline lineno="58"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexIVF" kindref="compound">IndexIVF</ref>*<sp/>index_ivf,</highlight></codeline>
 <codeline lineno="59"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1IndexIVF" kindref="compound">IndexIVF</ref>*<sp/>idx2,</highlight></codeline>
-<codeline lineno="60"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>n,</highlight></codeline>
-<codeline lineno="61"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>i);</highlight></codeline>
+<codeline lineno="60"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>n,</highlight></codeline>
+<codeline lineno="61"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>i);</highlight></codeline>
 <codeline lineno="62"><highlight class="normal"></highlight></codeline>
 <codeline lineno="63"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>clone_Index_to_shards(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>index);</highlight></codeline>
 <codeline lineno="64"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="65"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>main<sp/>function</highlight></codeline>
-<codeline lineno="66" refid="structfaiss_1_1gpu_1_1ToGpuClonerMultiple_1a13c5cbc34e65171b9be19a26645a8b58" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/><ref refid="structfaiss_1_1gpu_1_1ToGpuClonerMultiple_1a13c5cbc34e65171b9be19a26645a8b58" kindref="member">clone_Index</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>index)<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="65"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>main<sp/>function</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="66" refid="structfaiss_1_1gpu_1_1ToGpuClonerMultiple_1a13c5cbc34e65171b9be19a26645a8b58" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/><ref refid="structfaiss_1_1gpu_1_1ToGpuClonerMultiple_1a13c5cbc34e65171b9be19a26645a8b58" kindref="member">clone_Index</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>index)<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="67"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="68"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="69"><highlight class="comment">///<sp/>converts<sp/>any<sp/>GPU<sp/>index<sp/>inside<sp/>gpu_index<sp/>to<sp/>a<sp/>CPU<sp/>index</highlight></codeline>
-<codeline lineno="70" refid="namespacefaiss_1_1gpu_1a5f1fb499181c1e6a2a156ce4b071e54e" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/><ref refid="namespacefaiss_1_1gpu_1a5f1fb499181c1e6a2a156ce4b071e54e" kindref="member">index_gpu_to_cpu</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>gpu_index);</highlight></codeline>
+<codeline lineno="69"><highlight class="comment">///<sp/>converts<sp/>any<sp/>GPU<sp/>index<sp/>inside<sp/>gpu_index<sp/>to<sp/>a<sp/>CPU<sp/>index</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="70" refid="namespacefaiss_1_1gpu_1a5f1fb499181c1e6a2a156ce4b071e54e" refkind="member"><highlight class="normal"><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/><ref refid="namespacefaiss_1_1gpu_1a5f1fb499181c1e6a2a156ce4b071e54e" kindref="member">index_gpu_to_cpu</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>gpu_index);</highlight></codeline>
 <codeline lineno="71"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="72"><highlight class="comment">///<sp/>converts<sp/>any<sp/>CPU<sp/>index<sp/>that<sp/>can<sp/>be<sp/>converted<sp/>to<sp/>GPU</highlight></codeline>
 <codeline lineno="73"><highlight class="comment">///<sp/>CAGRA<sp/>clones<sp/>contain<sp/>only<sp/>the<sp/>graph.<sp/>Call<sp/>updateDataset<sp/>with<sp/>caller-owned,</highlight></codeline>
-<codeline lineno="74"><highlight class="comment">///<sp/>compatible<sp/>device<sp/>storage<sp/>before<sp/>searching.</highlight></codeline>
-<codeline lineno="75" refid="namespacefaiss_1_1gpu_1a056f88b1bc8e3bbb2160fe35a67bc28b" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/><ref refid="namespacefaiss_1_1gpu_1a056f88b1bc8e3bbb2160fe35a67bc28b" kindref="member">index_cpu_to_gpu</ref>(</highlight></codeline>
+<codeline lineno="74"><highlight class="comment">///<sp/>compatible<sp/>device<sp/>storage<sp/>before<sp/>searching.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="75" refid="namespacefaiss_1_1gpu_1a056f88b1bc8e3bbb2160fe35a67bc28b" refkind="member"><highlight class="normal"><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/><ref refid="namespacefaiss_1_1gpu_1a056f88b1bc8e3bbb2160fe35a67bc28b" kindref="member">index_cpu_to_gpu</ref>(</highlight></codeline>
 <codeline lineno="76"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" kindref="compound">GpuResourcesProvider</ref>*<sp/>provider,</highlight></codeline>
 <codeline lineno="77"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>device,</highlight></codeline>
 <codeline lineno="78"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>index,</highlight></codeline>
@@ -299,19 +309,19 @@
 <codeline lineno="84"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">faiss::Index</ref>*<sp/>index,</highlight></codeline>
 <codeline lineno="85"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1gpu_1_1GpuMultipleClonerOptions" kindref="compound">GpuMultipleClonerOptions</ref>*<sp/>options<sp/>=<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">);</highlight></codeline>
 <codeline lineno="86"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="87"><highlight class="comment">///<sp/>index<sp/>factory<sp/>for<sp/>the<sp/>ProgressiveDimClustering<sp/>object</highlight></codeline>
-<codeline lineno="88"><highlight class="comment"></highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="89" refid="structfaiss_1_1gpu_1_1GpuProgressiveDimIndexFactory" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1gpu_1_1GpuProgressiveDimIndexFactory" kindref="compound">GpuProgressiveDimIndexFactory</ref><sp/>:<sp/><ref refid="structfaiss_1_1ProgressiveDimIndexFactory" kindref="compound">ProgressiveDimIndexFactory</ref><sp/>{</highlight></codeline>
+<codeline lineno="87"><highlight class="comment">///<sp/>index<sp/>factory<sp/>for<sp/>the<sp/>ProgressiveDimClustering<sp/>object</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="88"><highlight class="normal"></highlight></codeline>
+<codeline lineno="89" refid="structfaiss_1_1gpu_1_1GpuProgressiveDimIndexFactory" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">GpuProgressiveDimIndexFactory<sp/>:<sp/><ref refid="structfaiss_1_1ProgressiveDimIndexFactory" kindref="compound">ProgressiveDimIndexFactory</ref><sp/>{</highlight></codeline>
 <codeline lineno="90"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1gpu_1_1GpuMultipleClonerOptions" kindref="compound">GpuMultipleClonerOptions</ref><sp/>options;</highlight></codeline>
 <codeline lineno="91"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;GpuResourcesProvider*&gt;<sp/>vres;</highlight></codeline>
 <codeline lineno="92"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;int&gt;<sp/>devices;</highlight></codeline>
 <codeline lineno="93"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>ncall;</highlight></codeline>
 <codeline lineno="94"><highlight class="normal"></highlight></codeline>
-<codeline lineno="95"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1gpu_1_1GpuProgressiveDimIndexFactory" kindref="compound">GpuProgressiveDimIndexFactory</ref>(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>ngpu);</highlight></codeline>
+<codeline lineno="95"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/>GpuProgressiveDimIndexFactory(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>ngpu);</highlight></codeline>
 <codeline lineno="96"><highlight class="normal"></highlight></codeline>
 <codeline lineno="97" refid="structfaiss_1_1gpu_1_1GpuProgressiveDimIndexFactory_1ab6588f346d7a2acb9b651b49e4ef9fb9" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/><ref refid="structfaiss_1_1gpu_1_1GpuProgressiveDimIndexFactory_1ab6588f346d7a2acb9b651b49e4ef9fb9" kindref="member">operator()</ref>(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>dim)<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="98"><highlight class="normal"></highlight></codeline>
-<codeline lineno="99"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1gpu_1_1GpuProgressiveDimIndexFactory" kindref="compound">~GpuProgressiveDimIndexFactory</ref>()<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="99"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/>~GpuProgressiveDimIndexFactory()<sp/></highlight><highlight class="keyword">override</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="100"><highlight class="normal">};</highlight></codeline>
 <codeline lineno="101"><highlight class="normal"></highlight></codeline>
 <codeline lineno="102"><highlight class="normal"></highlight><highlight class="comment">/*********************************************</highlight></codeline>
@@ -323,8 +333,8 @@
 <codeline lineno="108"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="109"><highlight class="comment">///<sp/>converts<sp/>any<sp/>CPU<sp/>index<sp/>that<sp/>can<sp/>be<sp/>converted<sp/>to<sp/>GPU</highlight></codeline>
 <codeline lineno="110"><highlight class="comment">///<sp/>CAGRA<sp/>clones<sp/>contain<sp/>only<sp/>the<sp/>graph.<sp/>Call<sp/>updateDataset<sp/>with<sp/>caller-owned,</highlight></codeline>
-<codeline lineno="111"><highlight class="comment">///<sp/>compatible<sp/>device<sp/>storage<sp/>before<sp/>searching.</highlight></codeline>
-<codeline lineno="112" refid="namespacefaiss_1_1gpu_1aea7a3f16c36dbe87022432f6a704bde5" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><ref refid="structfaiss_1_1IndexBinary" kindref="compound">faiss::IndexBinary</ref>*<sp/><ref refid="namespacefaiss_1_1gpu_1aea7a3f16c36dbe87022432f6a704bde5" kindref="member">index_binary_cpu_to_gpu</ref>(</highlight></codeline>
+<codeline lineno="111"><highlight class="comment">///<sp/>compatible<sp/>device<sp/>storage<sp/>before<sp/>searching.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="112" refid="namespacefaiss_1_1gpu_1aea7a3f16c36dbe87022432f6a704bde5" refkind="member"><highlight class="normal"><ref refid="structfaiss_1_1IndexBinary" kindref="compound">faiss::IndexBinary</ref>*<sp/><ref refid="namespacefaiss_1_1gpu_1aea7a3f16c36dbe87022432f6a704bde5" kindref="member">index_binary_cpu_to_gpu</ref>(</highlight></codeline>
 <codeline lineno="113"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" kindref="compound">GpuResourcesProvider</ref>*<sp/>provider,</highlight></codeline>
 <codeline lineno="114"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>device,</highlight></codeline>
 <codeline lineno="115"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1IndexBinary" kindref="compound">faiss::IndexBinary</ref>*<sp/>index,</highlight></codeline>

@@ -1,0 +1,273 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1OptimalKMeansCodec" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::OptimalKMeansCodec</compoundname>
+    <includes refid="OptimalKMeansCompressed_8h" local="no">OptimalKMeansCompressed.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCodec_1a846f788f806b13e0143208bb62bdfffa" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCodec::L</definition>
+        <argsstring></argsstring>
+        <name>L</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::L</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>log2 of the block size </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="45" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="45" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCodec_1aa58d3beb5a722e617044cf1eff0e1902" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCodec::g</definition>
+        <argsstring></argsstring>
+        <name>g</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::g</qualifiedname>
+        <initializer>= 64</initializer>
+        <briefdescription>
+<para>entries per group </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="46" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="46" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCodec_1a7ebf79a5b8900767f29ec85060dc62f1" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCodec::q</definition>
+        <argsstring></argsstring>
+        <name>q</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::q</qualifiedname>
+        <initializer>= 4</initializer>
+        <briefdescription>
+<para>bits per code: 0 (no code), 1, 2, 4 or 8 </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="47" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="47" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCodec_1a987641edd72a74b84321be254feff1db" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCodec::sub_bits</definition>
+        <argsstring></argsstring>
+        <name>sub_bits</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::sub_bits</qualifiedname>
+        <initializer>= 16</initializer>
+        <briefdescription>
+<para>log2 of the sub-blocks (min(sub_bits, L) is used) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="48" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="48" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCodec_1a5c850170909c725160eb819ae372edfa" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCodec::sb</definition>
+        <argsstring></argsstring>
+        <name>sb</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::sb</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>min(sub_bits, L) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="51" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="51" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCodec_1a513ec6c1e9100f76f38ee014fadf568d" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::OptimalKMeansCodec::L1</definition>
+        <argsstring></argsstring>
+        <name>L1</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::L1</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>low half of the offset model (L / 2) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="52" column="9" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="52" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCodec_1a2d2f9415b1b4213f8252d9376c34ed09" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::OptimalKMeansCodec::groups_per_sub</definition>
+        <argsstring></argsstring>
+        <name>groups_per_sub</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::groups_per_sub</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>groups of a sub-block </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="53" column="12" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="53" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCodec_1a26054a742873b9a1bb905329adf9d120" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::OptimalKMeansCodec::ngroups</definition>
+        <argsstring></argsstring>
+        <name>ngroups</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::ngroups</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>groups of a block </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="54" column="12" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="54" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCodec_1af1ee892e185ade7ae1797d10e7cf2c17" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; uint32_t &gt;</type>
+        <definition>std::vector&lt;uint32_t&gt; faiss::OptimalKMeansCodec::class_off</definition>
+        <argsstring></argsstring>
+        <name>class_off</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::class_off</qualifiedname>
+        <briefdescription>
+<para>first group of each popcount of w </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="55" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="55" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1OptimalKMeansCodec_1a9cc09668472e157de002f914901a67a3" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; uint32_t &gt;</type>
+        <definition>std::vector&lt;uint32_t&gt; faiss::OptimalKMeansCodec::binom</definition>
+        <argsstring></argsstring>
+        <name>binom</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::binom</qualifiedname>
+        <briefdescription>
+<para>binomial coefficients C(i, j), 33 x 33 </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="56" column="17" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="56" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansCodec_1a5dca37c498d6b0952a684ce245b6d89d" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>faiss::OptimalKMeansCodec::OptimalKMeansCodec</definition>
+        <argsstring>()</argsstring>
+        <name>OptimalKMeansCodec</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::OptimalKMeansCodec</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="58" column="5" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="58" bodyend="58"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansCodec_1a60726d670494e66f74f10edc813cabad" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::OptimalKMeansCodec::OptimalKMeansCodec</definition>
+        <argsstring>(int L, int g=64, int q=4, int sub_bits=16)</argsstring>
+        <name>OptimalKMeansCodec</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::OptimalKMeansCodec</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>L</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>g</declname>
+          <defval>64</defval>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>q</declname>
+          <defval>4</defval>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>sub_bits</declname>
+          <defval>16</defval>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="59" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansCodec_1ac91679558656f12b5d9a00aff989d5ab" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>uint32_t</type>
+        <definition>uint32_t faiss::OptimalKMeansCodec::group</definition>
+        <argsstring>(uint32_t z) const</argsstring>
+        <name>group</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::group</qualifiedname>
+        <param>
+          <type>uint32_t</type>
+          <declname>z</declname>
+        </param>
+        <briefdescription>
+<para>group of entry z </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="62" column="14"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1OptimalKMeansCodec_1a37c32261841731117c5c6b37c9dbfacb" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>size_t</type>
+        <definition>size_t faiss::OptimalKMeansCodec::code_bytes</definition>
+        <argsstring>() const</argsstring>
+        <name>code_bytes</name>
+        <qualifiedname>faiss::OptimalKMeansCodec::code_bytes</qualifiedname>
+        <briefdescription>
+<para>bytes of the codes of a block </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="64" column="12"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Fixed layout of the blocks of 2^L entries: groups and code size.</para>
+<para>Group of an entry z: z is split into its sub-block t = z &gt;&gt; sub_bits and w = z &amp; (2^sub_bits - 1). Within a sub-block, the entries of equal popcount are taken in increasing order and cut into groups of g entries. </para>
+    </detaileddescription>
+    <location file="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" line="44" column="1" bodyfile="faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h" bodystart="44" bodyend="65"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a9cc09668472e157de002f914901a67a3" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>binom</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1af1ee892e185ade7ae1797d10e7cf2c17" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>class_off</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a37c32261841731117c5c6b37c9dbfacb" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>code_bytes</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1aa58d3beb5a722e617044cf1eff0e1902" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>g</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1ac91679558656f12b5d9a00aff989d5ab" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>group</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a2d2f9415b1b4213f8252d9376c34ed09" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>groups_per_sub</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a846f788f806b13e0143208bb62bdfffa" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>L</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a513ec6c1e9100f76f38ee014fadf568d" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>L1</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a26054a742873b9a1bb905329adf9d120" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>ngroups</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a5dca37c498d6b0952a684ce245b6d89d" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>OptimalKMeansCodec</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a60726d670494e66f74f10edc813cabad" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>OptimalKMeansCodec</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a7ebf79a5b8900767f29ec85060dc62f1" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>q</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a5c850170909c725160eb819ae372edfa" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>sb</name></member>
+      <member refid="structfaiss_1_1OptimalKMeansCodec_1a987641edd72a74b84321be254feff1db" prot="public" virt="non-virtual"><scope>faiss::OptimalKMeansCodec</scope><name>sub_bits</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

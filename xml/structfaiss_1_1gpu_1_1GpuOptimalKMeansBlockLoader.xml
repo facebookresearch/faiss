@@ -1,0 +1,162 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::gpu::GpuOptimalKMeansBlockLoader</compoundname>
+    <includes refid="GpuOptimalKMeans_8h" local="no">GpuOptimalKMeans.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1a4f8a11a6dc3f5945dc5ff7dcc70f8cef" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::gpu::GpuOptimalKMeansBlockLoader::device</definition>
+        <argsstring></argsstring>
+        <name>device</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansBlockLoader::device</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="178" column="9" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="178" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1ab1ed0417c72c51df17e0295206fd707c" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::gpu::GpuOptimalKMeansBlockLoader::L</definition>
+        <argsstring></argsstring>
+        <name>L</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansBlockLoader::L</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="179" column="9" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="179" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1a16f0ad46b48e1eda798804e3ee0bfd5f" prot="public" static="no" mutable="no">
+        <type>std::shared_ptr&lt; GpuOptimalKMeansBlockLoaderState &gt;</type>
+        <definition>std::shared_ptr&lt;GpuOptimalKMeansBlockLoaderState&gt; faiss::gpu::GpuOptimalKMeansBlockLoader::state</definition>
+        <argsstring></argsstring>
+        <name>state</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansBlockLoader::state</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="180" column="21" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="180" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1a909333cb7814ad31bd4cadeb15bcebdb" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::gpu::GpuOptimalKMeansBlockLoader::GpuOptimalKMeansBlockLoader</definition>
+        <argsstring>(GpuResourcesProvider *prov, int device, const OptimalKMeansCost1 &amp;t1, int L)</argsstring>
+        <name>GpuOptimalKMeansBlockLoader</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansBlockLoader::GpuOptimalKMeansBlockLoader</qualifiedname>
+        <param>
+          <type><ref refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" kindref="compound">GpuResourcesProvider</ref> *</type>
+          <declname>prov</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>device</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1OptimalKMeansCost1" kindref="compound">OptimalKMeansCost1</ref> &amp;</type>
+          <declname>t1</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>L</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="162" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1a371059f976bc26a6642877318d427bd3" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::gpu::GpuOptimalKMeansBlockLoader::~GpuOptimalKMeansBlockLoader</definition>
+        <argsstring>()</argsstring>
+        <name>~GpuOptimalKMeansBlockLoader</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansBlockLoader::~GpuOptimalKMeansBlockLoader</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="167" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1a290b5ed9f3e174f5b252677dac3fa7c5" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::gpu::GpuOptimalKMeansBlockLoader::cost1_block</definition>
+        <argsstring>(uint64_t blk, float *out)</argsstring>
+        <name>cost1_block</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansBlockLoader::cost1_block</qualifiedname>
+        <param>
+          <type>uint64_t</type>
+          <declname>blk</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>out</declname>
+        </param>
+        <briefdescription>
+<para>T1 of the 2^L groups (blk &lt;&lt; L) | z into out (device). </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="170" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1af50fe840580ec914dc8bd3d125ea1f00" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::gpu::GpuOptimalKMeansBlockLoader::decode_block</definition>
+        <argsstring>(const OptimalKMeansCompressedLevel &amp;level, uint64_t s, float *out)</argsstring>
+        <name>decode_block</name>
+        <qualifiedname>faiss::gpu::GpuOptimalKMeansBlockLoader::decode_block</qualifiedname>
+        <param>
+          <type>const <ref refid="structfaiss_1_1OptimalKMeansCompressedLevel" kindref="compound">OptimalKMeansCompressedLevel</ref> &amp;</type>
+          <declname>level</declname>
+        </param>
+        <param>
+          <type>uint64_t</type>
+          <declname>s</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>out</declname>
+        </param>
+        <briefdescription>
+<para>decoded block s of the level into out (device, 2^L floats) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="173" column="10"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Input blocks of 2^L entries generated on the GPU (07_compressed.md): T1, or a block of a compressed level decoded with the same operations as optimal_kmeans_decode_block. The work is enqueued on the default stream of the device in the resources. </para>
+    </detaileddescription>
+    <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="161" column="1" bodyfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" bodystart="161" bodyend="181"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1a290b5ed9f3e174f5b252677dac3fa7c5" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansBlockLoader</scope><name>cost1_block</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1af50fe840580ec914dc8bd3d125ea1f00" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansBlockLoader</scope><name>decode_block</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1a4f8a11a6dc3f5945dc5ff7dcc70f8cef" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansBlockLoader</scope><name>device</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1a909333cb7814ad31bd4cadeb15bcebdb" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansBlockLoader</scope><name>GpuOptimalKMeansBlockLoader</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1ab1ed0417c72c51df17e0295206fd707c" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansBlockLoader</scope><name>L</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1a16f0ad46b48e1eda798804e3ee0bfd5f" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansBlockLoader</scope><name>state</name></member>
+      <member refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader_1a371059f976bc26a6642877318d427bd3" prot="public" virt="non-virtual"><scope>faiss::gpu::GpuOptimalKMeansBlockLoader</scope><name>~GpuOptimalKMeansBlockLoader</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

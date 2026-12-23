@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="Float16_8cuh" kind="file" language="C++">
     <compoundname>Float16.cuh</compoundname>
     <briefdescription>
@@ -30,13 +30,16 @@
 <codeline><highlight class="normal">#define<sp/>FAISS_USE_FULL_BFLOAT16<sp/>1</highlight></codeline>
 <codeline><highlight class="normal">#endif<sp/>//<sp/>__CUDA_ARCH__<sp/>types</highlight></codeline>
 <codeline></codeline>
-<codeline><highlight class="normal">#if<sp/>!defined(USE_AMD_ROCM)</highlight></codeline>
-<codeline><highlight class="normal">#include<sp/>&lt;cuda_bf16.h&gt;</highlight></codeline>
-<codeline><highlight class="normal">#include<sp/>&lt;cuda_fp16.h&gt;</highlight></codeline>
-<codeline><highlight class="normal">#else</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>The<sp/>HIP<sp/>branch<sp/>must<sp/>come<sp/>first:<sp/>hipify-perl<sp/>(ROCm<sp/>10.1<sp/>and<sp/>later)<sp/>drops<sp/>an</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>#include<sp/>it<sp/>has<sp/>already<sp/>emitted,<sp/>so<sp/>translating<sp/>the<sp/>CUDA<sp/>branch<sp/>first<sp/>would</highlight></codeline>
+<codeline><highlight class="normal">//<sp/>delete<sp/>these<sp/>lines.</highlight></codeline>
+<codeline><highlight class="normal">#if<sp/>defined(USE_AMD_ROCM)</highlight></codeline>
 <codeline><highlight class="normal">#include<sp/>&lt;hip/hip_bf16.h&gt;</highlight></codeline>
 <codeline><highlight class="normal">#include<sp/>&lt;hip/hip_fp16.h&gt;</highlight></codeline>
-<codeline><highlight class="normal">#endif<sp/>//<sp/>!defined(USE_AMD_ROCM)</highlight></codeline>
+<codeline><highlight class="normal">#else</highlight></codeline>
+<codeline><highlight class="normal">#include<sp/>&lt;cuda_bf16.h&gt;</highlight></codeline>
+<codeline><highlight class="normal">#include<sp/>&lt;cuda_fp16.h&gt;</highlight></codeline>
+<codeline><highlight class="normal">#endif<sp/>//<sp/>defined(USE_AMD_ROCM)</highlight></codeline>
 <codeline></codeline>
 <codeline><highlight class="normal">namespace<sp/>faiss<sp/>{</highlight></codeline>
 <codeline><highlight class="normal">namespace<sp/>gpu<sp/>{</highlight></codeline>

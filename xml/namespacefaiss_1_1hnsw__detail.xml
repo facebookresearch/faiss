@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1hnsw__detail" kind="namespace" language="C++">
     <compoundname>faiss::hnsw_detail</compoundname>
     <sectiondef kind="func">
@@ -18,11 +18,11 @@
           <declname>qdis</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref> &amp;</type>
+          <type>ResultHandler &amp;</type>
           <declname>res</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1MinimaxHeapT" kindref="compound">MinimaxHeap</ref> &amp;</type>
+          <type>MinimaxHeap &amp;</type>
           <declname>candidates</declname>
         </param>
         <param>
@@ -74,11 +74,11 @@
           <declname>qdis</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1ResultHandlerUnordered" kindref="compound">ResultHandler</ref> &amp;</type>
+          <type>ResultHandler &amp;</type>
           <declname>res</declname>
         </param>
         <param>
-          <type><ref refid="structfaiss_1_1MinimaxHeapT" kindref="compound">MinimaxHeap</ref> &amp;</type>
+          <type>MinimaxHeap &amp;</type>
           <declname>candidates</declname>
         </param>
         <param>
@@ -199,7 +199,7 @@
           <declname>qdis</declname>
         </param>
         <param>
-          <type>std::priority_queue&lt; <ref refid="structfaiss_1_1HNSW_1_1NodeDistCloserT" kindref="compound">HNSW::NodeDistCloser</ref> &gt; &amp;</type>
+          <type>std::priority_queue&lt; HNSW::NodeDistCloser &gt; &amp;</type>
           <declname>results</declname>
         </param>
         <param>

@@ -1,0 +1,283 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler" kind="struct" language="C++" prot="public" abstract="yes">
+    <compoundname>faiss::Top2BlockResultHandler::SingleResultHandler</compoundname>
+    <basecompoundref refid="structfaiss_1_1ResultHandlerT" prot="public" virt="non-virtual">faiss::ResultHandlerT&lt; C &gt;</basecompoundref>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a6d34f07df17219e91c1f5d4c3ba42ef9" prot="public" static="no" mutable="no">
+        <type>Top2BlockResultHandler &amp;</type>
+        <definition>Top2BlockResultHandler&amp; faiss::Top2BlockResultHandler&lt; C, use_sel &gt;::SingleResultHandler::hr</definition>
+        <argsstring></argsstring>
+        <name>hr</name>
+        <qualifiedname>faiss::Top2BlockResultHandler::SingleResultHandler::hr</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="318" column="32" bodyfile="faiss/impl/ResultHandler.h" bodystart="318" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a79b2785927302af910805ed7ce5f1cc2" prot="public" static="no" mutable="no">
+        <type>T</type>
+        <definition>T faiss::Top2BlockResultHandler&lt; C, use_sel &gt;::SingleResultHandler::dis2[2]</definition>
+        <argsstring>[2]</argsstring>
+        <name>dis2</name>
+        <qualifiedname>faiss::Top2BlockResultHandler::SingleResultHandler::dis2</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="321" column="11" bodyfile="faiss/impl/ResultHandler.h" bodystart="321" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a5018523881d5c5e4cf08b403609a6e20" prot="public" static="no" mutable="no">
+        <type>TI</type>
+        <definition>TI faiss::Top2BlockResultHandler&lt; C, use_sel &gt;::SingleResultHandler::ids2[2]</definition>
+        <argsstring>[2]</argsstring>
+        <name>ids2</name>
+        <qualifiedname>faiss::Top2BlockResultHandler::SingleResultHandler::ids2</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="322" column="12" bodyfile="faiss/impl/ResultHandler.h" bodystart="322" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a7e97f5c7f1a88f946dafeb61d677720b" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::Top2BlockResultHandler&lt; C, use_sel &gt;::SingleResultHandler::current_idx</definition>
+        <argsstring></argsstring>
+        <name>current_idx</name>
+        <qualifiedname>faiss::Top2BlockResultHandler::SingleResultHandler::current_idx</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="323" column="16" bodyfile="faiss/impl/ResultHandler.h" bodystart="323" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1ResultHandlerUnordered_1a1ada12ca763782120f2c1b8bc47c2584" prot="public" static="no" mutable="no">
+        <type>T</type>
+        <definition>T faiss::ResultHandlerUnordered&lt; T, TI &gt;::threshold</definition>
+        <argsstring></argsstring>
+        <name>threshold</name>
+        <qualifiedname>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;::threshold</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="32" column="7" bodyfile="faiss/impl/ResultHandler.h" bodystart="32" bodyend="32"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1ResultHandlerUnordered_1a4f036aa994636a558a6815ed4cb97015" prot="public" static="no" mutable="no">
+        <type><ref refid="structfaiss_1_1InvertedListScannerStats" kindref="compound">InvertedListScannerStats</ref></type>
+        <definition>InvertedListScannerStats faiss::ResultHandlerUnordered&lt; T, TI &gt;::stats</definition>
+        <argsstring></argsstring>
+        <name>stats</name>
+        <qualifiedname>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;::stats</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="35" column="30" bodyfile="faiss/impl/ResultHandler.h" bodystart="35" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1ad545cfca6b95a5d00b8fc97099513121" prot="public" static="no" const="no" explicit="yes" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>faiss::Top2BlockResultHandler&lt; C, use_sel &gt;::SingleResultHandler::SingleResultHandler</definition>
+        <argsstring>(Top2BlockResultHandler &amp;hr_)</argsstring>
+        <name>SingleResultHandler</name>
+        <qualifiedname>faiss::Top2BlockResultHandler::SingleResultHandler::SingleResultHandler</qualifiedname>
+        <param>
+          <type>Top2BlockResultHandler &amp;</type>
+          <declname>hr_</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="325" column="18" bodyfile="faiss/impl/ResultHandler.h" bodystart="325" bodyend="325"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a898ad050a814b07d8422b52ae1b82dd7" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::Top2BlockResultHandler&lt; C, use_sel &gt;::SingleResultHandler::begin</definition>
+        <argsstring>(const size_t current_idx_2)</argsstring>
+        <name>begin</name>
+        <qualifiedname>faiss::Top2BlockResultHandler::SingleResultHandler::begin</qualifiedname>
+        <param>
+          <type>const size_t</type>
+          <declname>current_idx_2</declname>
+        </param>
+        <briefdescription>
+<para>begin results for query # i </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="328" column="14" bodyfile="faiss/impl/ResultHandler.h" bodystart="328" bodyend="332"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a559ec6108006fa79e30045c906bda899" prot="public" static="no" const="no" explicit="no" inline="yes" final="yes" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool faiss::Top2BlockResultHandler&lt; C, use_sel &gt;::SingleResultHandler::add_result</definition>
+        <argsstring>(T dis, TI idx) final</argsstring>
+        <name>add_result</name>
+        <qualifiedname>faiss::Top2BlockResultHandler::SingleResultHandler::add_result</qualifiedname>
+        <param>
+          <type>T</type>
+          <declname>dis</declname>
+        </param>
+        <param>
+          <type>TI</type>
+          <declname>idx</declname>
+        </param>
+        <briefdescription>
+<para>add one result for query i; threshold is the second best </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="335" column="14" bodyfile="faiss/impl/ResultHandler.h" bodystart="335" bodyend="342"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a61e371050a7abc4fb85f66466466198f" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::Top2BlockResultHandler&lt; C, use_sel &gt;::SingleResultHandler::end</definition>
+        <argsstring>()</argsstring>
+        <name>end</name>
+        <qualifiedname>faiss::Top2BlockResultHandler::SingleResultHandler::end</qualifiedname>
+        <briefdescription>
+<para>series of results for query i is done </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="345" column="14" bodyfile="faiss/impl/ResultHandler.h" bodystart="345" bodyend="348"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1ResultHandlerUnordered_1ab45ce5bc55959438c08d17c785c22320" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>bool</type>
+        <definition>virtual bool faiss::ResultHandlerUnordered&lt; T, TI &gt;::add_result</definition>
+        <argsstring>(T dis, TI idx)=0</argsstring>
+        <name>add_result</name>
+        <qualifiedname>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;::add_result</qualifiedname>
+        <param>
+          <type>T</type>
+          <declname>dis</declname>
+        </param>
+        <param>
+          <type>TI</type>
+          <declname>idx</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/ResultHandler.h" line="38" column="18"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <inheritancegraph>
+      <node id="2">
+        <label>faiss::ResultHandlerT&lt; C &gt;</label>
+        <link refid="structfaiss_1_1ResultHandlerT"/>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="3">
+        <label>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;</label>
+        <link refid="structfaiss_1_1ResultHandlerUnordered"/>
+      </node>
+      <node id="1">
+        <label>faiss::Top2BlockResultHandler&lt; C, use_sel &gt;::SingleResultHandler</label>
+        <link refid="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler"/>
+        <childnode refid="2" relation="public-inheritance">
+        </childnode>
+      </node>
+    </inheritancegraph>
+    <collaborationgraph>
+      <node id="7">
+        <label>faiss::BlockResultHandler&lt; C, use_sel &gt;</label>
+        <link refid="structfaiss_1_1BlockResultHandler"/>
+        <childnode refid="8" relation="usage">
+          <edgelabel>sel</edgelabel>
+        </childnode>
+      </node>
+      <node id="8">
+        <label>faiss::IDSelector</label>
+        <link refid="structfaiss_1_1IDSelector"/>
+      </node>
+      <node id="4">
+        <label>faiss::InvertedListScannerStats</label>
+        <link refid="structfaiss_1_1InvertedListScannerStats"/>
+      </node>
+      <node id="2">
+        <label>faiss::ResultHandlerT&lt; C &gt;</label>
+        <link refid="structfaiss_1_1ResultHandlerT"/>
+        <childnode refid="3" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="3">
+        <label>faiss::ResultHandlerUnordered&lt; C::T, C::TI &gt;</label>
+        <link refid="structfaiss_1_1ResultHandlerUnordered"/>
+        <childnode refid="4" relation="usage">
+          <edgelabel>stats</edgelabel>
+        </childnode>
+      </node>
+      <node id="5">
+        <label>faiss::Top2BlockResultHandler&lt; C, use_sel &gt;</label>
+        <link refid="structfaiss_1_1Top2BlockResultHandler"/>
+        <childnode refid="6" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="1">
+        <label>faiss::Top2BlockResultHandler&lt; C, use_sel &gt;::SingleResultHandler</label>
+        <link refid="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler"/>
+        <childnode refid="2" relation="public-inheritance">
+        </childnode>
+        <childnode refid="5" relation="usage">
+          <edgelabel>hr</edgelabel>
+        </childnode>
+      </node>
+      <node id="6">
+        <label>faiss::TopkBlockResultHandler&lt; C, false &gt;</label>
+        <link refid="structfaiss_1_1TopkBlockResultHandler"/>
+        <childnode refid="7" relation="public-inheritance">
+        </childnode>
+      </node>
+    </collaborationgraph>
+    <location file="faiss/impl/ResultHandler.h" line="317" column="5" bodyfile="faiss/impl/ResultHandler.h" bodystart="317" bodyend="349"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a559ec6108006fa79e30045c906bda899" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>add_result</name></member>
+      <member refid="structfaiss_1_1ResultHandlerUnordered_1ab45ce5bc55959438c08d17c785c22320" prot="public" virt="pure-virtual" ambiguityscope="faiss::ResultHandlerT::"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>add_result</name></member>
+      <member refid="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a898ad050a814b07d8422b52ae1b82dd7" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>begin</name></member>
+      <member refid="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a7e97f5c7f1a88f946dafeb61d677720b" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>current_idx</name></member>
+      <member refid="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a79b2785927302af910805ed7ce5f1cc2" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>dis2</name></member>
+      <member refid="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a61e371050a7abc4fb85f66466466198f" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>end</name></member>
+      <member refid="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a6d34f07df17219e91c1f5d4c3ba42ef9" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>hr</name></member>
+      <member refid="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1a5018523881d5c5e4cf08b403609a6e20" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>ids2</name></member>
+      <member refid="structfaiss_1_1ResultHandlerT_1a03408188595f8f8a35a29b58c4fdfa0d" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>ResultHandlerT</name></member>
+      <member refid="structfaiss_1_1Top2BlockResultHandler_1_1SingleResultHandler_1ad545cfca6b95a5d00b8fc97099513121" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>SingleResultHandler</name></member>
+      <member refid="structfaiss_1_1ResultHandlerUnordered_1a4f036aa994636a558a6815ed4cb97015" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>stats</name></member>
+      <member refid="structfaiss_1_1ResultHandlerUnordered_1a1ada12ca763782120f2c1b8bc47c2584" prot="public" virt="non-virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>threshold</name></member>
+      <member refid="structfaiss_1_1ResultHandlerT_1a5547e43a22995bd449d279eb2536cc5a" prot="public" virt="virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>~ResultHandlerT</name></member>
+      <member refid="structfaiss_1_1ResultHandlerUnordered_1abdb19c231ff11313ea9eaf72d6dd3631" prot="public" virt="virtual"><scope>faiss::Top2BlockResultHandler::SingleResultHandler</scope><name>~ResultHandlerUnordered</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

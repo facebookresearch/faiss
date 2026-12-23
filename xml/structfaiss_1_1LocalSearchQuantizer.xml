@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1LocalSearchQuantizer" kind="struct" language="C++" prot="public">
     <compoundname>faiss::LocalSearchQuantizer</compoundname>
     <basecompoundref refid="structfaiss_1_1AdditiveQuantizer" prot="public" virt="non-virtual">faiss::AdditiveQuantizer</basecompoundref>
@@ -1478,7 +1478,7 @@
         <name>decode_64bit</name>
         <qualifiedname>faiss::AdditiveQuantizer::decode_64bit</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -1573,7 +1573,7 @@
         <name>knn_centroids_inner_product</name>
         <qualifiedname>faiss::AdditiveQuantizer::knn_centroids_inner_product</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -1581,7 +1581,7 @@
           <declname>xq</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>k</declname>
         </param>
         <param>
@@ -1589,7 +1589,7 @@
           <declname>distances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>labels</declname>
         </param>
         <briefdescription>
@@ -1637,7 +1637,7 @@
         <name>knn_centroids_L2</name>
         <qualifiedname>faiss::AdditiveQuantizer::knn_centroids_L2</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -1645,7 +1645,7 @@
           <declname>xq</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>k</declname>
         </param>
         <param>
@@ -1653,7 +1653,7 @@
           <declname>distances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>labels</declname>
         </param>
         <param>
@@ -1777,7 +1777,7 @@
 <para>Revisiting additive quantization Julieta Martinez, et al. ECCV 2016</para>
 <para>LSQ++: Lower running time and higher recall in multi-codebook quantization Julieta Martinez, et al. ECCV 2018</para>
 <para>This implementation is mostly translated from the Julia implementations by Julieta Martinez: (<ulink url="https://github.com/una-dinosauria/local-search-quantization">https://github.com/una-dinosauria/local-search-quantization</ulink>, <ulink url="https://github.com/una-dinosauria/Rayuela.jl">https://github.com/una-dinosauria/Rayuela.jl</ulink>)</para>
-<para>The trained codes are stored in <computeroutput>codebooks</computeroutput> which is called <computeroutput>centroids</computeroutput> in PQ and RQ. </para>
+<para>The trained codes are stored in <computeroutput><ref refid="structfaiss_1_1AdditiveQuantizer_1a1bd2810ad54fb243b666e56f5d505d3f" kindref="member">codebooks</ref></computeroutput> which is called <computeroutput>centroids</computeroutput> in PQ and RQ. </para>
     </detaileddescription>
     <inheritancegraph>
       <node id="2">
@@ -1798,10 +1798,6 @@
       </node>
     </inheritancegraph>
     <collaborationgraph>
-      <node id="9">
-        <label>faiss::MaybeOwnedVector&lt; uint8_t &gt;</label>
-        <link refid="structfaiss_1_1MaybeOwnedVector"/>
-      </node>
       <node id="2">
         <label>faiss::AdditiveQuantizer</label>
         <link refid="structfaiss_1_1AdditiveQuantizer"/>
@@ -1850,6 +1846,10 @@
         <childnode refid="10" relation="usage">
           <edgelabel>icm_encoder_factory</edgelabel>
         </childnode>
+      </node>
+      <node id="9">
+        <label>faiss::MaybeOwnedVector&lt; uint8_t &gt;</label>
+        <link refid="structfaiss_1_1MaybeOwnedVector"/>
       </node>
       <node id="3">
         <label>faiss::Quantizer</label>

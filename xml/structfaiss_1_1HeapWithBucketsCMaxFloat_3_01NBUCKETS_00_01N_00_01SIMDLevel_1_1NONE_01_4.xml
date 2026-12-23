@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1HeapWithBucketsCMaxFloat_3_01NBUCKETS_00_01N_00_01SIMDLevel_1_1NONE_01_4" kind="struct" language="C++" prot="public">
     <compoundname>faiss::HeapWithBucketsCMaxFloat&lt; NBUCKETS, N, SIMDLevel::NONE &gt;</compoundname>
     <templateparamlist>
@@ -47,7 +47,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/approx_topk/approx_topk.h" line="159" column="17" bodyfile="faiss/impl/approx_topk/approx_topk.h" bodystart="159" bodyend="166"/>
+        <location file="faiss/impl/approx_topk/approx_topk_types.h" line="85" column="17" bodyfile="faiss/impl/approx_topk/approx_topk_types.h" bodystart="85" bodyend="92"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1HeapWithBucketsCMaxFloat_3_01NBUCKETS_00_01N_00_01SIMDLevel_1_1NONE_01_4_1a0ca35c286120d453d22e1b1c0df95adb" prot="public" static="yes" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -85,14 +85,14 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/approx_topk/approx_topk.h" line="168" column="17" bodyfile="faiss/impl/approx_topk/approx_topk.h" bodystart="168" bodyend="177"/>
+        <location file="faiss/impl/approx_topk/approx_topk_types.h" line="94" column="17" bodyfile="faiss/impl/approx_topk/approx_topk_types.h" bodystart="94" bodyend="103"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/impl/approx_topk/approx_topk.h" line="158" column="1" bodyfile="faiss/impl/approx_topk/approx_topk.h" bodystart="158" bodyend="178"/>
+    <location file="faiss/impl/approx_topk/approx_topk_types.h" line="84" column="1" bodyfile="faiss/impl/approx_topk/approx_topk_types.h" bodystart="84" bodyend="104"/>
     <listofallmembers>
       <member refid="structfaiss_1_1HeapWithBucketsCMaxFloat_3_01NBUCKETS_00_01N_00_01SIMDLevel_1_1NONE_01_4_1a9e4e41200f8a43c76fa863a6d45004bd" prot="public" virt="non-virtual"><scope>faiss::HeapWithBucketsCMaxFloat&lt; NBUCKETS, N, SIMDLevel::NONE &gt;</scope><name>addn</name></member>
       <member refid="structfaiss_1_1HeapWithBucketsCMaxFloat_3_01NBUCKETS_00_01N_00_01SIMDLevel_1_1NONE_01_4_1a0ca35c286120d453d22e1b1c0df95adb" prot="public" virt="non-virtual"><scope>faiss::HeapWithBucketsCMaxFloat&lt; NBUCKETS, N, SIMDLevel::NONE &gt;</scope><name>bs_addn</name></member>

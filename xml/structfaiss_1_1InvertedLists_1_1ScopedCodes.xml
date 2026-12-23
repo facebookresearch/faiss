@@ -1,10 +1,10 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1InvertedLists_1_1ScopedCodes" kind="struct" language="C++" prot="public">
     <compoundname>faiss::InvertedLists::ScopedCodes</compoundname>
     <sectiondef kind="public-attrib">
       <memberdef kind="variable" id="structfaiss_1_1InvertedLists_1_1ScopedCodes_1a4b1977ab80c851569d5ca37eabc528c0" prot="public" static="no" mutable="no">
-        <type>const <ref refid="structfaiss_1_1InvertedLists" kindref="compound">InvertedLists</ref> *</type>
+        <type>const InvertedLists *</type>
         <definition>const InvertedLists* faiss::InvertedLists::ScopedCodes::il</definition>
         <argsstring></argsstring>
         <name>il</name>
@@ -54,7 +54,7 @@
         <name>ScopedCodes</name>
         <qualifiedname>faiss::InvertedLists::ScopedCodes::ScopedCodes</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1InvertedLists" kindref="compound">InvertedLists</ref> *</type>
+          <type>const InvertedLists *</type>
           <declname>il_</declname>
         </param>
         <param>
@@ -76,7 +76,7 @@
         <name>ScopedCodes</name>
         <qualifiedname>faiss::InvertedLists::ScopedCodes::ScopedCodes</qualifiedname>
         <param>
-          <type>const <ref refid="structfaiss_1_1InvertedLists" kindref="compound">InvertedLists</ref> *</type>
+          <type>const InvertedLists *</type>
           <declname>il_</declname>
         </param>
         <param>

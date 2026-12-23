@@ -1,16 +1,34 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1pq__code__distance" kind="namespace" language="C++">
     <compoundname>faiss::pq_code_distance</compoundname>
-    <innerclass refid="structfaiss_1_1pq__code__distance_1_1IVFPQScanner" prot="public">faiss::pq_code_distance::IVFPQScanner</innerclass>
+    <innerclass refid="structfaiss_1_1pq__code__distance_1_1QueryTables" prot="public">faiss::pq_code_distance::QueryTables</innerclass>
+    <innerclass refid="structfaiss_1_1pq__code__distance_1_1WrappedSearchResult" prot="public">faiss::pq_code_distance::WrappedSearchResult</innerclass>
     <innerclass refid="structfaiss_1_1pq__code__distance_1_1IVFPQScannerT" prot="public">faiss::pq_code_distance::IVFPQScannerT</innerclass>
-    <innerclass refid="structfaiss_1_1pq__code__distance_1_1PQCodeDistance" prot="public">faiss::pq_code_distance::PQCodeDistance</innerclass>
+    <innerclass refid="structfaiss_1_1pq__code__distance_1_1IVFPQScanner" prot="public">faiss::pq_code_distance::IVFPQScanner</innerclass>
     <innerclass refid="structfaiss_1_1pq__code__distance_1_1PQCodeDistanceScalar" prot="public">faiss::pq_code_distance::PQCodeDistanceScalar</innerclass>
     <innerclass refid="structfaiss_1_1pq__code__distance_1_1PQCodeDistanceScalar8" prot="public">faiss::pq_code_distance::PQCodeDistanceScalar8</innerclass>
     <innerclass refid="structfaiss_1_1pq__code__distance_1_1PQCodeDistanceScalar8Dist" prot="public">faiss::pq_code_distance::PQCodeDistanceScalar8Dist</innerclass>
+    <innerclass refid="structfaiss_1_1pq__code__distance_1_1PQCodeDistance" prot="public">faiss::pq_code_distance::PQCodeDistance</innerclass>
     <innerclass refid="structfaiss_1_1pq__code__distance_1_1PQDistanceComputer" prot="public">faiss::pq_code_distance::PQDistanceComputer</innerclass>
-    <innerclass refid="structfaiss_1_1pq__code__distance_1_1QueryTables" prot="public">faiss::pq_code_distance::QueryTables</innerclass>
-    <innerclass refid="structfaiss_1_1pq__code__distance_1_1WrappedSearchResult" prot="public">faiss::pq_code_distance::WrappedSearchResult</innerclass>
+    <sectiondef kind="var">
+      <memberdef kind="variable" id="IVFPQScanner__impl_8h_1a5ebff65e6d393f26ccf5cdb593ae512c" prot="public" static="no" constexpr="yes" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::pq_code_distance::kPQBlockMinCodes</definition>
+        <argsstring></argsstring>
+        <name>kPQBlockMinCodes</name>
+        <qualifiedname>faiss::pq_code_distance::kPQBlockMinCodes</qualifiedname>
+        <initializer>= 16</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Below this many codes, pq_distances_8bit_by_block is slower than the per-code kernel: each sum in memory waits for the store of the previous group of sub-quantizers. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="80" column="18" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="80" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
     <sectiondef kind="func">
       <memberdef kind="function" id="IVFPQScanner__impl_8h_1afb7581d9a2eccfec90e767a1d1500ca7" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -56,7 +74,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="82" column="6" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="82" bodyend="118"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="86" column="6" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="86" bodyend="122"/>
       </memberdef>
       <memberdef kind="function" id="IVFPQScanner__impl_8h_1ace0b9d251c207f412bc85ce02eb63543" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -93,7 +111,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="587" column="21" declfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" declline="587" declcolumn="21"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="590" column="21" declfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" declline="590" declcolumn="21"/>
       </memberdef>
       <memberdef kind="function" id="IVFPQScanner__impl_8h_1ac71fd8eb5fcd11e122ee350a5f1d9437" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <templateparamlist>
@@ -126,7 +144,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="594" column="28" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="594" bodyend="600"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="597" column="28" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="597" bodyend="603"/>
       </memberdef>
       <memberdef kind="function" id="IVFPQScanner__impl_8h_1a8b7d516c0e893c41329d32f46c52a7ea" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -158,7 +176,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="604" column="1" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="604" bodyend="655"/>
+        <location file="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" line="607" column="1" bodyfile="faiss/impl/pq_code_distance/IVFPQScanner_impl.h" bodystart="607" bodyend="658"/>
       </memberdef>
       <memberdef kind="function" id="pq__code__distance-avx2_8h_1a3f7e7a9be9cca31a8862257caa3c42b9" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -436,7 +454,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="195" column="13" bodyfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" bodystart="195" bodyend="203"/>
+        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="194" column="13" bodyfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" bodystart="194" bodyend="202"/>
       </memberdef>
       <memberdef kind="function" id="pq__code__distance-inl_8h_1a493d8a9b6a80f66e7e067b89c8ed4c5d" prot="public" static="no" constexpr="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -446,8 +464,8 @@
             <defname>SL</defname>
           </param>
         </templateparamlist>
-        <type>constexpr bool</type>
-        <definition>constexpr bool faiss::pq_code_distance::has_scalar_8bit_kernel</definition>
+        <type>bool</type>
+        <definition>bool faiss::pq_code_distance::has_scalar_8bit_kernel</definition>
         <argsstring>()</argsstring>
         <name>has_scalar_8bit_kernel</name>
         <qualifiedname>faiss::pq_code_distance::has_scalar_8bit_kernel</qualifiedname>
@@ -457,7 +475,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="206" column="16" bodyfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" bodystart="206" bodyend="208"/>
+        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="205" column="16" bodyfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" bodystart="205" bodyend="207"/>
       </memberdef>
       <memberdef kind="function" id="pq__code__distance-inl_8h_1ae074d865d432950d5d1196c379125ea3" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -490,7 +508,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="260" column="7" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="260" declcolumn="7"/>
+        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="259" column="7" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="259" declcolumn="7"/>
       </memberdef>
       <memberdef kind="function" id="pq__code__distance-inl_8h_1a3ad1ef996be0787ff9aa55d21e2c2cba" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -551,7 +569,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="266" column="6" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="266" declcolumn="6"/>
+        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="265" column="6" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="265" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="pq__code__distance-inl_8h_1abe61927878ed9cacf7871fa8f557b08a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>FAISS_API float</type>
@@ -578,7 +596,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="353" column="17" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="353" declcolumn="17"/>
+        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="352" column="17" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="352" declcolumn="17"/>
       </memberdef>
       <memberdef kind="function" id="pq__code__distance-inl_8h_1adcab48d9e39ee72a7c180f72ed4d048e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>FAISS_API void</type>
@@ -633,7 +651,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="360" column="16" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="360" declcolumn="16"/>
+        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="359" column="16" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="359" declcolumn="16"/>
       </memberdef>
       <memberdef kind="function" id="pq__code__distance-inl_8h_1a7f7dcedc5acc4f68dc6649f62a5b9fd9" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -686,7 +704,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="386" column="6" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="386" declcolumn="6"/>
+        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="385" column="6" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="385" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="pq__code__distance-inl_8h_1ac76218c21c10273e4f6bec79d7192151" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>FAISS_API void</type>
@@ -733,7 +751,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="398" column="16" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="398" declcolumn="16"/>
+        <location file="faiss/impl/pq_code_distance/pq_code_distance-inl.h" line="397" column="16" declfile="faiss/impl/pq_code_distance/pq_code_distance-inl.h" declline="397" declcolumn="16"/>
       </memberdef>
       <memberdef kind="function" id="pq__scan__impl_8h_1a7a4f9155a8bdf90b740912cf77c80aac" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>

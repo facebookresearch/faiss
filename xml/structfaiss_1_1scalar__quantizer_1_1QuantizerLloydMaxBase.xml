@@ -1,8 +1,10 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase" kind="struct" language="C++" prot="public">
     <compoundname>faiss::scalar_quantizer::QuantizerLloydMaxBase</compoundname>
     <basecompoundref refid="structfaiss_1_1ScalarQuantizer_1_1SQuantizer" prot="public" virt="non-virtual">faiss::ScalarQuantizer::SQuantizer</basecompoundref>
+    <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_011_00_01THE__LEVEL__TO__DISPATCH_01_4" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerLloydMax&lt; 1, THE_LEVEL_TO_DISPATCH &gt;</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerLloydMax&lt; NBits, SL &gt;</derivedcompoundref>
     <templateparamlist>
       <param>
@@ -18,8 +20,8 @@
     </templateparamlist>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a295a9d6e0692d0a47f88e6d89eb681bb" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr size_t</type>
-        <definition>constexpr size_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::kCentroidsCount</definition>
+        <type>size_t</type>
+        <definition>size_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::kCentroidsCount</definition>
         <argsstring></argsstring>
         <name>kCentroidsCount</name>
         <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase::kCentroidsCount</qualifiedname>
@@ -33,8 +35,8 @@
         <location file="faiss/impl/scalar_quantizer/quantizers.h" line="159" column="29" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="159" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a9faddd9bc4c463392dee7d7a5766df72" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr uint16_t</type>
-        <definition>constexpr uint16_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::kIndexMask</definition>
+        <type>uint16_t</type>
+        <definition>uint16_t faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;::kIndexMask</definition>
         <argsstring></argsstring>
         <name>kIndexMask</name>
         <qualifiedname>faiss::scalar_quantizer::QuantizerLloydMaxBase::kIndexMask</qualifiedname>
@@ -261,6 +263,18 @@
         <link refid="structfaiss_1_1ScalarQuantizer_1_1SQuantizer"/>
       </node>
       <node id="3">
+        <label>faiss::scalar_quantizer::QuantizerLloydMax&lt; 1, THE_LEVEL_TO_DISPATCH &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_011_00_01THE__LEVEL__TO__DISPATCH_01_4"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="4">
+        <label>faiss::scalar_quantizer::QuantizerLloydMax&lt; 8, THE_LEVEL_TO_DISPATCH &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax_3_018_00_01THE__LEVEL__TO__DISPATCH_01_4"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="5">
         <label>faiss::scalar_quantizer::QuantizerLloydMax&lt; NBits, SL &gt;</label>
         <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMax"/>
         <childnode refid="1" relation="public-inheritance">

@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="namespacefaiss_1_1cppcontrib_1_1_0d133141223003307377037137033302123051361220376065" kind="namespace" language="C++">
+    <compoundname>faiss::cppcontrib</compoundname>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/cppcontrib/sa_decode/Level2-neon-inl.h" line="21" column="1"/>
+  </compounddef>
+</doxygen>

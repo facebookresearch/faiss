@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="Dataset_8h" kind="file" language="C++">
     <compoundname>Dataset.h</compoundname>
     <includes refid="Index_8h" local="no">faiss/Index.h</includes>
@@ -36,7 +36,7 @@
         </childnode>
         <childnode refid="4" relation="include">
         </childnode>
-        <childnode refid="17" relation="include">
+        <childnode refid="19" relation="include">
         </childnode>
       </node>
       <node id="7">
@@ -46,7 +46,7 @@
         </childnode>
         <childnode refid="13" relation="include">
         </childnode>
-        <childnode refid="15" relation="include">
+        <childnode refid="17" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
         </childnode>
@@ -54,7 +54,7 @@
         </childnode>
         <childnode refid="10" relation="include">
         </childnode>
-        <childnode refid="16" relation="include">
+        <childnode refid="18" relation="include">
         </childnode>
       </node>
       <node id="8">
@@ -74,15 +74,22 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="14" relation="include">
         </childnode>
+        <childnode refid="15" relation="include">
+        </childnode>
         <childnode refid="4" relation="include">
         </childnode>
         <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
         </childnode>
       </node>
       <node id="14">
         <label>atomic</label>
       </node>
       <node id="15">
+        <label>cerrno</label>
+      </node>
+      <node id="17">
         <label>cinttypes</label>
       </node>
       <node id="4">
@@ -97,14 +104,17 @@
       <node id="9">
         <label>exception</label>
       </node>
-      <node id="16">
+      <node id="18">
         <label>limits</label>
       </node>
-      <node id="17">
+      <node id="19">
         <label>memory</label>
       </node>
       <node id="10">
         <label>string</label>
+      </node>
+      <node id="16">
+        <label>type_traits</label>
       </node>
       <node id="11">
         <label>utility</label>
@@ -155,7 +165,7 @@
 <codeline lineno="13"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;memory&gt;</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="14"><highlight class="normal"></highlight></codeline>
 <codeline lineno="15"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
-<codeline lineno="16" refid="namespacefaiss_1_1gpu" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">gpu<sp/>{</highlight></codeline>
+<codeline lineno="16" refid="namespacefaiss_1_1gpu" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss_1_1gpu" kindref="compound">gpu</ref><sp/>{</highlight></codeline>
 <codeline lineno="17"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" kindref="compound">GpuResourcesProvider</ref>;</highlight></codeline>
 <codeline lineno="18"><highlight class="normal"></highlight></codeline>
 <codeline lineno="19"><highlight class="normal"></highlight><highlight class="keyword">enum<sp/>class</highlight><highlight class="normal"><sp/>BBQCodeLayout<sp/>{</highlight></codeline>
@@ -199,54 +209,54 @@
 <codeline lineno="57"><highlight class="comment"><sp/>*<sp/>finish.<sp/>Moving<sp/>an<sp/>owning<sp/>Dataset<sp/>preserves<sp/>its<sp/>allocation<sp/>and<sp/>existing</highlight></codeline>
 <codeline lineno="58"><highlight class="comment"><sp/>*<sp/>borrowed<sp/>views.</highlight></codeline>
 <codeline lineno="59"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="60" refid="classfaiss_1_1gpu_1_1Dataset" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref><sp/>{</highlight></codeline>
+<codeline lineno="60" refid="classfaiss_1_1gpu_1_1Dataset" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal">Dataset<sp/>{</highlight></codeline>
 <codeline lineno="61"><highlight class="normal"><sp/><sp/><sp/></highlight><highlight class="keyword">public</highlight><highlight class="normal">:</highlight></codeline>
 <codeline lineno="62"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">enum<sp/>class</highlight><highlight class="normal"><sp/>Layout<sp/>{<sp/>Standard,<sp/>Padded,<sp/>BBQ<sp/>};</highlight></codeline>
 <codeline lineno="63"><highlight class="normal"></highlight></codeline>
-<codeline lineno="64"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">~Dataset</ref>();</highlight></codeline>
-<codeline lineno="65"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref>(<ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref>&amp;&amp;)<sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal">;</highlight></codeline>
-<codeline lineno="66"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref>&amp;<sp/>operator=(<ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref>&amp;&amp;)<sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal">;</highlight></codeline>
-<codeline lineno="67"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref>(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref>&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
-<codeline lineno="68"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref>&amp;<sp/>operator=(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref>&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="64"><highlight class="normal"><sp/><sp/><sp/><sp/>~Dataset();</highlight></codeline>
+<codeline lineno="65"><highlight class="normal"><sp/><sp/><sp/><sp/>Dataset(Dataset&amp;&amp;)<sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="66"><highlight class="normal"><sp/><sp/><sp/><sp/>Dataset&amp;<sp/>operator=(Dataset&amp;&amp;)<sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="67"><highlight class="normal"><sp/><sp/><sp/><sp/>Dataset(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Dataset&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="68"><highlight class="normal"><sp/><sp/><sp/><sp/>Dataset&amp;<sp/>operator=(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Dataset&amp;)<sp/>=<sp/></highlight><highlight class="keyword">delete</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="69"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="70"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Borrow<sp/>host<sp/>storage.<sp/>rowStride<sp/>must<sp/>be<sp/>at<sp/>least<sp/>dim.</highlight></codeline>
-<codeline lineno="71" refid="classfaiss_1_1gpu_1_1Dataset_1ad7a15482649a59ca440c3c923142c032" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1ad7a15482649a59ca440c3c923142c032" kindref="member">viewHost</ref>(</highlight></codeline>
+<codeline lineno="70"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Borrow<sp/>host<sp/>storage.<sp/>rowStride<sp/>must<sp/>be<sp/>at<sp/>least<sp/>dim.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="71" refid="classfaiss_1_1gpu_1_1Dataset_1ad7a15482649a59ca440c3c923142c032" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/>Dataset<sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1ad7a15482649a59ca440c3c923142c032" kindref="member">viewHost</ref>(</highlight></codeline>
 <codeline lineno="72"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/>data,</highlight></codeline>
-<codeline lineno="73"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>numRows,</highlight></codeline>
+<codeline lineno="73"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>numRows,</highlight></codeline>
 <codeline lineno="74"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>dim,</highlight></codeline>
 <codeline lineno="75"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>NumericType<sp/>numericType,</highlight></codeline>
-<codeline lineno="76"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>rowStride);</highlight></codeline>
+<codeline lineno="76"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>rowStride);</highlight></codeline>
 <codeline lineno="77"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="78"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Borrow<sp/>storage<sp/>accessible<sp/>on<sp/>device.<sp/>A<sp/>Standard<sp/>view<sp/>can<sp/>also<sp/>be</highlight></codeline>
 <codeline lineno="79"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>CAGRA-compatible<sp/>when<sp/>its<sp/>physical<sp/>stride<sp/>and<sp/>alignment<sp/>satisfy<sp/>padding.</highlight></codeline>
-<codeline lineno="80"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>When<sp/>used<sp/>by<sp/>CAGRA,<sp/>elements<sp/>between<sp/>dim<sp/>and<sp/>rowStride<sp/>must<sp/>be<sp/>zero.</highlight></codeline>
-<codeline lineno="81" refid="classfaiss_1_1gpu_1_1Dataset_1af754dc936d27fb6389c84c83a2e11bb1" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1af754dc936d27fb6389c84c83a2e11bb1" kindref="member">viewDevice</ref>(</highlight></codeline>
+<codeline lineno="80"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>When<sp/>used<sp/>by<sp/>CAGRA,<sp/>elements<sp/>between<sp/>dim<sp/>and<sp/>rowStride<sp/>must<sp/>be<sp/>zero.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="81" refid="classfaiss_1_1gpu_1_1Dataset_1af754dc936d27fb6389c84c83a2e11bb1" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/>Dataset<sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1af754dc936d27fb6389c84c83a2e11bb1" kindref="member">viewDevice</ref>(</highlight></codeline>
 <codeline lineno="82"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/>data,</highlight></codeline>
-<codeline lineno="83"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>numRows,</highlight></codeline>
+<codeline lineno="83"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>numRows,</highlight></codeline>
 <codeline lineno="84"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>dim,</highlight></codeline>
 <codeline lineno="85"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>NumericType<sp/>numericType,</highlight></codeline>
-<codeline lineno="86"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>rowStride,</highlight></codeline>
+<codeline lineno="86"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>rowStride,</highlight></codeline>
 <codeline lineno="87"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>device);</highlight></codeline>
 <codeline lineno="88"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="89"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Borrow<sp/>CAGRA-compatible<sp/>device<sp/>storage<sp/>without<sp/>copying.<sp/>The<sp/>base<sp/>address</highlight></codeline>
 <codeline lineno="90"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>must<sp/>be<sp/>16-byte<sp/>aligned<sp/>and<sp/>rowStride<sp/>must<sp/>equal<sp/>dim<sp/>rounded<sp/>up<sp/>to<sp/>a</highlight></codeline>
 <codeline lineno="91"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>16-byte<sp/>row<sp/>width.<sp/>The<sp/>caller<sp/>must<sp/>zero<sp/>elements<sp/>between<sp/>dim<sp/>and</highlight></codeline>
-<codeline lineno="92"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>rowStride,<sp/>including<sp/>for<sp/>compatible<sp/>Standard<sp/>views<sp/>used<sp/>by<sp/>CAGRA.</highlight></codeline>
-<codeline lineno="93" refid="classfaiss_1_1gpu_1_1Dataset_1aaea35478c3be899068586c6625ef23fc" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1aaea35478c3be899068586c6625ef23fc" kindref="member">viewDevicePadded</ref>(</highlight></codeline>
+<codeline lineno="92"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>rowStride,<sp/>including<sp/>for<sp/>compatible<sp/>Standard<sp/>views<sp/>used<sp/>by<sp/>CAGRA.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="93" refid="classfaiss_1_1gpu_1_1Dataset_1aaea35478c3be899068586c6625ef23fc" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/>Dataset<sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1aaea35478c3be899068586c6625ef23fc" kindref="member">viewDevicePadded</ref>(</highlight></codeline>
 <codeline lineno="94"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/>data,</highlight></codeline>
-<codeline lineno="95"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>numRows,</highlight></codeline>
+<codeline lineno="95"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>numRows,</highlight></codeline>
 <codeline lineno="96"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>dim,</highlight></codeline>
 <codeline lineno="97"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>NumericType<sp/>numericType,</highlight></codeline>
-<codeline lineno="98"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>rowStride,</highlight></codeline>
+<codeline lineno="98"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>rowStride,</highlight></codeline>
 <codeline lineno="99"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>device);</highlight></codeline>
 <codeline lineno="100"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="101"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Borrow<sp/>one<sp/>symmetric<sp/>or<sp/>two<sp/>asymmetric<sp/>BBQ<sp/>quantizers<sp/>without<sp/>copying</highlight></codeline>
 <codeline lineno="102"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>their<sp/>buffers.<sp/>Both<sp/>quantizers<sp/>describe<sp/>the<sp/>same<sp/>vectors,<sp/>numeric<sp/>type,</highlight></codeline>
 <codeline lineno="103"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>and<sp/>metric.<sp/>BBQ<sp/>supports<sp/>NN-descent<sp/>graph<sp/>construction;<sp/>attach<sp/>dense</highlight></codeline>
-<codeline lineno="104"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>padded<sp/>storage<sp/>with<sp/>CAGRA<sp/>updateDataset<sp/>before<sp/>searching.</highlight></codeline>
-<codeline lineno="105" refid="classfaiss_1_1gpu_1_1Dataset_1ab80b09bc5f9d38122bc9347bec71752a" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1ab80b09bc5f9d38122bc9347bec71752a" kindref="member">viewDeviceBBQ</ref>(</highlight></codeline>
+<codeline lineno="104"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>padded<sp/>storage<sp/>with<sp/>CAGRA<sp/>updateDataset<sp/>before<sp/>searching.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="105" refid="classfaiss_1_1gpu_1_1Dataset_1ab80b09bc5f9d38122bc9347bec71752a" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/>Dataset<sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1ab80b09bc5f9d38122bc9347bec71752a" kindref="member">viewDeviceBBQ</ref>(</highlight></codeline>
 <codeline lineno="106"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1gpu_1_1BBQQuantizer" kindref="compound">BBQQuantizer</ref>&amp;<sp/>source,</highlight></codeline>
-<codeline lineno="107"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>numRows,</highlight></codeline>
+<codeline lineno="107"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>numRows,</highlight></codeline>
 <codeline lineno="108"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>dim,</highlight></codeline>
 <codeline lineno="109"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>NumericType<sp/>numericType,</highlight></codeline>
 <codeline lineno="110"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>device,</highlight></codeline>
@@ -258,18 +268,18 @@
 <codeline lineno="116"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>zeroes<sp/>padding<sp/>asynchronously<sp/>on<sp/>the<sp/>resource&apos;s<sp/>stream.<sp/>Source<sp/>data<sp/>must</highlight></codeline>
 <codeline lineno="117"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>be<sp/>ready<sp/>on<sp/>that<sp/>stream<sp/>and<sp/>stay<sp/>alive<sp/>and<sp/>unchanged<sp/>until<sp/>copying</highlight></codeline>
 <codeline lineno="118"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>finishes.<sp/>Order<sp/>subsequent<sp/>use<sp/>on<sp/>that<sp/>stream.<sp/>Retains<sp/>the<sp/>resources</highlight></codeline>
-<codeline lineno="119"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>needed<sp/>to<sp/>release<sp/>the<sp/>allocation.</highlight></codeline>
-<codeline lineno="120" refid="classfaiss_1_1gpu_1_1Dataset_1a0b1c5ef746689bde846f68bf1dc86a0f" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1a0b1c5ef746689bde846f68bf1dc86a0f" kindref="member">makeDevicePadded</ref>(</highlight></codeline>
+<codeline lineno="119"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>needed<sp/>to<sp/>release<sp/>the<sp/>allocation.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="120" refid="classfaiss_1_1gpu_1_1Dataset_1a0b1c5ef746689bde846f68bf1dc86a0f" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static</highlight><highlight class="normal"><sp/>Dataset<sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1a0b1c5ef746689bde846f68bf1dc86a0f" kindref="member">makeDevicePadded</ref>(</highlight></codeline>
 <codeline lineno="121"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" kindref="compound">GpuResourcesProvider</ref>*<sp/>resources,</highlight></codeline>
-<codeline lineno="122"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref>&amp;<sp/>source,</highlight></codeline>
+<codeline lineno="122"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Dataset&amp;<sp/>source,</highlight></codeline>
 <codeline lineno="123"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>device);</highlight></codeline>
 <codeline lineno="124"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="125"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Dense<sp/>storage<sp/>only;<sp/>BBQ<sp/>has<sp/>separate<sp/>code<sp/>and<sp/>correction<sp/>buffers.</highlight></codeline>
-<codeline lineno="126" refid="classfaiss_1_1gpu_1_1Dataset_1a75784ff66e256cf7c3dd2cc2a5406bda" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1a75784ff66e256cf7c3dd2cc2a5406bda" kindref="member">getData</ref>()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
-<codeline lineno="127"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/>getNumRows()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="125"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Dense<sp/>storage<sp/>only;<sp/>BBQ<sp/>has<sp/>separate<sp/>code<sp/>and<sp/>correction<sp/>buffers.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="126" refid="classfaiss_1_1gpu_1_1Dataset_1a75784ff66e256cf7c3dd2cc2a5406bda" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1a75784ff66e256cf7c3dd2cc2a5406bda" kindref="member">getData</ref>()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="127"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>getNumRows()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="128"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>getDim()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="129"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Dense<sp/>storage<sp/>only,<sp/>in<sp/>elements.</highlight></codeline>
-<codeline lineno="130" refid="classfaiss_1_1gpu_1_1Dataset_1a9441348f16c3fa87ed0f7257657fd50d" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1a9441348f16c3fa87ed0f7257657fd50d" kindref="member">getRowStride</ref>()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="129"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Dense<sp/>storage<sp/>only,<sp/>in<sp/>elements.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="130" refid="classfaiss_1_1gpu_1_1Dataset_1a9441348f16c3fa87ed0f7257657fd50d" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1a9441348f16c3fa87ed0f7257657fd50d" kindref="member">getRowStride</ref>()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="131"><highlight class="normal"><sp/><sp/><sp/><sp/>NumericType<sp/>getNumericType()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="132"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>getDevice()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;<sp/></highlight><highlight class="comment">//<sp/>-1<sp/>for<sp/>host<sp/>storage</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="133"><highlight class="normal"><sp/><sp/><sp/><sp/>Layout<sp/>getLayout()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
@@ -278,25 +288,25 @@
 <codeline lineno="136"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="137"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Reports<sp/>dense<sp/>device<sp/>residency,<sp/>alignment,<sp/>and<sp/>exact<sp/>required<sp/>row</highlight></codeline>
 <codeline lineno="138"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>stride.<sp/>Returns<sp/>false<sp/>for<sp/>BBQ.<sp/>Does<sp/>not<sp/>inspect<sp/>padding<sp/>values;<sp/>zero</highlight></codeline>
-<codeline lineno="139"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>padding<sp/>is<sp/>a<sp/>caller<sp/>contract.</highlight></codeline>
-<codeline lineno="140" refid="classfaiss_1_1gpu_1_1Dataset_1aba66ca7a3a66ff39f27ba4e0bef8e0ec" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1aba66ca7a3a66ff39f27ba4e0bef8e0ec" kindref="member">isCagraCompatible</ref>()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="139"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>padding<sp/>is<sp/>a<sp/>caller<sp/>contract.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="140" refid="classfaiss_1_1gpu_1_1Dataset_1aba66ca7a3a66ff39f27ba4e0bef8e0ec" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1aba66ca7a3a66ff39f27ba4e0bef8e0ec" kindref="member">isCagraCompatible</ref>()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="141"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="142"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Create<sp/>a<sp/>non-owning<sp/>view<sp/>of<sp/>the<sp/>same<sp/>storage<sp/>by<sp/>copying<sp/>its<sp/>metadata.</highlight></codeline>
-<codeline lineno="143"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Does<sp/>not<sp/>retain<sp/>ownership<sp/>of<sp/>the<sp/>backing<sp/>allocation.</highlight></codeline>
-<codeline lineno="144" refid="classfaiss_1_1gpu_1_1Dataset_1a296f1a54a40143d07571d378170659c4" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1a296f1a54a40143d07571d378170659c4" kindref="member">view</ref>()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="143"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Does<sp/>not<sp/>retain<sp/>ownership<sp/>of<sp/>the<sp/>backing<sp/>allocation.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="144" refid="classfaiss_1_1gpu_1_1Dataset_1a296f1a54a40143d07571d378170659c4" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>Dataset<sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1a296f1a54a40143d07571d378170659c4" kindref="member">view</ref>()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="145"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
 <codeline lineno="146"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Copy<sp/>dense<sp/>logical<sp/>columns<sp/>into<sp/>packed<sp/>host<sp/>storage.<sp/>destination<sp/>must</highlight></codeline>
 <codeline lineno="147"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>have<sp/>numRows<sp/>*<sp/>dim<sp/>*<sp/>sizeof(element)<sp/>bytes.<sp/>Completes<sp/>all<sp/>device<sp/>work</highlight></codeline>
 <codeline lineno="148"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>using<sp/>the<sp/>source<sp/>device<sp/>before<sp/>copying<sp/>and<sp/>returns<sp/>with<sp/>the<sp/>host<sp/>data</highlight></codeline>
-<codeline lineno="149"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>ready.</highlight></codeline>
-<codeline lineno="150" refid="classfaiss_1_1gpu_1_1Dataset_1add8dac5286b0894c94f6f4608f01c1e2" refkind="member"><highlight class="comment"></highlight><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1add8dac5286b0894c94f6f4608f01c1e2" kindref="member">copyToHost</ref>(</highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/>destination)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="149"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>ready.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="150" refid="classfaiss_1_1gpu_1_1Dataset_1add8dac5286b0894c94f6f4608f01c1e2" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset_1add8dac5286b0894c94f6f4608f01c1e2" kindref="member">copyToHost</ref>(</highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/>destination)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="151"><highlight class="normal"></highlight></codeline>
 <codeline lineno="152"><highlight class="normal"><sp/><sp/><sp/></highlight><highlight class="keyword">private</highlight><highlight class="normal">:</highlight></codeline>
 <codeline lineno="153"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keyword">typename</highlight><highlight class="normal">&gt;</highlight></codeline>
-<codeline lineno="154"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">friend</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal"><ref refid="classfaiss_1_1gpu_1_1CuvsCagra" kindref="compound">CuvsCagra</ref>;</highlight></codeline>
+<codeline lineno="154"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">friend</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">class<sp/></highlight><highlight class="normal">CuvsCagra;</highlight></codeline>
 <codeline lineno="155"><highlight class="normal"></highlight></codeline>
 <codeline lineno="156"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">Impl;</highlight></codeline>
-<codeline lineno="157"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/><ref refid="classfaiss_1_1gpu_1_1Dataset" kindref="compound">Dataset</ref>(std::unique_ptr&lt;Impl&gt;<sp/>impl);</highlight></codeline>
+<codeline lineno="157"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">explicit</highlight><highlight class="normal"><sp/>Dataset(std::unique_ptr&lt;Impl&gt;<sp/>impl);</highlight></codeline>
 <codeline lineno="158"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Impl&amp;<sp/>getImpl()<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="159"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1gpu_1_1BBQQuantizer" kindref="compound">BBQQuantizer</ref>*<sp/>getBBQQuantizer(</highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>secondary)<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal">;</highlight></codeline>
 <codeline lineno="160"><highlight class="normal"><sp/><sp/><sp/><sp/>std::unique_ptr&lt;Impl&gt;<sp/>impl_;</highlight></codeline>

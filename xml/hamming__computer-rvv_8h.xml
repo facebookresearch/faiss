@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="hamming__computer-rvv_8h" kind="file" language="C++">
     <compoundname>hamming_computer-rvv.h</compoundname>
     <includes refid="hamming__computer-generic_8h" local="no">faiss/utils/hamming_distance/hamming_computer-generic.h</includes>
@@ -9,9 +9,13 @@
         <link refid="platform__macros_8h_source"/>
         <childnode refid="9" relation="include">
         </childnode>
+        <childnode refid="10" relation="include">
+        </childnode>
         <childnode refid="7" relation="include">
         </childnode>
-        <childnode refid="10" relation="include">
+        <childnode refid="11" relation="include">
+        </childnode>
+        <childnode refid="12" relation="include">
         </childnode>
       </node>
       <node id="4">
@@ -25,9 +29,9 @@
         </childnode>
         <childnode refid="8" relation="include">
         </childnode>
-        <childnode refid="11" relation="include">
+        <childnode refid="13" relation="include">
         </childnode>
-        <childnode refid="12" relation="include">
+        <childnode refid="14" relation="include">
         </childnode>
       </node>
       <node id="2">
@@ -48,18 +52,18 @@
         <childnode refid="4" relation="include">
         </childnode>
       </node>
-      <node id="11">
+      <node id="13">
         <label>faiss/utils/popcount.h</label>
         <link refid="popcount_8h_source"/>
         <childnode refid="7" relation="include">
         </childnode>
       </node>
-      <node id="12">
+      <node id="14">
         <label>faiss/utils/simd_levels.h</label>
         <link refid="simd__levels_8h_source"/>
         <childnode refid="7" relation="include">
         </childnode>
-        <childnode refid="13" relation="include">
+        <childnode refid="15" relation="include">
         </childnode>
         <childnode refid="8" relation="include">
         </childnode>
@@ -70,17 +74,23 @@
       <node id="5">
         <label>cassert</label>
       </node>
+      <node id="10">
+        <label>cerrno</label>
+      </node>
       <node id="6">
         <label>cstddef</label>
       </node>
       <node id="7">
         <label>cstdint</label>
       </node>
-      <node id="10">
+      <node id="11">
         <label>cstdio</label>
       </node>
-      <node id="13">
+      <node id="15">
         <label>string</label>
+      </node>
+      <node id="12">
+        <label>type_traits</label>
       </node>
     </incdepgraph>
     <innernamespace refid="namespacefaiss">faiss</innernamespace>
@@ -88,9 +98,10 @@
       <memberdef kind="define" id="hamming__computer-rvv_8h_1aa71541874135099ffe5709c921cc9dc8" prot="public" static="no">
         <name>FAISS_INHERIT_HAMMING_RVV</name>
         <param><defname>Class</defname></param>
-        <initializer>    template &lt;&gt;                                                               \
-    struct Class##_tpl&lt;SIMDLevel::RISCV_RVV&gt; : Class##_tpl&lt;SIMDLevel::NONE&gt; { \
-        using Class##_tpl&lt;SIMDLevel::NONE&gt;::Class##_tpl;                      \
+        <initializer>    template &lt;&gt;                                                             \
+    struct Class##_tpl&lt;SIMDLevel::RISCV_RVV&gt;                                \
+            : detail::Class##_scalar&lt;SIMDLevel::RISCV_RVV&gt; {                \
+        using detail::Class##_scalar&lt;SIMDLevel::RISCV_RVV&gt;::Class##_scalar; \
     }</initializer>
         <briefdescription>
         </briefdescription>
@@ -98,7 +109,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming_distance/hamming_computer-rvv.h" line="19" column="9" bodyfile="faiss/utils/hamming_distance/hamming_computer-rvv.h" bodystart="19" bodyend="23"/>
+        <location file="faiss/utils/hamming_distance/hamming_computer-rvv.h" line="19" column="9" bodyfile="faiss/utils/hamming_distance/hamming_computer-rvv.h" bodystart="19" bodyend="24"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -124,27 +135,28 @@
 <codeline lineno="16"><highlight class="normal"></highlight></codeline>
 <codeline lineno="17"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
 <codeline lineno="18"><highlight class="normal"></highlight></codeline>
-<codeline lineno="19"><highlight class="normal"></highlight><highlight class="preprocessor">#define<sp/>FAISS_INHERIT_HAMMING_RVV(Class)<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>\</highlight></codeline>
-<codeline lineno="20"><highlight class="preprocessor"><sp/><sp/><sp/><sp/>template<sp/>&lt;&gt;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>\</highlight></codeline>
-<codeline lineno="21"><highlight class="preprocessor"><sp/><sp/><sp/><sp/>struct<sp/>Class##_tpl&lt;SIMDLevel::RISCV_RVV&gt;<sp/>:<sp/>Class##_tpl&lt;SIMDLevel::NONE&gt;<sp/>{<sp/>\</highlight></codeline>
-<codeline lineno="22"><highlight class="preprocessor"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>using<sp/>Class##_tpl&lt;SIMDLevel::NONE&gt;::Class##_tpl;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>\</highlight></codeline>
-<codeline lineno="23"><highlight class="preprocessor"><sp/><sp/><sp/><sp/>}</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="24"><highlight class="normal"></highlight></codeline>
-<codeline lineno="25"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(HammingComputer16);</highlight></codeline>
-<codeline lineno="26"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(HammingComputer20);</highlight></codeline>
-<codeline lineno="27"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(HammingComputer32);</highlight></codeline>
-<codeline lineno="28"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(HammingComputer64);</highlight></codeline>
-<codeline lineno="29"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(HammingComputerDefault);</highlight></codeline>
-<codeline lineno="30"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(GenHammingComputer8);</highlight></codeline>
-<codeline lineno="31"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(GenHammingComputer16);</highlight></codeline>
-<codeline lineno="32"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(GenHammingComputer32);</highlight></codeline>
-<codeline lineno="33"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(GenHammingComputerM8);</highlight></codeline>
-<codeline lineno="34"><highlight class="normal"></highlight></codeline>
-<codeline lineno="35"><highlight class="normal"></highlight><highlight class="preprocessor">#undef<sp/>FAISS_INHERIT_HAMMING_RVV</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="36"><highlight class="normal"></highlight></codeline>
-<codeline lineno="37"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="38"><highlight class="normal"></highlight></codeline>
-<codeline lineno="39"><highlight class="normal"></highlight><highlight class="preprocessor">#endif</highlight></codeline>
+<codeline lineno="19"><highlight class="normal"></highlight><highlight class="preprocessor">#define<sp/>FAISS_INHERIT_HAMMING_RVV(Class)<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>\</highlight></codeline>
+<codeline lineno="20"><highlight class="preprocessor"><sp/><sp/><sp/><sp/>template<sp/>&lt;&gt;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>\</highlight></codeline>
+<codeline lineno="21"><highlight class="preprocessor"><sp/><sp/><sp/><sp/>struct<sp/>Class##_tpl&lt;SIMDLevel::RISCV_RVV&gt;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>\</highlight></codeline>
+<codeline lineno="22"><highlight class="preprocessor"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>:<sp/>detail::Class##_scalar&lt;SIMDLevel::RISCV_RVV&gt;<sp/>{<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>\</highlight></codeline>
+<codeline lineno="23"><highlight class="preprocessor"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>using<sp/>detail::Class##_scalar&lt;SIMDLevel::RISCV_RVV&gt;::Class##_scalar;<sp/>\</highlight></codeline>
+<codeline lineno="24"><highlight class="preprocessor"><sp/><sp/><sp/><sp/>}</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="25"><highlight class="normal"></highlight></codeline>
+<codeline lineno="26"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(HammingComputer16);</highlight></codeline>
+<codeline lineno="27"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(HammingComputer20);</highlight></codeline>
+<codeline lineno="28"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(HammingComputer32);</highlight></codeline>
+<codeline lineno="29"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(HammingComputer64);</highlight></codeline>
+<codeline lineno="30"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(HammingComputerDefault);</highlight></codeline>
+<codeline lineno="31"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(GenHammingComputer8);</highlight></codeline>
+<codeline lineno="32"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(GenHammingComputer16);</highlight></codeline>
+<codeline lineno="33"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(GenHammingComputer32);</highlight></codeline>
+<codeline lineno="34"><highlight class="normal">FAISS_INHERIT_HAMMING_RVV(GenHammingComputerM8);</highlight></codeline>
+<codeline lineno="35"><highlight class="normal"></highlight></codeline>
+<codeline lineno="36"><highlight class="normal"></highlight><highlight class="preprocessor">#undef<sp/>FAISS_INHERIT_HAMMING_RVV</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="37"><highlight class="normal"></highlight></codeline>
+<codeline lineno="38"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="39"><highlight class="normal"></highlight></codeline>
+<codeline lineno="40"><highlight class="normal"></highlight><highlight class="preprocessor">#endif</highlight></codeline>
     </programlisting>
     <location file="faiss/utils/hamming_distance/hamming_computer-rvv.h"/>
   </compounddef>

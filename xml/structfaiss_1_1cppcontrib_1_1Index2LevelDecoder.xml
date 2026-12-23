@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder" kind="struct" language="C++" prot="public">
     <compoundname>faiss::cppcontrib::Index2LevelDecoder</compoundname>
     <includes refid="Level2-inl_8h" local="no">Level2-inl.h</includes>
@@ -33,9 +33,10 @@
       </param>
     </templateparamlist>
     <sectiondef kind="public-type">
-      <memberdef kind="typedef" id="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a8246e2a8a9f0acbde2b30a03133386d3" prot="public" static="no">
+      <memberdef kind="typedef" id="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a8273e55bffb8b51a67e902b6404d8781" prot="public" static="no">
         <type>typename <ref refid="structfaiss_1_1cppcontrib_1_1detail_1_1CoarseBitType" kindref="compound">detail::CoarseBitType</ref>&lt; COARSE_BITS &gt;::bit_type</type>
-        <definition>using faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::coarse_storage_type =  typename detail::CoarseBitType&lt;COARSE_BITS&gt;::bit_type</definition>
+        <definition>using faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::coarse_storage_type = 
+            typename detail::CoarseBitType&lt;COARSE_BITS&gt;::bit_type</definition>
         <argsstring></argsstring>
         <name>coarse_storage_type</name>
         <qualifiedname>faiss::cppcontrib::Index2LevelDecoder::coarse_storage_type</qualifiedname>
@@ -45,12 +46,12 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/cppcontrib/sa_decode/Level2-inl.h" line="63" column="5" bodyfile="faiss/cppcontrib/sa_decode/Level2-inl.h" bodystart="64" bodyend="-1"/>
+        <location file="faiss/cppcontrib/sa_decode/Level2-inl.h" line="63" column="5" bodyfile="faiss/cppcontrib/sa_decode/Level2-inl.h" bodystart="63" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-static-attrib">
       <memberdef kind="variable" id="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a882e1c47862b17e80950460ccbfbe715" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr intptr_t</type>
+        <type>intptr_t</type>
         <definition>static constexpr intptr_t faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::dim</definition>
         <argsstring></argsstring>
         <name>dim</name>
@@ -65,7 +66,7 @@
         <location file="faiss/cppcontrib/sa_decode/Level2-avx2-inl.h" line="1885" column="31" bodyfile="faiss/cppcontrib/sa_decode/Level2-avx2-inl.h" bodystart="1885" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1aa2d15439ad8d9db007e34c5d0fde6c0a" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr intptr_t</type>
+        <type>intptr_t</type>
         <definition>static constexpr intptr_t faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::coarseSize</definition>
         <argsstring></argsstring>
         <name>coarseSize</name>
@@ -80,7 +81,7 @@
         <location file="faiss/cppcontrib/sa_decode/Level2-avx2-inl.h" line="1886" column="31" bodyfile="faiss/cppcontrib/sa_decode/Level2-avx2-inl.h" bodystart="1886" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a2f76231cb246817f9efa065153e249bf" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr intptr_t</type>
+        <type>intptr_t</type>
         <definition>static constexpr intptr_t faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::fineSize</definition>
         <argsstring></argsstring>
         <name>fineSize</name>
@@ -95,7 +96,7 @@
         <location file="faiss/cppcontrib/sa_decode/Level2-avx2-inl.h" line="1887" column="31" bodyfile="faiss/cppcontrib/sa_decode/Level2-avx2-inl.h" bodystart="1887" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a572d7d4eca017ddbfe0373c896150a8a" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr intptr_t</type>
+        <type>intptr_t</type>
         <definition>static constexpr intptr_t faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::coarseBits</definition>
         <argsstring></argsstring>
         <name>coarseBits</name>
@@ -110,7 +111,7 @@
         <location file="faiss/cppcontrib/sa_decode/Level2-avx2-inl.h" line="1888" column="31" bodyfile="faiss/cppcontrib/sa_decode/Level2-avx2-inl.h" bodystart="1888" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a5670b07e2e4ea47538ce78094baa5d87" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr intptr_t</type>
+        <type>intptr_t</type>
         <definition>static constexpr intptr_t faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::fineBits</definition>
         <argsstring></argsstring>
         <name>fineBits</name>
@@ -125,8 +126,8 @@
         <location file="faiss/cppcontrib/sa_decode/Level2-avx2-inl.h" line="1889" column="31" bodyfile="faiss/cppcontrib/sa_decode/Level2-avx2-inl.h" bodystart="1889" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a07fd20a739aba8c9d09f4bdeca52e503" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr intptr_t</type>
-        <definition>constexpr intptr_t faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::COARSE_TABLE_BYTES</definition>
+        <type>intptr_t</type>
+        <definition>intptr_t faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::COARSE_TABLE_BYTES</definition>
         <argsstring></argsstring>
         <name>COARSE_TABLE_BYTES</name>
         <qualifiedname>faiss::cppcontrib::Index2LevelDecoder::COARSE_TABLE_BYTES</qualifiedname>
@@ -140,8 +141,8 @@
         <location file="faiss/cppcontrib/sa_decode/Level2-inl.h" line="65" column="31" bodyfile="faiss/cppcontrib/sa_decode/Level2-inl.h" bodystart="65" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a0aabe1865f48d3b32c887c1c33cb0f4b" prot="public" static="yes" constexpr="yes" mutable="no">
-        <type>constexpr intptr_t</type>
-        <definition>constexpr intptr_t faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::FINE_TABLE_BYTES</definition>
+        <type>intptr_t</type>
+        <definition>intptr_t faiss::cppcontrib::Index2LevelDecoder&lt; DIM, COARSE_SIZE, FINE_SIZE, COARSE_BITS, FINE_BITS &gt;::FINE_TABLE_BYTES</definition>
         <argsstring></argsstring>
         <name>FINE_TABLE_BYTES</name>
         <qualifiedname>faiss::cppcontrib::Index2LevelDecoder::FINE_TABLE_BYTES</qualifiedname>
@@ -995,7 +996,7 @@
       <member refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a5b6fdcdbacf5264a1404d1c19cb615e4" prot="public" virt="non-virtual"><scope>faiss::cppcontrib::Index2LevelDecoder</scope><name>accum</name></member>
       <member refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1afdde05380d694a2cad899861501bffa8" prot="public" virt="non-virtual"><scope>faiss::cppcontrib::Index2LevelDecoder</scope><name>accum</name></member>
       <member refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1ad632bafbb0c924d0e193cf5bab73ab3e" prot="public" virt="non-virtual"><scope>faiss::cppcontrib::Index2LevelDecoder</scope><name>accum</name></member>
-      <member refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a8246e2a8a9f0acbde2b30a03133386d3" prot="public" virt="non-virtual"><scope>faiss::cppcontrib::Index2LevelDecoder</scope><name>coarse_storage_type</name></member>
+      <member refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a8273e55bffb8b51a67e902b6404d8781" prot="public" virt="non-virtual"><scope>faiss::cppcontrib::Index2LevelDecoder</scope><name>coarse_storage_type</name></member>
       <member refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a07fd20a739aba8c9d09f4bdeca52e503" prot="public" virt="non-virtual"><scope>faiss::cppcontrib::Index2LevelDecoder</scope><name>COARSE_TABLE_BYTES</name></member>
       <member refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1a572d7d4eca017ddbfe0373c896150a8a" prot="public" virt="non-virtual"><scope>faiss::cppcontrib::Index2LevelDecoder</scope><name>coarseBits</name></member>
       <member refid="structfaiss_1_1cppcontrib_1_1Index2LevelDecoder_1aa2d15439ad8d9db007e34c5d0fde6c0a" prot="public" virt="non-virtual"><scope>faiss::cppcontrib::Index2LevelDecoder</scope><name>coarseSize</name></member>

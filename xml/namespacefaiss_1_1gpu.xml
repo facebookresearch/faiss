@@ -1,59 +1,62 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1gpu" kind="namespace" language="C++">
     <compoundname>faiss::gpu</compoundname>
-    <innerclass refid="structfaiss_1_1gpu_1_1AllNeighborsCagraConfig" prot="public">faiss::gpu::AllNeighborsCagraConfig</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1AllocInfo" prot="public">faiss::gpu::AllocInfo</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1AllocRequest" prot="public">faiss::gpu::AllocRequest</innerclass>
     <innerclass refid="structfaiss_1_1gpu_1_1BBQQuantizer" prot="public">faiss::gpu::BBQQuantizer</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1CpuTimer" prot="public">faiss::gpu::CpuTimer</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1CublasHandleScope" prot="public">faiss::gpu::CublasHandleScope</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1CudaEvent" prot="public">faiss::gpu::CudaEvent</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1CuvsCagra" prot="public">faiss::gpu::CuvsCagra</innerclass>
     <innerclass refid="classfaiss_1_1gpu_1_1Dataset" prot="public">faiss::gpu::Dataset</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1DeviceScope" prot="public">faiss::gpu::DeviceScope</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuClonerOptions" prot="public">faiss::gpu::GpuClonerOptions</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuDistanceParams" prot="public">faiss::gpu::GpuDistanceParams</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuIcmEncoder" prot="public">faiss::gpu::GpuIcmEncoder</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIcmEncoderFactory" prot="public">faiss::gpu::GpuIcmEncoderFactory</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndex" prot="public">faiss::gpu::GpuIndex</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexBinaryCagra" prot="public">faiss::gpu::GpuIndexBinaryCagra</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexBinaryFlat" prot="public">faiss::gpu::GpuIndexBinaryFlat</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexBinaryFlatConfig" prot="public">faiss::gpu::GpuIndexBinaryFlatConfig</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexCagra" prot="public">faiss::gpu::GpuIndexCagra</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexCagraConfig" prot="public">faiss::gpu::GpuIndexCagraConfig</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexConfig" prot="public">faiss::gpu::GpuIndexConfig</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexFlat" prot="public">faiss::gpu::GpuIndexFlat</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexFlatConfig" prot="public">faiss::gpu::GpuIndexFlatConfig</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexFlatIP" prot="public">faiss::gpu::GpuIndexFlatIP</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexFlatL2" prot="public">faiss::gpu::GpuIndexFlatL2</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexIVF" prot="public">faiss::gpu::GpuIndexIVF</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexIVFConfig" prot="public">faiss::gpu::GpuIndexIVFConfig</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexIVFFlat" prot="public">faiss::gpu::GpuIndexIVFFlat</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexIVFFlatConfig" prot="public">faiss::gpu::GpuIndexIVFFlatConfig</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexIVFPQ" prot="public">faiss::gpu::GpuIndexIVFPQ</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexIVFPQConfig" prot="public">faiss::gpu::GpuIndexIVFPQConfig</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexIVFScalarQuantizer" prot="public">faiss::gpu::GpuIndexIVFScalarQuantizer</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexIVFScalarQuantizerConfig" prot="public">faiss::gpu::GpuIndexIVFScalarQuantizerConfig</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuMemoryReservation" prot="public">faiss::gpu::GpuMemoryReservation</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuMultipleClonerOptions" prot="public">faiss::gpu::GpuMultipleClonerOptions</innerclass>
     <innerclass refid="structfaiss_1_1gpu_1_1GpuParameterSpace" prot="public">faiss::gpu::GpuParameterSpace</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1GpuProgressiveDimIndexFactory" prot="public">faiss::gpu::GpuProgressiveDimIndexFactory</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuResources" prot="public">faiss::gpu::GpuResources</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" prot="public">faiss::gpu::GpuResourcesProvider</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1GpuResourcesProviderFromInstance" prot="public">faiss::gpu::GpuResourcesProviderFromInstance</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1IndexWrapper" prot="public">faiss::gpu::IndexWrapper</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig" prot="public">faiss::gpu::IVFPQBuildCagraConfig</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1IVFPQSearchCagraConfig" prot="public">faiss::gpu::IVFPQSearchCagraConfig</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1KernelTimer" prot="public">faiss::gpu::KernelTimer</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1SearchParametersCagra" prot="public">faiss::gpu::SearchParametersCagra</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1StackDeviceMemory" prot="public">faiss::gpu::StackDeviceMemory</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1StandardGpuResources" prot="public">faiss::gpu::StandardGpuResources</innerclass>
-    <innerclass refid="classfaiss_1_1gpu_1_1StandardGpuResourcesImpl" prot="public">faiss::gpu::StandardGpuResourcesImpl</innerclass>
-    <innerclass refid="structfaiss_1_1gpu_1_1TestIDSelectorStruct" prot="public">faiss::gpu::TestIDSelectorStruct</innerclass>
     <innerclass refid="structfaiss_1_1gpu_1_1ToCPUCloner" prot="public">faiss::gpu::ToCPUCloner</innerclass>
     <innerclass refid="structfaiss_1_1gpu_1_1ToGpuCloner" prot="public">faiss::gpu::ToGpuCloner</innerclass>
     <innerclass refid="structfaiss_1_1gpu_1_1ToGpuClonerMultiple" prot="public">faiss::gpu::ToGpuClonerMultiple</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuProgressiveDimIndexFactory" prot="public">faiss::gpu::GpuProgressiveDimIndexFactory</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuClonerOptions" prot="public">faiss::gpu::GpuClonerOptions</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuMultipleClonerOptions" prot="public">faiss::gpu::GpuMultipleClonerOptions</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuDistanceParams" prot="public">faiss::gpu::GpuDistanceParams</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuIcmEncoder" prot="public">faiss::gpu::GpuIcmEncoder</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIcmEncoderFactory" prot="public">faiss::gpu::GpuIcmEncoderFactory</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexConfig" prot="public">faiss::gpu::GpuIndexConfig</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndex" prot="public">faiss::gpu::GpuIndex</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexBinaryCagra" prot="public">faiss::gpu::GpuIndexBinaryCagra</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexBinaryFlatConfig" prot="public">faiss::gpu::GpuIndexBinaryFlatConfig</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexBinaryFlat" prot="public">faiss::gpu::GpuIndexBinaryFlat</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1CuvsCagra" prot="public">faiss::gpu::CuvsCagra</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1IVFPQBuildCagraConfig" prot="public">faiss::gpu::IVFPQBuildCagraConfig</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1IVFPQSearchCagraConfig" prot="public">faiss::gpu::IVFPQSearchCagraConfig</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1AllNeighborsCagraConfig" prot="public">faiss::gpu::AllNeighborsCagraConfig</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexCagraConfig" prot="public">faiss::gpu::GpuIndexCagraConfig</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1SearchParametersCagra" prot="public">faiss::gpu::SearchParametersCagra</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexCagra" prot="public">faiss::gpu::GpuIndexCagra</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexFlatConfig" prot="public">faiss::gpu::GpuIndexFlatConfig</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexFlat" prot="public">faiss::gpu::GpuIndexFlat</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexFlatL2" prot="public">faiss::gpu::GpuIndexFlatL2</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexFlatIP" prot="public">faiss::gpu::GpuIndexFlatIP</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexIVFConfig" prot="public">faiss::gpu::GpuIndexIVFConfig</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexIVF" prot="public">faiss::gpu::GpuIndexIVF</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexIVFFlatConfig" prot="public">faiss::gpu::GpuIndexIVFFlatConfig</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexIVFFlat" prot="public">faiss::gpu::GpuIndexIVFFlat</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexIVFPQConfig" prot="public">faiss::gpu::GpuIndexIVFPQConfig</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexIVFPQ" prot="public">faiss::gpu::GpuIndexIVFPQ</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuIndexIVFScalarQuantizerConfig" prot="public">faiss::gpu::GpuIndexIVFScalarQuantizerConfig</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuIndexIVFScalarQuantizer" prot="public">faiss::gpu::GpuIndexIVFScalarQuantizer</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1AllocInfo" prot="public">faiss::gpu::AllocInfo</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1AllocRequest" prot="public">faiss::gpu::AllocRequest</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuMemoryReservation" prot="public">faiss::gpu::GpuMemoryReservation</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuResources" prot="public">faiss::gpu::GpuResources</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" prot="public">faiss::gpu::GpuResourcesProvider</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1GpuResourcesProviderFromInstance" prot="public">faiss::gpu::GpuResourcesProviderFromInstance</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansParams" prot="public">faiss::gpu::GpuOptimalKMeansParams</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansCombiner" prot="public">faiss::gpu::GpuOptimalKMeansCombiner</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1GpuOptimalKMeansBlockLoader" prot="public">faiss::gpu::GpuOptimalKMeansBlockLoader</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1IndexWrapper" prot="public">faiss::gpu::IndexWrapper</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1StandardGpuResourcesImpl" prot="public">faiss::gpu::StandardGpuResourcesImpl</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1StandardGpuResources" prot="public">faiss::gpu::StandardGpuResources</innerclass>
+    <innerclass refid="structfaiss_1_1gpu_1_1TestIDSelectorStruct" prot="public">faiss::gpu::TestIDSelectorStruct</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1DeviceScope" prot="public">faiss::gpu::DeviceScope</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1CublasHandleScope" prot="public">faiss::gpu::CublasHandleScope</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1CudaEvent" prot="public">faiss::gpu::CudaEvent</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1StackDeviceMemory" prot="public">faiss::gpu::StackDeviceMemory</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1KernelTimer" prot="public">faiss::gpu::KernelTimer</innerclass>
+    <innerclass refid="classfaiss_1_1gpu_1_1CpuTimer" prot="public">faiss::gpu::CpuTimer</innerclass>
     <innernamespace refid="namespacefaiss_1_1gpu_1_1utils">faiss::gpu::utils</innernamespace>
     <sectiondef kind="enum">
       <memberdef kind="enum" id="namespacefaiss_1_1gpu_1a7cc8419f31f2cacf1db6f3fb4977eda6" prot="public" static="no" strong="yes">
@@ -383,7 +386,7 @@
           <name>Other</name>
           <initializer>= 0</initializer>
           <briefdescription>
-<para>Unknown allocation type or miscellaneous (not currently categorized) </para>
+<para>Unknown allocation type or miscellaneous (not currently categorized). </para>
           </briefdescription>
           <detaileddescription>
           </detaileddescription>
@@ -430,7 +433,7 @@
           <briefdescription>
           </briefdescription>
           <detaileddescription>
-<para><ref refid="classfaiss_1_1gpu_1_1StandardGpuResources" kindref="compound">StandardGpuResources</ref> implementation specific types When using <ref refid="classfaiss_1_1gpu_1_1StandardGpuResources" kindref="compound">StandardGpuResources</ref>, temporary memory allocations (<ref refid="namespacefaiss_1_1gpu_1a308a493158ec240731ef7f87029fbd67a3cbdb1d642f55fc4c351b62f6f259f76" kindref="member">MemorySpace::Temporary</ref>) come out of a stack region of memory that is allocated up front for each gpu (e.g., 1.5 GiB upon initialization). This allocation by <ref refid="classfaiss_1_1gpu_1_1StandardGpuResources" kindref="compound">StandardGpuResources</ref> is marked with this AllocType. </para>
+<para><ref refid="classfaiss_1_1gpu_1_1StandardGpuResources" kindref="compound">StandardGpuResources</ref> implementation specific types When using <ref refid="classfaiss_1_1gpu_1_1StandardGpuResources" kindref="compound">StandardGpuResources</ref>, temporary memory allocations (<ref refid="namespacefaiss_1_1gpu_1a308a493158ec240731ef7f87029fbd67a3cbdb1d642f55fc4c351b62f6f259f76" kindref="member">MemorySpace::Temporary</ref>) come out of a stack region of memory that is allocated up front for each gpu (e.g., 1.5 GiB upon initialization). This allocation by <ref refid="classfaiss_1_1gpu_1_1StandardGpuResources" kindref="compound">StandardGpuResources</ref> is marked with this <ref refid="namespacefaiss_1_1gpu_1a7038aea27b7026c4b0b4a7afeb1ba437" kindref="member">AllocType</ref>. </para>
           </detaileddescription>
         </enumvalue>
         <enumvalue id="namespacefaiss_1_1gpu_1a7038aea27b7026c4b0b4a7afeb1ba437adeddb60bbeb3d0fd449dc5473bfbae74" prot="public">
@@ -439,7 +442,7 @@
           <briefdescription>
           </briefdescription>
           <detaileddescription>
-<para>When using <ref refid="classfaiss_1_1gpu_1_1StandardGpuResources" kindref="compound">StandardGpuResources</ref>, any <ref refid="namespacefaiss_1_1gpu_1a308a493158ec240731ef7f87029fbd67a3cbdb1d642f55fc4c351b62f6f259f76" kindref="member">MemorySpace::Temporary</ref> allocations that cannot be satisfied within the TemporaryMemoryBuffer region fall back to calling cudaMalloc which are sized to just the request at hand. These &quot;overflow&quot; temporary allocations are marked with this AllocType. </para>
+<para>When using <ref refid="classfaiss_1_1gpu_1_1StandardGpuResources" kindref="compound">StandardGpuResources</ref>, any <ref refid="namespacefaiss_1_1gpu_1a308a493158ec240731ef7f87029fbd67a3cbdb1d642f55fc4c351b62f6f259f76" kindref="member">MemorySpace::Temporary</ref> allocations that cannot be satisfied within the TemporaryMemoryBuffer region fall back to calling cudaMalloc which are sized to just the request at hand. These &quot;overflow&quot; temporary allocations are marked with this <ref refid="namespacefaiss_1_1gpu_1a7038aea27b7026c4b0b4a7afeb1ba437" kindref="member">AllocType</ref>. </para>
           </detaileddescription>
         </enumvalue>
         <briefdescription>
@@ -467,7 +470,7 @@
           <name>Device</name>
           <initializer>= 1</initializer>
           <briefdescription>
-<para>Managed using cudaMalloc/cudaFree (typical GPU device memory) </para>
+<para>Managed using cudaMalloc/cudaFree (typical GPU device memory). </para>
           </briefdescription>
           <detaileddescription>
           </detaileddescription>
@@ -752,7 +755,7 @@
           <declname>vectorsRowMajor</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>numVectors</declname>
         </param>
         <param>
@@ -764,7 +767,7 @@
           <declname>queriesRowMajor</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>numQueries</declname>
         </param>
         <param>
@@ -780,7 +783,7 @@
           <declname>outDistances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>outIndices</declname>
         </param>
         <briefdescription>
@@ -879,7 +882,7 @@
           <declname>t</declname>
         </param>
         <briefdescription>
-<para>Convert an AllocType to string. </para>
+<para>Convert an <ref refid="namespacefaiss_1_1gpu_1a7038aea27b7026c4b0b4a7afeb1ba437" kindref="member">AllocType</ref> to string. </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -898,7 +901,7 @@
           <declname>s</declname>
         </param>
         <briefdescription>
-<para>Convert a MemorySpace to string. </para>
+<para>Convert a <ref refid="namespacefaiss_1_1gpu_1a308a493158ec240731ef7f87029fbd67" kindref="member">MemorySpace</ref> to string. </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -1166,6 +1169,79 @@
         </inbodydescription>
         <location file="faiss/gpu/impl/InterleavedCodes.h" line="50" column="13" declfile="faiss/gpu/impl/InterleavedCodes.h" declline="50" declcolumn="13"/>
       </memberdef>
+      <memberdef kind="function" id="namespacefaiss_1_1gpu_1a3e62f248ce1a70a080e6224f01aa286c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>size_t</type>
+        <definition>size_t faiss::gpu::gpu_optimal_kmeans_shared_bytes</definition>
+        <argsstring>()</argsstring>
+        <name>gpu_optimal_kmeans_shared_bytes</name>
+        <qualifiedname>faiss::gpu::gpu_optimal_kmeans_shared_bytes</qualifiedname>
+        <briefdescription>
+<para>shared memory per block needed by the combination kernels </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="55" column="8" declfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" declline="55" declcolumn="8"/>
+      </memberdef>
+      <memberdef kind="function" id="namespacefaiss_1_1gpu_1aed69bb393c629133d4353a209bcac107" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool faiss::gpu::gpu_optimal_kmeans_supported</definition>
+        <argsstring>(int device)</argsstring>
+        <name>gpu_optimal_kmeans_supported</name>
+        <qualifiedname>faiss::gpu::gpu_optimal_kmeans_supported</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>device</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Whether the GPU can run the combination kernels: they need <ref refid="namespacefaiss_1_1gpu_1a3e62f248ce1a70a080e6224f01aa286c" kindref="member">gpu_optimal_kmeans_shared_bytes()</ref> of shared memory per block (85 KB: compute capability 8.0 or later). The other functions of this file run on any GPU. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="61" column="6" declfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" declline="61" declcolumn="6"/>
+      </memberdef>
+      <memberdef kind="function" id="namespacefaiss_1_1gpu_1af8fe5c831219bf2dc29bf50ac7934d1e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::gpu::gpu_optimal_kmeans_cost1</definition>
+        <argsstring>(GpuResourcesProvider *prov, int device, const OptimalKMeansCost1 &amp;gen, int L, uint64_t blk, float *out)</argsstring>
+        <name>gpu_optimal_kmeans_cost1</name>
+        <qualifiedname>faiss::gpu::gpu_optimal_kmeans_cost1</qualifiedname>
+        <param>
+          <type><ref refid="classfaiss_1_1gpu_1_1GpuResourcesProvider" kindref="compound">GpuResourcesProvider</ref> *</type>
+          <declname>prov</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>device</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1OptimalKMeansCost1" kindref="compound">OptimalKMeansCost1</ref> &amp;</type>
+          <declname>gen</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>L</declname>
+        </param>
+        <param>
+          <type>uint64_t</type>
+          <declname>blk</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>out</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>T1 of the 2^L groups (blk &lt;&lt; L) | z, written to out (device), computed on the GPU with the double operations of <ref refid="structfaiss_1_1OptimalKMeansCost1" kindref="compound">OptimalKMeansCost1</ref>, so the result is the same as on the CPU. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" line="147" column="6" declfile="faiss/gpu/impl/optimal_kmeans/GpuOptimalKMeans.h" declline="147" declcolumn="6"/>
+      </memberdef>
       <memberdef kind="function" id="namespacefaiss_1_1gpu_1a515c8e59be866b46dc43041c138022f7" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::gpu::ivfOffsetToUserIndex</definition>
@@ -1173,15 +1249,15 @@
         <name>ivfOffsetToUserIndex</name>
         <qualifiedname>faiss::gpu::ivfOffsetToUserIndex</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>indices</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>numLists</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>queries</declname>
         </param>
         <param>
@@ -1189,7 +1265,7 @@
           <declname>k</declname>
         </param>
         <param>
-          <type>const std::vector&lt; std::vector&lt; <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> &gt; &gt; &amp;</type>
+          <type>const std::vector&lt; std::vector&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt; &gt; &amp;</type>
           <declname>listOffsetToUserIndex</declname>
         </param>
         <briefdescription>
@@ -1507,7 +1583,7 @@
           <declname>refDist</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">faiss::idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">faiss::idx_t</ref> *</type>
           <declname>refInd</declname>
         </param>
         <param>
@@ -1515,7 +1591,7 @@
           <declname>testDist</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">faiss::idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">faiss::idx_t</ref> *</type>
           <declname>testInd</declname>
         </param>
         <param>
@@ -1751,7 +1827,7 @@
         <location file="faiss/gpu/utils/CuvsUtils.h" line="63" column="6" declfile="faiss/gpu/utils/CuvsUtils.h" declline="63" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="namespacefaiss_1_1gpu_1a3cc563a7cb538b461187b53cc29188ac" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+        <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
         <definition>idx_t faiss::gpu::inplaceGatherFilteredRows</definition>
         <argsstring>(GpuResources *res, Tensor&lt; float, 2, true &gt; &amp;vecs, Tensor&lt; idx_t, 1, true &gt; &amp;indices)</argsstring>
         <name>inplaceGatherFilteredRows</name>
@@ -1765,7 +1841,7 @@
           <declname>vecs</declname>
         </param>
         <param>
-          <type>Tensor&lt; <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref>, 1, true &gt; &amp;</type>
+          <type>Tensor&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>, 1, true &gt; &amp;</type>
           <declname>indices</declname>
         </param>
         <briefdescription>
@@ -1792,7 +1868,7 @@
           <declname>src</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>dst</declname>
         </param>
         <param>
@@ -1800,13 +1876,13 @@
           <declname>count</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <briefdescription>
         </briefdescription>
         <detaileddescription>
-<para>Copy uint32_t indices to idx_t, replacing any index &gt;= n with -1. cuVS CAGRA returns sentinel values (e.g. INT32_MAX) for result slots where filtered search couldn&apos;t find a valid neighbor. </para>
+<para>Copy uint32_t indices to <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref>, replacing any index &gt;= n with -1. cuVS CAGRA returns sentinel values (e.g. INT32_MAX) for result slots where filtered search couldn&apos;t find a valid neighbor. </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
@@ -1868,7 +1944,7 @@
         <name>profilerStart</name>
         <qualifiedname>faiss::gpu::profilerStart</qualifiedname>
         <briefdescription>
-<para>Starts the CUDA profiler (exposed via SWIG) </para>
+<para>Starts the CUDA profiler (exposed via SWIG). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -1883,7 +1959,7 @@
         <name>profilerStop</name>
         <qualifiedname>faiss::gpu::profilerStop</qualifiedname>
         <briefdescription>
-<para>Stops the CUDA profiler (exposed via SWIG) </para>
+<para>Stops the CUDA profiler (exposed via SWIG). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -1966,7 +2042,7 @@
         <name>getMaxThreadsCurrentDevice</name>
         <qualifiedname>faiss::gpu::getMaxThreadsCurrentDevice</qualifiedname>
         <briefdescription>
-<para>Equivalent to getMaxThreads(getCurrentDevice()) </para>
+<para>Equivalent to getMaxThreads(getCurrentDevice()). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -2000,7 +2076,7 @@
         <name>getMaxGridCurrentDevice</name>
         <qualifiedname>faiss::gpu::getMaxGridCurrentDevice</qualifiedname>
         <briefdescription>
-<para>Equivalent to getMaxGrid(getCurrentDevice()) </para>
+<para>Equivalent to getMaxGrid(getCurrentDevice()). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -2034,7 +2110,7 @@
         <name>getMaxSharedMemPerBlockCurrentDevice</name>
         <qualifiedname>faiss::gpu::getMaxSharedMemPerBlockCurrentDevice</qualifiedname>
         <briefdescription>
-<para>Equivalent to getMaxSharedMemPerBlock(getCurrentDevice()) </para>
+<para>Equivalent to getMaxSharedMemPerBlock(getCurrentDevice()). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -2122,7 +2198,7 @@
         <name>getFullUnifiedMemSupportCurrentDevice</name>
         <qualifiedname>faiss::gpu::getFullUnifiedMemSupportCurrentDevice</qualifiedname>
         <briefdescription>
-<para>Equivalent to getFullUnifiedMemSupport(getCurrentDevice()) </para>
+<para>Equivalent to getFullUnifiedMemSupport(getCurrentDevice()). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -2156,7 +2232,7 @@
         <name>getTensorCoreSupportCurrentDevice</name>
         <qualifiedname>faiss::gpu::getTensorCoreSupportCurrentDevice</qualifiedname>
         <briefdescription>
-<para>Equivalent to getTensorCoreSupport(getCurrentDevice()) </para>
+<para>Equivalent to getTensorCoreSupport(getCurrentDevice()). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -2190,7 +2266,7 @@
         <name>getWarpSizeCurrentDevice</name>
         <qualifiedname>faiss::gpu::getWarpSizeCurrentDevice</qualifiedname>
         <briefdescription>
-<para>Equivalent to getWarpSize(getCurrentDevice()) </para>
+<para>Equivalent to getWarpSize(getCurrentDevice()). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -2224,7 +2300,7 @@
         <name>getFreeMemoryCurrentDevice</name>
         <qualifiedname>faiss::gpu::getFreeMemoryCurrentDevice</qualifiedname>
         <briefdescription>
-<para>Equivalent to getFreeMemory(getCurrentDevice()) </para>
+<para>Equivalent to getFreeMemory(getCurrentDevice()). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>

@@ -1,9 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1IndexShardsTemplate" kind="struct" language="C++" prot="public">
     <compoundname>faiss::IndexShardsTemplate</compoundname>
     <basecompoundref refid="classfaiss_1_1ThreadedIndex" prot="public" virt="non-virtual">faiss::ThreadedIndex&lt; IndexT &gt;</basecompoundref>
-    <derivedcompoundref refid="structfaiss_1_1IndexShardsIVF" prot="public" virt="non-virtual">faiss::IndexShardsIVF</derivedcompoundref>
     <includes refid="IndexShards_8h" local="no">IndexShards.h</includes>
     <templateparamlist>
       <param>
@@ -123,7 +122,7 @@
         <name>IndexShardsTemplate</name>
         <qualifiedname>faiss::IndexShardsTemplate::IndexShardsTemplate</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>d</declname>
         </param>
         <param>
@@ -202,7 +201,7 @@
           <declname>index</declname>
         </param>
         <briefdescription>
-<para>Alias for <ref refid="classfaiss_1_1ThreadedIndex_1a9a11a672369d48f45cf1dd1bfe0dad87" kindref="member">addIndex()</ref> </para>
+<para>Alias for <ref refid="classfaiss_1_1ThreadedIndex_1a9a11a672369d48f45cf1dd1bfe0dad87" kindref="member">addIndex()</ref>. </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -221,7 +220,7 @@
           <declname>index</declname>
         </param>
         <briefdescription>
-<para>Alias for <ref refid="classfaiss_1_1ThreadedIndex_1a21604d6b8b8d42e6cc78c26e85564027" kindref="member">removeIndex()</ref> </para>
+<para>Alias for <ref refid="classfaiss_1_1ThreadedIndex_1a21604d6b8b8d42e6cc78c26e85564027" kindref="member">removeIndex()</ref>. </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -236,7 +235,7 @@
         <name>add</name>
         <qualifiedname>faiss::IndexShardsTemplate::add</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -259,7 +258,7 @@
         <name>add_with_ids</name>
         <qualifiedname>faiss::IndexShardsTemplate::add_with_ids</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -267,7 +266,7 @@
           <declname>x</declname>
         </param>
         <param>
-          <type>const <ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>xids</declname>
         </param>
         <briefdescription>
@@ -292,7 +291,7 @@
         <name>search</name>
         <qualifiedname>faiss::IndexShardsTemplate::search</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -300,7 +299,7 @@
           <declname>x</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>k</declname>
         </param>
         <param>
@@ -308,7 +307,7 @@
           <declname>distances</declname>
         </param>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref> *</type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>labels</declname>
         </param>
         <param>
@@ -331,7 +330,7 @@
         <name>train</name>
         <qualifiedname>faiss::IndexShardsTemplate::train</qualifiedname>
         <param>
-          <type><ref refid="namespacefaiss_1ad95f6ecce1dcddede15df19a5b17adf6" kindref="member">idx_t</ref></type>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
           <declname>n</declname>
         </param>
         <param>
@@ -515,7 +514,7 @@
           <declname>i</declname>
         </param>
         <briefdescription>
-<para>Returns the i-th sub-index (const version) </para>
+<para>Returns the i-th sub-index (const version). </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
@@ -626,12 +625,6 @@
     <inheritancegraph>
       <node id="3">
         <label>IndexT</label>
-      </node>
-      <node id="4">
-        <label>faiss::IndexShardsIVF&lt; Index &gt;</label>
-        <link refid="structfaiss_1_1IndexShardsIVF"/>
-        <childnode refid="1" relation="public-inheritance">
-        </childnode>
       </node>
       <node id="1">
         <label>faiss::IndexShardsTemplate&lt; IndexT &gt;</label>

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="structfaiss_1_1BitstringReader" kind="struct" language="C++" prot="public">
     <compoundname>faiss::BitstringReader</compoundname>
     <sectiondef kind="public-attrib">
@@ -85,7 +85,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/hamming.h" line="101" column="14" bodyfile="faiss/utils/hamming-inl.h" bodystart="44" bodyend="69"/>
+        <location file="faiss/utils/hamming.h" line="101" column="14" bodyfile="faiss/utils/hamming-inl.h" bodystart="44" bodyend="72"/>
       </memberdef>
     </sectiondef>
     <briefdescription>

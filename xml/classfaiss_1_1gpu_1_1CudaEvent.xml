@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8' standalone='no'?>
-<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.9.8" xml:lang="en-US">
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="classfaiss_1_1gpu_1_1CudaEvent" kind="class" language="C++" prot="public">
     <compoundname>faiss::gpu::CudaEvent</compoundname>
     <sectiondef kind="private-attrib">
@@ -50,7 +50,7 @@
         <name>CudaEvent</name>
         <qualifiedname>faiss::gpu::CudaEvent::CudaEvent</qualifiedname>
         <param>
-          <type>const <ref refid="classfaiss_1_1gpu_1_1CudaEvent" kindref="compound">CudaEvent</ref> &amp;</type>
+          <type>const CudaEvent &amp;</type>
           <declname>event</declname>
         </param>
         <briefdescription>
@@ -68,7 +68,7 @@
         <name>CudaEvent</name>
         <qualifiedname>faiss::gpu::CudaEvent::CudaEvent</qualifiedname>
         <param>
-          <type><ref refid="classfaiss_1_1gpu_1_1CudaEvent" kindref="compound">CudaEvent</ref> &amp;&amp;</type>
+          <type>CudaEvent &amp;&amp;</type>
           <declname>event</declname>
         </param>
         <briefdescription>
@@ -142,13 +142,13 @@
         <location file="faiss/gpu/utils/DeviceUtils.h" line="144" column="10"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1CudaEvent_1abd1fe2e8b9152442bc154f66f5a227e3" prot="public" static="no" const="no" explicit="no" inline="no" noexcept="yes" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1CudaEvent" kindref="compound">CudaEvent</ref> &amp;</type>
+        <type><ref refid="classfaiss_1_1gpu_1_1CudaEvent_1a53bb2b58bd6ddc1b9b8e317db8eb3e2a" kindref="member">CudaEvent</ref> &amp;</type>
         <definition>CudaEvent &amp; faiss::gpu::CudaEvent::operator=</definition>
         <argsstring>(CudaEvent &amp;&amp;event) noexcept</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::gpu::CudaEvent::operator=</qualifiedname>
         <param>
-          <type><ref refid="classfaiss_1_1gpu_1_1CudaEvent" kindref="compound">CudaEvent</ref> &amp;&amp;</type>
+          <type><ref refid="classfaiss_1_1gpu_1_1CudaEvent_1a53bb2b58bd6ddc1b9b8e317db8eb3e2a" kindref="member">CudaEvent</ref> &amp;&amp;</type>
           <declname>event</declname>
         </param>
         <briefdescription>
@@ -160,13 +160,13 @@
         <location file="faiss/gpu/utils/DeviceUtils.h" line="146" column="15"/>
       </memberdef>
       <memberdef kind="function" id="classfaiss_1_1gpu_1_1CudaEvent_1a73bd505515cad0145c25f037a76902fb" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type><ref refid="classfaiss_1_1gpu_1_1CudaEvent" kindref="compound">CudaEvent</ref> &amp;</type>
+        <type><ref refid="classfaiss_1_1gpu_1_1CudaEvent_1a53bb2b58bd6ddc1b9b8e317db8eb3e2a" kindref="member">CudaEvent</ref> &amp;</type>
         <definition>CudaEvent &amp; faiss::gpu::CudaEvent::operator=</definition>
         <argsstring>(CudaEvent &amp;event)=delete</argsstring>
         <name>operator=</name>
         <qualifiedname>faiss::gpu::CudaEvent::operator=</qualifiedname>
         <param>
-          <type><ref refid="classfaiss_1_1gpu_1_1CudaEvent" kindref="compound">CudaEvent</ref> &amp;</type>
+          <type><ref refid="classfaiss_1_1gpu_1_1CudaEvent_1a53bb2b58bd6ddc1b9b8e317db8eb3e2a" kindref="member">CudaEvent</ref> &amp;</type>
           <declname>event</declname>
         </param>
         <briefdescription>
