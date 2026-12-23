@@ -29,7 +29,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="398" column="26" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="398" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="404" column="26" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="404" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a68e75c83ec88d70eec31c0e0e350bbde" prot="public" static="yes" constexpr="yes" mutable="no">
         <type>size_t</type>
@@ -44,7 +44,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="399" column="29" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="399" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="405" column="29" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="405" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-attrib">
@@ -60,7 +60,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="401" column="18" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="401" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="407" column="18" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="407" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a17b045ba36a2b717f7126aad2859c52a" prot="public" static="no" mutable="no">
         <type>const float *</type>
@@ -74,7 +74,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="402" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="402" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="408" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="408" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1ae5da5e8d74a9bde24765029f345b5cbd" prot="public" static="no" mutable="no">
         <type>const float *</type>
@@ -88,7 +88,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="403" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="403" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="409" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="409" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1aeab938f3c09417811e201c5a3ebad779" prot="public" static="no" mutable="no">
         <type>uint8_t</type>
@@ -102,7 +102,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="406" column="13" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="406" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="412" column="13" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="412" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a65084c0f05a992be9898638b89d75fbc" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -116,7 +116,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="409" column="12" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="409" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="415" column="12" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="415" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a9d8d826caa133708cac8dded45a93781" prot="public" static="no" mutable="no">
         <type>std::vector&lt; float &gt;</type>
@@ -130,7 +130,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="410" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="410" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="416" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="416" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a92c73168dd4e5a9045cc45ddb03a63dd" prot="public" static="no" mutable="no">
         <type>std::vector&lt; float &gt;</type>
@@ -144,7 +144,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="413" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="413" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="419" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="419" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1abcdd8e73be3d7d0731c0072efd45ae2e" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -158,7 +158,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="415" column="12" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="415" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="421" column="12" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="421" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a5d2f719f8987383e193c7fb31d907228" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -172,7 +172,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="416" column="12" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="416" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="422" column="12" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="422" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a5e553cf412b322990f49e17d94e5c713" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -186,7 +186,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="417" column="12" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="417" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="423" column="12" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="423" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -210,7 +210,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="419" column="5" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="419" bodyend="455"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="425" column="5" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="425" bodyend="461"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1af97618be5958773defb2b647f0f58bf2" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -232,7 +232,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="457" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="457" bodyend="468"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="463" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="463" bodyend="474"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1ae2cb709b0d1ca983b6c37981d792e5b8" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -255,7 +255,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="471" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="471" bodyend="487"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="477" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="477" bodyend="493"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a299aec2f098f0f2c1c4c754cf9f2ed73" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -278,7 +278,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="490" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="490" bodyend="499"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="496" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="496" bodyend="505"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1af8beced2a238ba4782ffc8f95384e067" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -300,7 +300,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="501" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="501" bodyend="519"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="507" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="507" bodyend="525"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1abe6886d789a1979edaf20095be688fbc" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -322,7 +322,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="521" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="521" bodyend="539"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="527" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="527" bodyend="545"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1ad832b46b01d263a61e82c16607bacd3e" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -349,7 +349,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="543" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="543" bodyend="549"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="549" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="549" bodyend="555"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a79d570aeb6b29632cdca26eaa98aceb6" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>uint8_t</type>
@@ -372,7 +372,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="552" column="13" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="552" bodyend="560"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="558" column="13" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="558" bodyend="566"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a3adf7de1c88561113887c9b5ccab5d04" prot="public" static="no" const="yes" explicit="no" inline="yes" final="yes" virt="virtual">
         <type>void</type>
@@ -395,7 +395,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="562" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="562" bodyend="603"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="568" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="568" bodyend="609"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a9fafa75a48297f13cc1eeda19f711741" prot="public" static="no" const="yes" explicit="no" inline="yes" final="yes" virt="virtual">
         <type>void</type>
@@ -418,7 +418,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="605" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="605" bodyend="643"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="611" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="611" bodyend="649"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -449,7 +449,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/scalar_quantizer/quantizers.h" line="395" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="395" bodyend="644"/>
+    <location file="faiss/impl/scalar_quantizer/quantizers.h" line="401" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="401" bodyend="650"/>
     <listofallmembers>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1ae5da5e8d74a9bde24765029f345b5cbd" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerTurboQuantFull</scope><name>boundaries</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a17b045ba36a2b717f7126aad2859c52a" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerTurboQuantFull</scope><name>centroids</name></member>

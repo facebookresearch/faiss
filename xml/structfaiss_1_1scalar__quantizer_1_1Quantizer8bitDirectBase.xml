@@ -25,7 +25,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="309" column="18" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="309" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="315" column="18" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="315" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -48,7 +48,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="311" column="5" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="311" bodyend="312"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="317" column="5" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="317" bodyend="318"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectBase_1a10f49ab3c411812a66ec8689c6da98ef" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -71,7 +71,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="314" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="314" bodyend="318"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="320" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="320" bodyend="324"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectBase_1a40de9ade9742a5358e958d365fb9744e" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -94,7 +94,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="320" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="320" bodyend="324"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="326" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="326" bodyend="330"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectBase_1ad9d727ab0e1553442e8b03521f62d4a6" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>FAISS_ALWAYS_INLINE float</type>
@@ -116,7 +116,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="326" column="31" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="326" bodyend="330"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="332" column="31" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="332" bodyend="336"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -159,7 +159,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/scalar_quantizer/quantizers.h" line="308" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="308" bodyend="331"/>
+    <location file="faiss/impl/scalar_quantizer/quantizers.h" line="314" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="314" bodyend="337"/>
     <listofallmembers>
       <member refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectBase_1a22acd65687618a06af283761c1086e84" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::Quantizer8bitDirectBase</scope><name>d</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1Quantizer8bitDirectBase_1a40de9ade9742a5358e958d365fb9744e" prot="public" virt="virtual"><scope>faiss::scalar_quantizer::Quantizer8bitDirectBase</scope><name>decode_vector</name></member>

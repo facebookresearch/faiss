@@ -12912,24 +12912,6 @@
   </compound>
   <compound refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate" kind="struct"><name>faiss::scalar_quantizer::QuantizerTemplate</name>
   </compound>
-  <compound refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733" kind="struct"><name>faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, QuantizerTemplateScaling::NON_UNIFORM, SIMDLevel::NONE &gt;</name>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733_1aa9a867e28e04a6f290030539beb7ecf0" kind="variable"><name>d</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733_1a630e84aed62b16bced6e020b532d0801" kind="variable"><name>vmin</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733_1ad50038d3627e09ce2273939cbc862296" kind="variable"><name>vdiff</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733_1a7cc70dcbbb41e2d357f8d9f957bc25d5" kind="function"><name>QuantizerTemplate</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733_1a7783a16c4dcac6986e9594298fdefae3" kind="function"><name>encode_vector</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733_1a51150cd9c80e503441912c7381f91a23" kind="function"><name>decode_vector</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733_1ad66aaf19da123d228a2e90b68a72e7d7" kind="function"><name>reconstruct_component</name></member>
-  </compound>
-  <compound refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3" kind="struct"><name>faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, QuantizerTemplateScaling::UNIFORM, SIMDLevel::NONE &gt;</name>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3_1aaf79810e41657bdca1103244902a4262" kind="variable"><name>d</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3_1abdcfdb83a84cbf35a0f2fb911e9300b7" kind="variable"><name>vmin</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3_1ac2c6d1db5cf2a23edae5c64549e1b4f2" kind="variable"><name>vdiff</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3_1a4eb22dae8804cdd101094004b5df0e17" kind="function"><name>QuantizerTemplate</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3_1a3e359297b04c4aeae818358e96af22c8" kind="function"><name>encode_vector</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3_1a7fe0ed6e064d13c88dca09b4967485a3" kind="function"><name>decode_vector</name></member>
-    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3_1aa3adea66d6bb5ed1e8df7d365035cfad" kind="function"><name>reconstruct_component</name></member>
-  </compound>
   <compound refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01scalar__quantizer_1_1Quantid1109e617b02bf3f7be1ccaa972cdd73" kind="struct"><name>faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, scalar_quantizer::QuantizerTemplateScaling::NON_UNIFORM, THE_LEVEL_TO_DISPATCH &gt;</name>
     <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01scalar__quantizer_1_1Quantid1109e617b02bf3f7be1ccaa972cdd73_1a2b9176cf718cc0cb697c2be4ef2ead78" kind="function"><name>QuantizerTemplate</name></member>
     <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01scalar__quantizer_1_1Quantid1109e617b02bf3f7be1ccaa972cdd73_1a8546d58a651a464e50541d460b3cf7e2" kind="function"><name>reconstruct_16_components</name></member>
@@ -12938,6 +12920,28 @@
     <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01scalar__quantizer_1_1Quantibe194374188cfea6534993ff04ff6737_1a2f27de7ec54a6c6950c2853160e1fd35" kind="function"><name>QuantizerTemplate</name></member>
     <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01scalar__quantizer_1_1Quantibe194374188cfea6534993ff04ff6737_1aad32936fcd272063478738e7f4b18508" kind="function"><name>reconstruct_16_components</name></member>
     <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01scalar__quantizer_1_1Quantibe194374188cfea6534993ff04ff6737_1a264ecfa13d90796bc2f1ffdb9ec2d6f5" kind="function"><name>decode_16_raw</name></member>
+  </compound>
+  <compound refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01SCALING_00_01SIMDLevel_1_1NONE_01_4" kind="struct"><name>faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, SCALING, SIMDLevel::NONE &gt;</name>
+  </compound>
+  <compound refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase" kind="struct"><name>faiss::scalar_quantizer::QuantizerTemplateBase</name>
+  </compound>
+  <compound refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4" kind="struct"><name>faiss::scalar_quantizer::QuantizerTemplateBase&lt; Codec, QuantizerTemplateScaling::NON_UNIFORM, SL &gt;</name>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4_1a395db46b5af1d2f385f1f79905aacffc" kind="variable"><name>d</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4_1aa05e91f5a692b2f766ee946944a582e3" kind="variable"><name>vmin</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4_1afecd6d40cd834bc253becab12a95f494" kind="variable"><name>vdiff</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4_1a02dba7353a858c71d5c2b3ef52fead6e" kind="function"><name>QuantizerTemplateBase</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4_1aa6d9f87d94a96769de75826899b4d08c" kind="function"><name>encode_vector</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4_1aca5dfe79fc6054dd9a2b7ff1cbb4f03e" kind="function"><name>decode_vector</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4_1a78f789fc7b8263554a2a96614af017a3" kind="function"><name>reconstruct_component</name></member>
+  </compound>
+  <compound refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4" kind="struct"><name>faiss::scalar_quantizer::QuantizerTemplateBase&lt; Codec, QuantizerTemplateScaling::UNIFORM, SL &gt;</name>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4_1aed03ffe2d944edce7ecfa1f02a207afd" kind="variable"><name>d</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4_1aee650a92cc0a1ef5a29b04bd91a885d2" kind="variable"><name>vmin</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4_1abc750641ad19c9efa8b8edfb34840e81" kind="variable"><name>vdiff</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4_1a2c53c6f2d034574026697813fa9e2272" kind="function"><name>QuantizerTemplateBase</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4_1a7fa4ef794232ef9f944b1ec57a9a699d" kind="function"><name>encode_vector</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4_1abc8d29b50397810af6c85e7d28951f57" kind="function"><name>decode_vector</name></member>
+    <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4_1ada904d1dcc39f8d7ca7ac3e52354ff6c" kind="function"><name>reconstruct_component</name></member>
   </compound>
   <compound refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull" kind="struct"><name>faiss::scalar_quantizer::QuantizerTurboQuantFull</name>
     <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a536d7ef384a6de0594dc8731f98b08e7" kind="variable"><name>kMSEBits</name></member>

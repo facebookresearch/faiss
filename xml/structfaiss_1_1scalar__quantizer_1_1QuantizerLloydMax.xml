@@ -29,7 +29,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="161" column="29" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="161" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="167" column="29" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="167" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a9faddd9bc4c463392dee7d7a5766df72" prot="public" static="yes" constexpr="yes" mutable="no">
         <type>uint16_t</type>
@@ -45,7 +45,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="162" column="31" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="162" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="168" column="31" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="168" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-attrib">
@@ -61,7 +61,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="165" column="18" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="165" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="171" column="18" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="171" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1aba19b0ea4997eba2ac516a69067b9b1f" prot="public" static="no" mutable="no">
         <type>const float *</type>
@@ -75,7 +75,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="166" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="166" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="172" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="172" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a7f9219ed3d10bdc04318df4237682520" prot="public" static="no" mutable="no">
         <type>const float *</type>
@@ -89,7 +89,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="167" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="167" bodyend="-1"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="173" column="17" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="173" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -109,7 +109,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="176" column="13" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="176" bodyend="181"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="182" column="13" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="182" bodyend="187"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1aa87b8f0b1ff7a792e9f155d0d05b3cf5" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -135,7 +135,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="183" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="183" bodyend="193"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="189" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="189" bodyend="199"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a3131492243100af09e1ce8b1b7419ad2" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>uint8_t</type>
@@ -157,7 +157,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="195" column="13" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="195" bodyend="205"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="201" column="13" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="201" bodyend="211"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a8c096c6294b58efdcf4ee76594af4e69" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -180,7 +180,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="207" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="207" bodyend="211"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="213" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="213" bodyend="217"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a373bd7dadccb792d256a887c5bb236b4" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="virtual">
         <type>void</type>
@@ -203,7 +203,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="213" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="213" bodyend="217"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="219" column="10" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="219" bodyend="223"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1ae1be09ad8bed386cacbc17b382ac8846" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>float</type>
@@ -225,7 +225,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="219" column="11" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="219" bodyend="221"/>
+        <location file="faiss/impl/scalar_quantizer/quantizers.h" line="225" column="11" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="225" bodyend="227"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -268,7 +268,7 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/scalar_quantizer/quantizers.h" line="225" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="225" bodyend="227"/>
+    <location file="faiss/impl/scalar_quantizer/quantizers.h" line="231" column="1" bodyfile="faiss/impl/scalar_quantizer/quantizers.h" bodystart="231" bodyend="233"/>
     <listofallmembers>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a7f9219ed3d10bdc04318df4237682520" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax</scope><name>boundaries</name></member>
       <member refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1aba19b0ea4997eba2ac516a69067b9b1f" prot="public" virt="non-virtual"><scope>faiss::scalar_quantizer::QuantizerLloydMax</scope><name>centroids</name></member>

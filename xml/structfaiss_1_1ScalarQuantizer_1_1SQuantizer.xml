@@ -14,8 +14,8 @@
     <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerBF16Base" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerBF16Base&lt; SL &gt;</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerFP16Base" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerFP16Base&lt; SL &gt;</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerLloydMaxBase&lt; NBits, SL &gt;</derivedcompoundref>
-    <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, QuantizerTemplateScaling::NON_UNIFORM, SIMDLevel::NONE &gt;</derivedcompoundref>
-    <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, QuantizerTemplateScaling::UNIFORM, SIMDLevel::NONE &gt;</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerTemplateBase&lt; Codec, QuantizerTemplateScaling::NON_UNIFORM, SL &gt;</derivedcompoundref>
+    <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerTemplateBase&lt; Codec, QuantizerTemplateScaling::UNIFORM, SL &gt;</derivedcompoundref>
     <derivedcompoundref refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull" prot="public" virt="non-virtual">faiss::scalar_quantizer::QuantizerTurboQuantFull&lt; NBits, SL &gt;</derivedcompoundref>
     <sectiondef kind="public-func">
       <memberdef kind="function" id="structfaiss_1_1ScalarQuantizer_1_1SQuantizer_1a4c94383b46a19a999fc19cb09de9e31d" prot="public" static="no" const="yes" explicit="no" inline="no" virt="pure-virtual">
@@ -36,8 +36,8 @@
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a8c096c6294b58efdcf4ee76594af4e69">encode_vector</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a8c096c6294b58efdcf4ee76594af4e69">encode_vector</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a8c096c6294b58efdcf4ee76594af4e69">encode_vector</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733_1a7783a16c4dcac6986e9594298fdefae3">encode_vector</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3_1a3e359297b04c4aeae818358e96af22c8">encode_vector</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4_1aa6d9f87d94a96769de75826899b4d08c">encode_vector</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4_1a7fa4ef794232ef9f944b1ec57a9a699d">encode_vector</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a3adf7de1c88561113887c9b5ccab5d04">encode_vector</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a3adf7de1c88561113887c9b5ccab5d04">encode_vector</reimplementedby>
         <param>
@@ -75,8 +75,8 @@
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a373bd7dadccb792d256a887c5bb236b4">decode_vector</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a373bd7dadccb792d256a887c5bb236b4">decode_vector</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerLloydMaxBase_1a373bd7dadccb792d256a887c5bb236b4">decode_vector</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733_1a51150cd9c80e503441912c7381f91a23">decode_vector</reimplementedby>
-        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3_1a7fe0ed6e064d13c88dca09b4967485a3">decode_vector</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4_1aca5dfe79fc6054dd9a2b7ff1cbb4f03e">decode_vector</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4_1abc8d29b50397810af6c85e7d28951f57">decode_vector</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a9fafa75a48297f13cc1eeda19f711741">decode_vector</reimplementedby>
         <reimplementedby refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTurboQuantFull_1a9fafa75a48297f13cc1eeda19f711741">decode_vector</reimplementedby>
         <param>
@@ -264,14 +264,14 @@
         </childnode>
       </node>
       <node id="25">
-        <label>faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, QuantizerTemplateScaling::NON_UNIFORM, SIMDLevel::NONE &gt;</label>
-        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_1f87c299167ba4f86d4cc88c4115d733"/>
+        <label>faiss::scalar_quantizer::QuantizerTemplateBase&lt; Codec, QuantizerTemplateScaling::NON_UNIFORM, SL &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1NON__UNIFORM_00_01SL_01_4"/>
         <childnode refid="1" relation="public-inheritance">
         </childnode>
       </node>
       <node id="26">
-        <label>faiss::scalar_quantizer::QuantizerTemplate&lt; Codec, QuantizerTemplateScaling::UNIFORM, SIMDLevel::NONE &gt;</label>
-        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplate_3_01Codec_00_01QuantizerTemplateScaling_1_d0b54c1d5580c4f0c3be0e42b36550f3"/>
+        <label>faiss::scalar_quantizer::QuantizerTemplateBase&lt; Codec, QuantizerTemplateScaling::UNIFORM, SL &gt;</label>
+        <link refid="structfaiss_1_1scalar__quantizer_1_1QuantizerTemplateBase_3_01Codec_00_01QuantizerTemplateScaling_1_1UNIFORM_00_01SL_01_4"/>
         <childnode refid="1" relation="public-inheritance">
         </childnode>
       </node>
