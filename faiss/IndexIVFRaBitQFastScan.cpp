@@ -45,7 +45,9 @@ inline size_t roundup(size_t a, size_t b) {
  * IndexIVFRaBitQFastScan implementation
  *********************************************************/
 
-IndexIVFRaBitQFastScan::IndexIVFRaBitQFastScan() = default;
+IndexIVFRaBitQFastScan::IndexIVFRaBitQFastScan() {
+    fine_quantizer = &rabitq;
+}
 
 IndexIVFRaBitQFastScan::IndexIVFRaBitQFastScan(
         Index* quantizer_in,
