@@ -413,13 +413,20 @@ static void write_NSG(const NSG* nsg, IOWriter* f) {
     }
 }
 
+/// The format keeps the S, R and L parameters of the removed NNDescent graph
+/// builder. Older versions read them, so this writes their defaults.
+static void write_removed_nndescent_params(int K, IOWriter* f) {
+    const int S = 10, R = 100, L = K + 50;
+    WRITE1(S);
+    WRITE1(R);
+    WRITE1(L);
+}
+
 static void write_NNDescent(const NNDescent* nnd, IOWriter* f) {
     WRITE1(nnd->ntotal);
     WRITE1(nnd->d);
     WRITE1(nnd->K);
-    WRITE1(nnd->S);
-    WRITE1(nnd->R);
-    WRITE1(nnd->L);
+    write_removed_nndescent_params(nnd->K, f);
     WRITE1(nnd->iter);
     WRITE1(nnd->search_L);
     WRITE1(nnd->random_seed);
@@ -973,9 +980,7 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
         write_index_header(idxnsg, f);
         WRITE1(idxnsg->GK);
         WRITE1(idxnsg->build_type);
-        WRITE1(idxnsg->nndescent_S);
-        WRITE1(idxnsg->nndescent_R);
-        WRITE1(idxnsg->nndescent_L);
+        write_removed_nndescent_params(idxnsg->GK, f);
         WRITE1(idxnsg->nndescent_iter);
         write_NSG(&idxnsg->nsg, f);
         write_index(idxnsg->storage, f);

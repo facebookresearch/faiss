@@ -643,10 +643,9 @@ TEST(PiPNNKernels, LeafL2CopiedRowIsNearestAndNonNegative) {
     EXPECT_LE(dist[7 * k], 1e-4f);
 }
 
-// pairwise_distances matches the float64 reference, and leaf_knn returns the
-// (distance, index)-smallest non-self entries of its rows, then -1 / +inf
-// padding. Distances match up to rounding: only SIMDLevel::NONE uses BLAS.
-TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
+// leaf_knn returns the (distance, index)-smallest non-self entries of the rows
+// of the float64 distance matrix, then -1 / +inf padding, up to rounding.
+TEST(PiPNNKernels, LeafKnnMatchesReference) {
     namespace pkt = pipnn_kernel_test;
     const size_t d = 24;
     for (faiss::MetricType metric :
@@ -654,15 +653,8 @@ TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
         for (size_t n : {1, 3, 65}) {
             const auto X = pkt::random_table(n * d, int64_t(100 + n));
             const std::vector<float> norms = pkt::norms_of(X.get(), n, d);
-            faiss::AlignedTable<float, 64> D = pkt::nan_table(n * n);
-            faiss::pipnn::pairwise_distances(
-                    X.get(), norms.data(), n, d, metric, D.get());
-            const std::vector<double> ref =
+            const std::vector<double> D =
                     pkt::ref_distances(X.get(), n, d, metric);
-            for (size_t i = 0; i < n * n; i++) {
-                EXPECT_EQ(D[i], D[(i % n) * n + i / n]); // symmetric
-                EXPECT_NEAR(D[i], ref[i], 1e-3);
-            }
             for (int k : {2, 5}) {
                 SCOPED_TRACE(
                         testing::Message() << "metric=" << int(metric)
@@ -674,7 +666,7 @@ TEST(PiPNNKernels, LeafKnnMatchesPairwise) {
                     std::vector<std::pair<float, int32_t>> row;
                     for (size_t j = 0; j < n; j++) {
                         if (j != i) {
-                            row.emplace_back(D[i * n + j], int32_t(j));
+                            row.emplace_back(float(D[i * n + j]), int32_t(j));
                         }
                     }
                     std::sort(row.begin(), row.end());
@@ -790,15 +782,6 @@ TEST(PiPNNKernels, RejectBadArguments) {
     EXPECT_THROW(leaf(norms.data(), faiss::METRIC_L1, 2), FaissException);
     EXPECT_THROW(leaf(norms.data(), faiss::METRIC_L2, 0), FaissException);
     EXPECT_THROW(leaf(nullptr, faiss::METRIC_L2, 2), FaissException);
-    EXPECT_THROW(
-            faiss::pipnn::pairwise_distances(
-                    X.get(),
-                    norms.data(),
-                    3,
-                    4,
-                    faiss::METRIC_L1,
-                    scratch.get()),
-            FaissException);
 }
 
 /*************************************************************
@@ -1535,7 +1518,7 @@ struct CpuBackend : pipnn::BuildBackend {
             r.norms[i] = faiss::fvec_norm_L2sqr(rows[i], d);
         }
         hp->sketch_rows(rows.data(), s, sketches.data());
-        pipnn::ensure_size(gram, s * s);
+        ensure_size(gram, s * s);
         r.nn.resize(s * k);
         r.dist.resize(s * k);
         pipnn::leaf_knn(
@@ -1573,7 +1556,7 @@ struct CpuBackend : pipnn::BuildBackend {
         for (size_t b = 0; b < sp.size; b += pipnn::kStripe) {
             const size_t S = std::min(pipnn::kStripe, sp.size - b);
             pipnn::row_pointers(*storage, sp.ids + b, S, pbuf, prow);
-            pipnn::ensure_size(scratch, S * sp.n_leaders);
+            ensure_size(scratch, S * sp.n_leaders);
             pipnn::stripe_assign(
                     prow.data(),
                     S,

@@ -343,9 +343,6 @@ class TestNNDescent(unittest.TestCase):
 
         K = 16
         index = faiss.IndexNNDescentFlat(d, K, metric)
-        index.nndescent.S = 10
-        index.nndescent.R = 32
-        index.nndescent.L = K + 20
         index.nndescent.iter = 5
         index.verbose = False
 

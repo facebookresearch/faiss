@@ -1449,13 +1449,19 @@ static void read_PiPNN(PiPNN& pipnn, idx_t index_ntotal, IOReader* f) {
             pipnn.next_copy.size() == size_t(pipnn.ntotal));
 }
 
+/// see write_removed_nndescent_params()
+static void skip_removed_nndescent_params(IOReader* f) {
+    int S, R, L;
+    READ1(S);
+    READ1(R);
+    READ1(L);
+}
+
 static void read_NNDescent(NNDescent& nnd, IOReader* f) {
     READ1(nnd.ntotal);
     READ1(nnd.d);
     READ1(nnd.K);
-    READ1(nnd.S);
-    READ1(nnd.R);
-    READ1(nnd.L);
+    skip_removed_nndescent_params(f);
     READ1(nnd.iter);
     READ1(nnd.search_L);
     READ1(nnd.random_seed);
@@ -2805,9 +2811,7 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         read_index_header(*idxnsg, f);
         READ1(idxnsg->GK);
         READ1(idxnsg->build_type);
-        READ1(idxnsg->nndescent_S);
-        READ1(idxnsg->nndescent_R);
-        READ1(idxnsg->nndescent_L);
+        skip_removed_nndescent_params(f);
         READ1(idxnsg->nndescent_iter);
         read_NSG(idxnsg->nsg, f);
         // Cross-check NSG graph ntotal against index header ntotal

@@ -20,10 +20,15 @@
 #include <atomic>
 
 #include <faiss/IndexFlat.h>
+#include <faiss/IndexPQ.h>
 #include <faiss/IndexScalarQuantizer.h>
+#include <faiss/impl/AuxIndexStructures.h>
+#include <faiss/impl/DistanceComputer.h>
 #include <faiss/impl/FaissAssert.h>
+#include <faiss/impl/FaissException.h>
+#include <faiss/impl/NSG.h>
 #include <faiss/impl/nndescent/gram.h>
-#include <faiss/impl/pipnn/kernels.h>
+#include <faiss/impl/platform_macros.h>
 #include <faiss/impl/simd_dispatch.h>
 #include <faiss/utils/AlignedTable.h>
 #include <faiss/utils/distances.h>
@@ -150,25 +155,36 @@ struct IdMap {
     }
 };
 
-/** Per-thread read access to the float vectors of the storage. IndexFlat is
- * read in place and IndexScalarQuantizer is decoded directly:
- * Index::reconstruct of IndexScalarQuantizer opens a nested OpenMP region and
- * allocates for each call. The pointer that get() returns is valid until the
- * next get(). */
-struct VectorReader {
+/** Per-thread read access to the storage. With use_dc, distance() computes the
+ * distances with the storage. Without, get() and decode() return the float
+ * vectors: IndexFlat is read in place; IndexScalarQuantizer and IndexPQ are
+ * decoded directly, because their Index::reconstruct opens a nested OpenMP
+ * region for each call. The pointer that get() returns is valid until the next
+ * get(). */
+struct StorageReader {
     const Index& storage;
     const size_t d;
     const float* flat = nullptr;
     const IndexScalarQuantizer* sq = nullptr;
+    const IndexPQ* pq = nullptr;
     std::unique_ptr<ScalarQuantizer::SQuantizer> squant;
     std::vector<float> buf;
+    std::unique_ptr<DistanceComputer> dc;
 
-    explicit VectorReader(const Index& s) : storage(s), d(s.d), buf(s.d) {
+    explicit StorageReader(const Index& s, bool use_dc = false)
+            : storage(s), d(s.d) {
+        if (use_dc) {
+            dc.reset(nsg::storage_distance_computer(&s));
+            return;
+        }
+        buf.resize(d);
         // exact types: subclasses such as IndexFlatPanorama change the layout
         const std::type_info& t = typeid(s);
         if (t == typeid(IndexFlat) || t == typeid(IndexFlatL2) ||
             t == typeid(IndexFlatIP)) {
             flat = static_cast<const IndexFlat&>(s).get_xb();
+        } else if (t == typeid(IndexPQ)) {
+            pq = static_cast<const IndexPQ*>(&s);
         } else if (auto* q = dynamic_cast<const IndexScalarQuantizer*>(&s)) {
             // throws for a quantizer without a decoder, such as QT_0bit
             sq = q;
@@ -189,8 +205,26 @@ struct VectorReader {
             std::copy_n(flat + i * d, d, out);
         } else if (squant) {
             squant->decode_vector(sq->codes.data() + i * sq->code_size, out);
+        } else if (pq) {
+            pq->pq.decode(pq->codes.data() + i * pq->code_size, out);
         } else {
             storage.reconstruct(i, out);
+        }
+    }
+
+    /// smaller-is-better distance; one value per pair, in both orders
+    float distance(idx_t a, idx_t b) const {
+        const float v = dc->symmetric_dis(std::min(a, b), std::max(a, b));
+        return std::isnan(v) ? kInf : v + 0.0f;
+    }
+
+    /// distances of each ids[i], i < r, to the ids[j], j > i, into the rows of
+    /// out (r x m)
+    void distances(const int32_t* ids, size_t r, size_t m, float* out) const {
+        for (size_t i = 0; i < r; i++) {
+            for (size_t j = i + 1; j < m; j++) {
+                out[i * m + j] = distance(ids[i], ids[j]);
+            }
         }
     }
 
@@ -203,6 +237,9 @@ struct VectorReader {
         } else if (squant) {
             p = sq->codes.data() + i * sq->code_size;
             nbytes = sq->code_size;
+        } else if (pq) {
+            p = pq->codes.data() + i * pq->code_size;
+            nbytes = pq->code_size;
         } else {
             return;
         }
@@ -212,8 +249,27 @@ struct VectorReader {
     }
 };
 
+/// whether the distances come from the storage: for metrics other than L2 and
+/// inner product, and for storage without reconstruct. A storage that supports
+/// neither throws here, not inside OpenMP.
+bool needs_distance_computer(const Index& storage) {
+    if (storage.ntotal == 0) {
+        return false;
+    }
+    if (storage.metric_type == METRIC_L2 ||
+        storage.metric_type == METRIC_INNER_PRODUCT) {
+        try {
+            StorageReader(storage).get(0);
+            return false;
+        } catch (const FaissException&) {
+        }
+    }
+    StorageReader(storage, true).distance(0, storage.ntotal - 1);
+    return true;
+}
+
 /// one smaller-is-better distance: L2, or the negated inner product. NaN
-/// (overflow) becomes +inf and -0 becomes +0, as in products_to_distances()
+/// (overflow) becomes +inf and -0 becomes +0, as in gram_distances()
 float pair_distance(
         MetricType metric_type,
         const float* x,
@@ -291,18 +347,55 @@ GramKernel gram_kernel() {
     return kernel;
 }
 
-/** Turns the inner products of gram_upper_rows_*() into distances, in place:
- * negated for IP; for L2 from the squared norms, clamped at 0. Scaling by -1
- * or -2 is exact. A NaN (overflow) becomes +inf as in
- * pipnn::gram_to_distance, and -0 becomes +0 so that a value has one bit
- * pattern. A pair can get a different value in another join; the rounds do
- * not depend on it (see drop_old_ids()). */
-void products_to_distances(
-        MetricType metric_type,
+/** Recomputes from the vectors the L2 distances that are much smaller than the
+ * norms, where |x|^2 + |y|^2 - 2 <x, y> loses its significant bits: near
+ * duplicates, and vectors that are far from the origin. */
+void recompute_small_l2(
+        const float* const* rows,
         const float* norms,
         size_t r,
         size_t m,
+        size_t d,
         float* out) {
+    constexpr float kSmall = 1.0f / 1024;
+    for (size_t i = 0; i < r; i++) {
+        float* oi = out + i * m;
+        int any = 0; // no early exit, so that the loop vectorizes
+        for (size_t j = i + 1; j < m; j++) {
+            any |= oi[j] < kSmall * (norms[i] + norms[j]);
+        }
+        if (!any) {
+            continue;
+        }
+        for (size_t j = i + 1; j < m; j++) {
+            if (oi[j] < kSmall * (norms[i] + norms[j])) {
+                oi[j] = pair_distance(METRIC_L2, rows[i], rows[j], d);
+            }
+        }
+    }
+}
+
+/** Distances of the rows i < r to the rows j > i, into out (r x m), from the
+ * kernel, or from BLAS on the matrix x of the rows if it is null: negated for
+ * IP; for L2 from the squared norms, clamped at 0. Scaling by -1 or -2 is
+ * exact. A NaN (overflow) becomes +inf, and -0 becomes +0 so that a value has
+ * one bit pattern. A pair can get a different value in another join; the rounds
+ * do not depend on it (see drop_old_ids()). */
+void gram_distances(
+        MetricType metric_type,
+        GramKernel kernel,
+        const float* const* rows,
+        const float* x,
+        const float* norms,
+        size_t r,
+        size_t m,
+        size_t d,
+        float* out) {
+    if (kernel) {
+        kernel(rows, r, m, d, out);
+    } else {
+        gram_upper_rows_blas(x, r, m, d, out);
+    }
     const bool ip = metric_type == METRIC_INNER_PRODUCT;
     for (size_t i = 0; i < r; i++) {
         float* oi = out + i * m;
@@ -315,6 +408,9 @@ void products_to_distances(
             }
             oi[j] = v + 0.0f; // -0 + 0 = +0
         }
+    }
+    if (!ip) {
+        recompute_small_l2(rows, norms, r, m, d, out);
     }
 }
 
@@ -359,7 +455,8 @@ constexpr size_t kLeafSize = 512;
 std::vector<std::vector<Segment>> cluster_trees(
         const Index& storage,
         std::vector<std::vector<int32_t>>& perms,
-        uint64_t seed) {
+        uint64_t seed,
+        bool use_dc) {
     const int T = int(perms.size());
     const size_t n = storage.ntotal;
     const size_t d = storage.d;
@@ -373,15 +470,19 @@ std::vector<std::vector<Segment>> cluster_trees(
     std::vector<int32_t> segv(size_t(T) * n);
     std::vector<uint8_t> sidev(size_t(T) * n);
     std::vector<std::vector<float>> w(T), c(T);
+    std::vector<std::vector<std::pair<int32_t, int32_t>>> pivots(T);
     while (any_nonempty(work)) {
         for (int t = 0; t < T; t++) {
             // side test: nearer to pivot a than to pivot b, as one dot
             // product: <x, b - a> <= (|b|^2 - |a|^2) / 2 for L2, <= 0 for IP
             const std::vector<int32_t>& perm = perms[t];
             const size_t ns = work[t].size();
-            w[t].resize(ns * d);
-            c[t].resize(ns);
-            VectorReader vr(storage);
+            pivots[t].resize(ns);
+            if (!use_dc) {
+                w[t].resize(ns * d);
+                c[t].resize(ns);
+            }
+            StorageReader vr(storage, use_dc);
             std::vector<float> pa(d), pb(d);
             for (size_t s = 0; s < ns; s++) {
                 const Segment& sg = work[t][s];
@@ -389,8 +490,14 @@ std::vector<std::vector<Segment>> cluster_trees(
                 const uint64_t r = mix64(sg.hash);
                 const size_t a = r % size;
                 const size_t b = (a + 1 + mix64(r) % (size - 1)) % size;
-                vr.decode(perm[sg.begin + a], pa.data());
-                vr.decode(perm[sg.begin + b], pb.data());
+                const int32_t aid = perm[sg.begin + a];
+                const int32_t bid = perm[sg.begin + b];
+                pivots[t][s] = {aid, bid};
+                if (use_dc) {
+                    continue;
+                }
+                vr.decode(aid, pa.data());
+                vr.decode(bid, pb.data());
                 for (size_t k = 0; k < d; k++) {
                     w[t][s * d + k] = pb[k] - pa[k];
                 }
@@ -401,7 +508,7 @@ std::vector<std::vector<Segment>> cluster_trees(
             }
             int32_t* sv = segv.data() + size_t(t) * n;
             std::fill(sv, sv + n, -1);
-#pragma omp parallel for schedule(dynamic)
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
             for (int64_t s = 0; s < int64_t(ns); s++) {
                 for (size_t i = work[t][s].begin; i < work[t][s].end; i++) {
                     sv[perm[i]] = int32_t(s);
@@ -410,13 +517,19 @@ std::vector<std::vector<Segment>> cluster_trees(
         }
 #pragma omp parallel
         {
-            VectorReader vr(storage);
+            StorageReader vr(storage, use_dc);
 #pragma omp for schedule(static)
             for (int64_t v = 0; v < int64_t(n); v++) {
                 const float* x = nullptr;
                 for (int t = 0; t < T; t++) {
                     const int32_t q = segv[size_t(t) * n + v];
                     if (q < 0) {
+                        continue;
+                    }
+                    if (use_dc) {
+                        const auto [a, b] = pivots[t][q];
+                        sidev[size_t(t) * n + v] =
+                                vr.distance(v, a) > vr.distance(v, b);
                         continue;
                     }
                     if (!x) {
@@ -435,7 +548,7 @@ std::vector<std::vector<Segment>> cluster_trees(
             const uint8_t* side = sidev.data() + size_t(t) * n;
             const size_t ns = work[t].size();
             std::vector<Segment> children(2 * ns);
-#pragma omp parallel for schedule(dynamic)
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
             for (int64_t s = 0; s < int64_t(ns); s++) {
                 const Segment sg = work[t][s];
                 const auto first = perm.begin() + sg.begin;
@@ -581,41 +694,45 @@ void leaf_distances(
         GramKernel kernel,
         const int32_t* lp,
         size_t m,
-        VectorReader& vr,
+        StorageReader& vr,
         LeafScratch& ls) {
-    const size_t d = vr.d;
-    // the kernel reads flat storage in place; BLAS reads one matrix
-    const bool in_place = kernel && vr.flat;
-    if (!in_place) {
-        pipnn::ensure_size(ls.xl, m * d);
-    }
-    ls.rows.resize(m);
-    ls.norms.resize(m);
-    for (size_t p = 0; p < m; p++) {
-        if (in_place) {
-            ls.rows[p] = vr.flat + size_t(lp[p]) * d;
-        } else {
-            vr.decode(lp[p], ls.xl.data() + p * d);
-            ls.rows[p] = ls.xl.data() + p * d;
-        }
-        ls.norms[p] = fvec_norm_L2sqr(ls.rows[p], d);
-    }
-    pipnn::ensure_size(ls.dis, m * m);
+    ensure_size(ls.dis, m * m);
     float* leaf_dis = ls.dis.data();
-    if (kernel) {
-        kernel(ls.rows.data(), m, m, d, leaf_dis);
-        products_to_distances(metric_type, ls.norms.data(), m, m, leaf_dis);
-        for (size_t p = 0; p < m; p++) {
-            for (size_t q = p + 1; q < m; q++) {
-                leaf_dis[q * m + p] = leaf_dis[p * m + q];
-            }
+    if (vr.dc) {
+        vr.distances(lp, m, m, leaf_dis);
+    } else {
+        const size_t d = vr.d;
+        // the kernel reads flat storage in place; BLAS reads one matrix
+        const bool in_place = kernel && vr.flat;
+        if (!in_place) {
+            ensure_size(ls.xl, m * d);
         }
-        return;
+        ls.rows.resize(m);
+        ls.norms.resize(m);
+        for (size_t p = 0; p < m; p++) {
+            if (in_place) {
+                ls.rows[p] = vr.flat + size_t(lp[p]) * d;
+            } else {
+                vr.decode(lp[p], ls.xl.data() + p * d);
+                ls.rows[p] = ls.xl.data() + p * d;
+            }
+            ls.norms[p] = fvec_norm_L2sqr(ls.rows[p], d);
+        }
+        gram_distances(
+                metric_type,
+                kernel,
+                ls.rows.data(),
+                ls.xl.data(),
+                ls.norms.data(),
+                m,
+                m,
+                d,
+                leaf_dis);
     }
-    pipnn::pairwise_distances(
-            ls.xl.data(), ls.norms.data(), m, d, metric_type, leaf_dis);
-    for (size_t e = 0; e < m * m; e++) {
-        leaf_dis[e] += 0.0f; // -0 + 0 = +0, as in products_to_distances
+    for (size_t p = 0; p < m; p++) {
+        for (size_t q = p + 1; q < m; q++) {
+            leaf_dis[q * m + p] = leaf_dis[p * m + q];
+        }
     }
 }
 
@@ -663,22 +780,15 @@ void random_ids(
 void DeterministicNNDescent::init(const Index& storage) {
     check_params();
     FAISS_THROW_IF_NOT_MSG(
-            storage.metric_type == METRIC_L2 ||
-                    storage.metric_type == METRIC_INNER_PRODUCT,
-            "DeterministicNNDescent: only METRIC_L2 and METRIC_INNER_PRODUCT");
-    FAISS_THROW_IF_NOT_MSG(
             storage.d > 0, "DeterministicNNDescent: d must be > 0");
     FAISS_THROW_IF_NOT_MSG(
             storage.ntotal < (idx_t(1) << 31),
             "DeterministicNNDescent: at most 2^31 - 1 vectors");
+    const bool use_dc = needs_distance_computer(storage);
     n = storage.ntotal;
     d = storage.d;
     metric_type = storage.metric_type;
     const size_t nK = size_t(n) * K;
-    if (n > 0) {
-        // a storage that cannot reconstruct throws here, not inside OpenMP
-        VectorReader(storage).get(0);
-    }
     ids.assign(nK, -1);
     dis.assign(nK, kInf);
     is_new.assign(nK, 1);
@@ -698,7 +808,7 @@ void DeterministicNNDescent::init(const Index& storage) {
             std::iota(perm.begin(), perm.end(), 0);
         }
         const std::vector<std::vector<Segment>> all_leaves =
-                cluster_trees(storage, perms, uint64_t(seed));
+                cluster_trees(storage, perms, uint64_t(seed), use_dc);
         order = perms[0];
         const GramKernel kernel = gram_kernel();
         for (int t = 0; t < ntrees; t++) {
@@ -706,11 +816,11 @@ void DeterministicNNDescent::init(const Index& storage) {
             const std::vector<Segment>& leaves = all_leaves[t];
 #pragma omp parallel reduction(+ : nd_total)
             {
-                VectorReader vr(storage);
+                StorageReader vr(storage, use_dc);
                 LeafScratch ls;
                 std::vector<DisId> cand, buf;
                 std::vector<uint8_t> buf_new;
-#pragma omp for schedule(dynamic)
+#pragma omp for schedule(FAISS_OMP_DYNAMIC)
                 for (int64_t l = 0; l < int64_t(leaves.size()); l++) {
                     const int32_t* lp = perm.data() + leaves[l].begin;
                     const size_t m = leaves[l].end - leaves[l].begin;
@@ -747,12 +857,12 @@ void DeterministicNNDescent::init(const Index& storage) {
     // random neighbors
 #pragma omp parallel reduction(+ : nd_total)
     {
-        VectorReader rv(storage), rc(storage);
+        StorageReader rv(storage, use_dc), rc(storage, use_dc);
         IdMap seen;
         std::vector<int32_t> c;
         std::vector<DisId> cand, buf;
         std::vector<uint8_t> buf_new;
-#pragma omp for schedule(dynamic, 256)
+#pragma omp for schedule(FAISS_OMP_DYNAMIC, 256)
         for (idx_t v = 0; v < n; v++) {
             const int want = int(std::min<idx_t>(K, n - 1));
             if (ids[size_t(v) * K + want - 1] >= 0) {
@@ -767,14 +877,15 @@ void DeterministicNNDescent::init(const Index& storage) {
             for (int j = 0; j < K && ids[size_t(v) * K + j] >= 0; j++) {
                 seen.find_or_insert(ids[size_t(v) * K + j], is_new_id);
             }
-            const float* xv = rv.get(v);
+            const float* xv = use_dc ? nullptr : rv.get(v);
             cand.clear();
             for (int32_t id : c) {
                 seen.find_or_insert(id, is_new_id);
                 if (is_new_id) {
-                    cand.push_back(
-                            {pair_distance(metric_type, xv, rc.get(id), d),
-                             id});
+                    const float dv = use_dc
+                            ? rv.distance(v, id)
+                            : pair_distance(metric_type, xv, rc.get(id), d);
+                    cand.emplace_back(dv, id);
                 }
             }
             nd_total += cand.size();
@@ -918,8 +1029,9 @@ struct JoinScratch {
  *
  * acc.row(s, buf) returns the vector of member s, or decodes it into buf (d
  * floats) and returns buf. acc.prefetch(s) is called two members ahead. The
- * products come from kernel, or from BLAS if it is null. Adds the distance
- * computations to ndis. Access is RoundAccess or ShardAccess. */
+ * products come from kernel, or from BLAS if it is null. If dc_reader is not
+ * null, its distances() replace all of these. Adds the distance computations
+ * to ndis. Access is RoundAccess or ShardAccess. */
 template <class Id, class Access>
 void local_join(
         const int32_t* out_l,
@@ -936,7 +1048,8 @@ void local_join(
         const std::vector<std::atomic<float>>& nworst,
         JoinScratch<Id>& js,
         size_t& ndis,
-        const Access& acc) {
+        const Access& acc,
+        const StorageReader* dc_reader = nullptr) {
     js.seen.clear();
     js.nbr.clear();
     js.lst.clear();
@@ -960,36 +1073,46 @@ void local_join(
         }
     }
     const size_t m = js.nbr.size();
-    pipnn::ensure_size(js.out, r * m);
-    pipnn::ensure_size(js.xs, m * d);
-    js.nrm.resize(m);
     js.thr.resize(m);
-    js.rows.resize(m);
     if (js.bk.size() < m) {
         js.bk.resize(m);
     }
     for (size_t i = 0; i < m; i++) {
-        if (i + 2 < m) {
-            acc.prefetch(js.nbr[i + 2]);
-        }
-        float* buf = js.xs.data() + i * d;
-        const float* x = acc.row(js.nbr[i], buf);
-        if (!kernel && x != buf) {
-            std::copy_n(x, d, buf); // BLAS reads one matrix
-        }
-        js.rows[i] = kernel ? x : buf;
-        js.nrm[i] = norms[js.nbr[i]];
         // nworst starts at the K-th distance of the old row and only goes
         // down
         js.thr[i] = nworst[js.nbr[i]].load(std::memory_order_relaxed);
         js.bk[i].clear();
     }
-    if (kernel) {
-        kernel(js.rows.data(), r, m, d, js.out.data());
+    ensure_size(js.out, r * m);
+    if (dc_reader) {
+        dc_reader->distances(js.nbr.data(), r, m, js.out.data());
     } else {
-        gram_upper_rows_blas(js.xs.data(), r, m, d, js.out.data());
+        ensure_size(js.xs, m * d);
+        js.nrm.resize(m);
+        js.rows.resize(m);
+        for (size_t i = 0; i < m; i++) {
+            if (i + 2 < m) {
+                acc.prefetch(js.nbr[i + 2]);
+            }
+            float* buf = js.xs.data() + i * d;
+            const float* x = acc.row(js.nbr[i], buf);
+            if (!kernel && x != buf) {
+                std::copy_n(x, d, buf); // BLAS reads one matrix
+            }
+            js.rows[i] = kernel ? x : buf;
+            js.nrm[i] = norms[js.nbr[i]];
+        }
+        gram_distances(
+                metric_type,
+                kernel,
+                js.rows.data(),
+                js.xs.data(),
+                js.nrm.data(),
+                r,
+                m,
+                d,
+                js.out.data());
     }
-    products_to_distances(metric_type, js.nrm.data(), r, m, js.out.data());
     for (int i = 0; i < r; i++) {
         const float* oi = js.out.data() + size_t(i) * m;
         ndis += m - i - 1;
@@ -1014,7 +1137,7 @@ void local_join(
  * The storage indices are the graph ids. flush() merges the candidates into
  * the next rows under the lock of the row. */
 struct RoundAccess {
-    VectorReader& vr;
+    StorageReader& vr;
     int K;
     /// the rows at the start of the round
     const int32_t* ids;
@@ -1077,10 +1200,7 @@ idx_t DeterministicNNDescent::round(const Index& storage) {
     FAISS_THROW_IF_NOT_MSG(
             size_t(storage.d) == d && storage.metric_type == metric_type,
             "DeterministicNNDescent: round() needs the storage of init()");
-    if (n > 0) {
-        // a storage that cannot reconstruct throws here, not inside OpenMP
-        VectorReader(storage).get(0);
-    }
+    const bool use_dc = needs_distance_computer(storage);
     const int Rr = nreverse();
     const int S = nsample();
     const double t0 = getmillisecs();
@@ -1131,7 +1251,7 @@ idx_t DeterministicNNDescent::round(const Index& storage) {
         // a source is in a list at most once, so the pairs compare as their
         // (distance, source)
         std::vector<std::pair<DisId, uint8_t>> sel;
-#pragma omp for schedule(dynamic, 1024)
+#pragma omp for schedule(FAISS_OMP_DYNAMIC, 1024)
         for (idx_t t = 0; t < n; t++) {
             const int64_t b =
                     t == 0 ? 0 : rpos[t - 1].load(std::memory_order_relaxed);
@@ -1167,13 +1287,16 @@ idx_t DeterministicNNDescent::round(const Index& storage) {
     }
 
     // squared norms, once per round
-    std::vector<float> gnorms(n);
+    std::vector<float> gnorms;
+    if (!use_dc) {
+        gnorms.resize(n);
 #pragma omp parallel
-    {
-        VectorReader vr(storage);
+        {
+            StorageReader vr(storage);
 #pragma omp for schedule(static)
-        for (idx_t v = 0; v < n; v++) {
-            gnorms[v] = fvec_norm_L2sqr(vr.get(v), d);
+            for (idx_t v = 0; v < n; v++) {
+                gnorms[v] = fvec_norm_L2sqr(vr.get(v), d);
+            }
         }
     }
 
@@ -1181,7 +1304,7 @@ idx_t DeterministicNNDescent::round(const Index& storage) {
     size_t nd_total = 0;
 #pragma omp parallel reduction(+ : nd_total)
     {
-        VectorReader vr(storage);
+        StorageReader vr(storage, use_dc);
         JoinScratch<int32_t> js;
         const RoundAccess acc{
                 vr,
@@ -1193,7 +1316,7 @@ idx_t DeterministicNNDescent::round(const Index& storage) {
                 nnew.data(),
                 locks.data(),
                 nworst.data()};
-#pragma omp for schedule(dynamic, 64)
+#pragma omp for schedule(FAISS_OMP_DYNAMIC, 64)
         for (idx_t pos = 0; pos < n; pos++) {
             const idx_t u = order[pos];
             local_join(
@@ -1211,7 +1334,8 @@ idx_t DeterministicNNDescent::round(const Index& storage) {
                     nworst,
                     js,
                     nd_total,
-                    acc);
+                    acc,
+                    use_dc ? &vr : nullptr);
         }
     }
     const idx_t changed = count_rows_with_new(nnew, n, K);
@@ -1251,6 +1375,7 @@ void DeterministicNNDescent::check_params() const {
 void DeterministicNNDescent::build(const Index& storage) {
     init(storage);
     for (int r = 0; r < max_rounds; r++) {
+        InterruptCallback::check();
         if (round(storage) < delta * n) {
             break;
         }
@@ -1506,7 +1631,7 @@ void group_by_home_row(
     {
         std::vector<Item> tmp;
         std::vector<size_t> off;
-#pragma omp for schedule(dynamic)
+#pragma omp for schedule(FAISS_OMP_DYNAMIC)
         for (idx_t b = 0; b < nb; b++) {
             const idx_t r0 = b * rows_per;
             const idx_t r1 = std::min(nh, r0 + rows_per);
@@ -1733,7 +1858,7 @@ void NNDescentShard::collect_remote_ids(
         }
     }
     std::vector<std::vector<int64_t>> per_owner(world);
-#pragma omp parallel for schedule(dynamic)
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
     for (int p = 0; p < world; p++) {
         auto& v = per_owner[p];
         for (int t = 0; t < nt; t++) {
@@ -2060,7 +2185,7 @@ void NNDescentShard::join_impl(
 #pragma omp parallel reduction(+ : nd_total)
     {
         JoinScratch<int64_t> js;
-#pragma omp for schedule(dynamic, 64)
+#pragma omp for schedule(FAISS_OMP_DYNAMIC, 64)
         for (idx_t u = selected_begin; u < selected_end; u++) {
             local_join(
                     out_s.data() + size_t(u) * K,
@@ -2093,7 +2218,7 @@ void NNDescentShard::join_impl(
     target.resize(total);
     candidate.resize(total);
     candidate_dis.resize(total);
-#pragma omp parallel for schedule(dynamic, 1024)
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC, 1024)
     for (int64_t i = 0; i < int64_t(nr); i++) {
         auto& b = hbuf[i];
         std::sort(b.begin(), b.end());

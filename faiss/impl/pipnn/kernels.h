@@ -63,16 +63,6 @@ void leaf_knn(
         int32_t* nn_idx,
         float* nn_dist);
 
-/// n x n distances (L2 clamped at 0, IP -dot); out is also the Gram scratch.
-/// The L2 diagonal is small and non-negative, but not necessarily 0.
-void pairwise_distances(
-        const float* X,
-        const float* norms,
-        size_t n,
-        size_t d,
-        MetricType metric,
-        float* out);
-
 /// Rows ids[0..k) of `storage` as floats into out (k x d). SQ rows are decoded
 /// directly; other types use reconstruct(), which must not open OpenMP regions.
 void gather_rows(
@@ -96,14 +86,6 @@ void row_pointers(
         size_t k,
         AlignedTable<float, 64>& buf,
         std::vector<const float*>& rows);
-
-/// Grows a per-thread scratch table and never shrinks it: AlignedTable::resize
-/// reallocates whenever the rounded capacity changes, shrinking included.
-inline void ensure_size(AlignedTable<float, 64>& table, size_t n) {
-    if (table.size() < n) {
-        table.resize(n);
-    }
-}
 
 } // namespace pipnn
 } // namespace faiss

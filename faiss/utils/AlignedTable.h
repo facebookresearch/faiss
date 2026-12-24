@@ -182,4 +182,14 @@ struct AlignedTable {
     // assign and copy constructor should work as expected
 };
 
+/// Grows a scratch table and never shrinks it: AlignedTable::resize
+/// reallocates by default whenever the rounded capacity changes, shrinking
+/// included.
+template <class T, int A>
+inline void ensure_size(AlignedTable<T, A>& table, size_t n) {
+    if (table.size() < n) {
+        table.resize(n);
+    }
+}
+
 } // namespace faiss

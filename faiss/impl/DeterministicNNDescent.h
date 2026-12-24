@@ -54,13 +54,18 @@ struct NNDescentParams {
  *   not depend on the thread count.
  *
  * The vectors are read in place for IndexFlat, decoded for
- * IndexScalarQuantizer, and reconstructed for other storage types. The
- * distances of a leaf and of a local join come from the inner products of
+ * IndexScalarQuantizer and IndexPQ, and reconstructed for other storage types.
+ * The distances of a leaf and of a local join come from the inner products of
  * the float vectors: from the nndescent::gram_upper_rows kernel on AVX2,
  * AVX-512 and ARM NEON or SVE, else from BLAS. The values of a level do not
- * depend on the thread count, but differ between levels. Distances are
- * smaller-is-better: for METRIC_INNER_PRODUCT they are negated inner products.
- * A distance that overflows to NaN becomes +inf. */
+ * depend on the thread count, but differ between levels.
+ *
+ * For metrics other than L2 and inner product, and for storage that cannot
+ * reconstruct, the distances come from DistanceComputer::symmetric_dis() of
+ * the storage, one pair at a time, which is slower.
+ *
+ * Distances are smaller-is-better: they are negated for similarity metrics. A
+ * distance that is NaN becomes +inf. */
 struct DeterministicNNDescent : NNDescentParams {
     int ntrees = 8;      ///< random cluster trees for init(); 0: random init
     int max_rounds = 20; ///< maximum rounds of build()
