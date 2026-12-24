@@ -15,6 +15,7 @@
 # =============================================================================
 set(FAISS_SIMD_AVX2_SRC
   impl/fast_scan/impl-avx2.cpp
+  impl/fast_scan/impl-avx2-range-rabitq.cpp
   impl/hnsw/avx2.cpp
   impl/nndescent/gram-avx2.cpp
   impl/pipnn/avx2.cpp
@@ -34,6 +35,7 @@ set(FAISS_SIMD_AVX2_SRC
 )
 set(FAISS_SIMD_AVX512_SRC
   impl/fast_scan/impl-avx512.cpp
+  impl/fast_scan/impl-avx512-range-rabitq.cpp
   impl/hnsw/avx512.cpp
   impl/nndescent/gram-avx512.cpp
   impl/pipnn/avx512.cpp
@@ -64,6 +66,7 @@ set(FAISS_SIMD_AVX512_SPR_SRC
 )
 set(FAISS_SIMD_NEON_SRC
   impl/fast_scan/impl-neon.cpp
+  impl/fast_scan/impl-neon-range-rabitq.cpp
   impl/scalar_quantizer/sq-neon.cpp
   impl/approx_topk/neon.cpp
   impl/binary_hamming/neon.cpp
@@ -216,6 +219,8 @@ set(FAISS_SRC
   impl/lattice_Zn.cpp
   impl/mapped_io.cpp
   impl/fast_scan/fast_scan.cpp
+  impl/fast_scan/fast_scan_min.cpp
+  impl/fast_scan/fast_scan_range_rabitq.cpp
   impl/residual_quantizer_encode_steps.cpp
   impl/zerocopy_io.cpp
   impl/DeterministicNNDescent.cpp
@@ -411,6 +416,7 @@ set(FAISS_HEADERS
   impl/fast_scan/kernels_simd512.h
   impl/fast_scan/rabitq_dispatching.h
   impl/fast_scan/rabitq_result_handler.h
+  impl/fast_scan/scanner_mixin.h
   impl/residual_quantizer_encode_steps.h
   impl/simd_dispatch.h
   impl/fast_scan/simd_result_handlers.h
