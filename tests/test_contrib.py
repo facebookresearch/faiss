@@ -705,6 +705,12 @@ class TestBigBatchSearch(unittest.TestCase):
     def test_PQ(self):
         self.do_test("IVF64,PQ4np")
 
+    def test_PQ_IP(self):
+        self.do_test("IVF64,PQ4np", metric=faiss.METRIC_INNER_PRODUCT)
+
+    def test_SQ_IP(self):
+        self.do_test("IVF64,SQ8", metric=faiss.METRIC_INNER_PRODUCT)
+
     def test_checkpoint(self):
         ds = datasets.SyntheticDataset(32, 2000, 400, 100)
         k = 10
