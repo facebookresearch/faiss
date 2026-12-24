@@ -99,33 +99,39 @@ def bvecs_iter_chunked(chunk_folder, batch_size=100_000):
         ValueError: if there are gaps in the chunk sequence
     """
 
-    # Find all chunk files and sort them
-    chunk_files = []
+    if batch_size <= 0:
+        raise ValueError(f"batch_size must be positive, got {batch_size}")
+
+    # Find all chunk files
+    raw_chunk_files = []
     for entry in os.scandir(chunk_folder):
         if (
             entry.is_file()
             and entry.name.startswith("chunk_")
             and entry.name.endswith(".bvecs")
         ):
-            chunk_files.append(entry.path)
-    chunk_files.sort()
+            raw_chunk_files.append(entry.path)
 
-    if not chunk_files:
+    if not raw_chunk_files:
         raise ValueError(f"No chunk files found in {chunk_folder}")
 
-    # Extract chunk numbers and verify no gaps
-    chunk_numbers = []
-    for path in chunk_files:
+    # Extract chunk numbers, sort numerically (not lexicographically), and verify no gaps
+    numbered_chunks = []
+    for path in raw_chunk_files:
         basename = os.path.basename(path)
         try:
             num_str = basename.split("_")[1].split(".")[0]
-            chunk_numbers.append(int(num_str))
+            numbered_chunks.append((int(num_str), path))
         except (IndexError, ValueError):
             raise ValueError(f"Invalid chunk filename format: {basename}")
 
+    numbered_chunks.sort(key=lambda item: item[0])
+    chunk_numbers = [num for num, _ in numbered_chunks]
+    chunk_files = [path for _, path in numbered_chunks]
+
     # Check for gaps in sequence
     expected_chunks = list(range(len(chunk_numbers)))
-    if sorted(chunk_numbers) != expected_chunks:
+    if chunk_numbers != expected_chunks:
         missing = set(expected_chunks) - set(chunk_numbers)
         raise ValueError(
             f"Gap detected in chunk sequence! Missing chunks: "
