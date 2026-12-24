@@ -470,6 +470,81 @@ class TestIVFRaBitQFastScanFiltering(unittest.TestCase):
 
 
 @for_all_simd_levels
+class TestIVFRaBitQFastScanRangeSearch(unittest.TestCase):
+    """range_search has to return the vectors that an exhaustive k-NN search
+    ranks within the radius, at the same distances."""
+
+    def do_test(self, metric, nb_bits, bbs=32, use_sel=False, **query_params):
+        nlist, nprobe, nb = 16, 4, 1000
+        ds = datasets.SyntheticDataset(32, 2000, nb, 20)
+        xq = ds.get_queries()
+        quantizer = faiss.IndexFlat(ds.d, metric)
+        index = faiss.IndexIVFRaBitQFastScan(
+            quantizer, ds.d, nlist, metric, bbs, True, nb_bits
+        )
+        index.train(ds.get_train())
+        index.add(ds.get_database())
+
+        sel = faiss.IDSelectorRange(100, 700) if use_sel else None
+        params = faiss.IVFRaBitQSearchParameters(
+            nprobe=nprobe, sel=sel, **query_params
+        )
+        Dref, Iref = index.search(xq, nb, params=params)
+        radius = float(np.median(Dref[:, 50]))
+        lims, D, I = index.range_search(xq, radius, params=params)
+
+        # The look-up tables are rounded for all probes of a query in k-NN
+        # search and per probe in range search: allow small differences.
+        tol = 0.01 * np.ptp(Dref[Iref >= 0])
+        sign = 1 if metric == faiss.METRIC_L2 else -1
+        nmissing = nref = 0
+        for q in range(ds.nq):
+            ref = {i: d for i, d in zip(Iref[q], Dref[q]) if i >= 0}
+            Dq, Iq = D[lims[q]:lims[q + 1]], I[lims[q]:lims[q + 1]]
+            self.assertEqual(len(set(Iq)), len(Iq))
+            self.assertTrue(np.all(sign * Dq < sign * radius))
+            np.testing.assert_allclose(Dq, [ref[i] for i in Iq], atol=tol)
+            inside = {
+                i for i, d in ref.items() if sign * d < sign * radius - tol
+            }
+            nref += len(inside)
+            nmissing += len(inside - set(Iq))
+        self.assertGreater(nref, 200)
+        # The multi-bit distance is computed only if the 1-bit estimate and its
+        # error bound allow a result, which can miss a few.
+        self.assertLessEqual(nmissing, 0 if nb_bits == 1 else 0.02 * nref)
+
+    def test_L2_1bit(self):
+        self.do_test(faiss.METRIC_L2, 1)
+
+    def test_IP_1bit(self):
+        self.do_test(faiss.METRIC_INNER_PRODUCT, 1)
+
+    def test_L2_4bit(self):
+        self.do_test(faiss.METRIC_L2, 4)
+
+    def test_IP_4bit(self):
+        self.do_test(faiss.METRIC_INNER_PRODUCT, 4)
+
+    def test_large_bbs(self):
+        self.do_test(faiss.METRIC_L2, 1, bbs=64)
+
+    def test_selector(self):
+        self.do_test(faiss.METRIC_L2, 1, use_sel=True)
+
+    def test_query_params(self):
+        self.do_test(faiss.METRIC_L2, 1, qb=4, centered=True)
+
+    def test_unsupported_params(self):
+        ds = datasets.SyntheticDataset(32, 1000, 100, 1)
+        index = faiss.index_factory(ds.d, "IVF4,RaBitQfs")
+        index.train(ds.get_train())
+        params = faiss.SearchParametersIVF(max_codes=10)
+        with self.assertRaisesRegex(RuntimeError, "max_codes"):
+            index.range_search(ds.get_queries(), 1.0, params=params)
+
+
+@for_all_simd_levels
 class TestMultiBitRaBitQFastScan(unittest.TestCase):
     def test_code_size_formula(self):
         d = 128

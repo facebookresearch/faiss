@@ -714,6 +714,8 @@ void gpu_sync_all_devices()
 %ignore faiss::rabitq_make_knn_scanner;
 %ignore faiss::rabitq_ivf_make_knn_scanner_impl;
 %ignore faiss::rabitq_ivf_make_knn_scanner;
+%ignore faiss::rabitq_ivf_make_single_query_scanner_impl;
+%ignore faiss::rabitq_ivf_make_single_query_scanner;
 
 // Ignore make_knn_scanner — they return internal SIMD types.
 %ignore faiss::IndexFastScan::make_knn_scanner;

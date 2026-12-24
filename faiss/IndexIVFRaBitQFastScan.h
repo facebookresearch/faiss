@@ -158,6 +158,15 @@ struct IndexIVFRaBitQFastScan : IndexIVFFastScan {
             const IVFSearchParameters* params = nullptr,
             IndexIVFStats* stats = nullptr) const override;
 
+    /// Range search with RaBitQ distances. Scans the lists of each query with
+    /// get_InvertedListScanner.
+    void range_search(
+            idx_t n,
+            const float* x,
+            float radius,
+            RangeSearchResult* result,
+            const SearchParameters* params = nullptr) const override;
+
     /// RaBitQ scanner via rabitq_ivf_make_knn_scanner
     std::unique_ptr<FastScanCodeScanner> make_knn_scanner(
             bool is_max,
@@ -182,7 +191,7 @@ struct IndexIVFRaBitQFastScan : IndexIVFFastScan {
 };
 
 /*********************************************************
- * IVFRaBitQHeapHandler method bodies — defined here (after
+ * IVFRaBitQ handler method bodies — defined here (after
  * IndexIVFRaBitQFastScan is complete) to break the circular
  * dependency between rabitq_result_handler.h and this header.
  *********************************************************/
@@ -190,49 +199,36 @@ struct IndexIVFRaBitQFastScan : IndexIVFFastScan {
 namespace simd_result_handlers {
 
 template <class C, SIMDLevel SL>
-IVFRaBitQHeapHandler<C, SL>::IVFRaBitQHeapHandler(
+IVFRaBitQHandlerBase<C, SL>::IVFRaBitQHandlerBase(
         const IndexIVFRaBitQFastScan* idx,
         size_t nq_val,
-        size_t k_val,
-        float* distances,
-        int64_t* labels,
         const IDSelector* sel_in,
         const FastScanDistancePostProcessing* ctx,
         bool multibit)
         : ResultHandlerCompare<C, true, SL>(nq_val, 0, sel_in),
           index(idx),
-          heap_distances(distances),
-          heap_labels(labels),
-          nq(nq_val),
-          k(k_val),
           context(ctx),
           is_multibit(multibit),
           storage_size(idx->compute_per_vector_storage_size()),
           packed_block_size(((idx->M2 + 1) / 2) * idx->bbs),
           full_block_size(idx->get_block_stride()),
-          unpack_buf((idx->d + 7) / 8) {
-    current_list_no = 0;
-    probe_indices.clear();
-    for (int64_t q = 0; q < static_cast<int64_t>(nq); q++) {
-        heap_heapify<Cfloat>(k, heap_distances + q * k, heap_labels + q * k);
-    }
-}
+          unpack_buf((idx->d + 7) / 8) {}
 
 template <class C, SIMDLevel SL>
-void IVFRaBitQHeapHandler<C, SL>::handle(
+template <class Threshold, class Add>
+void IVFRaBitQHandlerBase<C, SL>::handle_block(
         size_t q,
         size_t b,
         simd16uint16 d0,
-        simd16uint16 d1) {
+        simd16uint16 d1,
+        Threshold&& threshold,
+        Add&& add) {
     size_t local_q = q;
     this->adjust_with_origin(q, d0, d1);
 
     ALIGNED(32) uint16_t d32tab[32];
     d0.store(d32tab);
     d1.store(d32tab + 16);
-
-    float* const heap_dis = heap_distances + q * k;
-    int64_t* const heap_ids = heap_labels + q * k;
 
     FAISS_THROW_IF_NOT_FMT(
             !probe_indices.empty() && local_q < probe_indices.size(),
@@ -303,16 +299,14 @@ void IVFRaBitQHeapHandler<C, SL>::handle(
                     dist_1bit,
                     full_factors.f_error,
                     query_factors.g_error,
-                    heap_dis[0],
+                    threshold(q),
                     is_similarity);
             if (should_refine) {
                 size_t local_offset = idx_base + j;
                 float dist_full = compute_full_multibit_distance(
                         local_q, q, local_offset, base_ptr);
-                if (Cfloat::cmp(heap_dis[0], dist_full)) {
-                    heap_replace_top<Cfloat>(
-                            k, heap_dis, heap_ids, dist_full, result_id);
-                    nup++;
+                if (Cfloat::cmp(threshold(q), dist_full)) {
+                    nup += add(q, dist_full, result_id);
                 }
             }
         } else {
@@ -326,17 +320,15 @@ void IVFRaBitQHeapHandler<C, SL>::handle(
                             centered,
                             qb,
                             d);
-            if (Cfloat::cmp(heap_dis[0], adjusted_distance)) {
-                heap_replace_top<Cfloat>(
-                        k, heap_dis, heap_ids, adjusted_distance, result_id);
-                nup++;
+            if (Cfloat::cmp(threshold(q), adjusted_distance)) {
+                nup += add(q, adjusted_distance, result_id);
             }
         }
     }
 }
 
 template <class C, SIMDLevel SL>
-void IVFRaBitQHeapHandler<C, SL>::set_list_context(
+void IVFRaBitQHandlerBase<C, SL>::set_list_context(
         size_t list_no,
         const std::vector<int>& probe_map) {
     current_list_no = list_no;
@@ -350,20 +342,12 @@ void IVFRaBitQHeapHandler<C, SL>::set_list_context(
 }
 
 template <class C, SIMDLevel SL>
-void IVFRaBitQHeapHandler<C, SL>::begin(const float* norms) {
+void IVFRaBitQHandlerBase<C, SL>::begin(const float* norms) {
     this->normalizers = norms;
 }
 
 template <class C, SIMDLevel SL>
-void IVFRaBitQHeapHandler<C, SL>::end() {
-#pragma omp parallel for
-    for (int64_t q = 0; q < static_cast<int64_t>(nq); q++) {
-        heap_reorder<Cfloat>(k, heap_distances + q * k, heap_labels + q * k);
-    }
-}
-
-template <class C, SIMDLevel SL>
-float IVFRaBitQHeapHandler<C, SL>::compute_full_multibit_distance(
+float IVFRaBitQHandlerBase<C, SL>::compute_full_multibit_distance(
         size_t local_q,
         size_t global_q,
         size_t local_offset,
@@ -398,6 +382,83 @@ float IVFRaBitQHeapHandler<C, SL>::compute_full_multibit_distance(
             dim,
             ex_bits,
             index->metric_type);
+}
+
+template <class C, SIMDLevel SL>
+IVFRaBitQHeapHandler<C, SL>::IVFRaBitQHeapHandler(
+        const IndexIVFRaBitQFastScan* idx,
+        size_t nq_val,
+        size_t k_val,
+        float* distances,
+        int64_t* labels,
+        const IDSelector* sel_in,
+        const FastScanDistancePostProcessing* ctx,
+        bool multibit)
+        : Base(idx, nq_val, sel_in, ctx, multibit),
+          heap_distances(distances),
+          heap_labels(labels),
+          k(k_val) {
+    for (int64_t q = 0; q < static_cast<int64_t>(this->nq); q++) {
+        heap_heapify<Cfloat>(k, heap_distances + q * k, heap_labels + q * k);
+    }
+}
+
+template <class C, SIMDLevel SL>
+void IVFRaBitQHeapHandler<C, SL>::handle(
+        size_t q,
+        size_t b,
+        simd16uint16 d0,
+        simd16uint16 d1) {
+    this->handle_block(
+            q,
+            b,
+            d0,
+            d1,
+            [&](size_t q_global) { return heap_distances[q_global * k]; },
+            [&](size_t q_global, float dis, int64_t id) {
+                heap_replace_top<Cfloat>(
+                        k,
+                        heap_distances + q_global * k,
+                        heap_labels + q_global * k,
+                        dis,
+                        id);
+                return true;
+            });
+}
+
+template <class C, SIMDLevel SL>
+void IVFRaBitQHeapHandler<C, SL>::end() {
+#pragma omp parallel for
+    for (int64_t q = 0; q < static_cast<int64_t>(this->nq); q++) {
+        heap_reorder<Cfloat>(k, heap_distances + q * k, heap_labels + q * k);
+    }
+}
+
+template <class C, SIMDLevel SL>
+IVFRaBitQSingleQueryHandler<C, SL>::IVFRaBitQSingleQueryHandler(
+        const IndexIVFRaBitQFastScan* idx,
+        ResultHandler& result_handler_in,
+        const IDSelector* sel_in,
+        const FastScanDistancePostProcessing* ctx,
+        bool multibit)
+        : Base(idx, 1, sel_in, ctx, multibit),
+          result_handler(result_handler_in) {}
+
+template <class C, SIMDLevel SL>
+void IVFRaBitQSingleQueryHandler<C, SL>::handle(
+        size_t q,
+        size_t b,
+        simd16uint16 d0,
+        simd16uint16 d1) {
+    this->handle_block(
+            q,
+            b,
+            d0,
+            d1,
+            [&](size_t) { return result_handler.threshold; },
+            [&](size_t, float dis, int64_t id) {
+                return result_handler.add_result(dis, id);
+            });
 }
 
 } // namespace simd_result_handlers

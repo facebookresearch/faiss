@@ -615,4 +615,17 @@ std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_knn_scanner(
     });
 }
 
+std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_single_query_scanner(
+        bool is_max,
+        const IndexIVFRaBitQFastScan* index,
+        ResultHandlerUnordered<float, int64_t>& result_handler,
+        const IDSelector* sel,
+        const FastScanDistancePostProcessing* context,
+        bool multi_bit) {
+    return with_simd_level([&]<SIMDLevel SL>() {
+        return rabitq_ivf_make_single_query_scanner_impl<SL>(
+                is_max, index, result_handler, sel, context, multi_bit);
+    });
+}
+
 } // namespace faiss
