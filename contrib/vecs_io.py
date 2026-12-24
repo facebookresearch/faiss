@@ -63,22 +63,41 @@ def fvecs_write(fname, m):
 
 def bvecs_iter(filepath, batch_size=100_000):
     """
-    Memory-mapped iterator - only loads requested slices into RAM
+    Memory-mapped iterator - only loads requested slices into RAM.
+
+    Raises ValueError for invalid dimension headers or incomplete records.
     """
 
     file_size = os.path.getsize(filepath)
     with open(filepath, "rb") as f:
-        dim = np.frombuffer(f.read(4), dtype="<i4")[0]
+        header = f.read(4)
+    if len(header) != 4:
+        raise ValueError(f"{filepath}: incomplete dimension header")
+    dim = int.from_bytes(header, "little", signed=True)
+    if dim <= 0:
+        raise ValueError(f"{filepath}: invalid dimension {dim}")
 
     bytes_per_vec = 4 + dim
+    if file_size % bytes_per_vec:
+        raise ValueError(f"{filepath}: incomplete record")
     n_vectors = file_size // bytes_per_vec
 
     mm = np.memmap(filepath, mode="r", dtype=np.uint8)
     records = mm.reshape(n_vectors, bytes_per_vec)
 
     for start in range(0, n_vectors, batch_size):
-        end = np.min([start + batch_size, n_vectors])
-        yield records[start:end, 4:]
+        end = min(start + batch_size, n_vectors)
+        rows = records[start:end]
+        # Validate only the records in the current batch to remain streaming.
+        dims = rows[:, :4].view("<i4")[:, 0]
+        mismatch = dims != dim
+        if mismatch.any():
+            offset = int(mismatch.argmax())
+            raise ValueError(
+                f"{filepath}: dimension mismatch at record {start + offset}: "
+                f"expected {dim}, got {dims[offset]}"
+            )
+        yield rows[:, 4:]
 
 
 def bvecs_iter_chunked(chunk_folder, batch_size=100_000):
