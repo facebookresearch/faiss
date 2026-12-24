@@ -430,8 +430,11 @@ int pq4_preferred_qbs(int n) {
  ***************************************************************/
 
 #define THE_LEVEL_TO_DISPATCH SIMDLevel::NONE
-#include <faiss/impl/fast_scan/dispatching.h>        // IWYU pragma: keep
-#include <faiss/impl/fast_scan/rabitq_dispatching.h> // IWYU pragma: keep
+#define FAISS_FAST_SCAN_KNN_MAX_ONLY
+#define FAISS_FAST_SCAN_NO_RANGE
+#include <faiss/impl/fast_scan/dispatching.h> // IWYU pragma: keep
+#undef FAISS_FAST_SCAN_NO_RANGE
+#undef FAISS_FAST_SCAN_KNN_MAX_ONLY
 #undef THE_LEVEL_TO_DISPATCH
 
 namespace faiss {

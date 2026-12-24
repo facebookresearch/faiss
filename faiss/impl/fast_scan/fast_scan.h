@@ -285,6 +285,19 @@ std::unique_ptr<FastScanCodeScanner> make_fast_scan_scanner_impl(
         const IDSelector* sel,
         bool with_id_map);
 
+/// Optional min-comparator split of make_fast_scan_scanner_impl<SL> used when
+/// a SIMD level splits CMax and CMin instantiations across translation units.
+template <SIMDLevel SL>
+std::unique_ptr<FastScanCodeScanner> make_fast_scan_scanner_min_impl(
+        int impl,
+        size_t nq,
+        size_t ntotal,
+        int64_t k,
+        float* distances,
+        int64_t* ids,
+        const IDSelector* sel,
+        bool with_id_map);
+
 /// Runtime dispatch wrapper: selects the best available SIMD level
 /// (via with_simd_level) and delegates to the corresponding
 /// make_fast_scan_scanner_impl<SL> specialization.

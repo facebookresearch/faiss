@@ -705,6 +705,7 @@ void gpu_sync_all_devices()
 // Ignore FastScanCodeScanner and related factory functions — internal SIMD types.
 %ignore faiss::FastScanCodeScanner;
 %ignore faiss::make_fast_scan_scanner_impl;
+%ignore faiss::make_fast_scan_scanner_min_impl;
 %ignore faiss::make_fast_scan_knn_scanner;
 %ignore faiss::make_range_scanner_impl;
 %ignore faiss::make_range_scanner;
