@@ -185,6 +185,85 @@ TEST_F(SVSLL, WriteAndReadIndexSVSVamanaLeanVec8x8) {
     write_and_read_index(index, test_data, n);
 }
 
+TEST_F(SVSLL, WriteAndReadIndexSVSVamanaLeanVecLVQ4PrimaryOnly) {
+    faiss::IndexSVSVamanaLeanVec index{
+            d,
+            64ul,
+            faiss::METRIC_L2,
+            0,
+            faiss::SVSStorageKind::SVS_LeanVecLVQ4PrimaryOnly};
+    write_and_read_index(index, test_data, n);
+}
+
+TEST_F(SVSLL, WriteAndReadIndexSVSVamanaLeanVecLVQ8PrimaryOnly) {
+    faiss::IndexSVSVamanaLeanVec index{
+            d,
+            64ul,
+            faiss::METRIC_L2,
+            0,
+            faiss::SVSStorageKind::SVS_LeanVecLVQ8PrimaryOnly};
+    write_and_read_index(index, test_data, n);
+}
+
+TEST_F(SVSLL, LeanVecPrimaryOnlyBuildAndSearch) {
+    faiss::IndexSVSVamanaLeanVec index{
+            d,
+            64ul,
+            faiss::METRIC_L2,
+            0,
+            faiss::SVSStorageKind::SVS_LeanVecLVQ8PrimaryOnly};
+    index.train(n, test_data.data());
+    index.add(n, test_data.data());
+
+    constexpr int nq = 10;
+    constexpr int k = 5;
+    std::vector<float> distances(nq * k);
+    std::vector<faiss::idx_t> labels(nq * k);
+    ASSERT_NO_THROW(index.search(
+            nq, test_data.data(), k, distances.data(), labels.data()));
+
+    for (int q = 0; q < nq; ++q) {
+        EXPECT_EQ(labels[q * k], q)
+                << "query " << q << " did not find itself as nearest neighbor";
+    }
+}
+
+TEST_F(SVSLL, LeanVecPrimaryOnlyRemoveIds) {
+    faiss::IndexSVSVamanaLeanVec index{
+            d,
+            64ul,
+            faiss::METRIC_L2,
+            0,
+            faiss::SVSStorageKind::SVS_LeanVecLVQ4PrimaryOnly};
+    index.train(n, test_data.data());
+    index.add(n, test_data.data());
+    EXPECT_EQ(index.ntotal, static_cast<faiss::idx_t>(n));
+
+    faiss::IDSelectorRange selector(0, 10);
+    size_t removed = index.remove_ids(selector);
+    EXPECT_EQ(removed, 10);
+    EXPECT_EQ(index.ntotal, static_cast<faiss::idx_t>(n - 10));
+
+    constexpr int k = 5;
+    std::vector<float> distances(k);
+    std::vector<faiss::idx_t> labels(k);
+    index.search(1, test_data.data(), k, distances.data(), labels.data());
+    for (int i = 0; i < k; ++i) {
+        EXPECT_GE(labels[i], 10)
+                << "Removed ID " << labels[i] << " still returned in search";
+    }
+}
+
+TEST_F(SVSLL, LeanVecPrimaryOnlyTrainSaveLoadAndAdd) {
+    faiss::IndexSVSVamanaLeanVec index{
+            d,
+            64ul,
+            faiss::METRIC_L2,
+            0,
+            faiss::SVSStorageKind::SVS_LeanVecLVQ4PrimaryOnly};
+    train_save_load_and_add_index(index, test_data, n);
+}
+
 TEST_F(SVSLL, LeanVecThrowsWithoutTraining) {
     faiss::IndexSVSVamanaLeanVec index{
             64,
@@ -622,6 +701,31 @@ TEST_F(SVS, WriteAndMapStaticVamanaFP16) {
 TEST_F(SVS, WriteAndMapStaticVamanaSQ8) {
     faiss::IndexSVSVamana index{
             d, 64ul, faiss::METRIC_L2, faiss::SVSStorageKind::SVS_SQ8, true};
+    write_and_read_static_vamana_index(
+            index, test_data, n, faiss::IO_FLAG_MMAP_IFC);
+}
+
+TEST_F(SVSLL, WriteAndReadStaticVamanaLeanVecLVQ4PrimaryOnly) {
+    faiss::IndexSVSVamanaLeanVec index{
+            d,
+            64ul,
+            faiss::METRIC_L2,
+            0,
+            faiss::SVSStorageKind::SVS_LeanVecLVQ4PrimaryOnly,
+            /*is_static=*/true};
+    index.train(n, test_data.data());
+    write_and_read_static_vamana_index(index, test_data, n);
+}
+
+TEST_F(SVSLL, WriteAndMapStaticVamanaLeanVecLVQ8PrimaryOnly) {
+    faiss::IndexSVSVamanaLeanVec index{
+            d,
+            64ul,
+            faiss::METRIC_L2,
+            0,
+            faiss::SVSStorageKind::SVS_LeanVecLVQ8PrimaryOnly,
+            /*is_static=*/true};
+    index.train(n, test_data.data());
     write_and_read_static_vamana_index(
             index, test_data, n, faiss::IO_FLAG_MMAP_IFC);
 }
