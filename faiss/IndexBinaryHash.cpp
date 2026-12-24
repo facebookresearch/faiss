@@ -12,7 +12,6 @@
 #include <cinttypes>
 #include <cstdio>
 #include <memory>
-#include <unordered_set>
 
 #include <faiss/utils/hamming.h>
 #include <faiss/utils/utils.h>
@@ -205,7 +204,7 @@ void IndexBinaryMultiHash::add(idx_t n, const uint8_t* x) {
     ntotal += n;
 }
 
-// verify_shortlist and search_1_query_multihash are now in
+// search_1_query_multihash is in
 // impl/binary_hamming/IndexBinaryHash_impl.h (compiled per-ISA)
 
 void IndexBinaryMultiHash::range_search(
