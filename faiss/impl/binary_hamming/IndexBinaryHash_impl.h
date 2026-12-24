@@ -19,6 +19,7 @@
 
 #include <faiss/utils/hamming_distance/hamming_computer.h>
 
+#include <algorithm>
 #include <unordered_set>
 
 #include <faiss/IndexBinaryFlat.h>
@@ -37,7 +38,8 @@ struct FlipEnumerator {
     int nbit, nflip, maxflip;
     uint64_t mask, x;
 
-    FlipEnumerator(int nbit_, int maxflip_) : nbit(nbit_), maxflip(maxflip_) {
+    FlipEnumerator(int nbit_, int maxflip_)
+            : nbit(nbit_), maxflip(std::clamp(maxflip_, 0, nbit_)) {
         nflip = 0;
         mask = 0;
         x = 0;
