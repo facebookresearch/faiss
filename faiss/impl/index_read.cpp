@@ -287,6 +287,17 @@ void read_xb_vector(VectorT& target, IOReader* f) {
  * Read
  **************************************************************/
 
+// Read an enum through an int so that only values in [lo, hi] are stored.
+template <typename Enum>
+static Enum read_enum(IOReader* f, int lo, int hi, const char* name) {
+    static_assert(sizeof(Enum) == sizeof(int));
+    int value;
+    READ1(value);
+    FAISS_THROW_IF_NOT_FMT(
+            lo <= value && value <= hi, "invalid %s %d", name, value);
+    return static_cast<Enum>(value);
+}
+
 static void read_index_header(Index& idx, IOReader* f) {
     READ1(idx.d);
     READ1(idx.ntotal);
@@ -815,7 +826,11 @@ static void read_ResidualQuantizer_old(ResidualQuantizer& rq, IOReader* f) {
     READ1(rq.train_type);
     READ1(rq.max_beam_size);
     READVECTOR(rq.codebooks);
-    READ1(rq.search_type);
+    rq.search_type = read_enum<AdditiveQuantizer::Search_type_t>(
+            f,
+            AdditiveQuantizer::ST_decompress,
+            AdditiveQuantizer::ST_count - 1,
+            "AdditiveQuantizer search_type");
     READ1(rq.norm_min);
     READ1(rq.norm_max);
     rq.set_derived_values();
@@ -837,7 +852,11 @@ static void read_AdditiveQuantizer(AdditiveQuantizer& aq, IOReader* f) {
             "AdditiveQuantizer nbits size %zd != M %zd",
             aq.nbits.size(),
             aq.M);
-    READ1(aq.search_type);
+    aq.search_type = read_enum<AdditiveQuantizer::Search_type_t>(
+            f,
+            AdditiveQuantizer::ST_decompress,
+            AdditiveQuantizer::ST_count - 1,
+            "AdditiveQuantizer search_type");
     READ1(aq.norm_min);
     READ1(aq.norm_max);
     if (aq.search_type == AdditiveQuantizer::ST_norm_cqint8 ||
@@ -1009,7 +1028,7 @@ static void read_LocalSearchQuantizer(LocalSearchQuantizer& lsq, IOReader* f) {
     READ1(lsq.chunk_size);
     READ1(lsq.random_seed);
     READ1(lsq.nperts);
-    READ1(lsq.update_codebooks_with_double);
+    READ1_BOOL(lsq.update_codebooks_with_double);
 }
 
 static void read_ProductAdditiveQuantizer(
@@ -1555,12 +1574,10 @@ static void read_EDENScalarQuantizer(
     const MetricType metric_type = metric_type_from_int(metric_type_int);
     READ1(nb_bits);
     if (read_scale_type) {
-        int scale_type_int;
-        READ1(scale_type_int);
-        if (scale_type_int == 0) {
+        scale_type = read_enum<EDENScaleType>(
+                f, 0, EDENScaleType_BIASED, "EDEN scale_type");
+        if (scale_type == 0) {
             scale_type = EDENScaleType_UNBIASED;
-        } else {
-            scale_type = static_cast<EDENScaleType>(scale_type_int);
         }
     } else {
         scale_type = EDENScaleType_UNBIASED;
@@ -1580,11 +1597,6 @@ static void read_EDENScalarQuantizer(
             nb_bits >= 1 && nb_bits <= 8,
             "invalid EDEN nb_bits=%zu (must be in [1, 8])",
             nb_bits);
-    FAISS_THROW_IF_NOT_FMT(
-            scale_type == EDENScaleType_UNBIASED ||
-                    scale_type == EDENScaleType_BIASED,
-            "invalid EDEN scale_type=%d",
-            static_cast<int>(scale_type));
     sq = ScalarQuantizer(d, eden_utils::quantizer_type_for_bits(nb_bits));
     sq.train(0, nullptr);
     const size_t expected_code_size = eden_utils::code_size(d, nb_bits);
@@ -1598,6 +1610,11 @@ static void read_EDENScalarQuantizer(
 void read_direct_map(DirectMap* dm, IOReader* f) {
     char maintain_direct_map;
     READ1(maintain_direct_map);
+    FAISS_THROW_IF_NOT_FMT(
+            maintain_direct_map >= DirectMap::NoMap &&
+                    maintain_direct_map < DirectMap::DMT_count,
+            "invalid DirectMap type %d",
+            maintain_direct_map);
     dm->type = (DirectMap::Type)maintain_direct_map;
     READVECTOR(dm->array);
     if (dm->type == DirectMap::Hashtable) {
@@ -1917,7 +1934,12 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
                         idxp->code_size,
                         "IndexPQ codes"));
         if (h == fourcc("IxPo") || h == fourcc("IxPq")) {
-            READ1(idxp->search_type);
+            // Search_type_t has no ST_count: extend the bound with the enum.
+            idxp->search_type = read_enum<IndexPQ::Search_type_t>(
+                    f,
+                    IndexPQ::ST_PQ,
+                    IndexPQ::ST_polysemous_generalize,
+                    "IndexPQ search_type");
             READ1_BOOL(idxp->encode_signs);
             READ1(idxp->polysemous_ht);
         }
@@ -2440,7 +2462,11 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         // not stored by write_ivf_header
         ivsp->code_size = (ivsp->nbit + 7) / 8;
         READ1(ivsp->period);
-        READ1(ivsp->threshold_type);
+        ivsp->threshold_type = read_enum<IndexIVFSpectralHash::ThresholdType>(
+                f,
+                IndexIVFSpectralHash::Thresh_global,
+                IndexIVFSpectralHash::Thresh_median,
+                "IndexIVFSpectralHash threshold_type");
         READVECTOR(ivsp->trained);
         read_InvertedLists(*ivsp, f, io_flags);
         idx = std::move(ivsp);
@@ -2687,7 +2713,12 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
             READ1_BOOL(idx_hnsw_cagra->base_level_only);
             READ1(idx_hnsw_cagra->num_base_level_search_entrypoints);
             if (h == fourcc("IHc2")) {
-                READ1(idx_hnsw_cagra->numeric_type_);
+                // NumericType has no count: extend the bound with the enum.
+                idx_hnsw_cagra->numeric_type_ = read_enum<NumericType>(
+                        f,
+                        faiss::Float32,
+                        faiss::Int8,
+                        "IndexHNSWCagra numeric_type");
             } else { // cagra before numeric_type_ was introduced
                 idx_hnsw_cagra->set_numeric_type(faiss::Float32);
             }
@@ -2968,7 +2999,7 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         ivfsqfs->init_code_packer();
 
         bool has_orig;
-        READ1(has_orig);
+        READ1_BOOL(has_orig);
         if (has_orig) {
             ivfsqfs->lo_codes_invlists = read_InvertedLists(f, io_flags);
             // Rebuild direct_map from lo_codes_invlists for reranking
@@ -3063,7 +3094,7 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
                 h == fourcc("IwEe"));
         size_t stored_ivf_code_size;
         READ1(stored_ivf_code_size);
-        READ1(iveden->by_residual);
+        READ1_BOOL(iveden->by_residual);
 
         iveden->code_size = eden_utils::code_size(iveden->d, iveden->sq.bits);
         FAISS_THROW_IF_NOT_FMT(
