@@ -979,6 +979,21 @@ class TestFactoryTools(unittest.TestCase):
         self.assertEqual(type(rebuilt), type(index))
         self.assertEqual(factory_tools.get_code_size(d, factory_str), 8 + 16)
 
+    def do_test_ivfpq_fastscan_reverse_index_factory(self, key):
+        d = 32
+        index = faiss.index_factory(d, key)
+        factory_str = factory_tools.reverse_index_factory(index)
+        self.assertEqual(factory_str, key)
+        rebuilt = faiss.index_factory(d, factory_str)
+        self.assertEqual(rebuilt.by_residual, index.by_residual)
+
+    def test_ivfpq_fastscan_reverse_index_factory(self):
+        self.do_test_ivfpq_fastscan_reverse_index_factory("IVF32,PQ8x4fs")
+
+    def test_ivfpq_fastscan_residual_reverse_index_factory(self):
+        # "fsr" is the variant that encodes residuals
+        self.do_test_ivfpq_fastscan_reverse_index_factory("IVF32,PQ8x4fsr")
+
     def test_rabitq_reverse_index_factory(self):
         d = 64
         quantizer = faiss.IndexFlatL2(d)
