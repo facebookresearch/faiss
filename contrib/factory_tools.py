@@ -138,7 +138,9 @@ def reverse_index_factory(index):
         if isinstance(index, faiss.IndexIVFPQ):
             return prefix + f",PQ{index.pq.M}x{index.pq.nbits}"
         if isinstance(index, faiss.IndexIVFPQFastScan):
-            return prefix + f",PQ{index.pq.M}x{index.pq.nbits}fs"
+            # "fsr" is the fast scan index that encodes residuals
+            suffix = "fsr" if index.by_residual else "fs"
+            return prefix + f",PQ{index.pq.M}x{index.pq.nbits}{suffix}"
         if isinstance(index, faiss.IndexIVFRaBitQ):
             nb_bits = index.rabitq.nb_bits
             suffix = "RaBitQ" if nb_bits == 1 else f"RaBitQ{nb_bits}"
