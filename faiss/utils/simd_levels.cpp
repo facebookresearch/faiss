@@ -43,11 +43,12 @@ bool SIMDConfig::has_dynamic_dispatch() {
 #endif
 }
 
-// ARM SVE runtime detection
+// ARM SVE runtime detection.
 #if defined(__aarch64__) || defined(_M_ARM64)
 
 #if defined(__linux__)
 #include <sys/auxv.h>
+#include <sys/prctl.h>
 #ifndef HWCAP_SVE
 #define HWCAP_SVE (1 << 22)
 #endif
@@ -56,6 +57,15 @@ bool SIMDConfig::has_dynamic_dispatch() {
 #endif
 #ifndef HWCAP2_BF16
 #define HWCAP2_BF16 (1 << 14)
+#endif
+#ifndef HWCAP2_SVE2
+#define HWCAP2_SVE2 (1 << 1)
+#endif
+#ifndef PR_SVE_GET_VL
+#define PR_SVE_GET_VL 51
+#endif
+#ifndef PR_SVE_VL_LEN_MASK
+#define PR_SVE_VL_LEN_MASK 0xffff
 #endif
 
 [[maybe_unused]] static bool has_sve() {
@@ -97,6 +107,24 @@ bool SIMDConfig::has_dynamic_dispatch() {
     return false;
 }
 #endif
+
+bool sve256_level_supported(uint64_t hwcap, uint64_t hwcap2, long vl_prctl) {
+    constexpr uint64_t kHwcapSve = uint64_t(1) << 22;
+    constexpr uint64_t kHwcap2Sve2 = uint64_t(1) << 1;
+    constexpr long kVlLenMask = 0xffff;
+    constexpr long kSve256VlBytes = 32; // 256 bits
+    return (hwcap & kHwcapSve) != 0 && (hwcap2 & kHwcap2Sve2) != 0 &&
+            (vl_prctl & kVlLenMask) == kSve256VlBytes;
+}
+
+bool sve256_host_supported() {
+#if defined(__aarch64__) && defined(__linux__)
+    return sve256_level_supported(
+            getauxval(AT_HWCAP), getauxval(AT_HWCAP2), prctl(PR_SVE_GET_VL));
+#else
+    return false;
+#endif
+}
 
 namespace {
 
@@ -380,8 +408,14 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
 
 #ifdef COMPILE_SIMD_ARM_SVE
     if (has_sve()) {
-        supported_simd_levels |= (1 << static_cast<int>(SIMDLevel::ARM_SVE));
-        detected_level = SIMDLevel::ARM_SVE;
+        // The SVE256 kernels are compiled for a fixed 256-bit vector
+        // length, so ARM_SVE is only available when the hardware runs SVE2
+        // with VL == 256.
+        if (sve256_host_supported()) {
+            supported_simd_levels |=
+                    (1 << static_cast<int>(SIMDLevel::ARM_SVE));
+            detected_level = SIMDLevel::ARM_SVE;
+        }
 
 #ifdef COMPILE_SIMD_ARM_SVE_BF16
         if (has_sve_bf16()) {
@@ -473,7 +507,7 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
 #elif defined(COMPILE_SIMD_ARM_SVE_BF16)
     return SIMDLevel::ARM_SVE_BF16;
 #elif defined(COMPILE_SIMD_ARM_SVE)
-    return SIMDLevel::ARM_SVE;
+    return sve256_host_supported() ? SIMDLevel::ARM_SVE : SIMDLevel::ARM_NEON;
 #elif defined(COMPILE_SIMD_ARM_NEON)
     return SIMDLevel::ARM_NEON;
 #elif defined(COMPILE_SIMD_RISCV_RVV)
