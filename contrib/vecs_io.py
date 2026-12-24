@@ -96,7 +96,8 @@ def bvecs_iter_chunked(chunk_folder, batch_size=100_000):
         numpy array of shape (batch_size, d) or smaller for last batch
 
     Raises:
-        ValueError: if there are gaps in the chunk sequence
+        ValueError: if chunks are missing or contain invalid dimensions or
+            incomplete records
     """
 
     # Find all chunk files and sort them
@@ -134,11 +135,8 @@ def bvecs_iter_chunked(chunk_folder, batch_size=100_000):
             f"Expected continuous sequence from 0 to {len(chunk_numbers)-1}"
         )
 
-    # Get dimension from first chunk
-    with open(chunk_files[0], "rb") as f:
-        dim = np.frombuffer(f.read(4), dtype="<i4")[0]
-
-    bytes_per_vec = 4 + dim
+    # The first chunk determines the dimension of the dataset.
+    dim = None
 
     # Buffer to accumulate vectors across chunk boundaries
     buffer = None
@@ -147,12 +145,41 @@ def bvecs_iter_chunked(chunk_folder, batch_size=100_000):
     # Iterate through each chunk file
     for chunk_path in chunk_files:
         file_size = os.path.getsize(chunk_path)
+        with open(chunk_path, "rb") as f:
+            header = f.read(4)
+        if len(header) != 4:
+            raise ValueError(f"{chunk_path}: incomplete dimension header")
+        chunk_dim = int.from_bytes(header, "little", signed=True)
+        if chunk_dim <= 0:
+            raise ValueError(f"{chunk_path}: invalid dimension {chunk_dim}")
+        if dim is None:
+            dim = chunk_dim
+            bytes_per_vec = 4 + dim
+        elif chunk_dim != dim:
+            raise ValueError(
+                f"{chunk_path}: dimension mismatch: "
+                f"expected {dim}, got {chunk_dim}"
+            )
+        if file_size % bytes_per_vec:
+            raise ValueError(f"{chunk_path}: incomplete record")
         n_vectors = file_size // bytes_per_vec
 
         # Memory-map this chunk
         mm = np.memmap(chunk_path, mode="r", dtype=np.uint8)
         records = mm.reshape(n_vectors, bytes_per_vec)
-        vectors = records[:, 4:]  # Skip dimension prefix
+
+        def checked_vectors(rows):
+            # Check prefixes only for the rows being consumed, so we do not
+            # need to read the entire mapped chunk before yielding a batch.
+            dims = rows[:, :4].view("<i4")[:, 0]
+            mismatch = dims != dim
+            if mismatch.any():
+                bad_dim = dims[mismatch.argmax()]
+                raise ValueError(
+                    f"{chunk_path}: dimension mismatch: "
+                    f"expected {dim}, got {bad_dim}"
+                )
+            return rows[:, 4:]
 
         start = 0
 
@@ -161,25 +188,27 @@ def bvecs_iter_chunked(chunk_folder, batch_size=100_000):
             needed = batch_size - buffer_size
             if needed <= n_vectors:
                 # Can complete the buffered batch with this chunk
-                batch = np.vstack([buffer, vectors[:needed]])
+                batch = np.vstack(
+                    [buffer, checked_vectors(records[:needed])]
+                )
                 yield batch
                 buffer = None
                 buffer_size = 0
                 start = needed
             else:
                 # Still not enough, accumulate and continue to next chunk
-                buffer = np.vstack([buffer, vectors])
+                buffer = np.vstack([buffer, checked_vectors(records)])
                 buffer_size += n_vectors
                 continue
 
         # Now process complete batches from this chunk
         while start + batch_size <= n_vectors:
-            yield vectors[start : start + batch_size]
+            yield checked_vectors(records[start : start + batch_size])
             start += batch_size
 
         remainder = n_vectors - start
         if remainder > 0:
-            buffer = vectors[start:].copy()
+            buffer = checked_vectors(records[start:]).copy()
             buffer_size = remainder
 
     if buffer is not None:
