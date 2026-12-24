@@ -141,6 +141,29 @@ if(FAISS_ENABLE_CUVS AND NOT TARGET rmm::rmm)
   find_package(rmm REQUIRED)
 endif()
 
+# The library and its RVV tests must agree on the target ISA. Recheck when
+# reconfiguring so changes to the compiler flags take effect.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "(riscv64|riscv)")
+  include(CheckCXXSourceCompiles)
+  unset(FAISS_RISCV_RVV_SUPPORTED CACHE)
+  check_cxx_source_compiles([=[
+    #if !defined(__riscv_v) || !(defined(__riscv_zvfhmin) || defined(__riscv_zvfh))
+    #error "RVV and Zvfhmin are required"
+    #endif
+    #include <riscv_vector.h>
+
+    int main() {
+      const auto vl = __riscv_vsetvl_e16m1(1);
+      const _Float16 data[] = {0};
+      const auto value = __riscv_vle16_v_f16m1(data, vl);
+      (void)__riscv_vfwcvt_f_f_v_f32m2(value, vl);
+      return 0;
+    }
+  ]=] FAISS_RISCV_RVV_SUPPORTED)
+else()
+  set(FAISS_RISCV_RVV_SUPPORTED OFF)
+endif()
+
 add_subdirectory(faiss)
 
 if(FAISS_ENABLE_GPU)

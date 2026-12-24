@@ -107,8 +107,6 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64|arm64|ARM64)")
     ${FAISS_SIMD_NEON_SRC}
     ${FAISS_SIMD_SVE_SRC}
     ${FAISS_SIMD_SVE_BF16_SRC})
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(riscv64|riscv)")
-  set(FAISS_SIMD_SRC ${FAISS_SIMD_RVV_SRC})
 else()
   set(FAISS_SIMD_SRC "")
 endif()
@@ -692,14 +690,6 @@ if(FAISS_OPT_LEVEL STREQUAL "dd")
       TARGET_DIRECTORY faiss
       PROPERTIES COMPILE_OPTIONS "-march=armv8.2-a+sve+bf16"
     )
-  elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(riscv64|riscv)")
-    target_compile_definitions(faiss PRIVATE COMPILE_SIMD_RISCV_RVV)
-    if(FAISS_SIMD_RVV_SRC)
-      set_source_files_properties(${FAISS_SIMD_RVV_SRC}
-        TARGET_DIRECTORY faiss
-        PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zvfhmin;-mabi=lp64d"
-      )
-    endif()
   endif()
 endif()
 
@@ -720,22 +710,10 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64|arm64|ARM64)" AND NOT MSVC)
   )
 endif()
 
-# RVV is the baseline SIMD on rv64 builds; the RVV translation units require
-# rv64gcv + Zvfhmin (see the RISCV_RVV contract in utils/simd_levels.h), so
-# they are compiled with -march=rv64gcv_zvfhmin. Compile RVV
-# sources into the main faiss target, mirroring the ARM NEON story on aarch64.
-# Guard against DD mode: in dd builds, FAISS_SIMD_SRC already contains
-# FAISS_SIMD_RVV_SRC and is added via target_sources above, so we must not
-# add it a second time or we get duplicate symbol errors at link time.
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "(riscv64|riscv)" AND NOT FAISS_OPT_LEVEL STREQUAL "dd")
+# RVV uses the target ISA in both dynamic and single-level builds.
+if(FAISS_RISCV_RVV_SUPPORTED)
   target_compile_definitions(faiss PRIVATE COMPILE_SIMD_RISCV_RVV)
   target_sources(faiss PRIVATE ${FAISS_SIMD_RVV_SRC})
-  if(NOT WIN32 AND FAISS_SIMD_RVV_SRC)
-    set_source_files_properties(${FAISS_SIMD_RVV_SRC}
-      TARGET_DIRECTORY faiss
-      PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zvfhmin;-mabi=lp64d"
-    )
-  endif()
 endif()
 
 if(FAISS_ENABLE_SVS)
