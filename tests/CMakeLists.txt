@@ -98,6 +98,10 @@ if(FAISS_OPT_LEVEL STREQUAL "dd")
     list(APPEND FAISS_TEST_SRC
       test_rabitq_simd_neon.cpp
     )
+  elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(riscv64|riscv)")
+    list(APPEND FAISS_TEST_SRC
+      test_rabitq_simd_rvv.cpp
+    )
   endif()
 endif()
 

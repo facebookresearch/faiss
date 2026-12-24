@@ -28,6 +28,18 @@ static inline vuint8m4_t popcount_u8m4(vuint8m4_t v, size_t vl) {
     return __riscv_vand_vx_u8m4(v, 0x0F, vl);
 }
 
+// A u16 lane gains at most 8 * (2^8 - 1) = 2040 per strip, so it can take 32
+// strips before it has to be reduced.
+constexpr size_t kMaxStrips = 32;
+
+// Returns the sum of all lanes of @p acc and sets them to zero.
+static inline uint64_t reduce_and_clear(vuint16m8_t& acc, size_t vlmax) {
+    vuint32m1_t red = __riscv_vmv_v_x_u32m1(0, 1);
+    red = __riscv_vwredsumu_vs_u16m8_u32m1(acc, red, vlmax);
+    acc = __riscv_vmv_v_x_u16m8(0, vlmax);
+    return __riscv_vmv_x_s_u32m1_u32(red);
+}
+
 // Shared body for bitwise_{and,xor}_dot_product. @p combine applies the
 // per-element bit op (AND or XOR) between the data and query bit-planes; the
 // popcount of the result for query bit-plane j is weighted by 2^j.
@@ -40,6 +52,8 @@ static inline uint64_t bitwise_dot_product_rvv(
         Op combine) {
     size_t vlmax = __riscv_vsetvlmax_e16m8();
     vuint16m8_t acc = __riscv_vmv_v_x_u16m8(0, vlmax);
+    uint64_t sum = 0;
+    size_t strips = 0;
     size_t i = 0;
     while (i < size) {
         size_t vl = __riscv_vsetvl_e8m4(size - i);
@@ -52,10 +66,12 @@ static inline uint64_t bitwise_dot_product_rvv(
             acc = __riscv_vadd_vv_u16m8_tu(acc, acc, vw, vl);
         }
         i += vl;
+        if (++strips == kMaxStrips) {
+            sum += reduce_and_clear(acc, vlmax);
+            strips = 0;
+        }
     }
-    vuint32m1_t red = __riscv_vmv_v_x_u32m1(0, 1);
-    red = __riscv_vwredsumu_vs_u16m8_u32m1(acc, red, vlmax);
-    return __riscv_vmv_x_s_u32m1_u32(red);
+    return sum + reduce_and_clear(acc, vlmax);
 }
 
 template <>
@@ -83,6 +99,9 @@ BitwiseAndDotProductResult bitwise_and_dot_product_with_popcount<
     size_t vlmax = __riscv_vsetvlmax_e16m8();
     vuint16m8_t dot_acc = __riscv_vmv_v_x_u16m8(0, vlmax);
     vuint16m8_t pop_acc = __riscv_vmv_v_x_u16m8(0, vlmax);
+    uint64_t dot_sum = 0;
+    uint64_t pop_sum = 0;
+    size_t strips = 0;
     size_t i = 0;
     while (i < size) {
         size_t vl = __riscv_vsetvl_e8m4(size - i);
@@ -97,13 +116,14 @@ BitwiseAndDotProductResult bitwise_and_dot_product_with_popcount<
             dot_acc = __riscv_vadd_vv_u16m8_tu(dot_acc, dot_acc, vw, vl);
         }
         i += vl;
+        if (++strips == kMaxStrips) {
+            dot_sum += reduce_and_clear(dot_acc, vlmax);
+            pop_sum += reduce_and_clear(pop_acc, vlmax);
+            strips = 0;
+        }
     }
-    vuint32m1_t dot_red = __riscv_vmv_v_x_u32m1(0, 1);
-    dot_red = __riscv_vwredsumu_vs_u16m8_u32m1(dot_acc, dot_red, vlmax);
-    vuint32m1_t pop_red = __riscv_vmv_v_x_u32m1(0, 1);
-    pop_red = __riscv_vwredsumu_vs_u16m8_u32m1(pop_acc, pop_red, vlmax);
-    return {__riscv_vmv_x_s_u32m1_u32(dot_red),
-            __riscv_vmv_x_s_u32m1_u32(pop_red)};
+    return {dot_sum + reduce_and_clear(dot_acc, vlmax),
+            pop_sum + reduce_and_clear(pop_acc, vlmax)};
 }
 
 template <>
@@ -122,6 +142,8 @@ template <>
 uint64_t popcount<SIMDLevel::RISCV_RVV>(const uint8_t* data, size_t size) {
     size_t vlmax = __riscv_vsetvlmax_e16m8();
     vuint16m8_t acc = __riscv_vmv_v_x_u16m8(0, vlmax);
+    uint64_t sum = 0;
+    size_t strips = 0;
     size_t i = 0;
     while (i < size) {
         size_t vl = __riscv_vsetvl_e8m4(size - i);
@@ -129,10 +151,12 @@ uint64_t popcount<SIMDLevel::RISCV_RVV>(const uint8_t* data, size_t size) {
         vuint16m8_t vw = __riscv_vzext_vf2_u16m8(v, vl);
         acc = __riscv_vadd_vv_u16m8_tu(acc, acc, vw, vl);
         i += vl;
+        if (++strips == kMaxStrips) {
+            sum += reduce_and_clear(acc, vlmax);
+            strips = 0;
+        }
     }
-    vuint32m1_t red = __riscv_vmv_v_x_u32m1(0, 1);
-    red = __riscv_vwredsumu_vs_u16m8_u32m1(acc, red, vlmax);
-    return __riscv_vmv_x_s_u32m1_u32(red);
+    return sum + reduce_and_clear(acc, vlmax);
 }
 
 } // namespace faiss::rabitq
