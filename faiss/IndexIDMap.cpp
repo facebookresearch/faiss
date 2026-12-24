@@ -230,7 +230,7 @@ void IndexIDMapTemplate<IndexT>::search_ex(
     index->search_ex(n, x, numeric_type, k, distances, labels, params);
     idx_t* li = labels;
     const idx_t id_map_size = static_cast<idx_t>(id_map.size());
-#pragma omp parallel for
+#pragma omp parallel for if (n * k > 10000)
     for (idx_t i = 0; i < n * k; i++) {
         li[i] = (li[i] < 0 || li[i] >= id_map_size) ? idx_t(-1) : id_map[li[i]];
     }
@@ -277,8 +277,9 @@ void IndexIDMapTemplate<IndexT>::range_search(
     index->range_search(n, x, radius, result, params);
 
     const idx_t id_map_size = static_cast<idx_t>(id_map.size());
-#pragma omp parallel for
-    for (idx_t i = 0; i < static_cast<idx_t>(result->lims[result->nq]); i++) {
+    const idx_t nres = static_cast<idx_t>(result->lims[result->nq]);
+#pragma omp parallel for if (nres > 10000)
+    for (idx_t i = 0; i < nres; i++) {
         const idx_t label = result->labels[i];
         result->labels[i] =
                 (label < 0 || label >= id_map_size) ? idx_t(-1) : id_map[label];
