@@ -27,9 +27,6 @@ int main(void) {
 
     // make the index object and train it
     faiss::IndexNNDescentFlat index(d, K, faiss::METRIC_L2);
-    index.nndescent.S = 10;
-    index.nndescent.R = 32;
-    index.nndescent.L = K;
     index.nndescent.iter = 10;
     index.verbose = true;
 

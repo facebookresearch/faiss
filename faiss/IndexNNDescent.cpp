@@ -9,56 +9,121 @@
 
 #include <faiss/IndexNNDescent.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cinttypes>
 #include <cstdio>
-#include <cstdlib>
+#include <memory>
+#include <random>
 
 #include <faiss/IndexFlat.h>
 #include <faiss/impl/AuxIndexStructures.h>
 #include <faiss/impl/DeterministicNNDescent.h>
+#include <faiss/impl/DistanceComputer.h>
 #include <faiss/impl/FaissAssert.h>
+#include <faiss/impl/NSG.h>
 #include <faiss/impl/VisitedTable.h>
-
-extern "C" {
-
-/* declare BLAS functions, see http://www.netlib.org/clapack/cblas/ */
-
-int sgemm_(
-        const char* transa,
-        const char* transb,
-        FINTEGER* m,
-        FINTEGER* n,
-        FINTEGER* k,
-        const float* alpha,
-        const float* a,
-        FINTEGER* lda,
-        const float* b,
-        FINTEGER* ldb,
-        float* beta,
-        float* c,
-        FINTEGER* ldc);
-}
 
 namespace faiss {
 
-using storage_idx_t = NNDescent::storage_idx_t;
-
 /**************************************************************
- * add / search blocks of descriptors
+ * NNDescent implementation
  **************************************************************/
 
 namespace {
 
-DistanceComputer* storage_distance_computer(const Index* storage) {
-    if (is_similarity_metric(storage->metric_type)) {
-        return new NegativeDistanceComputer(storage->get_distance_computer());
-    } else {
-        return storage->get_distance_computer();
+struct Neighbor {
+    int id;
+    float distance;
+    bool flag; // not expanded yet
+
+    bool operator<(const Neighbor& other) const {
+        return distance < other.distance;
     }
+};
+
+/// size distinct random ids of [0, N)
+std::vector<int> random_ids(int seed, int size, int N) {
+    FAISS_THROW_IF_NOT_FMT(
+            size > 0 && size <= N,
+            "NNDescent: max(search_L, k) = %d must be in [1, ntotal = %d]",
+            size,
+            N);
+    std::mt19937 rng(seed);
+    std::vector<int> ids(size);
+    for (int& id : ids) {
+        id = size == N ? 0 : rng() % (N - size);
+    }
+    std::sort(ids.begin(), ids.end());
+    for (int i = 1; i < size; ++i) {
+        ids[i] = std::max(ids[i], ids[i - 1] + 1);
+    }
+    const int off = rng() % N;
+    for (int& id : ids) {
+        id = (id + off) % N;
+    }
+    return ids;
 }
 
 } // namespace
+
+NNDescent::NNDescent(int d_in, int K_in) : K(K_in), d(d_in) {}
+
+void NNDescent::search(
+        DistanceComputer& qdis,
+        int topk,
+        idx_t* indices,
+        float* dists,
+        VisitedTable& vt) const {
+    FAISS_THROW_IF_NOT_MSG(has_built, "The index is not build yet.");
+    const int L = std::max(search_L, topk);
+
+    // the L best nodes so far, by distance, from L random nodes
+    std::vector<Neighbor> pool;
+    pool.reserve(L);
+    for (int id : random_ids(random_seed, L, ntotal)) {
+        vt.set(id);
+        pool.push_back({id, qdis(id), true});
+    }
+    std::sort(pool.begin(), pool.end());
+
+    // expand the nearest node that is not expanded, until there is none
+    int k = 0;
+    while (k < L) {
+        int next = k + 1;
+        if (pool[k].flag) {
+            pool[k].flag = false;
+            const int* neighbors = final_graph.data() + size_t(pool[k].id) * K;
+            for (int m = 0; m < K; ++m) {
+                const int id = neighbors[m];
+                if (vt.get(id)) {
+                    continue;
+                }
+                vt.set(id);
+                const Neighbor nn = {id, qdis(id), true};
+                if (nn.distance >= pool.back().distance) {
+                    continue;
+                }
+                pool.pop_back();
+                const auto pos = pool.insert(
+                        std::upper_bound(pool.begin(), pool.end(), nn), nn);
+                next = std::min(next, int(pos - pool.begin()));
+            }
+        }
+        k = next;
+    }
+    for (int i = 0; i < topk; i++) {
+        indices[i] = pool[i].id;
+        dists[i] = pool[i].distance;
+    }
+    vt.advance();
+}
+
+void NNDescent::reset() {
+    has_built = false;
+    ntotal = 0;
+    final_graph.clear();
+}
 
 /**************************************************************
  * IndexNNDescent implementation
@@ -124,7 +189,7 @@ void IndexNNDescent::search(
             std::unique_ptr<VisitedTable> vt;
             try {
                 vt = VisitedTable::create(ntotal);
-                dis.reset(storage_distance_computer(storage));
+                dis.reset(nsg::storage_distance_computer(storage));
             } catch (...) {
                 omp_capture_exception(ex, [&] { interrupt = true; });
             }
@@ -150,7 +215,7 @@ void IndexNNDescent::search(
         InterruptCallback::check();
     }
 
-    if (metric_type == METRIC_INNER_PRODUCT) {
+    if (is_similarity_metric(metric_type)) {
         // we need to revert the negated distances
         for (idx_t i = 0; i < k * n; i++) {
             distances[i] = -distances[i];
@@ -171,31 +236,37 @@ void IndexNNDescent::add(idx_t n, const float* x) {
                 "multiple insertions would lead to re-building the index");
     }
 
+    DeterministicNNDescent builder;
+    builder.K = nndescent.K;
+    builder.max_rounds = nndescent.iter;
+    builder.seed = nndescent.random_seed;
+    builder.verbose = verbose;
+    const bool exact = dynamic_cast<const IndexFlat*>(storage) &&
+            (metric_type == METRIC_L2 || metric_type == METRIC_INNER_PRODUCT);
+    if (!exact) {
+        // slower distances: fewer reverse neighbors give the same search recall
+        builder.R = nndescent.K;
+    }
+
+    // check everything before the storage changes
+    builder.check_params();
+    const idx_t new_ntotal = storage->ntotal + n;
+    FAISS_THROW_IF_NOT_FMT(
+            new_ntotal > nndescent.K,
+            "IndexNNDescent: need more than K = %d vectors",
+            nndescent.K);
+    // NNDescent::search indexes final_graph with int
+    FAISS_THROW_IF_NOT_MSG(
+            new_ntotal * nndescent.K < (idx_t(1) << 31),
+            "IndexNNDescent: ntotal * K must be < 2^31");
+
+    nndescent.has_built = false; // until the new graph is complete
     storage->add(n, x);
     ntotal = storage->ntotal;
-
-    if (nndescent.deterministic) {
-        FAISS_THROW_IF_NOT_FMT(
-                ntotal > nndescent.K,
-                "IndexNNDescent: need more than K = %d vectors",
-                nndescent.K);
-        // NNDescent::search indexes final_graph with int
-        FAISS_THROW_IF_NOT_MSG(
-                ntotal * nndescent.K < (idx_t(1) << 31),
-                "IndexNNDescent: ntotal * K must be < 2^31");
-        DeterministicNNDescent dnd;
-        dnd.K = nndescent.K;
-        dnd.max_rounds = nndescent.iter;
-        dnd.seed = nndescent.random_seed;
-        dnd.verbose = verbose;
-        dnd.build(*storage);
-        nndescent.final_graph = std::move(dnd.ids);
-        nndescent.ntotal = static_cast<int>(ntotal);
-        nndescent.has_built = true;
-        return;
-    }
-    std::unique_ptr<DistanceComputer> dis(storage_distance_computer(storage));
-    nndescent.build(*dis, static_cast<int>(ntotal), verbose);
+    builder.build(*storage);
+    nndescent.final_graph = std::move(builder.ids);
+    nndescent.ntotal = static_cast<int>(ntotal);
+    nndescent.has_built = true;
 }
 
 void IndexNNDescent::reset() {

@@ -434,10 +434,8 @@ class TestDeterministicNNDescent(unittest.TestCase):
         self.assertGreater(graph_recall(dnd, xb, faiss.METRIC_L2), 0.9)
 
     def test_index_nndescent(self):
-        # the index forwards its settings to DeterministicNNDescent
         _, xb, _ = get_dataset_2(DIM, 0, NB, 0)
         index = faiss.IndexNNDescentFlat(DIM, 2 * K)
-        index.nndescent.deterministic = True
         index.nndescent.iter = 5
         index.add(xb)
         storage = faiss.IndexFlatL2(DIM)
@@ -451,3 +449,53 @@ class TestDeterministicNNDescent(unittest.TestCase):
             faiss.vector_to_array(index.nndescent.final_graph),
             faiss.vector_to_array(dnd.ids),
         )
+
+    def test_index_storage(self):
+        self.addCleanup(faiss.omp_set_num_threads, faiss.omp_get_max_threads())
+        _, xb, _ = get_dataset_2(DIM, 0, NB, 0)
+        for factory, metric, x, threshold in (
+            # without the symmetric distance table, which is for L2 only
+            ("PQ8x4np", faiss.METRIC_INNER_PRODUCT, xb, 0.9),
+            # decodes in a nested OpenMP region; many vectors have equal codes
+            ("PQ8x4fs", faiss.METRIC_L2, xb, None),
+            # computes the distances with the storage
+            ("Flat", faiss.METRIC_Jaccard, abs(xb), 0.97),
+        ):
+            with self.subTest(factory=factory):
+                storage = faiss.index_factory(DIM, factory, metric)
+                storage.train(x)
+                graphs = []
+                for nt in 1, 8:
+                    faiss.omp_set_num_threads(nt)
+                    storage.reset()
+                    index = faiss.IndexNNDescent(storage, 2 * K)
+                    index.is_trained = True
+                    index.add(x)
+                    graph = faiss.vector_to_array(index.nndescent.final_graph)
+                    graphs.append(graph.reshape(NB, -1))
+                np.testing.assert_array_equal(graphs[0], graphs[1])
+                if threshold is None:
+                    continue
+                flat = faiss.IndexFlat(DIM, metric)
+                flat.add(storage.reconstruct_n(0, NB))
+                _, gt = flat.search(storage.reconstruct_n(0, NB), K + 1)
+                hits = sum(
+                    len(np.intersect1d(row[:K], ref[ref != i][:K]))
+                    for i, (row, ref) in enumerate(zip(graphs[0], gt))
+                )
+                self.assertGreater(hits / (NB * K), threshold)
+
+    def test_jaccard_scores(self):
+        xb = np.random.default_rng(123).random((600, DIM), dtype="float32")
+        index = faiss.IndexNNDescentFlat(DIM, K, faiss.METRIC_Jaccard)
+        index.nndescent.search_L = len(xb)
+        index.add(xb)
+        expected, _ = index.storage.search(xb[::100], 5)
+        actual, _ = index.search(xb[::100], 5)
+        np.testing.assert_allclose(actual, expected, rtol=1e-6)
+
+    def test_far_from_origin(self):
+        """|x|^2 + |y|^2 - 2 <x, y> has no significant bits left here"""
+        xb = np.random.default_rng(1).random((NB, DIM), dtype="float32") + 1000
+        dnd, _ = build(xb)
+        self.assertGreater(graph_recall(dnd, xb - 1000, faiss.METRIC_L2), 0.97)

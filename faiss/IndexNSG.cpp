@@ -28,17 +28,13 @@ using namespace nsg;
  **************************************************************/
 
 IndexNSG::IndexNSG(int d_in, int R, MetricType metric)
-        : Index(d_in, metric), nsg(R) {
-    nndescent_L = GK + 50;
-}
+        : Index(d_in, metric), nsg(R) {}
 
 IndexNSG::IndexNSG(Index* storage_in, int R)
         : Index(storage_in->d, storage_in->metric_type),
           nsg(R),
           storage(storage_in),
-          build_type(1) {
-    nndescent_L = GK + 50;
-}
+          build_type(1) {}
 
 IndexNSG::~IndexNSG() {
     if (own_fields) {
@@ -191,22 +187,12 @@ void IndexNSG::add(idx_t n, const float* x) {
 
     } else if (build_type == 1) { // build with NNDescent
         IndexNNDescent index(storage, GK);
-        index.nndescent.S = nndescent_S;
-        index.nndescent.R = nndescent_R;
-        index.nndescent.L = std::max(nndescent_L, GK + 50);
         index.nndescent.iter = nndescent_iter;
         index.verbose = verbose;
 
         if (verbose) {
-            printf("  Build knn graph with NNdescent S=%d R=%d L=%d niter=%d\n",
-                   index.nndescent.S,
-                   index.nndescent.R,
-                   index.nndescent.L,
-                   index.nndescent.iter);
+            printf("  Build knn graph with NNDescent\n");
         }
-
-        // prevent IndexNSG from deleting the storage
-        index.own_fields = false;
 
         index.add(n, x);
 

@@ -131,7 +131,6 @@ typedef uint64_t size_t;
 #include <faiss/impl/optimal_kmeans/OptimalKMeans.h>
 #include <faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h>
 
-#include <faiss/impl/NNDescent.h>
 #include <faiss/impl/DeterministicNNDescent.h>
 #include <faiss/IndexNNDescent.h>
 
@@ -657,8 +656,6 @@ void gpu_sync_all_devices()
 %include <faiss/impl/optimal_kmeans/OptimalKMeans.h>
 %include <faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h>
 
-%ignore faiss::nndescent::Nhood::lock;
-%include  <faiss/impl/NNDescent.h>
 %include  <faiss/impl/DeterministicNNDescent.h>
 %include  <faiss/IndexNNDescent.h>
 

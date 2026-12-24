@@ -3583,7 +3583,7 @@ class IndexPiPNNSQ(IndexPiPNN):
 
 # IndexNNDescent
 class IndexNNDescent(Index):
-    nndescent: Any  # faiss::nndescent::NNDescent
+    nndescent: Any  # faiss::NNDescent
     storage: Index
     own_fields: bool
 
