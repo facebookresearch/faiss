@@ -72,7 +72,8 @@ __global__ void l2NormRowMajor(
 
             for (idx_t col = threadIdx.x; col < input.getSize(1);
                  col += blockDim.x) {
-                rowNorm[0] += sum_squares(input[rowStart + row][col]);
+                const TVec val = input[rowStart + row][col];
+                rowNorm[0] += sum_squares(val);
             }
 
             rowNorm[0] = warpReduceAllSum(rowNorm[0]);
