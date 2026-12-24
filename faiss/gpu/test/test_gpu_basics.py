@@ -390,6 +390,33 @@ class TestKnn(unittest.TestCase):
 
 
 class TestAllPairwiseDistance(unittest.TestCase):
+    def check_float16_l2_coordinates(self, d, large):
+        # Nine rows cover one full tile and the final partial tile.
+        xb = np.zeros((9, d), dtype=np.float16)
+        xq = np.zeros_like(xb)
+        xb[:, 0] = 256 + 16 * np.arange(9) if large else 182
+        xb[:, 1] = -182
+        xq[:, 2] = 256 + 8 * np.arange(9) if large else 3
+
+        # The dot products are zero, so only the norms affect the result.
+        diff = xq.astype(np.float32)[:, None] - xb.astype(np.float32)
+        expected = (diff ** 2).sum(axis=2)
+        res = faiss.StandardGpuResources()
+        actual = faiss.pairwise_distance_gpu(res, xq, xb)
+        np.testing.assert_array_equal(actual, expected)
+
+    def test_float16_l2_large_coordinates_scalar(self):
+        self.check_float16_l2_coordinates(3, large=True)
+
+    def test_float16_l2_large_coordinates_vectorized(self):
+        self.check_float16_l2_coordinates(4, large=True)
+
+    def test_float16_l2_rounding_scalar(self):
+        self.check_float16_l2_coordinates(3, large=False)
+
+    def test_float16_l2_rounding_vectorized(self):
+        self.check_float16_l2_coordinates(4, large=False)
+
     def test_dist(self):
         metrics = [
             faiss.METRIC_L2,

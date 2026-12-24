@@ -20,6 +20,24 @@
 namespace faiss {
 namespace gpu {
 
+namespace {
+
+template <typename T>
+inline __device__ float sum_squares(T value) {
+    return Math<T>::reduceAdd(Math<T>::mul(value, value));
+}
+
+// Widen before multiplying. A half square can overflow even for 256.
+inline __device__ float sum_squares(half value) {
+    return sum_squares(ConvertTo<float>::to(value));
+}
+
+inline __device__ float sum_squares(half2 value) {
+    return sum_squares(ConvertTo<float2>::to(value));
+}
+
+} // namespace
+
 // Input: (batch x dim)
 // Output: (batch norm)
 // Done under the presumption that the dimension size is not too large
@@ -54,9 +72,7 @@ __global__ void l2NormRowMajor(
 
             for (idx_t col = threadIdx.x; col < input.getSize(1);
                  col += blockDim.x) {
-                TVec val = input[rowStart + row][col];
-                val = Math<TVec>::mul(val, val);
-                rowNorm[0] = rowNorm[0] + Math<TVec>::reduceAdd(val);
+                rowNorm[0] += sum_squares(input[rowStart + row][col]);
             }
 
             rowNorm[0] = warpReduceAllSum(rowNorm[0]);
@@ -83,12 +99,7 @@ __global__ void l2NormRowMajor(
 
 #pragma unroll
             for (int row = 0; row < RowTileSize; ++row) {
-                tmp[row] = Math<TVec>::mul(tmp[row], tmp[row]);
-            }
-
-#pragma unroll
-            for (int row = 0; row < RowTileSize; ++row) {
-                rowNorm[row] = rowNorm[row] + Math<TVec>::reduceAdd(tmp[row]);
+                rowNorm[row] += sum_squares(tmp[row]);
             }
         }
 
