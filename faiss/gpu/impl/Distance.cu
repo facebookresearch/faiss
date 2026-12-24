@@ -154,7 +154,8 @@ void runDistance(
                 thrust::cuda::par.on(stream),
                 outDistances.data(),
                 outDistances.end(),
-                Limits<float>::getMax());
+                computeL2 ? L2Distance::kMaxDistance
+                          : IPDistance::kMaxDistance);
 
         thrust::fill(
                 thrust::cuda::par.on(stream),

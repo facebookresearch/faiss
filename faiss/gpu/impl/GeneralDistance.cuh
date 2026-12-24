@@ -290,7 +290,7 @@ void runGeneralDistance(
                 thrust::cuda::par.on(stream),
                 outDistances.data(),
                 outDistances.end(),
-                Limits<float>::getMax());
+                DistanceOp::kMaxDistance);
 
         thrust::fill(
                 thrust::cuda::par.on(stream),
