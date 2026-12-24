@@ -46,6 +46,34 @@ class TestClone(unittest.TestCase):
     def test_PCA(self):
         self.do_test_clone("PCA8,Flat")
 
+    def test_L2norm(self):
+        self.do_test_clone("L2norm,Flat")
+
+    def test_ITQ(self):
+        self.do_test_clone("ITQ16,LSH")
+
+    def test_Centering(self):
+        ds = datasets.SyntheticDataset(32, 1000, 200, 10)
+        index1 = faiss.IndexPreTransform(
+            faiss.CenteringTransform(ds.d), faiss.IndexFlatL2(ds.d)
+        )
+        index1.train(ds.get_train())
+        index1.add(ds.get_database())
+        index2 = faiss.clone_index(index1)
+        np.testing.assert_array_equal(
+            index1.reconstruct_n(), index2.reconstruct_n()
+        )
+
+    def test_FastScan(self):
+        self.do_test_clone("SQ4fs")
+        self.do_test_clone("SQ8fs")
+        self.do_test_clone("RaBitQfs")
+        self.do_test_clone("RaBitQfs4")
+
+    def test_IVFSQFastScan(self):
+        self.do_test_clone("IVF16,SQ4fs")
+        self.do_test_clone("IVF16,SQ8fs")
+
     def test_IDMap(self):
         self.do_test_clone("IVF16,Flat,IDMap", with_ids=True)
 
