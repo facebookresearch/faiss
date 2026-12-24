@@ -54,6 +54,14 @@ void HNSW::neighbor_range(idx_t no, int layer_no, size_t* begin, size_t* end)
     FAISS_CHECK_RANGE_DEBUG(no, 0, (idx_t)offsets.size());
     FAISS_CHECK_RANGE_DEBUG(
             layer_no, 0, (int)cum_nneighbor_per_level.size() - 1);
+    if (compact_l0) {
+        // Anchor at the end of this node: only level 0 has variable size.
+        const size_t above =
+                cum_nb_neighbors(levels[no]) - cum_nb_neighbors(layer_no + 1);
+        *end = offsets[no + 1] - above;
+        *begin = layer_no == 0 ? offsets[no] : *end - nb_neighbors(layer_no);
+        return;
+    }
     size_t o = offsets[no];
     *begin = o + cum_nb_neighbors(layer_no);
     *end = o + cum_nb_neighbors(layer_no + 1);
@@ -102,6 +110,7 @@ void HNSW::clear_neighbor_tables(int level) {
 }
 
 void HNSW::reset() {
+    compact_l0 = false;
     max_level = -1;
     entry_point = -1;
     offsets.clear();
