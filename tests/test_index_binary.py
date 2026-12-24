@@ -96,6 +96,67 @@ class TestBinaryFlat(unittest.TestCase):
 
         (_, self.xb, self.xq) = make_binary_dataset(d, nt, nb, nq)
 
+    def check_jaccard(self, size):
+        rng = np.random.RandomState(123)
+        xb = rng.randint(256, size=(100, size), dtype="uint8")
+        xq = rng.randint(256, size=(10, size * 2), dtype="uint8")[:, ::2]
+        index = faiss.IndexBinaryFlat(size * 8)
+        index.add(xb)
+        scores, ids = index.search_jaccard(xq, 7)
+        self.assertEqual(scores.dtype, np.float32)
+        self.assertEqual(ids.dtype, np.int64)
+        for q, row, labels in zip(xq, scores, ids):
+            inter = np.unpackbits(xb & q, axis=1).sum(axis=1)
+            union = np.unpackbits(xb | q, axis=1).sum(axis=1)
+            ref = inter / np.maximum(union, 1)
+            expected = np.argsort(-ref, kind="stable")[:7]
+            np.testing.assert_array_equal(labels, expected)
+            np.testing.assert_array_equal(row, ref[expected].astype("f"))
+
+    def test_search_jaccard_byte(self):
+        self.check_jaccard(1)
+
+    def test_search_jaccard_unaligned(self):
+        self.check_jaccard(15)
+
+    def test_search_jaccard_2048_bits(self):
+        self.check_jaccard(256)
+
+    def test_search_jaccard_edges(self):
+        index = faiss.IndexBinaryFlat(8)
+        x = np.array([[0], [1], [3], [5], [255]], dtype="uint8")
+        pad = np.finfo("float32").min
+        scores, ids = index.search_jaccard(x, 2)
+        np.testing.assert_array_equal(ids, -1)
+        np.testing.assert_array_equal(scores, pad)
+        index.add(x)
+        self.assertEqual(index.search_jaccard(x[:0], 3)[0].shape, (0, 3))
+        params = faiss.SearchParameters(sel=faiss.IDSelectorRange(0, 4))
+        scores, ids = index.search_jaccard(x[:2], 5, params=params)
+        np.testing.assert_array_equal(ids, [[0, 1, 2, 3, -1], [1, 2, 3, 0, -1]])
+        np.testing.assert_array_equal(
+            scores, [[0, 0, 0, 0, pad], [1, 0.5, 0.5, 0, pad]]
+        )
+        with self.assertRaises(TypeError):
+            index.search_jaccard(x.astype("int8"), 1)
+        with self.assertRaises(ValueError):
+            index.search_jaccard(x.T, 1)
+        with self.assertRaises(ValueError):
+            index.search_jaccard(x, 0)
+
+    def test_search_jaccard_rounding(self):
+        # 8192/8193 beats 8191/8192 even though both round to the same float.
+        q = np.full((1, 1025), 255, dtype="uint8")
+        q[0, -1] = 0
+        xb = np.repeat(q, 2, axis=0)
+        xb[0, 0] = 254
+        xb[1, -1] = 1
+        index = faiss.IndexBinaryFlat(8200)
+        index.add(xb)
+        scores, ids = index.search_jaccard(q, 1)
+        self.assertEqual(ids[0, 0], 1)
+        self.assertEqual(scores[0, 0], np.float32(8192 / 8193))
+
     def test_flat(self):
         d = self.xq.shape[1] * 8
         nq = self.xq.shape[0]

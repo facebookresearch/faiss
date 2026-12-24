@@ -2260,6 +2260,13 @@ class IndexBinary:
 
 class IndexBinaryFlat(IndexBinary):
     def __init__(self, d: int) -> None: ...
+    def search_jaccard(
+        self,
+        x: npt.NDArray[np.uint8],
+        k: int,
+        *,
+        params: SearchParameters | None = None,
+    ) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.int64]]: ...
 
 class IndexBinaryIVF(IndexBinary):
     nlist: int
