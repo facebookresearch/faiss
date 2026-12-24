@@ -133,8 +133,13 @@ void NSG::search(
             *final_graph, dis, vt, enterpoint, pool_size, retset, tmp);
 
     for (int i = 0; i < k; i++) {
-        I[i] = retset[i].id;
-        D[i] = retset[i].distance;
+        if (i < ntotal) {
+            I[i] = retset[i].id;
+            D[i] = retset[i].distance;
+        } else {
+            I[i] = -1;
+            D[i] = std::numeric_limits<float>::max();
+        }
     }
 }
 
@@ -256,6 +261,8 @@ void NSG::search_on_graph(
         int pool_size,
         std::vector<Neighbor>& retset,
         std::vector<Node>& fullset) const {
+    // the pool is filled with distinct nodes, so it cannot exceed ntotal
+    pool_size = std::min(pool_size, ntotal);
     RandomGenerator gen(0x1234);
     retset.resize(pool_size + 1);
     std::vector<int> init_ids(pool_size);

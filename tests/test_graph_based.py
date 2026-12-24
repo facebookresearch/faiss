@@ -567,6 +567,32 @@ class TestNSG(unittest.TestCase):
 
         self.assertIn("The IndexNSG is already built", str(context.exception))
 
+    def check_small_ntotal(self, metric):
+        """Search used to loop forever if max(search_L, k) > ntotal."""
+        d = self.xq.shape[1]
+        nb, k = 200, 220
+        xb, xq = self.xb[:nb], self.xq[:10]
+        flat_index = faiss.IndexFlat(d, metric)
+        flat_index.add(xb)
+        Dref, Iref = flat_index.search(xq, k)
+
+        index = faiss.IndexNSGFlat(d, 16, metric)
+        index.nsg.L = nb + 10  # the build uses the same search
+        index.add(xb)
+        D, I = index.search(xq, k)
+        np.testing.assert_array_equal(I, Iref)
+        np.testing.assert_allclose(D, Dref, rtol=1e-5)
+
+        index.nsg.search_L = nb + 10
+        _, I = index.search(xq, 5)
+        np.testing.assert_array_equal(I, Iref[:, :5])
+
+    def test_small_ntotal_L2(self):
+        self.check_small_ntotal(faiss.METRIC_L2)
+
+    def test_small_ntotal_IP(self):
+        self.check_small_ntotal(faiss.METRIC_INNER_PRODUCT)
+
     def test_nsg_pq(self):
         d = self.xq.shape[1]
         R, pq_M = 32, 4
