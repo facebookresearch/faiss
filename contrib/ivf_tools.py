@@ -113,6 +113,8 @@ def permute_invlists(index_ivf, perm):
     entries accordingly.
     Perm is an array of size nlist, where old_index = perm[new_index]
     """
+    # extract_index_ivf returns an IndexIVF, whatever the actual type is
+    index_ivf = faiss.downcast_index(index_ivf)
     (nlist,) = perm.shape
     assert index_ivf.nlist == nlist
     quantizer = faiss.downcast_index(index_ivf.quantizer)
@@ -123,12 +125,31 @@ def permute_invlists(index_ivf, perm):
     bc = np.bincount(perm, minlength=nlist)
     assert np.all(bc == np.ones(nlist, dtype=int))
 
+    # check this before the quantizer is modified
+    invlists = faiss.downcast_InvertedLists(index_ivf.invlists)
+    assert isinstance(invlists, faiss.ArrayInvertedLists)
+
     # handle quantizer
     quantizer.permute_entries(perm)
 
     # handle inverted lists
-    invlists = faiss.downcast_InvertedLists(index_ivf.invlists)
     invlists.permute_invlists(faiss.swig_ptr(perm))
+
+    # handle the other data indexed by list number
+    if isinstance(index_ivf, faiss.IndexIVFPQ):
+        if index_ivf.use_precomputed_table > 0:
+            index_ivf.precompute_table()
+    if isinstance(index_ivf, faiss.IndexIVFSpectralHash):
+        if index_ivf.trained.size() > 0:  # one row of thresholds per list
+            trained = faiss.vector_to_array(index_ivf.trained)
+            trained = trained.reshape(-1, index_ivf.nbit)
+            trained[:nlist] = trained[perm]
+            faiss.copy_array_to_vector(trained.ravel(), index_ivf.trained)
+
+    # rebuild the direct map (does nothing if there is none)
+    direct_map_type = index_ivf.direct_map.type
+    index_ivf.set_direct_map_type(faiss.DirectMap.NoMap)
+    index_ivf.set_direct_map_type(direct_map_type)
 
 
 def sort_invlists_by_size(index_ivf):
