@@ -254,6 +254,37 @@ class TestClustering1D(unittest.TestCase):
         self.subtest_cluster1d(1000, 20)
         self.subtest_cluster1d(1000, 256)
 
+    def test_shifted_interval_costs(self):
+        # The same eight groups should be optimal after each exact shift.
+        values = np.array([
+            64, 96, 136, 136, 168, 176, 200, 224,
+            232, 232, 296, 360, 376, 376, 384, 408,
+        ], dtype="float32")
+        means = np.array([80, 136, 172, 200, 688 / 3, 296, 374, 408])
+        for offset in (0, 1e8, -1e8):
+            with self.subTest(offset=offset):
+                clus = faiss.Clustering1D(len(means))
+                clus.train_exact((values[::-1] + offset).reshape(-1, 1))
+                # Round only after shifting, as the output is float32.
+                np.testing.assert_array_equal(
+                    faiss.vector_to_array(clus.centroids),
+                    (means + offset).astype("float32"),
+                )
+                self.assertEqual(clus.iteration_stats.size(), 1)
+                self.assertEqual(clus.iteration_stats.at(0).imbalance_factor, 1.25)
+
+    def test_constant_cluster_mean(self):
+        for value in (1000001, -1000001):
+            with self.subTest(value=value):
+                clus = faiss.Clustering1D(1)
+                clus.max_points_per_centroid = 128
+                clus.train_exact(np.full((128, 1), value, dtype="float32"))
+                np.testing.assert_array_equal(
+                    faiss.vector_to_array(clus.centroids), [value]
+                )
+                self.assertEqual(clus.iteration_stats.size(), 1)
+                self.assertEqual(clus.iteration_stats.at(0).imbalance_factor, 1)
+
     def test_smawk(self):
         # example in http://web.cs.unlv.edu/larmore/Courses/CSC477/monge.pdf.
         A = [
