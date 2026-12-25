@@ -440,6 +440,17 @@ void ArrayInvertedListsPanorama::resize(size_t list_no, size_t new_size) {
     cum_sums[list_no].resize(num_batches * pano.batch_size * (n_levels + 1));
 }
 
+void ArrayInvertedListsPanorama::permute_invlists(const idx_t* map) {
+    // throws on an out of range map entry
+    ArrayInvertedLists::permute_invlists(map);
+    std::vector<MaybeOwnedVector<float>> new_cum_sums(nlist);
+
+    for (size_t i = 0; i < nlist; i++) {
+        std::swap(new_cum_sums[i], cum_sums[map[i]]);
+    }
+    std::swap(cum_sums, new_cum_sums);
+}
+
 const uint8_t* ArrayInvertedListsPanorama::get_single_code(
         size_t list_no,
         size_t offset) const {

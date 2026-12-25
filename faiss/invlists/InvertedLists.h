@@ -287,7 +287,7 @@ struct ArrayInvertedLists : InvertedLists {
     void resize(size_t list_no, size_t new_size) override;
 
     /// permute the inverted lists, map maps new_id to old_id
-    void permute_invlists(const idx_t* map);
+    virtual void permute_invlists(const idx_t* map);
 
     bool is_empty(size_t list_no, void* inverted_list_context = nullptr)
             const override;
@@ -325,6 +325,8 @@ struct ArrayInvertedListsPanorama : ArrayInvertedLists {
             const uint8_t* code) override;
 
     void resize(size_t list_no, size_t new_size) override;
+
+    void permute_invlists(const idx_t* map) override;
 
     /// Panorama's layout make it impractical to support iterators as defined
     /// by Faiss (i.e. `InvertedListsIterator` API). The iterator would require
