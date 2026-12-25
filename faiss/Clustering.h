@@ -27,8 +27,8 @@ struct ClusteringParameters {
     int nredo = 1;
 
     bool verbose = false;
-    /// whether to normalize centroids after each iteration (useful for inner
-    /// product clustering)
+    /// normalize centroids after each iteration. The index passed to
+    /// Clustering::train determines the assignment metric.
     bool spherical = false;
     /// round centroids coordinates to integer after each iteration?
     bool int_centroids = false;
@@ -83,6 +83,12 @@ struct ClusteringParameters {
     /// with its own index, so callers that supply both get an exception rather
     /// than a silent downgrade to vanilla Clustering.
     bool use_super_kmeans = false;
+
+    /// Whether CPU IVF level-1 quantizer training uses e-means instead of
+    /// Lloyd's algorithm, for emeans_nepochs passes over the training set.
+    bool use_emeans = false;
+    /// passes over the training set when use_emeans is set; may be fractional
+    double emeans_nepochs = 3;
 };
 
 struct ClusteringIterationStats {

@@ -13,7 +13,7 @@
 #include <faiss/gpu/impl/IVFFlat.cuh>
 #include <faiss/gpu/utils/CopyUtils.cuh>
 
-#if defined(USE_NVIDIA_CUVS) && !defined(FAISS_CUVS_NO_IVFSQ)
+#if defined USE_NVIDIA_CUVS
 #include <cuvs/neighbors/ivf_sq.hpp>
 #include <faiss/gpu/utils/CuvsUtils.h>
 #include <faiss/gpu/impl/CuvsIVFSQ.cuh>
@@ -97,42 +97,12 @@ GpuIndexIVFScalarQuantizer::~GpuIndexIVFScalarQuantizer() {}
 void GpuIndexIVFScalarQuantizer::verifySQSettings_() const {
     FAISS_THROW_IF_NOT_MSG(
             isSQSupported(sq.qtype), "Unsupported scalar QuantizerType on GPU");
-
-    if (shouldUseCuvs_()) {
-        return;
-    }
-
-    // Check the amount of shared memory per block available based on our type
-    // is sufficient
-    // This check was previously in IVFFlatScan.cu, moved here to apply upon
-    // index construction
-    if (sq.qtype == ScalarQuantizer::QuantizerType::QT_8bit ||
-        sq.qtype == ScalarQuantizer::QuantizerType::QT_4bit) {
-        // There are quantization parameters per each dimension for these SQ
-        // types. These parameters are retained in shared memory for access
-        int maxDim =
-                getMaxSharedMemPerBlock(config_.device) / (sizeof(float) * 2);
-
-        FAISS_THROW_IF_NOT_FMT(
-                this->d < maxDim,
-                "GpuIndexIVFScalarQuantizer: Insufficient shared memory "
-                "available on the GPU for QT_8bit or QT_4bit with %d "
-                "dimensions; maximum dimensions possible is %d",
-                this->d,
-                maxDim);
-    }
 }
 
 bool GpuIndexIVFScalarQuantizer::shouldUseCuvs_() const {
-#if defined(FAISS_CUVS_NO_IVFSQ)
-    // cuVS IVF-SQ backend compiled out (e.g. against cuVS 26.02, which has no
-    // ivf_sq); fall back to the classic (non-cuVS) GPU scalar-quantizer impl.
-    return false;
-#else
     return should_use_cuvs(config_) &&
             sq.qtype == faiss::ScalarQuantizer::QT_8bit && by_residual &&
             ivfSQConfig_.indicesOptions == INDICES_64_BIT;
-#endif
 }
 
 void GpuIndexIVFScalarQuantizer::setIndex_(
@@ -147,7 +117,7 @@ void GpuIndexIVFScalarQuantizer::setIndex_(
         IndicesOptions indicesOptions,
         MemorySpace space) {
     if (shouldUseCuvs_()) {
-#if defined(USE_NVIDIA_CUVS) && !defined(FAISS_CUVS_NO_IVFSQ)
+#if defined USE_NVIDIA_CUVS
         if (!ivfSQConfig_.interleavedLayout) {
             fprintf(stderr,
                     "WARN: interleavedLayout is set to False with cuVS enabled. This will be ignored.\n");
@@ -251,7 +221,7 @@ void GpuIndexIVFScalarQuantizer::copyTo(
 
     GpuIndexIVF::copyTo(index);
     auto sqCopy = sq;
-#if defined(USE_NVIDIA_CUVS) && !defined(FAISS_CUVS_NO_IVFSQ)
+#if defined USE_NVIDIA_CUVS
     if (index_) {
         auto cuvsIndex = dynamic_cast<const CuvsIVFSQ*>(index_.get());
         if (cuvsIndex) {
@@ -334,7 +304,7 @@ void GpuIndexIVFScalarQuantizer::train(idx_t n, const float* x) {
 
     if (shouldUseCuvs_() &&
         !(quantizer->is_trained && quantizer->ntotal == nlist)) {
-#if defined(USE_NVIDIA_CUVS) && !defined(FAISS_CUVS_NO_IVFSQ)
+#if defined USE_NVIDIA_CUVS
         setIndex_(
                 resources_.get(),
                 this->d,
@@ -379,7 +349,7 @@ void GpuIndexIVFScalarQuantizer::train(idx_t n, const float* x) {
         } else {
             auto host_centroids = toHost<float, 2>(
                     cuvs_ivfsq_index.value().centers().data_handle(),
-                    raft_handle.get_stream(),
+                    cuda::stream_ref{raft_handle.get_stream()}.get(),
                     {idx_t(nlist), this->d});
             quantizer->train(nlist, host_centroids.data());
             quantizer->add(nlist, host_centroids.data());

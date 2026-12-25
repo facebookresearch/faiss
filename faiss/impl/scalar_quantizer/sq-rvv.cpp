@@ -5,8 +5,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#ifdef COMPILE_SIMD_RISCV_RVV
-
 #include <faiss/impl/scalar_quantizer/codecs.h>
 #include <faiss/impl/scalar_quantizer/distance_computers.h>
 #include <faiss/impl/scalar_quantizer/quantizers.h>
@@ -16,7 +14,6 @@
 #include <faiss/impl/scalar_quantizer/sq8_rvv_kernel.h>
 
 #include <riscv_vector.h>
-#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -28,84 +25,205 @@ namespace faiss {
 
 namespace scalar_quantizer {
 
-/*************************************************************************
- * Marker specializations.
- *
- * Unlike x86/NEON sq-*.cpp files that expose a fixed 8-wide / 16-wide codec
- * interface (reconstruct_8_components / reconstruct_16_components), RVV is
- * variable-width: the native vector length is implementation-defined and
- * queried at runtime via __riscv_vsetvl. Forcing RVV into a fixed-width
- * codec would leave performance on the table on wider hardware.
- *
- * So the strategy here is: Codec / Quantizer / Similarity classes for
- * RISCV_RVV act as opaque TAG TYPES — they only need to be complete types
- * so that baseline's sq-dispatch.h can form template arguments like
- * `DCTemplate<QuantizerTemplate<Codec4bit<RISCV_RVV>, UNIFORM, RISCV_RVV>,
- *             SimilarityL2<RISCV_RVV>, RISCV_RVV>`.
- *
- * The real SIMD work lives in full DCTemplate specializations below.
- * Unspecialized combinations fall through to scalar via the fallback
- * `DCTemplate<Q, Sim, RISCV_RVV> : DCTemplate<Q, Sim, NONE>`.
- ************************************************************************/
+/* RVV decode uses the runtime vector length and fuses scale and offset.
+ * The scalar decode may round the two operations separately. */
 
 template <>
-struct Codec8bit<SIMDLevel::RISCV_RVV> : Codec8bit<SIMDLevel::NONE> {};
+struct Codec8bit<SIMDLevel::RISCV_RVV> : Codec8bit<SIMDLevel::NONE> {
+    // m8-wide codec decode for the QuantizerTemplate decode_vector kernels.
+    // Mirrors the scalar decode_component: widen, add the half-step, scale.
+    static FAISS_ALWAYS_INLINE vfloat32m8_t
+    decode_m8_components(const uint8_t* code, size_t i, size_t vl) {
+        vuint8m2_t vu8 = __riscv_vle8_v_u8m2(code + i, vl);
+        vuint32m8_t vu32 = __riscv_vzext_vf4_u32m8(vu8, vl);
+        vfloat32m8_t vf32 = __riscv_vfcvt_f_xu_v_f32m8(vu32, vl);
+        vf32 = __riscv_vfadd_vf_f32m8(vf32, 0.5f, vl);
+        vf32 = __riscv_vfdiv_vf_f32m8(vf32, 255.0f, vl);
+        return vf32;
+    }
+};
 
 template <>
-struct Codec4bit<SIMDLevel::RISCV_RVV> : Codec4bit<SIMDLevel::NONE> {};
+struct Codec4bit<SIMDLevel::RISCV_RVV> : Codec4bit<SIMDLevel::NONE> {
+    static FAISS_ALWAYS_INLINE vfloat32m8_t
+    decode_m8_components(const uint8_t* code, size_t i, size_t vl) {
+        // A new chunk can start mid-byte. Keep the absolute offset in the
+        // pointer and use only within-chunk indices in the vector.
+        const size_t start_nibble = i & 1;
+        const size_t byte_vl = (start_nibble + vl + 1) / 2;
+        vuint8m2_t packed = __riscv_vle8_v_u8m2(code + (i >> 1), byte_vl);
+        vuint32m8_t packed32 = __riscv_vzext_vf4_u32m8(packed, byte_vl);
+        vuint32m8_t comp = __riscv_vadd_vx_u32m8(
+                __riscv_vid_v_u32m8(vl), start_nibble, vl);
+        vuint32m8_t rel = __riscv_vsrl_vx_u32m8(comp, 1, vl);
+        vuint32m8_t bytes = __riscv_vrgather_vv_u32m8(packed32, rel, vl);
+        vuint32m8_t lo = __riscv_vand_vx_u32m8(bytes, 0xf, vl);
+        vuint32m8_t hi = __riscv_vsrl_vx_u32m8(bytes, 4, vl);
+        vuint32m8_t parity = __riscv_vand_vx_u32m8(comp, 1, vl);
+        vbool4_t odd = __riscv_vmsne_vx_u32m8_b4(parity, 0, vl);
+        vuint32m8_t q = __riscv_vmerge_vvm_u32m8(lo, hi, odd, vl);
+        vfloat32m8_t result = __riscv_vfcvt_f_xu_v_f32m8(q, vl);
+        result = __riscv_vfadd_vf_f32m8(result, 0.5f, vl);
+        result = __riscv_vfdiv_vf_f32m8(result, 15.0f, vl);
+        return result;
+    }
+};
 
 template <>
 struct Codec6bit<SIMDLevel::RISCV_RVV> : Codec6bit<SIMDLevel::NONE> {};
 
 template <class Codec>
+concept RVVDecodableCodec = requires(const uint8_t* code, size_t i, size_t vl) {
+    Codec::decode_m8_components(code, i, vl);
+};
+
+// The 6-bit codec uses the scalar decode loop.
+template <class Codec, QuantizerTemplateScaling SCALING>
+struct QuantizerTemplate<Codec, SCALING, SIMDLevel::RISCV_RVV>
+        : QuantizerTemplateBase<Codec, SCALING, SIMDLevel::RISCV_RVV> {
+    using QuantizerTemplateBase<Codec, SCALING, SIMDLevel::RISCV_RVV>::
+            QuantizerTemplateBase;
+};
+
+template <RVVDecodableCodec Codec>
 struct QuantizerTemplate<
         Codec,
         QuantizerTemplateScaling::UNIFORM,
         SIMDLevel::RISCV_RVV>
-        : QuantizerTemplate<
+        : QuantizerTemplateBase<
                   Codec,
                   QuantizerTemplateScaling::UNIFORM,
-                  SIMDLevel::NONE> {
-    QuantizerTemplate(size_t d, const std::vector<float>& trained)
-            : QuantizerTemplate<
-                      Codec,
-                      QuantizerTemplateScaling::UNIFORM,
-                      SIMDLevel::NONE>(d, trained) {}
+                  SIMDLevel::RISCV_RVV> {
+    using Base = QuantizerTemplateBase<
+            Codec,
+            QuantizerTemplateScaling::UNIFORM,
+            SIMDLevel::RISCV_RVV>;
+    using Base::Base;
+
+    void decode_vector(const uint8_t* code, float* x) const final {
+        size_t i = 0;
+        const size_t d = this->d;
+        while (i < d) {
+            const size_t vl = __riscv_vsetvl_e32m8(d - i);
+            const auto xi = Codec::decode_m8_components(code, i, vl);
+            const auto vmin = __riscv_vfmv_v_f_f32m8(this->vmin, vl);
+            const auto result =
+                    __riscv_vfmacc_vf_f32m8(vmin, this->vdiff, xi, vl);
+            __riscv_vse32_v_f32m8(x + i, result, vl);
+            i += vl;
+        }
+    }
 };
 
-template <class Codec>
+template <RVVDecodableCodec Codec>
 struct QuantizerTemplate<
         Codec,
         QuantizerTemplateScaling::NON_UNIFORM,
         SIMDLevel::RISCV_RVV>
-        : QuantizerTemplate<
+        : QuantizerTemplateBase<
                   Codec,
                   QuantizerTemplateScaling::NON_UNIFORM,
-                  SIMDLevel::NONE> {
-    QuantizerTemplate(size_t d, const std::vector<float>& trained)
-            : QuantizerTemplate<
-                      Codec,
-                      QuantizerTemplateScaling::NON_UNIFORM,
-                      SIMDLevel::NONE>(d, trained) {}
+                  SIMDLevel::RISCV_RVV> {
+    using Base = QuantizerTemplateBase<
+            Codec,
+            QuantizerTemplateScaling::NON_UNIFORM,
+            SIMDLevel::RISCV_RVV>;
+    using Base::Base;
+
+    void decode_vector(const uint8_t* code, float* x) const final {
+        size_t i = 0;
+        const size_t d = this->d;
+        while (i < d) {
+            const size_t vl = __riscv_vsetvl_e32m8(d - i);
+            const auto xi = Codec::decode_m8_components(code, i, vl);
+            const auto vmin = __riscv_vle32_v_f32m8(this->vmin + i, vl);
+            const auto vdiff = __riscv_vle32_v_f32m8(this->vdiff + i, vl);
+            const auto result = __riscv_vfmacc_vv_f32m8(vmin, xi, vdiff, vl);
+            __riscv_vse32_v_f32m8(x + i, result, vl);
+            i += vl;
+        }
+    }
 };
 
 template <>
-struct QuantizerFP16<SIMDLevel::RISCV_RVV> : QuantizerFP16<SIMDLevel::NONE> {
+struct QuantizerFP16<SIMDLevel::RISCV_RVV>
+        : QuantizerFP16Base<SIMDLevel::RISCV_RVV> {
     QuantizerFP16(size_t d, const std::vector<float>& trained)
-            : QuantizerFP16<SIMDLevel::NONE>(d, trained) {}
+            : QuantizerFP16Base<SIMDLevel::RISCV_RVV>(d, trained) {}
+
+    void decode_vector(const uint8_t* code, float* x) const final {
+        const auto* code16 = reinterpret_cast<const uint16_t*>(code);
+        size_t i = 0;
+        const size_t d = this->d;
+        while (i < d) {
+            const size_t vl = __riscv_vsetvl_e16m4(d - i);
+            vuint16m4_t vh = __riscv_vle16_v_u16m4(code16 + i, vl);
+            vbool4_t is_nan = __riscv_vmsgtu_vx_u16m4_b4(
+                    __riscv_vand_vx_u16m4(vh, 0x7FFF, vl), 0x7C00, vl);
+            vfloat32m8_t vf = __riscv_vfwcvt_f_f_v_f32m8_m(
+                    __riscv_vmnot_m_b4(is_nan, vl),
+                    __riscv_vreinterpret_v_u16m4_f16m4(vh),
+                    vl);
+            vf = __riscv_vfsub_vf_f32m8_m(
+                    __riscv_vmnot_m_b4(is_nan, vl), vf, 0.0f, vl);
+            if (__riscv_vfirst_m_b4(is_nan, vl) >= 0) {
+                vint32m8_t bits = __riscv_vsext_vf2_i32m8(
+                        __riscv_vreinterpret_v_u16m4_i16m4(vh), vl);
+                bits = __riscv_vsll_vx_i32m8(bits, 13, vl);
+                bits = __riscv_vand_vx_i32m8(bits, -0x70002000, vl);
+                bits = __riscv_vor_vx_i32m8(bits, 0x70000000, vl);
+                vf = __riscv_vmerge_vvm_f32m8(
+                        vf,
+                        __riscv_vreinterpret_v_i32m8_f32m8(bits),
+                        is_nan,
+                        vl);
+            }
+            __riscv_vse32_v_f32m8(x + i, vf, vl);
+            i += vl;
+        }
+    }
 };
 
 template <>
-struct QuantizerBF16<SIMDLevel::RISCV_RVV> : QuantizerBF16<SIMDLevel::NONE> {
+struct QuantizerBF16<SIMDLevel::RISCV_RVV>
+        : QuantizerBF16Base<SIMDLevel::RISCV_RVV> {
     QuantizerBF16(size_t d, const std::vector<float>& trained)
-            : QuantizerBF16<SIMDLevel::NONE>(d, trained) {}
+            : QuantizerBF16Base<SIMDLevel::RISCV_RVV>(d, trained) {}
+
+    void decode_vector(const uint8_t* code, float* x) const final {
+        const auto* code16 = reinterpret_cast<const uint16_t*>(code);
+        size_t i = 0;
+        const size_t d = this->d;
+        while (i < d) {
+            const size_t vl = __riscv_vsetvl_e16m4(d - i);
+            vuint16m4_t v = __riscv_vle16_v_u16m4(code16 + i, vl);
+            vuint32m8_t w = __riscv_vzext_vf2_u32m8(v, vl);
+            w = __riscv_vsll_vx_u32m8(w, 16, vl);
+            __riscv_vse32_v_f32m8(
+                    x + i, __riscv_vreinterpret_v_u32m8_f32m8(w), vl);
+            i += vl;
+        }
+    }
 };
 
 template <>
 struct Quantizer8bitDirect<SIMDLevel::RISCV_RVV>
-        : Quantizer8bitDirect<SIMDLevel::NONE> {
+        : Quantizer8bitDirectBase<SIMDLevel::RISCV_RVV> {
     Quantizer8bitDirect(size_t d, const std::vector<float>& trained)
-            : Quantizer8bitDirect<SIMDLevel::NONE>(d, trained) {}
+            : Quantizer8bitDirectBase<SIMDLevel::RISCV_RVV>(d, trained) {}
+
+    void decode_vector(const uint8_t* code, float* x) const final {
+        size_t i = 0;
+        const size_t d = this->d;
+        while (i < d) {
+            const size_t vl = __riscv_vsetvl_e8m2(d - i);
+            vuint8m2_t b = __riscv_vle8_v_u8m2(code + i, vl);
+            vuint16m4_t u = __riscv_vzext_vf2_u16m4(b, vl);
+            vfloat32m8_t f = __riscv_vfwcvt_f_xu_v_f32m8(u, vl);
+            __riscv_vse32_v_f32m8(x + i, f, vl);
+            i += vl;
+        }
+    }
 
     void encode_vector(const float* x, uint8_t* code) const final {
         std::size_t i = 0;
@@ -124,15 +242,30 @@ struct Quantizer8bitDirect<SIMDLevel::RISCV_RVV>
 
 template <>
 struct Quantizer8bitDirectSigned<SIMDLevel::RISCV_RVV>
-        : Quantizer8bitDirectSigned<SIMDLevel::NONE> {
+        : Quantizer8bitDirectSignedBase<SIMDLevel::RISCV_RVV> {
     Quantizer8bitDirectSigned(size_t d, const std::vector<float>& trained)
-            : Quantizer8bitDirectSigned<SIMDLevel::NONE>(d, trained) {}
+            : Quantizer8bitDirectSignedBase<SIMDLevel::RISCV_RVV>(d, trained) {}
+
+    void decode_vector(const uint8_t* code, float* x) const final {
+        size_t i = 0;
+        const size_t d = this->d;
+        while (i < d) {
+            const size_t vl = __riscv_vsetvl_e8m2(d - i);
+            vint8m2_t v = __riscv_vle8_v_i8m2(
+                    reinterpret_cast<const int8_t*>(code) + i, vl);
+            v = __riscv_vxor_vx_i8m2(v, -128, vl);
+            vint16m4_t v16 = __riscv_vsext_vf2_i16m4(v, vl);
+            vfloat32m8_t f = __riscv_vfwcvt_f_x_v_f32m8(v16, vl);
+            __riscv_vse32_v_f32m8(x + i, f, vl);
+            i += vl;
+        }
+    }
 };
 
 template <>
 struct QuantizerLloydMax<1, SIMDLevel::RISCV_RVV>
-        : QuantizerLloydMax<1, SIMDLevel::NONE> {
-    using Base = QuantizerLloydMax<1, SIMDLevel::NONE>;
+        : QuantizerLloydMaxBase<1, SIMDLevel::RISCV_RVV> {
+    using Base = QuantizerLloydMaxBase<1, SIMDLevel::RISCV_RVV>;
 
     QuantizerLloydMax(size_t d, const std::vector<float>& trained)
             : Base(d, trained) {}
@@ -168,8 +301,8 @@ struct QuantizerLloydMax<1, SIMDLevel::RISCV_RVV>
 
 template <>
 struct QuantizerLloydMax<2, SIMDLevel::RISCV_RVV>
-        : QuantizerLloydMax<2, SIMDLevel::NONE> {
-    using Base = QuantizerLloydMax<2, SIMDLevel::NONE>;
+        : QuantizerLloydMaxBase<2, SIMDLevel::RISCV_RVV> {
+    using Base = QuantizerLloydMaxBase<2, SIMDLevel::RISCV_RVV>;
 
     QuantizerLloydMax(size_t d, const std::vector<float>& trained)
             : Base(d, trained) {}
@@ -206,8 +339,8 @@ struct QuantizerLloydMax<2, SIMDLevel::RISCV_RVV>
 
 template <>
 struct QuantizerLloydMax<3, SIMDLevel::RISCV_RVV>
-        : QuantizerLloydMax<3, SIMDLevel::NONE> {
-    using Base = QuantizerLloydMax<3, SIMDLevel::NONE>;
+        : QuantizerLloydMaxBase<3, SIMDLevel::RISCV_RVV> {
+    using Base = QuantizerLloydMaxBase<3, SIMDLevel::RISCV_RVV>;
 
     QuantizerLloydMax(size_t d, const std::vector<float>& trained)
             : Base(d, trained) {}
@@ -250,8 +383,8 @@ struct QuantizerLloydMax<3, SIMDLevel::RISCV_RVV>
 
 template <>
 struct QuantizerLloydMax<4, SIMDLevel::RISCV_RVV>
-        : QuantizerLloydMax<4, SIMDLevel::NONE> {
-    using Base = QuantizerLloydMax<4, SIMDLevel::NONE>;
+        : QuantizerLloydMaxBase<4, SIMDLevel::RISCV_RVV> {
+    using Base = QuantizerLloydMaxBase<4, SIMDLevel::RISCV_RVV>;
 
     QuantizerLloydMax(size_t d, const std::vector<float>& trained)
             : Base(d, trained) {}
@@ -289,8 +422,8 @@ struct QuantizerLloydMax<4, SIMDLevel::RISCV_RVV>
 
 template <>
 struct QuantizerLloydMax<8, SIMDLevel::RISCV_RVV>
-        : QuantizerLloydMax<8, SIMDLevel::NONE> {
-    using Base = QuantizerLloydMax<8, SIMDLevel::NONE>;
+        : QuantizerLloydMaxBase<8, SIMDLevel::RISCV_RVV> {
+    using Base = QuantizerLloydMaxBase<8, SIMDLevel::RISCV_RVV>;
 
     QuantizerLloydMax(size_t d, const std::vector<float>& trained)
             : Base(d, trained) {}
@@ -2988,15 +3121,37 @@ struct DCTemplate<
     }
 
     float symmetric_dis(idx_t i, idx_t j) override {
-        // Not on the benchmark-critical path; scalar per-dim evaluation.
-        const uint16_t* a = (const uint16_t*)(codes + i * code_size);
-        const uint16_t* b = (const uint16_t*)(codes + j * code_size);
-        float accu = 0;
-        for (size_t k = 0; k < d; k++) {
-            float diff = decode_bf16(a[k]) - decode_bf16(b[k]);
-            accu += diff * diff;
+        if (d == 0) {
+            return 0.0f;
         }
-        return accu;
+        const auto* a =
+                reinterpret_cast<const uint16_t*>(codes + i * code_size);
+        const auto* b =
+                reinterpret_cast<const uint16_t*>(codes + j * code_size);
+        const size_t vl = __riscv_vsetvl_e16m2(d);
+        vfloat32m4_t acc = __riscv_vfmv_v_f_f32m4(0.0f, vl);
+
+        size_t k = 0;
+        for (; k + vl <= d; k += vl) {
+            const auto fa =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(a + k, vl), vl);
+            const auto fb =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(b + k, vl), vl);
+            const auto diff = __riscv_vfsub_vv_f32m4(fa, fb, vl);
+            acc = __riscv_vfmacc_vv_f32m4(acc, diff, diff, vl);
+        }
+        if (k < d) {
+            const size_t vt = __riscv_vsetvl_e16m2(d - k);
+            const auto fa =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(a + k, vt), vt);
+            const auto fb =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(b + k, vt), vt);
+            const auto diff = __riscv_vfsub_vv_f32m4(fa, fb, vt);
+            acc = __riscv_vfmacc_vv_f32m4_tu(acc, diff, diff, vt);
+        }
+        const auto sum = __riscv_vfredusum_vs_f32m4_f32m1(
+                acc, __riscv_vfmv_v_f_f32m1(0.0f, 1), vl);
+        return __riscv_vfmv_f_s_f32m1_f32(sum);
     }
 
     void query_to_codes_batch_4(
@@ -3297,36 +3452,8 @@ struct DCTemplate<
     }
 };
 
-/**********************************************************
- * TurboQuant masked_sum RVV specialization (scalar fallback)
- **********************************************************/
-
-template <SIMDLevel SL0>
-float turboq_masked_sum(const float* arr, const uint8_t* bits, size_t d);
-
-template <>
-float turboq_masked_sum<SIMDLevel::RISCV_RVV>(
-        const float* arr,
-        const uint8_t* bits,
-        size_t d) {
-    float result = 0;
-    for (size_t byte_idx = 0; byte_idx < (d + 7) / 8; byte_idx++) {
-        uint8_t b = bits[byte_idx];
-        size_t base = byte_idx * 8;
-        size_t end = std::min(base + 8, d);
-        for (size_t j = base; j < end; j++) {
-            if (b & (1 << (j - base))) {
-                result += arr[j];
-            }
-        }
-    }
-    return result;
-}
-
 } // namespace scalar_quantizer
 } // namespace faiss
 
 #define THE_LEVEL_TO_DISPATCH SIMDLevel::RISCV_RVV
 #include <faiss/impl/scalar_quantizer/sq-dispatch.h>
-
-#endif // COMPILE_SIMD_RISCV_RVV

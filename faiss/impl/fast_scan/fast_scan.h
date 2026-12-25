@@ -54,6 +54,20 @@ void pq4_pack_codes(
         uint8_t* blocks,
         size_t code_stride = 0);
 
+/** Per-SIMD part of pq4_pack_codes (defined in per-SIMD TUs). It packs the
+ * byte columns [0, c) of every block, where c is ncol rounded down to a
+ * multiple of 32, and returns c. ncol = nsq / 2 <= code_stride.
+ */
+template <SIMDLevel SL>
+size_t pq4_pack_codes_columns(
+        const uint8_t* codes,
+        size_t ntotal,
+        size_t nb,
+        size_t bbs,
+        size_t ncol,
+        size_t code_stride,
+        uint8_t* blocks);
+
 /** Same as pack_codes but write in a given range of the output,
  * leaving the rest untouched. Assumes allocated entries are 0 on input.
  *
@@ -177,6 +191,49 @@ void accumulate_to_mem_impl(
         const uint8_t* codes,
         const uint8_t* LUT,
         uint16_t* accu);
+
+/// SIMD levels with high-accuracy FastScan accumulation implementations.
+/// The AVX512 kernel returns wrong sums when compiled with MSVC, where the
+/// AVX2 one is used instead.
+#ifdef _MSC_VER
+constexpr int FAST_SCAN_HACC_SIMD_LEVELS =
+        (1 << int(SIMDLevel::NONE)) | (1 << int(SIMDLevel::AVX2));
+#else
+constexpr int FAST_SCAN_HACC_SIMD_LEVELS = (1 << int(SIMDLevel::NONE)) |
+        (1 << int(SIMDLevel::AVX2)) | (1 << int(SIMDLevel::AVX512)) |
+        (1 << int(SIMDLevel::ARM_NEON));
+#endif
+
+/** Same as accumulate_to_mem, but with 16-bit look-up table entries summed
+ * exactly into 32-bit accumulators for nsq <= 32768. Each 16-bit table is given
+ * as two 8-bit tables: the low bytes of its entries, then the high bytes.
+ *
+ * @param nq      number of queries
+ * @param ntotal2 number of database elements (multiple of 32)
+ * @param nsq     number of sub-quantizers (multiple of 2)
+ * @param codes   packed codes array, in blocks of 32 elements
+ * @param LUT     for each query, 16 * nsq bytes of low bytes, then 16 * nsq
+ *                bytes of high bytes, each laid out as by
+ *                pq4_pack_LUT(1, nsq, ...)
+ * @param accu    array to store the results, size nq * ntotal2
+ */
+void accumulate_hacc(
+        int nq,
+        size_t ntotal2,
+        int nsq,
+        const uint8_t* codes,
+        const uint8_t* LUT,
+        int32_t* accu);
+
+/// Per-SIMD specialization of accumulate_hacc (defined in per-SIMD TUs)
+template <SIMDLevel SL>
+void accumulate_hacc_impl(
+        int nq,
+        size_t ntotal2,
+        int nsq,
+        const uint8_t* codes,
+        const uint8_t* LUT,
+        int32_t* accu);
 
 /***************************************************************
  * FastScanCodeScanner: virtual base that bundles handler + kernel
