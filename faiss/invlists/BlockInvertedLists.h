@@ -27,8 +27,8 @@ struct IDSelector;
  * To avoid misinterpretations, the code_size is set to (size_t)(-1), even if
  * arguably the amount of memory consumed by code is block_size / n_per_block.
  *
- * The writing functions add_entries and update_entries operate on block-aligned
- * data.
+ * The writing function add_entries copies whole blocks when the list size is a
+ * multiple of n_per_block, and otherwise unpacks and repacks via packer.
  */
 struct BlockInvertedLists : InvertedLists {
     size_t n_per_block = 0; // nb of vectors stored per block
@@ -51,9 +51,9 @@ struct BlockInvertedLists : InvertedLists {
     /// remove ids from the InvertedLists
     size_t remove_ids(const IDSelector& sel);
 
-    // works only on empty BlockInvertedLists
-    // the codes should be of size ceil(n_entry / n_per_block) * block_size
-    // and padded with 0s
+    // Append packed block codes of size ceil(n_entry / n_per_block) *
+    // block_size (padded with 0s). Non-block-aligned appends require a non-null
+    // packer.
     size_t add_entries(
             size_t list_no,
             size_t n_entry,

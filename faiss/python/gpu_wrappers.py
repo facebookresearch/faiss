@@ -10,6 +10,7 @@
 
 import numpy as np
 
+from faiss.class_wrappers import _check_writable
 from faiss.loader import *
 
 
@@ -49,6 +50,14 @@ def index_cpu_to_gpus_list(index, co=None, gpus=None, ngpu=-1):
         gpus = range(get_num_gpus())
     elif (gpus is None) and (ngpu != -1):  # Get number of GPU's only
         gpus = range(ngpu)
+    if "GpuResourcesVector" not in globals():
+        # The Metal backend has a single device and no multi-device cloner,
+        # so co (sharding, replicas) does not apply.
+        if len(gpus) != 1:
+            raise ValueError(
+                f"this build supports exactly one GPU, got {len(gpus)}"
+            )
+        return index_cpu_to_gpu(StandardGpuResources(), gpus[0], index)
     res = [StandardGpuResources() for _ in gpus]
     index_gpu = index_cpu_to_gpu_multiple_py(res, index, co, gpus)
     return index_gpu
@@ -69,6 +78,8 @@ def knn_gpu(
     use_cuvs=False,
     vectorsMemoryLimit=0,
     queriesMemoryLimit=0,
+    *,
+    column_bias=None,
 ):
     """
     Compute the k nearest neighbors of a vector on one GPU without constructing
@@ -108,6 +119,14 @@ def knn_gpu(
         and queries are broken up into chunks of size queriesMemoryLimit,
         including the memory required for the results.
 
+    column_bias : array_like, optional
+        Complete FP32 column term, shape (nb,), replacing database squared
+        norms for L2. Returned scores are ||xq||^2 + column_bias - 2*xq.xb
+        with the existing zero clamp, as for ordinary L2. The caller keeps
+        biased scores nonnegative. Unsupported for other metrics. This is
+        not an extra penalty added to separately computed norms. +inf masks
+        a column; missing results use float32 max and ID -1.
+
     Returns
     -------
     D : array_like
@@ -115,6 +134,12 @@ def knn_gpu(
     I : array_like
         Labels of the nearest neighbors, shape (nq, k)
     """
+    if column_bias is not None and metric != METRIC_L2:
+        raise NotImplementedError("column_bias is supported only for METRIC_L2")
+    if column_bias is not None and (use_cuvs or k <= 0):
+        raise NotImplementedError(
+            "column_bias requires native L2 top-k (use_cuvs=False, k>0)"
+        )
     nq, d = xq.shape
     if xq.flags.c_contiguous:
         xq_row_major = True
@@ -157,6 +182,7 @@ def knn_gpu(
     if D is None:
         D = np.empty((nq, k), dtype=np.float32)
     else:
+        _check_writable(D, "D")
         assert D.shape == (nq, k)
         # interface takes void*, we need to check this
         assert D.dtype == np.float32
@@ -166,6 +192,7 @@ def knn_gpu(
     if I is None:
         I = np.empty((nq, k), dtype=np.int64)
     else:
+        _check_writable(I, "I")
         assert I.shape == (nq, k)
 
     I_ptr = swig_ptr(I)
@@ -185,6 +212,11 @@ def knn_gpu(
     args.vectorsRowMajor = xb_row_major
     args.vectorType = xb_type
     args.numVectors = nb
+    if column_bias is not None:
+        column_bias = np.ascontiguousarray(column_bias, dtype="float32")
+        if column_bias.shape != (nb,):
+            raise ValueError("column_bias must have one value per database vector")
+        args.vectorNorms = swig_ptr(column_bias)
     args.queries = xq_ptr
     args.queriesRowMajor = xq_row_major
     args.queryType = xq_type
@@ -282,6 +314,7 @@ def pairwise_distance_gpu(res, xq, xb, D=None, metric=METRIC_L2, device=-1):
     if D is None:
         D = np.empty((nq, nb), dtype=np.float32)
     else:
+        _check_writable(D, "D")
         assert D.shape == (nq, nb)
         # interface takes void*, we need to check this
         assert D.dtype == np.float32

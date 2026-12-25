@@ -10,6 +10,7 @@
 
 #include <faiss/impl/io_macros.h>
 
+#include <cerrno>
 #include <cinttypes>
 #include <cmath>
 #include <cstdio>
@@ -36,6 +37,9 @@
 #include <faiss/IndexIVF.h>
 #include <faiss/IndexIVFAdditiveQuantizer.h>
 #include <faiss/IndexIVFAdditiveQuantizerFastScan.h>
+#ifdef FAISS_ENABLE_DISK_IVF
+#include <faiss/IndexIVFRaBitQSSD.h>
+#endif
 #include <faiss/IndexIVFEDEN.h>
 #include <faiss/IndexIVFFlat.h>
 #include <faiss/IndexIVFFlatPanorama.h>
@@ -45,6 +49,7 @@
 #include <faiss/IndexIVFPQR.h>
 #include <faiss/IndexIVFRaBitQ.h>
 #include <faiss/IndexIVFRaBitQFastScan.h>
+#include <faiss/IndexIVFSQFastScan.h>
 #include <faiss/IndexIVFSpectralHash.h>
 #include <faiss/IndexLSH.h>
 #include <faiss/IndexLattice.h>
@@ -52,11 +57,13 @@
 #include <faiss/IndexNSG.h>
 #include <faiss/IndexPQ.h>
 #include <faiss/IndexPQFastScan.h>
+#include <faiss/IndexPiPNN.h>
 #include <faiss/IndexPreTransform.h>
 #include <faiss/IndexRaBitQ.h>
 #include <faiss/IndexRaBitQFastScan.h>
 #include <faiss/IndexRefine.h>
 #include <faiss/IndexRowwiseMinMax.h>
+#include <faiss/IndexSQFastScan.h>
 #ifdef FAISS_ENABLE_SVS
 #include <faiss/impl/svs_io.h>
 #include <faiss/svs/IndexSVSFlat.h>
@@ -377,8 +384,9 @@ std::unique_ptr<VectorTransform> read_VectorTransform_up(IOReader* f) {
             itqt->pca_then_itq = *pi;
         }
         vt = std::move(itqt);
-    } else if (h == fourcc("HRot")) {
+    } else if (h == fourcc("HRot") || h == fourcc("HR64")) {
         auto hr = std::make_unique<HadamardRotation>();
+        hr->pad_to_power_of_2 = h == fourcc("HRot");
         READ1(hr->seed);
         vt = std::move(hr);
     } else {
@@ -443,6 +451,27 @@ std::unique_ptr<VectorTransform> read_VectorTransform_up(IOReader* f) {
         size_t byte_limit = get_deserialization_vector_byte_limit();
         FAISS_THROW_IF_NOT_MSG(
                 p <= byte_limit / (3 * sizeof(float)),
+                "HadamardRotation d_out exceeds deserialization byte limit");
+        hr->init(hr->seed);
+    }
+    if (h == fourcc("HR64")) {
+        auto* hr = dynamic_cast<HadamardRotation*>(vt.get());
+        FAISS_THROW_IF_NOT_MSG(hr, "dynamic_cast to HadamardRotation failed");
+        FAISS_THROW_IF_NOT_FMT(
+                vt->d_in > 0,
+                "invalid HadamardRotation d_in=%d (must be > 0)",
+                vt->d_in);
+        size_t p = (static_cast<size_t>(vt->d_in) + 63) / 64 * 64;
+        FAISS_THROW_IF_NOT_FMT(
+                static_cast<size_t>(vt->d_out) == p,
+                "invalid HadamardRotation d_out %d for d_in %d"
+                " (d_out must be the smallest multiple of 64 >= d_in)",
+                vt->d_out,
+                vt->d_in);
+        // Up to four sign-flip vectors of d_out floats.
+        FAISS_THROW_IF_NOT_MSG(
+                p <= get_deserialization_vector_byte_limit() /
+                                (4 * sizeof(float)),
                 "HadamardRotation d_out exceeds deserialization byte limit");
         hr->init(hr->seed);
     }
@@ -765,6 +794,10 @@ void read_ProductQuantizer(ProductQuantizer* pq, IOReader* f) {
             pq->d * pq->ksub);
 }
 
+static void validate_codebooks_size(
+        const AdditiveQuantizer& aq,
+        size_t effective_d);
+
 static void read_ResidualQuantizer_old(ResidualQuantizer& rq, IOReader* f) {
     READ1(rq.d);
     FAISS_THROW_IF_NOT_FMT(
@@ -786,6 +819,7 @@ static void read_ResidualQuantizer_old(ResidualQuantizer& rq, IOReader* f) {
     READ1(rq.norm_min);
     READ1(rq.norm_max);
     rq.set_derived_values();
+    validate_codebooks_size(rq, rq.d);
 }
 
 static void read_AdditiveQuantizer(AdditiveQuantizer& aq, IOReader* f) {
@@ -847,6 +881,9 @@ static void read_AdditiveQuantizer(AdditiveQuantizer& aq, IOReader* f) {
 static void validate_codebooks_size(
         const AdditiveQuantizer& aq,
         size_t effective_d) {
+    if (!aq.is_trained && aq.codebooks.empty()) {
+        return;
+    }
     size_t required = mul_no_overflow(
             effective_d, aq.total_codebook_size, "codebooks validation");
     FAISS_THROW_IF_NOT_FMT(
@@ -1291,8 +1328,8 @@ static void validate_HNSW(const HNSW& hnsw) {
 static void read_HNSW(HNSW& hnsw, IOReader* f) {
     READVECTOR(hnsw.assign_probas);
     READVECTOR(hnsw.cum_nneighbor_per_level);
-    READVECTOR(hnsw.levels);
-    READVECTOR(hnsw.offsets);
+    read_vector(hnsw.levels, f);
+    read_vector(hnsw.offsets, f);
     read_vector(hnsw.neighbors, f);
 
     READ1(hnsw.entry_point);
@@ -1357,6 +1394,59 @@ static void read_NSG(NSG& nsg, IOReader* f) {
 
     // enterpoint must be a valid node id
     FAISS_CHECK_RANGE(nsg.enterpoint, 0, N);
+}
+
+static void read_PiPNN(PiPNN& pipnn, idx_t index_ntotal, IOReader* f) {
+    READ1(pipnn.R);
+    READ1(pipnn.leaf_k);
+    READ1(pipnn.hash_bits);
+    READ1(pipnn.reservoir_size);
+    READ1(pipnn.c_max);
+    READ1(pipnn.c_min);
+    READ1(pipnn.leader_cap);
+    // Former replicas field: build metadata that search does not need.
+    int replicas;
+    READ1(replicas);
+    READ1(pipnn.leader_fraction);
+    READ1(pipnn.alpha);
+    READVECTOR(pipnn.fanout);
+    READ1(pipnn.seed);
+    READ1_BOOL(pipnn.ip_partition_by_angle);
+    READ1(pipnn.search_L);
+    pipnn.check_params();
+    READ1(pipnn.ntotal);
+    READ1(pipnn.entry_point);
+    // Checked before the graph is allocated; ntotal == 0 means unbuilt.
+    if (pipnn.ntotal != 0) {
+        FAISS_THROW_IF_NOT_FMT(
+                pipnn.ntotal == index_ntotal,
+                "PiPNN ntotal %" PRId64 " != index ntotal %" PRId64,
+                pipnn.ntotal,
+                index_ntotal);
+        FAISS_THROW_IF_NOT_FMT(
+                pipnn.ntotal <= INT32_MAX,
+                "built PiPNN ntotal %" PRId64 " exceeds INT32_MAX",
+                pipnn.ntotal);
+        FAISS_CHECK_RANGE(pipnn.entry_point, 0, pipnn.ntotal);
+    }
+    const size_t graph_size = mul_no_overflow(
+            (size_t)pipnn.ntotal, (size_t)pipnn.R, "PiPNN graph");
+    // Views (IO_FLAG_MMAP_IFC, zero-copy) skip the scan: it would fault in
+    // the whole graph. Search bounds-checks every neighbour id instead.
+    if (!read_vector_base(pipnn.graph, f, graph_size, std::nullopt)) {
+        FAISS_THROW_IF_NOT(
+                graph_size <
+                get_deserialization_vector_byte_limit() / sizeof(int32_t));
+        pipnn.graph.resize(graph_size);
+        READANDCHECK(pipnn.graph.data(), graph_size);
+        for (int32_t id : pipnn.graph) {
+            FAISS_CHECK_RANGE(id, -1, pipnn.ntotal);
+        }
+    }
+    read_vector(pipnn.next_copy, f);
+    FAISS_THROW_IF_NOT(
+            pipnn.next_copy.size() == 0 ||
+            pipnn.next_copy.size() == size_t(pipnn.ntotal));
 }
 
 static void read_NNDescent(NNDescent& nnd, IOReader* f) {
@@ -1440,6 +1530,11 @@ static void read_RaBitQuantizer(
             "RaBitQuantizer dimension mismatch: rabitq.d=%zu vs index d=%d",
             rabitq.d,
             expected_d);
+
+    FAISS_THROW_IF_NOT_FMT(
+            rabitq.nb_bits >= 1 && rabitq.nb_bits <= 9,
+            "RaBitQuantizer nb_bits=%zu out of range [1, 9]",
+            rabitq.nb_bits);
 }
 
 static void read_EDENScalarQuantizer(
@@ -1715,21 +1810,29 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         READ1_BOOL(idxp->is_trained);
         READVECTOR(idxp->codes);
         READVECTOR(idxp->cum_sums);
-        size_t num_slots = mul_no_overflow(
-                ((size_t)idxp->ntotal + idxp->batch_size - 1) /
-                        idxp->batch_size,
-                idxp->batch_size,
+        const size_t ntotal = (size_t)idxp->ntotal;
+        const size_t num_batches =
+                ntotal / batch_size + (ntotal % batch_size != 0);
+        const size_t num_slots = mul_no_overflow(
+                num_batches,
+                batch_size,
                 "IndexFlatPanorama num_batches*batch_size");
-        FAISS_THROW_IF_NOT(
-                idxp->codes.size() ==
-                mul_no_overflow(
-                        num_slots, idxp->code_size, "IndexFlatPanorama codes"));
-        FAISS_THROW_IF_NOT(
-                idxp->cum_sums.size() ==
-                mul_no_overflow(
-                        num_slots,
-                        idxp->pano.n_levels + 1,
-                        "IndexFlatPanorama cum_sums"));
+        const size_t expected_codes_size = mul_no_overflow(
+                num_slots, idxp->code_size, "IndexFlatPanorama codes");
+        FAISS_THROW_IF_NOT_FMT(
+                idxp->codes.size() == expected_codes_size,
+                "IndexFlatPanorama codes size mismatch: got %zu, expected %zu",
+                idxp->codes.size(),
+                expected_codes_size);
+        const size_t expected_cum_sums_size = mul_no_overflow(
+                num_slots,
+                idxp->pano.n_levels + 1,
+                "IndexFlatPanorama cum_sums");
+        FAISS_THROW_IF_NOT_FMT(
+                idxp->cum_sums.size() == expected_cum_sums_size,
+                "IndexFlatPanorama cum_sums size mismatch: got %zu, expected %zu",
+                idxp->cum_sums.size(),
+                expected_cum_sums_size);
         idxp->verbose = false;
         idx = std::move(idxp);
     } else if (
@@ -1833,6 +1936,14 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         } else {
             read_ResidualQuantizer(idxr->rq, f, io_flags);
         }
+        FAISS_THROW_IF_NOT_MSG(
+                idxr->rq.is_trained == idxr->is_trained,
+                "IndexResidualQuantizer is_trained does not match "
+                "ResidualQuantizer is_trained");
+        FAISS_THROW_IF_NOT_MSG(
+                idxr->ntotal == 0 || idxr->rq.is_trained,
+                "IndexResidualQuantizer with ntotal > 0 must have trained "
+                "ResidualQuantizer");
         validate_aq_dimension_match(
                 idxr->rq, idxr->d, "IndexResidualQuantizer");
         READ1(idxr->code_size);
@@ -2472,9 +2583,9 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         idxmap->index = read_index(f, io_flags);
         FAISS_THROW_IF_NOT_MSG(idxmap->index, "IndexIDMap inner index is null");
         idxmap->own_fields = true;
-        READVECTOR(idxmap->id_map);
+        read_vector(idxmap->id_map, f);
         FAISS_THROW_IF_NOT_FMT(
-                idxmap->id_map.size() == idxmap->ntotal,
+                idxmap->id_map.size() == static_cast<size_t>(idxmap->ntotal),
                 "IndexIDMap id_map size (%" PRId64
                 ") does not match ntotal (%" PRId64 ")",
                 int64_t(idxmap->id_map.size()),
@@ -2752,6 +2863,66 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
                     idxnnd->d);
         }
         idx = std::move(idxnnd);
+    } else if (h == fourcc("IPNf") || h == fourcc("IPNs")) {
+        std::unique_ptr<IndexPiPNN> idxpipnn;
+        if (h == fourcc("IPNf")) {
+            idxpipnn = std::make_unique<IndexPiPNNFlat>();
+        } else {
+            idxpipnn = std::make_unique<IndexPiPNNSQ>();
+        }
+        read_index_header(*idxpipnn, f);
+        READ1_BOOL(idxpipnn->defer_build);
+        read_PiPNN(idxpipnn->pipnn, idxpipnn->ntotal, f);
+        idxpipnn->storage = read_index(f, io_flags);
+        idxpipnn->own_fields = true;
+        FAISS_THROW_IF_NOT_MSG(
+                idxpipnn->storage, "IndexPiPNN requires non-null storage");
+        IndexPiPNN::check_storage_supported(*idxpipnn->storage);
+        FAISS_THROW_IF_NOT_FMT(
+                idxpipnn->storage->ntotal == idxpipnn->ntotal,
+                "PiPNN storage ntotal %" PRId64 " != index ntotal %" PRId64,
+                idxpipnn->storage->ntotal,
+                idxpipnn->ntotal);
+        FAISS_THROW_IF_NOT_FMT(
+                idxpipnn->storage->d == idxpipnn->d,
+                "PiPNN storage d %d != index d %d",
+                idxpipnn->storage->d,
+                idxpipnn->d);
+        FAISS_THROW_IF_NOT_FMT(
+                idxpipnn->storage->metric_type == idxpipnn->metric_type,
+                "PiPNN storage metric %d != index metric %d",
+                (int)idxpipnn->storage->metric_type,
+                (int)idxpipnn->metric_type);
+        idx = std::move(idxpipnn);
+    } else if (h == fourcc("ISfs")) {
+        auto idxsqfs = std::make_unique<IndexSQFastScan>();
+        read_index_header(*idxsqfs, f);
+        read_ScalarQuantizer(&idxsqfs->sq, f, *idxsqfs);
+        READ1(idxsqfs->implem);
+        READ1(idxsqfs->bbs);
+        READ1(idxsqfs->qbs);
+        FAISS_THROW_IF_NOT_MSG(idxsqfs->qbs >= 0, "qbs must be non-negative");
+        READ1(idxsqfs->ntotal2);
+        READ1(idxsqfs->M2);
+        READVECTOR(idxsqfs->codes);
+        READ1(idxsqfs->rerank_factor);
+        READVECTOR(idxsqfs->lo_codes);
+
+        // Restore FastScan base-class fields from the SQ
+        idxsqfs->M = idxsqfs->sq.d;
+        idxsqfs->nbits = 4;
+        idxsqfs->ksub = 16;
+        idxsqfs->code_size = idxsqfs->M2 / 2;
+
+        validate_fastscan_fields(
+                idxsqfs->M,
+                idxsqfs->M2,
+                idxsqfs->ksub,
+                idxsqfs->bbs,
+                "IndexSQFastScan");
+
+        idx = std::move(idxsqfs);
+
     } else if (h == fourcc("IPfs")) {
         auto idxpqfs = std::make_unique<IndexPQFastScan>();
         read_index_header(*idxpqfs, f);
@@ -2778,6 +2949,46 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
                 "IndexPQFastScan");
 
         idx = std::move(idxpqfs);
+
+    } else if (h == fourcc("IwSf")) {
+        auto ivfsqfs = std::make_unique<IndexIVFSQFastScan>();
+        read_ivf_header(ivfsqfs.get(), f);
+        READ1_BOOL(ivfsqfs->by_residual);
+        READ1(ivfsqfs->code_size);
+        READ1(ivfsqfs->bbs);
+        READ1(ivfsqfs->M2);
+        READ1(ivfsqfs->implem);
+        READ1(ivfsqfs->rerank_factor);
+        read_ScalarQuantizer(&ivfsqfs->sq, f, *ivfsqfs);
+        read_InvertedLists(*ivfsqfs, f, io_flags);
+
+        ivfsqfs->M = ivfsqfs->d;
+        ivfsqfs->nbits = 4;
+        ivfsqfs->ksub = 16;
+        ivfsqfs->init_code_packer();
+
+        bool has_orig;
+        READ1(has_orig);
+        if (has_orig) {
+            ivfsqfs->lo_codes_invlists = read_InvertedLists(f, io_flags);
+            // Rebuild direct_map from lo_codes_invlists for reranking
+            ivfsqfs->direct_map.set_type(
+                    DirectMap::Hashtable, ivfsqfs->invlists, 0);
+            for (size_t list_no = 0; list_no < ivfsqfs->nlist; list_no++) {
+                size_t list_size =
+                        ivfsqfs->lo_codes_invlists->list_size(list_no);
+                if (list_size == 0) {
+                    continue;
+                }
+                InvertedLists::ScopedIds ids(
+                        ivfsqfs->lo_codes_invlists, list_no);
+                for (size_t j = 0; j < list_size; j++) {
+                    ivfsqfs->direct_map.add_single_id(ids[j], list_no, j);
+                }
+            }
+        }
+
+        idx = std::move(ivfsqfs);
 
     } else if (h == fourcc("IwPf")) {
         auto ivpq = std::make_unique<IndexIVFPQFastScan>();
@@ -2929,8 +3140,25 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         auto idxq = std::make_unique<IndexRaBitQ>();
         read_index_header(*idxq, f);
         read_RaBitQuantizer(idxq->rabitq, f, idxq->d, false);
-        READVECTOR(idxq->codes);
+        // Update rabitq to match nb_bits
+        idxq->rabitq.code_size =
+                idxq->rabitq.compute_code_size(idxq->d, idxq->rabitq.nb_bits);
+        read_vector(idxq->codes, f);
         READVECTOR(idxq->center);
+        const size_t expected_codes_size = mul_no_overflow(
+                static_cast<size_t>(idxq->ntotal),
+                idxq->rabitq.code_size,
+                "IndexRaBitQ codes");
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->codes.size() == expected_codes_size,
+                "IndexRaBitQ codes size mismatch: got %zu, expected %zu",
+                idxq->codes.size(),
+                expected_codes_size);
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->center.size() == static_cast<size_t>(idxq->d),
+                "IndexRaBitQ center size mismatch: got %zu, expected %d",
+                idxq->center.size(),
+                idxq->d);
         READ1(idxq->qb);
         // qb=0: Not quantized - direct distance computation on given float32s.
         // qb>0 && qb<=8: Scalar-quantized with qb bits of precision.
@@ -2948,8 +3176,25 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         read_index_header(*idxq, f);
         read_RaBitQuantizer(
                 idxq->rabitq, f, idxq->d, true); // Reads nb_bits from file
-        READVECTOR(idxq->codes);
+        // Update rabitq to match nb_bits
+        idxq->rabitq.code_size =
+                idxq->rabitq.compute_code_size(idxq->d, idxq->rabitq.nb_bits);
+        read_vector(idxq->codes, f);
         READVECTOR(idxq->center);
+        const size_t expected_codes_size = mul_no_overflow(
+                static_cast<size_t>(idxq->ntotal),
+                idxq->rabitq.code_size,
+                "IndexRaBitQ codes");
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->codes.size() == expected_codes_size,
+                "IndexRaBitQ codes size mismatch: got %zu, expected %zu",
+                idxq->codes.size(),
+                expected_codes_size);
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->center.size() == static_cast<size_t>(idxq->d),
+                "IndexRaBitQ center size mismatch: got %zu, expected %d",
+                idxq->center.size(),
+                idxq->d);
         READ1(idxq->qb);
         // qb=0: Not quantized - direct distance computation on given float32s.
         // qb>0 && qb<=8: Scalar-quantized with qb bits of precision.
@@ -3004,6 +3249,72 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         read_InvertedLists(*ivrq, f, io_flags);
         idx = std::move(ivrq);
     }
+#ifdef FAISS_ENABLE_DISK_IVF
+    else if (h == fourcc("IwDr")) {
+        auto ivdr = std::make_unique<IndexIVFRaBitQSSD>();
+        read_ivf_header(ivdr.get(), f);
+        read_RaBitQuantizer(ivdr->rabitq, f, ivdr->d, true);
+        FAISS_THROW_IF_NOT_MSG(
+                ivdr->rabitq.metric_type == ivdr->metric_type,
+                "IndexIVFRaBitQSSD: metric mismatch");
+        FAISS_THROW_IF_NOT_MSG(
+                ivdr->metric_type == METRIC_L2 ||
+                        ivdr->metric_type == METRIC_INNER_PRODUCT,
+                "IndexIVFRaBitQSSD: unsupported metric");
+        FAISS_THROW_IF_NOT_FMT(
+                ivdr->rabitq.nb_bits >= 2 && ivdr->rabitq.nb_bits <= 9,
+                "invalid IndexIVFRaBitQSSD nb_bits=%zu",
+                ivdr->rabitq.nb_bits);
+        ivdr->rabitq.code_size =
+                ivdr->rabitq.compute_code_size(ivdr->d, ivdr->rabitq.nb_bits);
+        ivdr->code_size = ivdr->rabitq.code_size;
+        READ1(ivdr->mem_dim);
+        FAISS_THROW_IF_NOT_MSG(
+                ivdr->d > 0 && ivdr->d % 64 == 0,
+                "IndexIVFRaBitQSSD: d must be a positive multiple of 64");
+        FAISS_THROW_IF_NOT_MSG(
+                ivdr->mem_dim >= 64 && ivdr->mem_dim <= size_t(ivdr->d) &&
+                        ivdr->mem_dim % 64 == 0,
+                "IndexIVFRaBitQSSD: mem_dim must be a multiple of 64 in [64, d]");
+        READ1_BOOL(ivdr->use_hacc);
+        READ1(ivdr->drain_alpha);
+        READ1(ivdr->qd_per_thread);
+        FAISS_THROW_IF_NOT_FMT(
+                ivdr->drain_alpha >= 0 && ivdr->drain_alpha <= 1,
+                "invalid IndexIVFRaBitQSSD drain_alpha=%g",
+                ivdr->drain_alpha);
+        FAISS_THROW_IF_NOT_FMT(
+                ivdr->qd_per_thread >= 1 &&
+                        ivdr->qd_per_thread <=
+                                IndexIVFRaBitQSSD::kMaxReadsInFlight,
+                "invalid IndexIVFRaBitQSSD qd_per_thread=%zu",
+                ivdr->qd_per_thread);
+        READVECTOR(ivdr->centroid_norms);
+        FAISS_THROW_IF_NOT(
+                ivdr->centroid_norms.empty() ||
+                ivdr->centroid_norms.size() == ivdr->nlist);
+        READVECTOR(ivdr->centroid_scales);
+        FAISS_THROW_IF_NOT(
+                ivdr->centroid_scales.empty() ||
+                ivdr->centroid_scales.size() == ivdr->nlist);
+        read_InvertedLists(*ivdr, f, io_flags);
+        if (ivdr->invlists) {
+            // checks the type and the layout of the inverted lists
+            ivdr->get_ssd_invlists();
+            // the search accepts empty centroid_norms when ntotal is 0. ntotal
+            // can exceed the list sizes: add() counts the vectors it skips
+            // (coarse list -1).
+            FAISS_THROW_IF_NOT_MSG(
+                    size_t(ivdr->ntotal) >= ivdr->invlists->compute_ntotal(),
+                    "IndexIVFRaBitQSSD: the inverted lists hold more than ntotal vectors");
+        } else {
+            FAISS_THROW_IF_NOT_MSG(
+                    ivdr->ntotal == 0,
+                    "IndexIVFRaBitQSSD: non-empty index needs inverted lists");
+        }
+        idx = std::move(ivdr);
+    }
+#endif // FAISS_ENABLE_DISK_IVF
 #ifdef FAISS_ENABLE_SVS
     else if (
             h == fourcc("ILVQ") || h == fourcc("ISVL") || h == fourcc("ISVD") ||
@@ -3302,7 +3613,8 @@ static void read_InvertedLists(IndexBinaryIVF& ivf, IOReader* f, int io_flags) {
     auto ils = read_InvertedLists_up(f, io_flags);
     FAISS_THROW_IF_NOT(
             !ils ||
-            (ils->nlist == ivf.nlist && ils->code_size == ivf.code_size));
+            (ils->nlist == ivf.nlist &&
+             ils->code_size == static_cast<size_t>(ivf.code_size)));
     ivf.invlists = ils.release();
     ivf.own_invlists = true;
 }
@@ -3413,6 +3725,10 @@ static void read_binary_multi_hash_map(
     int id_bits;
     size_t sz;
     READ1(id_bits);
+    FAISS_THROW_IF_NOT_FMT(
+            id_bits >= 0 && id_bits <= 64,
+            "multi hash map: invalid id_bits=%d (must be in [0, 64])",
+            id_bits);
     READ1(sz);
     FAISS_CHECK_DESERIALIZATION_LOOP_LIMIT(sz, "multi hash map sz");
     std::vector<uint8_t> buf;
@@ -3532,9 +3848,9 @@ std::unique_ptr<IndexBinary> read_index_binary_up(IOReader* f, int io_flags) {
         read_index_binary_header(*idxmap, f);
         idxmap->index = read_index_binary(f, io_flags);
         idxmap->own_fields = true;
-        READVECTOR(idxmap->id_map);
+        read_vector(idxmap->id_map, f);
         FAISS_THROW_IF_NOT_FMT(
-                idxmap->id_map.size() == idxmap->ntotal,
+                idxmap->id_map.size() == static_cast<size_t>(idxmap->ntotal),
                 "IndexBinaryIDMap id_map size (%" PRId64
                 ") does not match ntotal (%" PRId64 ")",
                 int64_t(idxmap->id_map.size()),
@@ -3558,7 +3874,8 @@ std::unique_ptr<IndexBinary> read_index_binary_up(IOReader* f, int io_flags) {
                 "invalid IndexBinaryHash b=%d (must be > 0)",
                 idxh->b);
         FAISS_THROW_IF_NOT_FMT(
-                static_cast<size_t>(idxh->b) <= idxh->code_size * 8,
+                static_cast<int64_t>(idxh->b) <=
+                        static_cast<int64_t>(idxh->code_size) * 8,
                 "IndexBinaryHash b=%d exceeds code_size=%d bits",
                 idxh->b,
                 idxh->code_size);
