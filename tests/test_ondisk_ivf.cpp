@@ -10,9 +10,11 @@
 #include <cstdlib>
 #include <memory>
 #include <random>
+#include <thread>
 #include <tuple>
 #include <vector>
 
+#include <sys/mman.h>
 #include <unistd.h>
 
 #include <pthread.h>
@@ -362,4 +364,85 @@ TEST(ONDISK, remove_ids) {
         check_ondisk_slots(ondisk_invlists(index));
         expect_same_lists(*index.invlists, *ref.invlists);
     }
+}
+
+TEST(ONDISK, prefetch_disabled_and_drain) {
+    int d = 16;
+    int nlist = 32, nq = 64, nb = 65536, k = 5;
+    faiss::IndexFlatL2 quantizer(d);
+    {
+        std::vector<float> x(d * nlist);
+        faiss::float_rand(x.data(), d * nlist, 111);
+        quantizer.add(nlist, x.data());
+    }
+    std::vector<float> xb(d * nb);
+    faiss::float_rand(xb.data(), d * nb, 222);
+
+    faiss::IndexIVFFlat ref_index(&quantizer, d, nlist);
+    ref_index.nprobe = 16;
+    ref_index.add(nb, xb.data());
+
+    std::vector<float> xq(d * nq);
+    faiss::float_rand(xq.data(), d * nq, 333);
+
+    std::vector<float> ref_D(nq * k);
+    std::vector<faiss::idx_t> ref_I(nq * k);
+    ref_index.search(nq, xq.data(), k, ref_D.data(), ref_I.data());
+
+    Tempfilename filename;
+    faiss::IndexIVFFlat index(&quantizer, d, nlist);
+    index.nprobe = 16;
+    faiss::OnDiskInvertedLists ivf(
+            index.nlist, index.code_size, filename.c_str());
+    index.replace_invlists(&ivf);
+    index.add(nb, xb.data());
+
+    // 1. Concurrent single-query searches with prefetch_nthread = 0 (lock-free
+    //    fast path) must match reference results.
+    ivf.prefetch_nthread = 0;
+    std::vector<float> new_D(nq * k);
+    std::vector<faiss::idx_t> new_I(nq * k);
+    constexpr int kNumThreads = 8;
+    std::vector<std::thread> workers;
+    workers.reserve(kNumThreads);
+    for (int t = 0; t < kNumThreads; ++t) {
+        workers.emplace_back([&, t]() {
+            for (int q = t; q < nq; q += kNumThreads) {
+                index.search(
+                        1,
+                        xq.data() + q * d,
+                        k,
+                        new_D.data() + q * k,
+                        new_I.data() + q * k);
+            }
+        });
+    }
+    for (auto& w : workers) {
+        w.join();
+    }
+    EXPECT_EQ(ref_D, new_D);
+    EXPECT_EQ(ref_I, new_I);
+
+    // 2. Draining active background threads on n == 0 and on dynamic
+    //    prefetch_nthread = 0: unmapping ivf.ptr immediately after drain must
+    //    not race with lingering worker threads.
+    std::vector<faiss::idx_t> all_lists(nlist);
+    for (int i = 0; i < nlist; ++i) {
+        all_lists[i] = i;
+    }
+
+    ivf.prefetch_nthread = 8;
+    ivf.prefetch_lists(all_lists.data(), nlist);
+    ivf.prefetch_lists(nullptr, 0);
+    ASSERT_NE(ivf.ptr, nullptr);
+    ASSERT_EQ(munmap(ivf.ptr, ivf.totsize), 0);
+    ivf.ptr = nullptr;
+    ivf.do_mmap();
+
+    ivf.prefetch_lists(all_lists.data(), nlist);
+    ivf.prefetch_nthread = 0;
+    ivf.prefetch_lists(all_lists.data(), nlist);
+    ASSERT_NE(ivf.ptr, nullptr);
+    ASSERT_EQ(munmap(ivf.ptr, ivf.totsize), 0);
+    ivf.ptr = nullptr;
 }

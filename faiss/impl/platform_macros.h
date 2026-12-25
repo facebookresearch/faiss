@@ -9,6 +9,7 @@
 
 // basic int types and size_t
 #include <atomic>
+#include <cerrno>
 #include <cstdint>
 #include <cstdio>
 #include <type_traits>

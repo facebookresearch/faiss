@@ -825,7 +825,9 @@ struct DCTemplate<
 
     DCTemplate(size_t d, const std::vector<float>& trained)
             : quant(d, trained), a(d), rmin(d), qa(d) {
-        sq8::make_coefficients(trained.data(), d, a.data(), rmin.data());
+        if (!trained.empty()) {
+            sq8::make_coefficients(trained.data(), d, a.data(), rmin.data());
+        }
     }
 
     void set_query(const float* x) final {

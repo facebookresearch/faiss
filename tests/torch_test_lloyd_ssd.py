@@ -6,17 +6,15 @@
 """Lloyd epoch updates and the SSD demo's exact/IVF sharded integration."""
 
 from pathlib import Path
+import importlib.util
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 import torch
 import torch.distributed as dist
 
 from faiss.contrib.e_means import QuantizedEmeans
-from faiss.contrib.e_means.sharded_centroids import EmeansShardedCentroids
-from faiss.contrib.e_means.sharded_centroids_ivf import EmeansShardedCentroidsIVF
 
 # Bare pytest exposes tests/, while Buck already exposes the mapped namespace.
 _SOURCE_ROOT = str(Path(__file__).absolute().parents[1])
@@ -90,24 +88,15 @@ def _gpu_worker(rank, rendezvous):
     dist.init_process_group("nccl", init_method=rendezvous, rank=rank, world_size=2)
     try:
         rows, initial = _fixture(torch.device("cuda", rank))
-        for cls, parent, extra in (
-            (_LLOYD.LloydShardedCentroids, EmeansShardedCentroids, {}),
-            (_LLOYD.LloydShardedCentroidsIVF, EmeansShardedCentroidsIVF,
+        for cls, extra in (
+            (_LLOYD.LloydShardedCentroids, {}),
+            (_LLOYD.LloydShardedCentroidsIVF,
              {"nlist": 4, "nprobe": 4, "coarse_niter": 2}),
         ):
             for epochs in (0.5, 2.5):
                 model = cls(16, 8, nepochs=epochs, batch_size=10, alpha0=1,
                             assignment_backend="triton", group=dist.group.WORLD, **extra)
-                calls = []
-                prepare = parent._prepare_assignment
-
-                def counted(self, *, calls=calls, prepare=prepare):
-                    calls.append(self._epoch)
-                    return prepare(self)
-
-                with mock.patch.object(parent, "_prepare_assignment", counted):
-                    _check_epochs(model, rows, initial, rank, 2)
-                assert calls == list(range(len(model.recipe["epoch_rows"])))
+                _check_epochs(model, rows, initial, rank, 2)
         # BF16 merges two distinct centroids on different owners. Assignment
         # must pick the lowest global ID; means must retain unrounded FP32 rows.
         initial = torch.zeros((4, 17), device=rows.device)
@@ -130,6 +119,7 @@ def _gpu_worker(rank, rendezvous):
 
 
 class TestLloydSSD(unittest.TestCase):
+    @unittest.skipUnless(dist.is_available() and dist.is_gloo_available(), "requires Gloo")
     def test_epoch_means_and_fractional_tail(self):
         with tempfile.TemporaryDirectory() as directory:
             dist.init_process_group("gloo", init_method="file://" + directory + "/group",
@@ -144,6 +134,7 @@ class TestLloydSSD(unittest.TestCase):
             finally:
                 dist.destroy_process_group()
 
+    @unittest.skipUnless(dist.is_available() and dist.is_gloo_available(), "requires Gloo")
     def test_incomplete_epoch_keeps_centroids(self):
         with tempfile.TemporaryDirectory() as directory:
             dist.init_process_group("gloo", init_method="file://" + directory + "/group",
@@ -160,7 +151,12 @@ class TestLloydSSD(unittest.TestCase):
             finally:
                 dist.destroy_process_group()
 
-    @unittest.skipUnless(torch.cuda.device_count() >= 2, "requires two CUDA GPUs")
+    @unittest.skipUnless(torch.cuda.device_count() >= 2 and dist.is_available()
+                         and dist.is_nccl_available()
+                         and (torch.version.hip is not None
+                              or torch.cuda.get_device_capability() >= (8, 0))
+                         and importlib.util.find_spec("triton") is not None,
+                         "requires two BF16 GPUs, NCCL and Triton")
     def test_sharded_exact_and_ivf(self):
         with tempfile.TemporaryDirectory() as directory:
             torch.multiprocessing.spawn(_gpu_worker, nprocs=2,

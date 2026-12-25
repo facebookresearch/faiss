@@ -17,6 +17,7 @@ set(FAISS_SIMD_AVX2_SRC
   impl/fast_scan/impl-avx2.cpp
   impl/hnsw/avx2.cpp
   impl/nndescent/gram-avx2.cpp
+  impl/pipnn/avx2.cpp
   impl/result_handler/avx2.cpp
   impl/pq_code_distance/avx2.cpp
   impl/scalar_quantizer/sq-avx2.cpp
@@ -35,6 +36,7 @@ set(FAISS_SIMD_AVX512_SRC
   impl/fast_scan/impl-avx512.cpp
   impl/hnsw/avx512.cpp
   impl/nndescent/gram-avx512.cpp
+  impl/pipnn/avx512.cpp
   impl/result_handler/avx512.cpp
   impl/pq_code_distance/avx512.cpp
   impl/polysemous_training/avx512.cpp
@@ -47,6 +49,7 @@ set(FAISS_SIMD_AVX512_SRC
   impl/scalar_quantizer/EDENQuantizer-avx512.cpp
   utils/simd_impl/rabitq_avx512.cpp
   utils/simd_impl/super_kmeans_kernels_avx512.cpp
+  impl/optimal_kmeans/BlockCombiner-avx512.cpp
 )
 # AVX-512 sources that require AVX512_VPOPCNTDQ and AVX512_BITALG on top of
 # the baseline AVX-512F/CD/VL/DQ/BW feature set. In DD builds these are
@@ -78,6 +81,10 @@ set(FAISS_SIMD_SVE_SRC
   utils/simd_impl/distances_arm_sve.cpp
   utils/simd_impl/super_kmeans_kernels_sve.cpp
 )
+# SVE sources that also require the SVE BF16 instructions.
+set(FAISS_SIMD_SVE_BF16_SRC
+  impl/scalar_quantizer/sq-sve-bf16.cpp
+)
 set(FAISS_SIMD_RVV_SRC
   impl/fast_scan/impl-riscv.cpp
   impl/pq_code_distance/rvv.cpp
@@ -96,7 +103,10 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "(x86_64|amd64|AMD64)")
     ${FAISS_SIMD_AVX512_VPOPCNT_SRC}
     ${FAISS_SIMD_AVX512_SPR_SRC})
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64|arm64|ARM64)")
-  set(FAISS_SIMD_SRC ${FAISS_SIMD_NEON_SRC} ${FAISS_SIMD_SVE_SRC})
+  set(FAISS_SIMD_SRC
+    ${FAISS_SIMD_NEON_SRC}
+    ${FAISS_SIMD_SVE_SRC}
+    ${FAISS_SIMD_SVE_BF16_SRC})
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(riscv64|riscv)")
   set(FAISS_SIMD_SRC ${FAISS_SIMD_RVV_SRC})
 else()
@@ -107,6 +117,7 @@ endif()
 set(FAISS_SRC
   AutoTune.cpp
   Clustering.cpp
+  Emeans.cpp
   SuperKMeans.cpp
   IVFlib.cpp
   Index.cpp
@@ -200,6 +211,8 @@ set(FAISS_SRC
   impl/index_write.cpp
   impl/io.cpp
   impl/kmeans1d.cpp
+  impl/optimal_kmeans/OptimalKMeans.cpp
+  impl/optimal_kmeans/OptimalKMeansCompressed.cpp
   impl/lattice_Zn.cpp
   impl/mapped_io.cpp
   impl/fast_scan/fast_scan.cpp
@@ -256,6 +269,7 @@ endif()
 set(FAISS_HEADERS
   AutoTune.h
   Clustering.h
+  Emeans.h
   SuperKMeans.h
   IVFlib.h
   Index.h
@@ -329,6 +343,7 @@ set(FAISS_HEADERS
   impl/EDENQuantizer.h
   impl/FaissAssert.h
   impl/FaissException.h
+  impl/GraphSinkRepair.h
   impl/HNSW.h
   impl/hnsw/LockVector.h
   impl/hnsw/MinimaxHeap.h
@@ -340,10 +355,13 @@ set(FAISS_HEADERS
   impl/DeterministicNNDescent.h
   impl/NNDescent.h
   impl/NSG.h
+  impl/pipnn/BuildBackend.h
   impl/pipnn/HashPrune.h
   impl/pipnn/Partition.h
   impl/nndescent/gram.h
   impl/pipnn/kernels.h
+  impl/pipnn/simd_kernels.h
+  impl/pipnn/topk_impl.h
   impl/Panorama.h
   impl/PanoramaStats.h
   impl/PdxLayout.h
@@ -378,6 +396,9 @@ set(FAISS_HEADERS
   impl/io_macros.h
   impl/mapped_io.h
   impl/kmeans1d.h
+  impl/optimal_kmeans/OptimalKMeans.h
+  impl/optimal_kmeans/BlockCombiner-inl.h
+  impl/optimal_kmeans/OptimalKMeansCompressed.h
   impl/lattice_Zn.h
   impl/platform_macros.h
   impl/fast_scan/accumulate_loops.h
@@ -439,6 +460,7 @@ set(FAISS_HEADERS
   utils/distances_fused/distances_fused.h
   utils/distances_fused/simdlib_kernel-inl.h
   impl/approx_topk/approx_topk.h
+  impl/approx_topk/approx_topk_types.h
   impl/approx_topk/generic.h
   impl/approx_topk/rq_beam_search_tab.h
   impl/approx_topk/rq_beam_search_tab-inl.h
@@ -657,11 +679,18 @@ if(FAISS_OPT_LEVEL STREQUAL "dd")
     endif()
   elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64|arm64|ARM64)")
     # ARM NEON is always available on aarch64, no special compiler flags needed
-    target_compile_definitions(faiss PRIVATE COMPILE_SIMD_ARM_NEON COMPILE_SIMD_ARM_SVE)
+    target_compile_definitions(faiss PRIVATE
+      COMPILE_SIMD_ARM_NEON
+      COMPILE_SIMD_ARM_SVE
+      COMPILE_SIMD_ARM_SVE_BF16)
     # Per-file SVE flags (NEON needs no flags on aarch64)
     set_source_files_properties(${FAISS_SIMD_SVE_SRC}
       TARGET_DIRECTORY faiss
       PROPERTIES COMPILE_OPTIONS "-march=armv8.2-a+sve"
+    )
+    set_source_files_properties(${FAISS_SIMD_SVE_BF16_SRC}
+      TARGET_DIRECTORY faiss
+      PROPERTIES COMPILE_OPTIONS "-march=armv8.2-a+sve+bf16"
     )
   elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(riscv64|riscv)")
     target_compile_definitions(faiss PRIVATE COMPILE_SIMD_RISCV_RVV)
@@ -938,3 +967,15 @@ endif()
 install(EXPORT faiss-targets
   DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/faiss
 )
+
+# Optimal k-means: the single-cluster cost tables must be the same in every
+# build (contrib/optimal_kmeans/01_reference.md), so the compiler may
+# not fuse the double multiply-adds of their formulas. Same for the lower bounds
+# of the compressed levels, decoded the same way on the CPU and the GPU.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  set_property(SOURCE
+      impl/optimal_kmeans/OptimalKMeans.cpp
+      impl/optimal_kmeans/OptimalKMeansCompressed.cpp
+      impl/optimal_kmeans/BlockCombiner-avx512.cpp
+    APPEND PROPERTY COMPILE_OPTIONS -ffp-contract=off)
+endif()

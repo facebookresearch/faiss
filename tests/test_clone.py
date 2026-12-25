@@ -55,6 +55,9 @@ class TestClone(unittest.TestCase):
     def test_NSGPQ(self):
         self.do_test_clone("NSG32,PQ8np")
 
+    def test_IVFFlatPanorama(self):
+        self.do_test_clone("IVF16,FlatPanorama2_32")
+
     def test_IVFAdditiveQuantizer(self):
         self.do_test_clone("IVF16,LSQ5x6_Nqint8")
         self.do_test_clone("IVF16,RQ5x6_Nqint8")

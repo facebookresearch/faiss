@@ -44,6 +44,16 @@ def _check_dtype_uint8(codes):
     return np.ascontiguousarray(codes)
 
 
+def _check_writable(arr, name=None):
+    """Ensure a caller-supplied output buffer is a writable NumPy array."""
+    if not isinstance(arr, np.ndarray):
+        raise ValueError("input not a numpy array")
+    if not arr.flags.writeable:
+        if name is not None:
+            raise ValueError(f"output array '{name}' is read-only")
+        raise ValueError("output array is read-only")
+
+
 def _numeric_to_str(numeric_type):
     if numeric_type == faiss.Float32:
         return "float32"
@@ -349,6 +359,135 @@ def handle_SuperKMeans(the_class):
     replace_method(the_class, "train", replacement_train)
 
 
+def handle_Emeans(the_class):
+
+    def replacement_init(self, d, k, **kwargs):
+        """Keyword arguments set fields of EmeansParameters, as in
+        NumpyEmeans: batch_law is "auto", "throughput" or "quality"."""
+        self.__init___c(d, k)
+        for name, value in kwargs.items():
+            # AttributeError for a misspelled name
+            getattr(faiss.EmeansParameters, name)
+            if name == "batch_law":
+                value = getattr(faiss, "EmeansBatchLaw_" + value.upper())
+            setattr(self, name, value)
+
+    def _prep_init(self, init_centroids):
+        if init_centroids is None:
+            return None
+        init_centroids = np.require(
+            init_centroids, dtype="float32", requirements=["C", "A"]
+        )
+        if init_centroids.shape != (self.k, self.d):
+            raise ValueError(
+                f"expected init_centroids shape {(self.k, self.d)}, "
+                f"got {init_centroids.shape}"
+            )
+        return init_centroids
+
+    def _train_result(self):
+        labels = (
+            faiss.vector_to_array(self.assignments)
+            if self.capture_assignments
+            else None
+        )
+        return (
+            faiss.vector_to_array(self.centroids).reshape(self.k, self.d),
+            labels,
+        )
+
+    def replacement_train(
+        self, x, init_centroids=None, *, numeric_type=faiss.Float32
+    ):
+        """Train e-means on the vectors x, shape (n, self.d), from
+        init_centroids, shape (k, d), or from k random rows of x.
+
+        Pass numeric_type=faiss.Float16 to train on packed float16 vectors
+        without materializing a float32 copy.
+
+        Returns the centroids, shape (k, d), and the label of each vector in
+        the last pass (-1 for rows it skipped), shape (n,), or None without
+        capture_assignments.
+        """
+        x = np.require(
+            x, dtype=_numeric_to_str(numeric_type), requirements=["C", "A"]
+        )
+        if x.ndim != 2 or x.shape[1] != self.d:
+            raise ValueError(
+                f"expected x of shape (n, {self.d}), got {x.shape}"
+            )
+        n = x.shape[0]
+        init_centroids = _prep_init(self, init_centroids)
+        if numeric_type == faiss.Float32:
+            if init_centroids is not None:
+                self.train_c(n, swig_ptr(x), swig_ptr(init_centroids))
+            else:
+                self.train_c(n, swig_ptr(x))
+        else:
+            if init_centroids is not None:
+                self.train_ex(
+                    n, swig_ptr(x), numeric_type, swig_ptr(init_centroids)
+                )
+            else:
+                self.train_ex(n, swig_ptr(x), numeric_type)
+        return _train_result(self)
+
+    def replacement_train_encoded(self, x, codec, init_centroids=None):
+        """Train e-means on encoded vectors x, shape (n, codec.sa_code_size()),
+        decoded in bounded chunks with codec.
+
+        Returns (centroids, labels) with the same contract as train().
+        """
+        x = _check_dtype_uint8(x)
+        expected_code_size = codec.sa_code_size()
+        if x.ndim != 2 or x.shape[1] != expected_code_size:
+            raise ValueError(
+                f"expected encoded x of shape (n, {expected_code_size}), "
+                f"got {x.shape}"
+            )
+        n = x.shape[0]
+        init_centroids = _prep_init(self, init_centroids)
+        if init_centroids is not None:
+            self.train_encoded_c(
+                n, swig_ptr(x), codec, swig_ptr(init_centroids)
+            )
+        else:
+            self.train_encoded_c(n, swig_ptr(x), codec)
+        return _train_result(self)
+
+    def replacement_begin(self, n, init_centroids):
+        init_centroids = np.ascontiguousarray(init_centroids, dtype="float32")
+        assert init_centroids.shape == (self.k, self.d)
+        self.begin_c(n, swig_ptr(init_centroids))
+
+    def replacement_accumulate(self, x):
+        """Returns the nearest current centroid of each row of x."""
+        n, d = x.shape
+        assert d == self.d
+        x = np.ascontiguousarray(x, dtype="float32")
+        labels = np.empty(n, dtype="int64")
+        self.accumulate_c(n, swig_ptr(x), swig_ptr(labels))
+        return labels
+
+    def replacement_assign(self, x):
+        """Returns the distance to the nearest final centroid of each row of
+        x (inner product if spherical) and its id."""
+        n, d = x.shape
+        assert d == self.d
+        x = np.ascontiguousarray(x, dtype="float32")
+        distances = np.empty(n, dtype="float32")
+        labels = np.empty(n, dtype="int64")
+        self.assign_c(n, swig_ptr(x), swig_ptr(distances), swig_ptr(labels))
+        return distances, labels
+
+    replace_method(the_class, "__init__", replacement_init)
+    replace_method(the_class, "train", replacement_train)
+    replace_method(the_class, "train_encoded", replacement_train_encoded)
+    replace_method(the_class, "begin", replacement_begin)
+    replace_method(the_class, "accumulate", replacement_accumulate)
+    replace_method(the_class, "assign", replacement_assign)
+
+
 def handle_Clustering1D(the_class):
 
     def replacement_train_exact(self, x):
@@ -553,6 +692,7 @@ def handle_Index(the_class):
         if labels is None:
             labels = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(labels, "labels")
             assert labels.shape == (n, k)
 
         self.assign_c(n, swig_ptr(x), swig_ptr(labels), k)
@@ -583,7 +723,9 @@ def handle_Index(the_class):
         # Prepare training data
         n, d = x.shape
         assert d == self.d
-        x = np.ascontiguousarray(x, dtype=_numeric_to_str(numeric_type))
+        x = np.require(
+            x, dtype=_numeric_to_str(numeric_type), requirements=["C", "A"]
+        )
 
         # Prepare training queries if provided
         n_train_q, train_q = 0, None
@@ -594,12 +736,12 @@ def handle_Index(the_class):
                 )
             n_train_q, d_train = xq_train.shape
             assert d_train == self.d
-            train_q = swig_ptr(
-                np.ascontiguousarray(
-                    xq_train,
-                    dtype=_numeric_to_str(numeric_type),
-                )
+            xq_train = np.require(
+                xq_train,
+                dtype=_numeric_to_str(numeric_type),
+                requirements=["C", "A"],
             )
+            train_q = swig_ptr(xq_train)
 
         # Dispatch to train_c / train_with_queries / train_ex
         if numeric_type == faiss.Float32:
@@ -650,11 +792,13 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         if numeric_type == faiss.Float32:
@@ -716,16 +860,19 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         if R is None:
             R = np.empty((n, k, d), dtype=np.float32)
         else:
+            _check_writable(R, "R")
             assert R.shape == (n, k, d)
 
         self.search_and_reconstruct_c(
@@ -788,11 +935,13 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         code_size_1 = self.code_size
@@ -802,6 +951,7 @@ def handle_Index(the_class):
         if codes is None:
             codes = np.empty((n, k, code_size_1), dtype=np.uint8)
         else:
+            _check_writable(codes, "codes")
             assert codes.shape == (n, k, code_size_1)
 
         self.search_and_return_codes_c(
@@ -861,6 +1011,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty(self.d, dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (self.d,)
 
         self.reconstruct_c(key, swig_ptr(x))
@@ -886,6 +1037,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty((n, self.d), dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (n, self.d)
         self.reconstruct_batch_c(n, swig_ptr(key), swig_ptr(x))
         return x
@@ -914,6 +1066,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty((ni, self.d), dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (ni, self.d)
 
         self.reconstruct_n_c(n0, ni, swig_ptr(x))
@@ -1016,11 +1169,13 @@ def handle_Index(the_class):
         if D is None:
             D = np.empty((n, k), dtype=np.float32)
         else:
+            _check_writable(D, "D")
             assert D.shape == (n, k)
 
         if I is None:
             I = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(I, "I")
             assert I.shape == (n, k)
 
         Iq = np.ascontiguousarray(Iq, dtype="int64")
@@ -1116,6 +1271,7 @@ def handle_Index(the_class):
         if codes is None:
             codes = np.empty((n, code_size), dtype=np.uint8)
         else:
+            _check_writable(codes, "codes")
             assert codes.shape == (n, code_size)
 
         self.sa_encode_c(n, swig_ptr(x), swig_ptr(codes))
@@ -1129,6 +1285,7 @@ def handle_Index(the_class):
         if x is None:
             x = np.empty((n, self.d), dtype=np.float32)
         else:
+            _check_writable(x, "x")
             assert x.shape == (n, self.d)
 
         self.sa_decode_c(n, swig_ptr(codes), swig_ptr(x))
@@ -1286,6 +1443,7 @@ def handle_IndexBinary(the_class):
         if x is None:
             x = np.empty((ni, self.code_size), dtype=np.uint8)
         else:
+            _check_writable(x, "x")
             assert x.shape == (ni, self.code_size)
 
         self.reconstruct_n_c(n0, ni, swig_ptr(x))
@@ -1423,6 +1581,7 @@ def handle_IndexBinary(the_class):
         if labels is None:
             labels = np.empty((n, k), dtype=np.int64)
         else:
+            _check_writable(labels, "labels")
             assert labels.shape == (n, k)
 
         self.assign_c(n, swig_ptr(x), swig_ptr(labels), k)
@@ -1564,6 +1723,7 @@ def handle_IndexRowwiseMinMax(the_class):
             Query vectors, shape (n, d) where d is appropriate for the index.
             `dtype` must be float32.
         """
+        _check_writable(x, "x")
         n, d = x.shape
         assert d == self.d
         x = np.ascontiguousarray(x, dtype="float32")
@@ -1575,6 +1735,7 @@ def handle_IndexRowwiseMinMax(the_class):
 def handle_CodePacker(the_class):
 
     def replacement_pack_1(self, x, offset, block):
+        _check_writable(block, "block")
         assert x.shape == (self.code_size,)
         nblock, block_size = block.shape
         assert block_size == self.block_size
@@ -1722,6 +1883,7 @@ def handle_CodeSet(the_class):
         if inserted is None:
             inserted = np.empty(n, dtype=bool)
         else:
+            _check_writable(inserted, "inserted")
             assert inserted.shape == (n,)
 
         self.insert_c(n, swig_ptr(codes), swig_ptr(inserted))

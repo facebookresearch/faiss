@@ -25,65 +25,124 @@ namespace faiss {
 
 namespace scalar_quantizer {
 
-/*************************************************************************
- * Marker specializations.
- *
- * Unlike x86/NEON sq-*.cpp files that expose a fixed 8-wide / 16-wide codec
- * interface (reconstruct_8_components / reconstruct_16_components), RVV is
- * variable-width: the native vector length is implementation-defined and
- * queried at runtime via __riscv_vsetvl. Forcing RVV into a fixed-width
- * codec would leave performance on the table on wider hardware.
- *
- * So the strategy here is: Codec / Quantizer / Similarity classes for
- * RISCV_RVV act as opaque TAG TYPES — they only need to be complete types
- * so that baseline's sq-dispatch.h can form template arguments like
- * `DCTemplate<QuantizerTemplate<Codec4bit<RISCV_RVV>, UNIFORM, RISCV_RVV>,
- *             SimilarityL2<RISCV_RVV>, RISCV_RVV>`.
- *
- * The real SIMD work lives in full DCTemplate specializations below.
- * Unspecialized combinations fall through to scalar via the fallback
- * `DCTemplate<Q, Sim, RISCV_RVV> : DCTemplate<Q, Sim, NONE>`.
- ************************************************************************/
+/* RVV decode uses the runtime vector length and fuses scale and offset.
+ * The scalar decode may round the two operations separately. */
 
 template <>
-struct Codec8bit<SIMDLevel::RISCV_RVV> : Codec8bit<SIMDLevel::NONE> {};
+struct Codec8bit<SIMDLevel::RISCV_RVV> : Codec8bit<SIMDLevel::NONE> {
+    // m8-wide codec decode for the QuantizerTemplate decode_vector kernels.
+    // Mirrors the scalar decode_component: widen, add the half-step, scale.
+    static FAISS_ALWAYS_INLINE vfloat32m8_t
+    decode_m8_components(const uint8_t* code, size_t i, size_t vl) {
+        vuint8m2_t vu8 = __riscv_vle8_v_u8m2(code + i, vl);
+        vuint32m8_t vu32 = __riscv_vzext_vf4_u32m8(vu8, vl);
+        vfloat32m8_t vf32 = __riscv_vfcvt_f_xu_v_f32m8(vu32, vl);
+        vf32 = __riscv_vfadd_vf_f32m8(vf32, 0.5f, vl);
+        vf32 = __riscv_vfdiv_vf_f32m8(vf32, 255.0f, vl);
+        return vf32;
+    }
+};
 
 template <>
-struct Codec4bit<SIMDLevel::RISCV_RVV> : Codec4bit<SIMDLevel::NONE> {};
+struct Codec4bit<SIMDLevel::RISCV_RVV> : Codec4bit<SIMDLevel::NONE> {
+    static FAISS_ALWAYS_INLINE vfloat32m8_t
+    decode_m8_components(const uint8_t* code, size_t i, size_t vl) {
+        // A new chunk can start mid-byte. Keep the absolute offset in the
+        // pointer and use only within-chunk indices in the vector.
+        const size_t start_nibble = i & 1;
+        const size_t byte_vl = (start_nibble + vl + 1) / 2;
+        vuint8m2_t packed = __riscv_vle8_v_u8m2(code + (i >> 1), byte_vl);
+        vuint32m8_t packed32 = __riscv_vzext_vf4_u32m8(packed, byte_vl);
+        vuint32m8_t comp = __riscv_vadd_vx_u32m8(
+                __riscv_vid_v_u32m8(vl), start_nibble, vl);
+        vuint32m8_t rel = __riscv_vsrl_vx_u32m8(comp, 1, vl);
+        vuint32m8_t bytes = __riscv_vrgather_vv_u32m8(packed32, rel, vl);
+        vuint32m8_t lo = __riscv_vand_vx_u32m8(bytes, 0xf, vl);
+        vuint32m8_t hi = __riscv_vsrl_vx_u32m8(bytes, 4, vl);
+        vuint32m8_t parity = __riscv_vand_vx_u32m8(comp, 1, vl);
+        vbool4_t odd = __riscv_vmsne_vx_u32m8_b4(parity, 0, vl);
+        vuint32m8_t q = __riscv_vmerge_vvm_u32m8(lo, hi, odd, vl);
+        vfloat32m8_t result = __riscv_vfcvt_f_xu_v_f32m8(q, vl);
+        result = __riscv_vfadd_vf_f32m8(result, 0.5f, vl);
+        result = __riscv_vfdiv_vf_f32m8(result, 15.0f, vl);
+        return result;
+    }
+};
 
 template <>
 struct Codec6bit<SIMDLevel::RISCV_RVV> : Codec6bit<SIMDLevel::NONE> {};
 
 template <class Codec>
+concept RVVDecodableCodec = requires(const uint8_t* code, size_t i, size_t vl) {
+    Codec::decode_m8_components(code, i, vl);
+};
+
+// The 6-bit codec uses the scalar decode loop.
+template <class Codec, QuantizerTemplateScaling SCALING>
+struct QuantizerTemplate<Codec, SCALING, SIMDLevel::RISCV_RVV>
+        : QuantizerTemplateBase<Codec, SCALING, SIMDLevel::RISCV_RVV> {
+    using QuantizerTemplateBase<Codec, SCALING, SIMDLevel::RISCV_RVV>::
+            QuantizerTemplateBase;
+};
+
+template <RVVDecodableCodec Codec>
 struct QuantizerTemplate<
         Codec,
         QuantizerTemplateScaling::UNIFORM,
         SIMDLevel::RISCV_RVV>
-        : QuantizerTemplate<
+        : QuantizerTemplateBase<
                   Codec,
                   QuantizerTemplateScaling::UNIFORM,
-                  SIMDLevel::NONE> {
-    QuantizerTemplate(size_t d, const std::vector<float>& trained)
-            : QuantizerTemplate<
-                      Codec,
-                      QuantizerTemplateScaling::UNIFORM,
-                      SIMDLevel::NONE>(d, trained) {}
+                  SIMDLevel::RISCV_RVV> {
+    using Base = QuantizerTemplateBase<
+            Codec,
+            QuantizerTemplateScaling::UNIFORM,
+            SIMDLevel::RISCV_RVV>;
+    using Base::Base;
+
+    void decode_vector(const uint8_t* code, float* x) const final {
+        size_t i = 0;
+        const size_t d = this->d;
+        while (i < d) {
+            const size_t vl = __riscv_vsetvl_e32m8(d - i);
+            const auto xi = Codec::decode_m8_components(code, i, vl);
+            const auto vmin = __riscv_vfmv_v_f_f32m8(this->vmin, vl);
+            const auto result =
+                    __riscv_vfmacc_vf_f32m8(vmin, this->vdiff, xi, vl);
+            __riscv_vse32_v_f32m8(x + i, result, vl);
+            i += vl;
+        }
+    }
 };
 
-template <class Codec>
+template <RVVDecodableCodec Codec>
 struct QuantizerTemplate<
         Codec,
         QuantizerTemplateScaling::NON_UNIFORM,
         SIMDLevel::RISCV_RVV>
-        : QuantizerTemplate<
+        : QuantizerTemplateBase<
                   Codec,
                   QuantizerTemplateScaling::NON_UNIFORM,
-                  SIMDLevel::NONE> {
-    QuantizerTemplate(size_t d, const std::vector<float>& trained)
-            : QuantizerTemplate<
-                      Codec,
-                      QuantizerTemplateScaling::NON_UNIFORM,
-                      SIMDLevel::NONE>(d, trained) {}
+                  SIMDLevel::RISCV_RVV> {
+    using Base = QuantizerTemplateBase<
+            Codec,
+            QuantizerTemplateScaling::NON_UNIFORM,
+            SIMDLevel::RISCV_RVV>;
+    using Base::Base;
+
+    void decode_vector(const uint8_t* code, float* x) const final {
+        size_t i = 0;
+        const size_t d = this->d;
+        while (i < d) {
+            const size_t vl = __riscv_vsetvl_e32m8(d - i);
+            const auto xi = Codec::decode_m8_components(code, i, vl);
+            const auto vmin = __riscv_vle32_v_f32m8(this->vmin + i, vl);
+            const auto vdiff = __riscv_vle32_v_f32m8(this->vdiff + i, vl);
+            const auto result = __riscv_vfmacc_vv_f32m8(vmin, xi, vdiff, vl);
+            __riscv_vse32_v_f32m8(x + i, result, vl);
+            i += vl;
+        }
+    }
 };
 
 template <>
@@ -3062,15 +3121,37 @@ struct DCTemplate<
     }
 
     float symmetric_dis(idx_t i, idx_t j) override {
-        // Not on the benchmark-critical path; scalar per-dim evaluation.
-        const uint16_t* a = (const uint16_t*)(codes + i * code_size);
-        const uint16_t* b = (const uint16_t*)(codes + j * code_size);
-        float accu = 0;
-        for (size_t k = 0; k < d; k++) {
-            float diff = decode_bf16(a[k]) - decode_bf16(b[k]);
-            accu += diff * diff;
+        if (d == 0) {
+            return 0.0f;
         }
-        return accu;
+        const auto* a =
+                reinterpret_cast<const uint16_t*>(codes + i * code_size);
+        const auto* b =
+                reinterpret_cast<const uint16_t*>(codes + j * code_size);
+        const size_t vl = __riscv_vsetvl_e16m2(d);
+        vfloat32m4_t acc = __riscv_vfmv_v_f_f32m4(0.0f, vl);
+
+        size_t k = 0;
+        for (; k + vl <= d; k += vl) {
+            const auto fa =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(a + k, vl), vl);
+            const auto fb =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(b + k, vl), vl);
+            const auto diff = __riscv_vfsub_vv_f32m4(fa, fb, vl);
+            acc = __riscv_vfmacc_vv_f32m4(acc, diff, diff, vl);
+        }
+        if (k < d) {
+            const size_t vt = __riscv_vsetvl_e16m2(d - k);
+            const auto fa =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(a + k, vt), vt);
+            const auto fb =
+                    bf16_widen_f32m4(__riscv_vle16_v_u16m2(b + k, vt), vt);
+            const auto diff = __riscv_vfsub_vv_f32m4(fa, fb, vt);
+            acc = __riscv_vfmacc_vv_f32m4_tu(acc, diff, diff, vt);
+        }
+        const auto sum = __riscv_vfredusum_vs_f32m4_f32m1(
+                acc, __riscv_vfmv_v_f_f32m1(0.0f, 1), vl);
+        return __riscv_vfmv_f_s_f32m1_f32(sum);
     }
 
     void query_to_codes_batch_4(
