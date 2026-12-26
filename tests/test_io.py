@@ -594,3 +594,37 @@ class Test_IO_HNSW(unittest.TestCase):
         self.assertGreater(recall_hnsw_flat, 0.999)
         self.assertGreater(recall_hnsw_rabitq, 0.999)
         self._test_roundtrip(index)
+
+
+class TestIOGraphOverRaBitQ(unittest.TestCase):
+    """IndexNSG and IndexNNDescent, not their subclasses, over RaBitQ."""
+
+    def _test_roundtrip(self, index_class, nb_bits):
+        xt, xb, xq = get_dataset_2(d, nt, nb, nq)
+        storage = faiss.IndexRaBitQ(d, faiss.METRIC_L2, nb_bits)
+        index = index_class(storage, 16)
+        index.train(xt)
+        index.add(xb)
+        Dref, Iref = index.search(xq, 10)
+
+        index2 = faiss.deserialize_index(faiss.serialize_index(index))
+
+        self.assertIs(type(index2), index_class)
+        storage2 = faiss.downcast_index(index2.storage)
+        self.assertIsInstance(storage2, faiss.IndexRaBitQ)
+        self.assertTrue(index2.own_fields)
+        Dnew, Inew = index2.search(xq, 10)
+        np.testing.assert_array_equal(Iref, Inew)
+        np.testing.assert_array_equal(Dref, Dnew)
+
+    def test_nsg_1bit(self):
+        self._test_roundtrip(faiss.IndexNSG, 1)
+
+    def test_nsg_4bit(self):
+        self._test_roundtrip(faiss.IndexNSG, 4)
+
+    def test_nndescent_1bit(self):
+        self._test_roundtrip(faiss.IndexNNDescent, 1)
+
+    def test_nndescent_4bit(self):
+        self._test_roundtrip(faiss.IndexNNDescent, 4)
