@@ -859,6 +859,37 @@ class TestMerge(unittest.TestCase):
     def test_ondisk_merge_with_shift_ids(self):
         self.do_test_ondisk_merge(True)
 
+    def test_ondisk_merge_with_shift_ids_uneven_shards(self):
+        # Equal shard sizes hid an off-by-one in the id offset: shard i
+        # was shifted by its own size instead of the previous shard's.
+        with self.temp_directory() as tmpdir:
+            ds = datasets.SyntheticDataset(32, 2000, 200, 20)
+            index = faiss.index_factory(ds.d, "IVF32,Flat")
+            index.train(ds.get_train())
+            faiss.write_index(index, tmpdir + "/trained.index")
+
+            splits = (0, 70, 120, 150, ds.nb)
+            for bno in range(4):
+                shard = faiss.read_index(tmpdir + "/trained.index")
+                i0, i1 = splits[bno], splits[bno + 1]
+                shard.add_with_ids(
+                    ds.xb[i0:i1], np.arange(i1 - i0).astype("int64")
+                )
+                faiss.write_index(shard, tmpdir + "/block_%d.index" % bno)
+
+            index = faiss.read_index(tmpdir + "/trained.index")
+            block_fnames = [
+                tmpdir + "/block_%d.index" % bno for bno in range(4)
+            ]
+            merge_ondisk(
+                index, block_fnames, tmpdir + "/merged_index.ivfdata", True
+            )
+            index.nprobe = 32
+            D, I = index.search(ds.xb, 1)
+            np.testing.assert_array_equal(
+                I.ravel(), np.arange(ds.nb).astype("int64")
+            )
+
 
 class TestFactoryTools(unittest.TestCase):
 

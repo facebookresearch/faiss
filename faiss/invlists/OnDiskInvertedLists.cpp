@@ -617,9 +617,11 @@ size_t OnDiskInvertedLists::merge_from_multiple(
             sizes[j] += il->list_size(j);
         }
 
-        size_t il_totsize = il->compute_ntotal();
-        shift_id_offsets[i] =
-                (shift_ids && i > 0) ? shift_id_offsets[i - 1] + il_totsize : 0;
+        // Offset is the number of vectors in the shards before this one.
+        // Adding this shard's size made uneven shards reuse ids.
+        shift_id_offsets[i] = (shift_ids && i > 0)
+                ? shift_id_offsets[i - 1] + ils[i - 1]->compute_ntotal()
+                : 0;
     }
 
     size_t cums = 0;
