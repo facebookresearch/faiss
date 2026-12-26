@@ -329,6 +329,15 @@ Index* Cloner::clone_Index(const Index* index) {
         res->own_fields = true;
         res->quantizer = clone_Index(ivf->quantizer);
 
+        // IndexIVFSpectralHash keeps its own vt / own_fields, which the
+        // member-wise copy shares with the source.
+        if (auto* sh = dynamic_cast<IndexIVFSpectralHash*>(res)) {
+            if (sh->vt) {
+                sh->vt = clone_VectorTransform(sh->vt);
+            }
+            sh->own_fields = true;
+        }
+
         if (dynamic_cast<const IndexIVFAdditiveQuantizerFastScan*>(res) ||
             dynamic_cast<const IndexIVFAdditiveQuantizer*>(res)) {
             reset_AdditiveQuantizerIndex(res);
