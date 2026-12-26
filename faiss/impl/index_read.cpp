@@ -2791,8 +2791,12 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         }
         idx = std::move(idxhnsw);
     } else if (
-            h == fourcc("INSf") || h == fourcc("INSp") || h == fourcc("INSs")) {
+            h == fourcc("INSf") || h == fourcc("INSp") || h == fourcc("INSs") ||
+            h == fourcc("INSg")) {
         std::unique_ptr<IndexNSG> idxnsg;
+        if (h == fourcc("INSg")) {
+            idxnsg = std::make_unique<IndexNSG>();
+        }
         if (h == fourcc("INSf")) {
             idxnsg = std::make_unique<IndexNSGFlat>();
         }
@@ -2834,8 +2838,13 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
                     idxnsg->d);
         }
         idx = std::move(idxnsg);
-    } else if (h == fourcc("INNf")) {
-        auto idxnnd = std::make_unique<IndexNNDescentFlat>();
+    } else if (h == fourcc("INNf") || h == fourcc("INNg")) {
+        std::unique_ptr<IndexNNDescent> idxnnd;
+        if (h == fourcc("INNg")) {
+            idxnnd = std::make_unique<IndexNNDescent>();
+        } else {
+            idxnnd = std::make_unique<IndexNNDescentFlat>();
+        }
         read_index_header(*idxnnd, f);
         read_NNDescent(idxnnd->nndescent, f);
         // Cross-check NNDescent ntotal against index header ntotal
