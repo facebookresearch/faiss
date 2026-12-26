@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <numeric>
 #include <optional>
 
 #include <faiss/impl/FaissAssert.h>
@@ -3754,6 +3755,16 @@ static void read_binary_multi_hash_map(
                 total_ids);
         total_ids += ilsz;
         auto& il = map[hash];
+        if (sz == 1 && ilsz == 0 && id_bits < 64 &&
+            ntotal == (size_t(1) << id_bits)) {
+            // Up to v1.16.0, id_bits was too small for the size of a bucket
+            // that holds all ntotal == 2^id_bits ids: the size reads as 0 and
+            // its top bit was ORed into the first id. Such a bucket holds
+            // every id in order, so rebuild them instead of reading them.
+            il.resize(ntotal);
+            std::iota(il.begin(), il.end(), 0);
+            return;
+        }
         for (size_t j = 0; j < ilsz; j++) {
             uint64_t id = rd.read(id_bits);
             FAISS_THROW_IF_NOT_FMT(
