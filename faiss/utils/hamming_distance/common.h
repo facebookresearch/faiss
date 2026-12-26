@@ -125,7 +125,8 @@ inline hamdis_t hamming<256>(const uint64_t* pa, const uint64_t* pb) {
     uint8x16_t c0 = vcntq_u8(or0);
     uint8x16_t c1 = vcntq_u8(or1);
     uint8x16_t ca = vpaddq_u8(c0, c1);
-    auto dis = vaddvq_u8(ca);
+    // vaddvq_u8 returns uint8_t, so a 256-bit distance wraps to 0.
+    auto dis = vaddlvq_u8(ca);
     return dis;
 }
 
