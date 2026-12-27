@@ -182,6 +182,18 @@ class TestHNSW(unittest.TestCase):
 
         check_io_and_clone(index, self.xq, Dhnsw, Ihnsw)
 
+    def test_hnsw_2level_flip_to_ivf(self):
+        # the factory index owns its quantizer
+        index = faiss.index_factory(self.xq.shape[1], "HNSW8_256+PQ8")
+        index.train(self.xb)
+        index.add(self.xb)
+        index.flip_to_ivf()
+        Dhnsw, Ihnsw = index.search(self.xq, 1)
+
+        self.assertGreaterEqual((self.Iref == Ihnsw).sum(), 160)
+
+        check_io_and_clone(index, self.xq, Dhnsw, Ihnsw)
+
     def test_add_0_vecs(self):
         index = faiss.IndexHNSWFlat(10, 16)
         zero_vecs = np.zeros((0, 10), dtype="float32")

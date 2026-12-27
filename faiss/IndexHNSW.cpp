@@ -1366,6 +1366,8 @@ void IndexHNSW2Level::flip_to_ivf() {
     index_ivfpq->make_direct_map(true);
 
     storage = index_ivfpq;
+    // ownership of the quantizer moved to index_ivfpq
+    storage2l->q1.own_fields = false;
     delete storage2l;
 }
 
