@@ -14,6 +14,7 @@ def check_io_and_clone(index, xq, D, I):
     index2 = faiss.deserialize_index(faiss.serialize_index(index))
     index2b = faiss.deserialize_index(faiss.serialize_index(index2))
     for index3 in index2, index2b, faiss.clone_index(index):
+        assert type(index3) is type(index)
         D3, I3 = index3.search(xq, 1)
         np.testing.assert_array_equal(D3, D)
         np.testing.assert_array_equal(I3, I)
