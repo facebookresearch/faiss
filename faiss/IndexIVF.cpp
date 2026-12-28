@@ -367,7 +367,7 @@ void IndexIVF::add_with_ids(idx_t n, const float* x, const idx_t* xids) {
 
 void IndexIVF::add_sa_codes(idx_t n, const uint8_t* codes, const idx_t* xids) {
     size_t coarse_size = coarse_code_size();
-    DirectMapAdd dm_adder(direct_map, n, xids);
+    DirectMapAdd dm_adder(direct_map, n, xids, ntotal);
 
     for (idx_t i = 0; i < n; i++) {
         const uint8_t* code = codes + (code_size + coarse_size) * i;
@@ -419,7 +419,7 @@ void IndexIVF::add_core(
     std::unique_ptr<uint8_t[]> flat_codes(new uint8_t[n * code_size]);
     encode_vectors(n, x, coarse_idx, flat_codes.get());
 
-    DirectMapAdd dm_adder(direct_map, n, xids);
+    DirectMapAdd dm_adder(direct_map, n, xids, ntotal);
 
 #pragma omp parallel reduction(+ : nadd)
     {
