@@ -213,6 +213,102 @@ class TestIndexIVFSQFastScanSearchAndReconstruct(unittest.TestCase):
                     )
 
 
+class TestIndexIVFSQFastScanRemoveIds(unittest.TestCase):
+    def test_remove_across_blocks_and_add(self):
+        rng = np.random.default_rng(42)
+        xb = rng.standard_normal((66, 32), dtype=np.float32)
+        quantizer = faiss.IndexFlatL2(32)
+        index = faiss.IndexIVFSQFastScan(
+            quantizer, 32, 1, faiss.ScalarQuantizer.QT_8bit, faiss.METRIC_L2, 64
+        )
+        index.train(xb)
+        index.add(xb[:65])
+        before = index.reconstruct_batch(np.arange(65, dtype="int64"))
+        last = before[-1]
+        with self.assertRaisesRegex(RuntimeError, "IDSelectorArray"):
+            index.remove_ids(faiss.IDSelectorRange(0, 1))
+        with self.assertRaisesRegex(RuntimeError, "update_vectors"):
+            index.update_vectors(np.array([0, 99], dtype="int64"), xb[:2])
+        for ids in ([0, 65], [65, 65]):
+            with self.assertRaisesRegex(RuntimeError, "duplicate ID"):
+                index.add_with_ids(xb[:2], np.array(ids, dtype="int64"))
+        self.assertEqual(index.ntotal, 65)
+        np.testing.assert_array_equal(
+            index.reconstruct_batch(np.arange(65, dtype="int64")), before
+        )
+
+        # Move ID 64 to offset 0 and release the second block.
+        deleted = np.array([0, 0, 99], dtype="int64")
+        self.assertEqual(index.remove_ids(deleted), 1)
+        np.testing.assert_array_equal(index.reconstruct(64), last)
+        with self.assertRaisesRegex(RuntimeError, "implicit ID already exists"):
+            index.add(xb[65:])
+        self.assertEqual(index.ntotal, 64)
+
+        index.add_with_ids(xb[65:], np.array([65], dtype="int64"))
+        np.testing.assert_array_equal(index.reconstruct(64), last)
+        self.assertEqual(index.ntotal, 65)
+        self.assertEqual(index.remove_ids(np.arange(1, 66, dtype="int64")), 65)
+        self.assertEqual(index.ntotal, 0)
+
+    def test_idmap_rejects_removal_without_changing_labels(self):
+        rng = np.random.default_rng(42)
+        xb = rng.standard_normal((64, 32), dtype=np.float32)
+        index = faiss.index_factory(32, "IDMap2,IVF1,SQ8fs")
+        index.train(xb)
+        ids = 100 + np.arange(len(xb), dtype="int64")
+        index.add_with_ids(xb, ids)
+        _, before = index.search(xb[:3], 1)
+        with self.assertRaisesRegex(RuntimeError, "IDSelectorArray"):
+            index.remove_ids(ids[:1])
+        self.assertEqual(index.ntotal, len(xb))
+        _, after = index.search(xb[:3], 1)
+        np.testing.assert_array_equal(after, before)
+
+    def test_split_codes_and_direct_map(self):
+        ds = SyntheticDataset(d=32, nt=1000, nb=500, nq=10, seed=42)
+        qtype = faiss.ScalarQuantizer.QT_6bit
+        quantizer = faiss.IndexFlatL2(ds.d)
+        index = faiss.IndexIVFSQFastScan(
+            quantizer, ds.d, 8, qtype, faiss.METRIC_L2, 64
+        )
+        index.train(ds.get_train())
+        index.nprobe = 8
+        xb = ds.get_database()
+        ids = np.arange(ds.nb, dtype="int64") * 7 + 3
+        index.add_with_ids(xb[:400], ids[:400])
+        before = index.reconstruct_batch(ids[:400])
+
+        removed = ids[:400:4]
+        self.assertEqual(index.remove_ids(removed), len(removed))
+        self.assertEqual(index.remove_ids(removed), 0)
+        with self.assertRaises(RuntimeError):
+            index.reconstruct(int(removed[0]))
+        keep = np.arange(400) % 4 != 0
+        survivors = ids[:400][keep]
+        np.testing.assert_array_equal(
+            index.reconstruct_batch(survivors), before[keep]
+        )
+
+        index.add_with_ids(xb[400:], ids[400:])
+        ref = faiss.IndexIVFSQFastScan(
+            quantizer, ds.d, 8, qtype, faiss.METRIC_L2, 64
+        )
+        ref.sq = index.sq
+        ref.is_trained = True
+        ref.nprobe = index.nprobe
+        all_ids = np.concatenate((survivors, ids[400:]))
+        ref.add_with_ids(np.concatenate((xb[:400][keep], xb[400:])), all_ids)
+        np.testing.assert_array_equal(
+            index.reconstruct_batch(all_ids), ref.reconstruct_batch(all_ids)
+        )
+        index.rerank_factor = ref.rerank_factor = 64
+        distances, labels = index.search(ds.get_queries(), 10)
+        ref_distances, ref_labels = ref.search(ds.get_queries(), 10)
+        np.testing.assert_array_equal(labels, ref_labels)
+        np.testing.assert_allclose(distances, ref_distances)
+
+
 class TestIndexIVFSQFastScanEdgeCases(unittest.TestCase):
 
     def test_single_vector(self):

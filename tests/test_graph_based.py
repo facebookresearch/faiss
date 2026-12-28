@@ -46,6 +46,18 @@ class TestHNSW(unittest.TestCase):
 
         check_io_and_clone(index, self.xq, Dhnsw, Ihnsw)
 
+    def test_untrained_hnsw_sq_ip_search(self):
+        for d in (8, 16):
+            with self.subTest(d=d):
+                index = faiss.IndexHNSWSQ(
+                    d,
+                    faiss.ScalarQuantizer.QT_8bit,
+                    16,
+                    faiss.METRIC_INNER_PRODUCT,
+                )
+                _, labels = index.search(np.ones((1, d), dtype=np.float32), 1)
+                np.testing.assert_array_equal(labels, [[-1]])
+
     def test_deterministic_build(self):
         # nb must be large enough that the batch-size cap (2% of n) exceeds
         # the >100 threshold gating the parallel build region; otherwise the
@@ -218,6 +230,7 @@ class TestHNSW(unittest.TestCase):
         )
         self.assertEqual(index2.storage, None)
         self.assertRaises(RuntimeError, index2.search, self.xb, 1)
+        self.assertRaises(RuntimeError, index2.reconstruct, 0)
 
         # make sure we can store an index with empty storage
         faiss.deserialize_index(faiss.serialize_index(index2))

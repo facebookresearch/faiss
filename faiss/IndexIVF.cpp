@@ -5,6 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+#include <faiss/Emeans.h>
 #include <faiss/IndexIVF.h>
 #include <faiss/SuperKMeans.h>
 
@@ -24,7 +25,9 @@
 
 #include <faiss/IndexFlat.h>
 #include <faiss/IndexHNSW.h>
+#include <faiss/IndexPiPNN.h>
 #include <faiss/impl/AuxIndexStructures.h>
+#include <faiss/impl/ClusteringHelpers.h>
 #include <faiss/impl/CodePacker.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/IDSelector.h>
@@ -103,6 +106,14 @@ void train_q1_impl(
         if (hnsw && hnsw->level_0_link_samples_per_node > 0) {
             add_hnsw_quantizer_links(*hnsw, n, x, numeric_type, codec, verbose);
         }
+        auto* pipnn = dynamic_cast<IndexPiPNN*>(quantizer);
+        if (pipnn && pipnn->link_samples_per_node > 0 && !pipnn->defer_build) {
+            pipnn->add_links_from_sample(
+                    std::min(n, pipnn->link_samples_per_node * nlist),
+                    x,
+                    numeric_type,
+                    codec);
+        }
     };
 
     // k-means on the training rows, with `assigner` as assignment index
@@ -121,12 +132,39 @@ void train_q1_impl(
             "Codec dimension %d not the same as quantizer dimension %d",
             codec ? codec->d : 0,
             int(d));
+
+    auto train_emeans = [&]() {
+        FAISS_THROW_IF_MSG(
+                cp.use_super_kmeans || clustering_index,
+                "cp.use_emeans is incompatible with use_super_kmeans and a "
+                "user-provided clustering_index");
+        FAISS_THROW_IF_MSG(
+                cp.nredo != 1 || cp.int_centroids || cp.frozen_centroids ||
+                        cp.init_method != ClusteringInitMethod::RANDOM,
+                "cp.use_emeans does not support nredo, int_centroids, "
+                "frozen_centroids or a non-random init_method");
+        EmeansParameters emeans_cp;
+        emeans_cp.nepochs = cp.emeans_nepochs;
+        emeans_cp.max_points_per_centroid = cp.max_points_per_centroid;
+        emeans_cp.seed = detail::get_actual_rng_seed(cp.seed);
+        emeans_cp.verbose = cp.verbose;
+        emeans_cp.spherical = cp.spherical;
+        emeans_cp.decode_block_size = cp.decode_block_size;
+        Emeans clus(static_cast<int>(d), static_cast<int>(nlist), emeans_cp);
+        emeans_detail::train_emeans_centroids(clus, n, x, numeric_type, codec);
+        return clus.centroids;
+    };
+
     if (quantizer->is_trained &&
         (static_cast<size_t>(quantizer->ntotal) == nlist)) {
         if (verbose) {
             printf("IVF quantizer does not need training.\n");
         }
     } else if (q1.quantizer_trains_alone == 1) {
+        FAISS_THROW_IF_MSG(
+                cp.use_emeans,
+                "cp.use_emeans is not supported with quantizers that train "
+                "alone (e.g. multi-index quantizers)");
         FAISS_THROW_IF_MSG(
                 codec,
                 "encoded training is not supported when the IVF quantizer "
@@ -152,15 +190,17 @@ void train_q1_impl(
                 cp.use_super_kmeans && codec,
                 "SuperKMeans does not support encoded training data");
         FAISS_THROW_IF_MSG(
-                cp.use_super_kmeans &&
+                (cp.use_super_kmeans || cp.use_emeans) &&
                         !(metric_type == METRIC_L2 ||
                           (metric_type == METRIC_INNER_PRODUCT &&
                            cp.spherical)),
-                "SuperKMeans requires L2 or spherical inner-product "
-                "clustering");
+                "SuperKMeans and e-means require L2 or spherical "
+                "inner-product clustering");
 
         quantizer->reset();
-        if (cp.use_super_kmeans) {
+        if (cp.use_emeans) {
+            quantizer->add(nlist, train_emeans().data());
+        } else if (cp.use_super_kmeans) {
             SuperKMeansParameters super_cp;
             static_cast<ClusteringParameters&>(super_cp) = cp;
             SuperKMeans clus(
@@ -192,7 +232,9 @@ void train_q1_impl(
                 (metric_type == METRIC_INNER_PRODUCT && cp.spherical));
 
         Clustering clus(static_cast<int>(d), static_cast<int>(nlist), cp);
-        if (!clustering_index) {
+        if (cp.use_emeans) {
+            clus.centroids = train_emeans();
+        } else if (!clustering_index) {
             IndexFlatL2 assigner(d);
             train_clustering(clus, assigner);
         } else {
@@ -945,7 +987,7 @@ void IndexIVF::range_search_preassigned(
     cur_nprobe = std::min((idx_t)nlist, cur_nprobe);
     FAISS_THROW_IF_NOT(cur_nprobe > 0);
 
-    idx_t cur_max_codes = params ? params->max_codes : this->max_codes;
+    const size_t cur_max_codes = params ? params->max_codes : this->max_codes;
     // Range-search early-stop budget. 0 disables the empty-bucket stop.
     const size_t max_empty_result_buckets =
             params ? params->max_empty_result_buckets : 0;
@@ -959,6 +1001,12 @@ void IndexIVF::range_search_preassigned(
     FAISS_THROW_IF_NOT_MSG(
             max_empty_result_buckets == 0 || parallel_mode == 0,
             "max_empty_result_buckets supported only for parallel_mode = 0");
+
+    FAISS_THROW_IF_MSG(
+            params && cur_max_codes != 0 && parallel_mode != 0,
+            "max_codes supported only for parallel_mode = 0");
+
+    const size_t scan_budget = parallel_mode == 0 ? cur_max_codes : 0;
 
     size_t nlistv = 0, ndis = 0;
 
@@ -1021,6 +1069,10 @@ void IndexIVF::range_search_preassigned(
                     InvertedLists::ScopedCodes scodes(invlists, key);
                     InvertedLists::ScopedIds ids(invlists, key);
                     size_t list_size = invlists->list_size(key);
+                    if (scan_budget != 0) {
+                        list_size = std::min(
+                                list_size, scan_budget - qres.stats.scan_cnt);
+                    }
 
                     scanner->scan_codes_range(
                             list_size, scodes.get(), ids.get(), radius, qres);
@@ -1042,6 +1094,10 @@ void IndexIVF::range_search_preassigned(
                         size_t ndup = 0;
                         for (idx_t ik = 0; ik < cur_nprobe; ik++) {
                             scan_list_func(i, ik, qres);
+                            if (scan_budget != 0 &&
+                                qres.stats.scan_cnt >= scan_budget) {
+                                break;
+                            }
                             if (max_empty_result_buckets > 0) {
                                 // Early-stop check: stop range search after
                                 // enough consecutive empty probes.

@@ -31,10 +31,11 @@ namespace faiss {
  * every SIMDLevel has a concrete specialization.
  ***************************************************************************/
 
-#define FAISS_INHERIT_HAMMING(Class)                                       \
-    template <>                                                            \
-    struct Class##_tpl<SIMDLevel::AVX512> : Class##_tpl<SIMDLevel::NONE> { \
-        using Class##_tpl<SIMDLevel::NONE>::Class##_tpl;                   \
+#define FAISS_INHERIT_HAMMING(Class)                                     \
+    template <>                                                          \
+    struct Class##_tpl<SIMDLevel::AVX512>                                \
+            : detail::Class##_scalar<SIMDLevel::AVX512> {                \
+        using detail::Class##_scalar<SIMDLevel::AVX512>::Class##_scalar; \
     }
 
 FAISS_INHERIT_HAMMING(HammingComputer16);
@@ -144,13 +145,15 @@ struct HammingComputerDefault_tpl<SIMDLevel::AVX512> {
     }
 };
 
+namespace detail {
+
 // I'm not sure whether this version is faster of slower, tbh
 // todo: test on different CPUs
-template <>
-struct GenHammingComputer16_tpl<SIMDLevel::AVX512> {
+template <SIMDLevel SL>
+struct GenHammingComputer16_x86 {
     __m128i a;
 
-    GenHammingComputer16_tpl(
+    GenHammingComputer16_x86(
             const uint8_t* a8,
             FAISS_MAYBE_UNUSED int code_size) {
         assert(code_size == 16);
@@ -169,11 +172,11 @@ struct GenHammingComputer16_tpl<SIMDLevel::AVX512> {
     }
 };
 
-template <>
-struct GenHammingComputer32_tpl<SIMDLevel::AVX512> {
+template <SIMDLevel SL>
+struct GenHammingComputer32_x86 {
     __m256i a;
 
-    GenHammingComputer32_tpl(
+    GenHammingComputer32_x86(
             const uint8_t* a8,
             FAISS_MAYBE_UNUSED int code_size) {
         assert(code_size == 32);
@@ -198,12 +201,12 @@ struct GenHammingComputer32_tpl<SIMDLevel::AVX512> {
 // sum (using _mm256_sad_epu8, maybe, in blocks of no larger
 // than 256 * 32 bytes).
 
-template <>
-struct GenHammingComputerM8_tpl<SIMDLevel::AVX512> {
+template <SIMDLevel SL>
+struct GenHammingComputerM8_x86 {
     const uint64_t* a;
     int n;
 
-    GenHammingComputerM8_tpl(const uint8_t* a8, int code_size) {
+    GenHammingComputerM8_x86(const uint8_t* a8, int code_size) {
         assert(code_size % 8 == 0);
         a = (uint64_t*)a8;
         n = code_size / 8;
@@ -231,6 +234,29 @@ struct GenHammingComputerM8_tpl<SIMDLevel::AVX512> {
     inline int get_code_size() const {
         return n * 8;
     }
+};
+
+} // namespace detail
+
+template <>
+struct GenHammingComputer16_tpl<SIMDLevel::AVX512>
+        : detail::GenHammingComputer16_x86<SIMDLevel::AVX512> {
+    using detail::GenHammingComputer16_x86<
+            SIMDLevel::AVX512>::GenHammingComputer16_x86;
+};
+
+template <>
+struct GenHammingComputer32_tpl<SIMDLevel::AVX512>
+        : detail::GenHammingComputer32_x86<SIMDLevel::AVX512> {
+    using detail::GenHammingComputer32_x86<
+            SIMDLevel::AVX512>::GenHammingComputer32_x86;
+};
+
+template <>
+struct GenHammingComputerM8_tpl<SIMDLevel::AVX512>
+        : detail::GenHammingComputerM8_x86<SIMDLevel::AVX512> {
+    using detail::GenHammingComputerM8_x86<
+            SIMDLevel::AVX512>::GenHammingComputerM8_x86;
 };
 
 } // namespace faiss

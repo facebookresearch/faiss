@@ -9,6 +9,16 @@
 
 #include <arm_neon.h>
 
+// A build for a CPU with SVE2 BitPerm (-march=armv9-a+sve2-bitperm or later)
+// unpacks the multi-bit codes with BDEP.
+#if defined(__ARM_FEATURE_SVE2_BITPERM) && __has_include(<arm_neon_sve_bridge.h>)
+#include <arm_neon_sve_bridge.h>
+#include <arm_sve.h>
+#define FAISS_RABITQ_USE_BDEP 1
+#else
+#define FAISS_RABITQ_USE_BDEP 0
+#endif
+
 #include <array>
 
 #include <faiss/impl/FaissAssert.h>
@@ -22,8 +32,13 @@ namespace {
 constexpr size_t kMaxQueryBits = 8;
 
 inline uint32x4_t accumulate_popcount(uint32x4_t acc, uint8x16_t value) {
+#ifdef __ARM_FEATURE_DOTPROD
+    // A dot product with a vector of ones adds 4 byte counts to each lane.
+    return vdotq_u32(acc, vcntq_u8(value), vdupq_n_u8(1));
+#else
     const uint16x8_t pair_counts = vpaddlq_u8(vcntq_u8(value));
     return vpadalq_u16(acc, pair_counts);
+#endif
 }
 
 inline uint64_t reduce_popcount(uint32x4_t acc) {
@@ -258,6 +273,78 @@ inline float ip_1exbit_neon(
     return result;
 }
 
+#if FAISS_RABITQ_USE_BDEP
+
+// Adds dimensions [0, 16 * floor(d / 16)) to the accumulators in the order of
+// the 8-dimension loop of ip_multibit_neon, so the sum is the same. Returns
+// the first dimension that it did not add. BDEP moves the ExBits-bit codes of
+// one 8-dimension group into the 8 bytes of a 64-bit lane, so one instruction
+// unpacks 16 codes.
+template <size_t ExBits>
+inline size_t ip_multibit_bdep(
+        const uint8_t* __restrict sign_bits,
+        const uint8_t* __restrict ex_code,
+        const float* __restrict rotated_q,
+        size_t d,
+        float cb,
+        float32x4_t& low_accumulator,
+        float32x4_t& high_accumulator) {
+    constexpr uint64_t byte_mask =
+            0x0101010101010101ULL * ((uint64_t{1} << ExBits) - 1);
+    const uint8x16_t bit_positions = {
+            1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128};
+    const uint8x16_t sign_weight =
+            vdupq_n_u8(static_cast<uint8_t>(1u << ExBits));
+    const float32x4_t bias = vdupq_n_f32(cb);
+
+    size_t i = 0;
+    for (; i + 16 <= d; i += 16) {
+        uint64_t packed_0 = 0;
+        uint64_t packed_1 = 0;
+        memcpy(&packed_0, ex_code + (i / 8) * ExBits, ExBits);
+        memcpy(&packed_1, ex_code + (i / 8 + 1) * ExBits, ExBits);
+        const uint64x2_t packed = {packed_0, packed_1};
+        const uint8x16_t codes =
+                vreinterpretq_u8_u64(svget_neonq_u64(svbdep_n_u64(
+                        svset_neonq_u64(svundef_u64(), packed), byte_mask)));
+
+        const uint8x16_t sign = vcombine_u8(
+                vdup_n_u8(sign_bits[i / 8]), vdup_n_u8(sign_bits[i / 8 + 1]));
+        // codes < 2^ExBits, so OR adds the sign weight.
+        const uint8x16_t values = vorrq_u8(
+                codes, vandq_u8(vtstq_u8(sign, bit_positions), sign_weight));
+
+        const uint16x8_t values_0 = vmovl_u8(vget_low_u8(values));
+        const uint16x8_t values_1 = vmovl_high_u8(values);
+        const float32x4_t reconstruction_0 = vaddq_f32(
+                vcvtq_f32_u32(vmovl_u16(vget_low_u16(values_0))), bias);
+        const float32x4_t reconstruction_1 =
+                vaddq_f32(vcvtq_f32_u32(vmovl_high_u16(values_0)), bias);
+        const float32x4_t reconstruction_2 = vaddq_f32(
+                vcvtq_f32_u32(vmovl_u16(vget_low_u16(values_1))), bias);
+        const float32x4_t reconstruction_3 =
+                vaddq_f32(vcvtq_f32_u32(vmovl_high_u16(values_1)), bias);
+
+        low_accumulator = vfmaq_f32(
+                low_accumulator, vld1q_f32(rotated_q + i), reconstruction_0);
+        high_accumulator = vfmaq_f32(
+                high_accumulator,
+                vld1q_f32(rotated_q + i + 4),
+                reconstruction_1);
+        low_accumulator = vfmaq_f32(
+                low_accumulator,
+                vld1q_f32(rotated_q + i + 8),
+                reconstruction_2);
+        high_accumulator = vfmaq_f32(
+                high_accumulator,
+                vld1q_f32(rotated_q + i + 12),
+                reconstruction_3);
+    }
+    return i;
+}
+
+#endif // FAISS_RABITQ_USE_BDEP
+
 template <size_t ExBits>
 inline float ip_multibit_neon(
         const uint8_t* __restrict sign_bits,
@@ -282,6 +369,16 @@ inline float ip_multibit_neon(
     float32x4_t high_accumulator = vdupq_n_f32(0.0f);
 
     size_t i = 0;
+#if FAISS_RABITQ_USE_BDEP
+    i = ip_multibit_bdep<ExBits>(
+            sign_bits,
+            ex_code,
+            rotated_q,
+            d,
+            cb,
+            low_accumulator,
+            high_accumulator);
+#endif
     for (; i + 8 <= d; i += 8) {
         uint64_t packed_codes = 0;
         memcpy(&packed_codes, ex_code + (i / 8) * ExBits, ExBits);

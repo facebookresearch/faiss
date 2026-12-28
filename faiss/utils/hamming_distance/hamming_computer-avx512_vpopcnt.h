@@ -30,20 +30,29 @@ namespace faiss {
  * AVX512_VPOPCNT inheriting specializations without custom VPOPCNT code.
  ***************************************************************************/
 
-#define FAISS_INHERIT_HAMMING_VPOPCNT(Class)                                   \
-    template <>                                                                \
-    struct Class##                                                             \
-            _tpl<SIMDLevel::AVX512_VPOPCNT> : Class##_tpl<SIMDLevel::AVX512> { \
-        using Class##_tpl<SIMDLevel::AVX512>::Class##_tpl;                     \
+#define FAISS_INHERIT_HAMMING_VPOPCNT_SCALAR(Class)               \
+    template <>                                                   \
+    struct Class##_tpl<SIMDLevel::AVX512_VPOPCNT>                 \
+            : detail::Class##_scalar<SIMDLevel::AVX512_VPOPCNT> { \
+        using detail::Class##_scalar<                             \
+                SIMDLevel::AVX512_VPOPCNT>::Class##_scalar;       \
     }
 
-FAISS_INHERIT_HAMMING_VPOPCNT(HammingComputer16);
-FAISS_INHERIT_HAMMING_VPOPCNT(GenHammingComputer8);
-FAISS_INHERIT_HAMMING_VPOPCNT(GenHammingComputer16);
-FAISS_INHERIT_HAMMING_VPOPCNT(GenHammingComputer32);
-FAISS_INHERIT_HAMMING_VPOPCNT(GenHammingComputerM8);
+#define FAISS_INHERIT_HAMMING_VPOPCNT_X86(Class)                           \
+    template <>                                                            \
+    struct Class##_tpl<SIMDLevel::AVX512_VPOPCNT>                          \
+            : detail::Class##_x86<SIMDLevel::AVX512_VPOPCNT> {             \
+        using detail::Class##_x86<SIMDLevel::AVX512_VPOPCNT>::Class##_x86; \
+    }
 
-#undef FAISS_INHERIT_HAMMING_VPOPCNT
+FAISS_INHERIT_HAMMING_VPOPCNT_SCALAR(HammingComputer16);
+FAISS_INHERIT_HAMMING_VPOPCNT_SCALAR(GenHammingComputer8);
+FAISS_INHERIT_HAMMING_VPOPCNT_X86(GenHammingComputer16);
+FAISS_INHERIT_HAMMING_VPOPCNT_X86(GenHammingComputer32);
+FAISS_INHERIT_HAMMING_VPOPCNT_X86(GenHammingComputerM8);
+
+#undef FAISS_INHERIT_HAMMING_VPOPCNT_SCALAR
+#undef FAISS_INHERIT_HAMMING_VPOPCNT_X86
 
 /***************************************************************************
  * Custom AVX512_VPOPCNT specializations using VPOPCNTDQ.
@@ -51,8 +60,9 @@ FAISS_INHERIT_HAMMING_VPOPCNT(GenHammingComputerM8);
 
 template <>
 struct HammingComputer20_tpl<SIMDLevel::AVX512_VPOPCNT>
-        : HammingComputer20_tpl<SIMDLevel::AVX512> {
-    using HammingComputer20_tpl<SIMDLevel::AVX512>::HammingComputer20_tpl;
+        : detail::HammingComputer20_scalar<SIMDLevel::AVX512_VPOPCNT> {
+    using detail::HammingComputer20_scalar<
+            SIMDLevel::AVX512_VPOPCNT>::HammingComputer20_scalar;
 
     static constexpr size_t batch_size = 8;
     static constexpr size_t kStride = get_code_size();

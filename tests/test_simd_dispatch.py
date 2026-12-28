@@ -18,6 +18,23 @@ import subprocess
 import sys
 import unittest
 
+# /proc/cpuinfo flags that each x86 level requires. Each level also requires
+# the features of the levels that it falls back to.
+AVX2_FEATURES = {"avx2", "bmi2", "fma", "f16c", "popcnt"}
+AVX512_FEATURES = AVX2_FEATURES | {
+    "avx512f",
+    "avx512cd",
+    "avx512vl",
+    "avx512dq",
+    "avx512bw",
+}
+VPOPCNT_FEATURES = AVX512_FEATURES | {"avx512_vpopcntdq", "avx512_bitalg"}
+SPR_FEATURES = VPOPCNT_FEATURES | {
+    "avx512_vnni",
+    "avx512_bf16",
+    "avx512_fp16",
+}
+
 
 def get_cpu_flags():
     """Return the set of CPU feature flags from /proc/cpuinfo, or None.
@@ -68,6 +85,7 @@ def get_available_simd_levels():
         "AVX512_SPR",
         "ARM_NEON",
         "ARM_SVE",
+        "ARM_SVE_BF16",
         "RISCV_RVV",
     ]
     levels = []
@@ -233,14 +251,9 @@ for lvl in range(int(faiss.SIMDLevel_COUNT)):
             f"stdout: {result.stdout}\nstderr: {result.stderr}",
         )
 
-    def test_spr_detection_matches_cpu_features(self):
-        """SPR detection must agree with the CPU's real feature flags. The SPR
-        code path is compiled with -mavx512fp16, so AVX512_SPR must be
-        reported available if and only if the CPU actually has the full
-        AVX512 core feature set, VNNI, VPOPCNTDQ, BITALG, BF16 and FP16.
-        """
-        import platform
-
+    def check_detection_matches_cpu_features(self, level_name, required):
+        """The level must be available if and only if the CPU has every
+        feature that the compiler flags of its files enable."""
         import faiss
 
         if "DD" not in faiss.get_compile_options():
@@ -248,11 +261,9 @@ for lvl in range(int(faiss.SIMDLevel_COUNT)):
                 "Not a DD build - SIMD level is fixed at compile time"
             )
 
-        if platform.machine().lower() not in ("x86_64", "amd64"):
-            self.skipTest("x86_64-only test")
-
-        if not is_simd_level_compiled("AVX512_SPR"):
-            self.skipTest("AVX512_SPR is not compiled into this build")
+        # A level is compiled only for its own architecture.
+        if not is_simd_level_compiled(level_name):
+            self.skipTest(f"{level_name} is not compiled into this build")
 
         if os.environ.get("FAISS_SIMD_LEVEL"):
             self.skipTest(
@@ -263,91 +274,41 @@ for lvl in range(int(faiss.SIMDLevel_COUNT)):
         flags = get_cpu_flags()
         if flags is None:
             self.skipTest("/proc/cpuinfo not available")
+        if level_name.startswith("ARM") and "asimd" not in flags:
+            # qemu-user shows the /proc/cpuinfo of the host.
+            self.skipTest("/proc/cpuinfo does not describe an aarch64 CPU")
 
-        # The exact feature set faiss requires before selecting AVX512_SPR.
-        avx512_core = {
-            "avx512f",
-            "avx512cd",
-            "avx512vl",
-            "avx512dq",
-            "avx512bw",
-        }
-        spr_capable = (
-            avx512_core <= flags
-            and "avx512_vnni" in flags
-            and "avx512_vpopcntdq" in flags
-            and "avx512_bitalg" in flags
-            and "avx512_bf16" in flags
-            and "avx512_fp16" in flags
-        )
-
-        spr_detected = faiss.SIMDConfig.is_simd_level_available(
-            faiss.SIMDLevel_AVX512_SPR
-        )
-
-        self.assertEqual(
-            spr_detected,
-            spr_capable,
-            "AVX512_SPR detection disagrees with /proc/cpuinfo: "
-            f"detected={spr_detected}, cpu_spr_capable={spr_capable} "
-            f"(avx512_core={avx512_core <= flags}, "
-            f"vnni={'avx512_vnni' in flags}, "
-            f"vpopcntdq={'avx512_vpopcntdq' in flags}, "
-            f"bitalg={'avx512_bitalg' in flags}, "
-            f"bf16={'avx512_bf16' in flags}, "
-            f"fp16={'avx512_fp16' in flags}). "
-            "detected=True with fp16=False is the D107684495 regression "
-            "(AMD Zen 4 mis-detected as SPR).",
-        )
-
-    def test_vpopcnt_detection_matches_cpu_features(self):
-        """The VPOPCNT level requires baseline AVX-512, VPOPCNTDQ and BITALG."""
-        import platform
-
-        import faiss
-
-        if "DD" not in faiss.get_compile_options():
-            self.skipTest(
-                "Not a DD build - SIMD level is fixed at compile time"
-            )
-
-        if platform.machine().lower() not in ("x86_64", "amd64"):
-            self.skipTest("x86_64-only test")
-
-        if not is_simd_level_compiled("AVX512_VPOPCNT"):
-            self.skipTest("AVX512_VPOPCNT is not compiled into this build")
-
-        if os.environ.get("FAISS_SIMD_LEVEL"):
-            self.skipTest(
-                "FAISS_SIMD_LEVEL is already set, which collapses the "
-                "supported set"
-            )
-
-        flags = get_cpu_flags()
-        if flags is None:
-            self.skipTest("/proc/cpuinfo not available")
-
-        avx512_core = {
-            "avx512f",
-            "avx512cd",
-            "avx512vl",
-            "avx512dq",
-            "avx512bw",
-        }
-        capable = (
-            avx512_core <= flags
-            and "avx512_vpopcntdq" in flags
-            and "avx512_bitalg" in flags
-        )
+        missing = sorted(required - flags)
         detected = faiss.SIMDConfig.is_simd_level_available(
-            faiss.SIMDLevel_AVX512_VPOPCNT
+            getattr(faiss, f"SIMDLevel_{level_name}")
         )
-
         self.assertEqual(
             detected,
-            capable,
-            "AVX512_VPOPCNT detection disagrees with /proc/cpuinfo: "
-            f"detected={detected}, cpu_capable={capable}",
+            not missing,
+            f"{level_name} detection disagrees with /proc/cpuinfo: "
+            f"detected={detected}, missing={missing}",
+        )
+
+    def test_avx2_detection_matches_cpu_features(self):
+        """Emulators can hide FMA or F16C and still report AVX2."""
+        self.check_detection_matches_cpu_features("AVX2", AVX2_FEATURES)
+
+    def test_avx512_detection_matches_cpu_features(self):
+        self.check_detection_matches_cpu_features("AVX512", AVX512_FEATURES)
+
+    def test_vpopcnt_detection_matches_cpu_features(self):
+        self.check_detection_matches_cpu_features(
+            "AVX512_VPOPCNT", VPOPCNT_FEATURES
+        )
+
+    def test_spr_detection_matches_cpu_features(self):
+        """Regression: AMD Zen 4 (BF16, no FP16) was detected as SPR."""
+        self.check_detection_matches_cpu_features("AVX512_SPR", SPR_FEATURES)
+
+    def test_sve_bf16_detection_matches_cpu_features(self):
+        """+sve+bf16 also enables the Advanced SIMD BF16 instructions."""
+        self.check_detection_matches_cpu_features(
+            "ARM_SVE_BF16", {"sve", "svebf16", "bf16"}
         )
 
 

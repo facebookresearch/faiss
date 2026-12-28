@@ -123,22 +123,12 @@ CuvsCagra<data_t>::CuvsCagra(
     }
 
     // A host graph makes cuVS allocate graph storage owned by the index.
-    cuvs_index = std::make_shared<
-            cuvs::neighbors::cagra::device_padded_index<data_t, uint32_t>>(
+    cuvs_index = std::make_shared<CuvsIndex>(
             raft_handle, metricFaissToCuvs(metric_, false));
     cuvs_index->update_graph(
             raft_handle, raft::make_const_mdspan(graph.view()));
     if (dataset) {
-        auto view =
-                cuvs::neighbors::device_padded_dataset_view<data_t, int64_t>(
-                        raft::make_device_matrix_view<const data_t, int64_t>(
-                                static_cast<const data_t*>(dataset->getData()),
-                                n,
-                                dataset->getRowStride()),
-                        dataset->getDim());
-        *cuvs_index = cuvs::neighbors::cagra::update_dataset(
-                raft_handle, std::move(*cuvs_index), view);
-        dataset_.emplace(dataset->view());
+        updateDataset(*dataset);
     }
     // The host graph is temporary; finish its upload before releasing it.
     raft_handle.sync_stream();
@@ -178,8 +168,9 @@ void CuvsCagra<data_t>::train(const Dataset& dataset) {
         index_params_.graph_build_params = graph_build_params;
     }
 
-    using CuvsIndex =
-            cuvs::neighbors::cagra::device_padded_index<data_t, uint32_t>;
+#ifdef USE_AMD_ROCM
+    cuvs_index = buildCagraGraph<data_t>(raft_handle, index_params_, dataset);
+#else
     if (dataset.getLayout() == Dataset::Layout::BBQ) {
         FAISS_THROW_IF_NOT_MSG(
                 graph_build_algo_ == faiss::cagra_build_algo::NN_DESCENT,
@@ -283,8 +274,14 @@ void CuvsCagra<data_t>::train(const Dataset& dataset) {
     if (!packed.empty()) {
         raft_handle.sync_stream();
     }
+#endif
     dataset_.emplace(dataset.view());
     n_ = n;
+#ifdef USE_AMD_ROCM
+    if (dataset.isCagraCompatible()) {
+        updateDataset(dataset);
+    }
+#endif
 }
 
 template <typename data_t>
@@ -296,17 +293,27 @@ void CuvsCagra<data_t>::updateDataset(const Dataset& dataset) {
             "CAGRA search requires compatible device storage; use Dataset::makeDevicePadded");
     auto borrowed = dataset.view();
     const auto& raft_handle = resources_->getRaftHandleCurrentDevice();
+    // Wait for previous searches before rebinding. On return the caller may
+    // release the old allocation, provided no other index is using it.
+    raft_handle.sync_stream();
+#ifdef USE_AMD_ROCM
+    cuvs_index->update_dataset(
+            raft_handle,
+            raft::make_device_strided_matrix_view<const data_t, int64_t>(
+                    static_cast<const data_t*>(dataset.getData()),
+                    dataset.getNumRows(),
+                    dataset.getDim(),
+                    dataset.getRowStride()));
+#else
     auto view = cuvs::neighbors::device_padded_dataset_view<data_t, int64_t>(
             raft::make_device_matrix_view<const data_t, int64_t>(
                     static_cast<const data_t*>(dataset.getData()),
                     dataset.getNumRows(),
                     dataset.getRowStride()),
             dataset.getDim());
-    // Wait for previous searches before rebinding. On return the caller may
-    // release the old allocation, provided no other index is using it.
-    raft_handle.sync_stream();
     *cuvs_index = cuvs::neighbors::cagra::update_dataset(
             raft_handle, std::move(*cuvs_index), view);
+#endif
     dataset_.emplace(std::move(borrowed));
 }
 

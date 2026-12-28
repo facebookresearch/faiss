@@ -51,14 +51,30 @@ bool SIMDConfig::has_dynamic_dispatch() {
 #ifndef HWCAP_SVE
 #define HWCAP_SVE (1 << 22)
 #endif
+#ifndef HWCAP2_SVEBF16
+#define HWCAP2_SVEBF16 (1 << 12)
+#endif
+#ifndef HWCAP2_BF16
+#define HWCAP2_BF16 (1 << 14)
+#endif
 
 [[maybe_unused]] static bool has_sve() {
     return (getauxval(AT_HWCAP) & HWCAP_SVE) != 0;
 }
 
+// The ARM_SVE_BF16 files are compiled with +sve+bf16, which also enables
+// the Advanced SIMD BF16 instructions, so both features are required.
+[[maybe_unused]] static bool has_sve_bf16() {
+    const unsigned long hwcap2 = getauxval(AT_HWCAP2);
+    return (hwcap2 & HWCAP2_SVEBF16) != 0 && (hwcap2 & HWCAP2_BF16) != 0;
+}
+
 #elif defined(__APPLE__)
 // Apple Silicon does NOT support SVE
 [[maybe_unused]] static bool has_sve() {
+    return false;
+}
+[[maybe_unused]] static bool has_sve_bf16() {
     return false;
 }
 
@@ -67,11 +83,17 @@ bool SIMDConfig::has_dynamic_dispatch() {
 [[maybe_unused]] static bool has_sve() {
     return false;
 }
+[[maybe_unused]] static bool has_sve_bf16() {
+    return false;
+}
 
 #endif // __linux__ / __APPLE__ / other
 
 #else // Not ARM64
 [[maybe_unused]] static bool has_sve() {
+    return false;
+}
+[[maybe_unused]] static bool has_sve_bf16() {
     return false;
 }
 #endif
@@ -180,6 +202,9 @@ uint64_t compiled_simd_levels() {
 #ifdef COMPILE_SIMD_ARM_SVE
     mask |= uint64_t(1) << static_cast<int>(SIMDLevel::ARM_SVE);
 #endif
+#ifdef COMPILE_SIMD_ARM_SVE_BF16
+    mask |= uint64_t(1) << static_cast<int>(SIMDLevel::ARM_SVE_BF16);
+#endif
 #ifdef COMPILE_SIMD_RISCV_RVV
     mask |= uint64_t(1) << static_cast<int>(SIMDLevel::RISCV_RVV);
 #endif
@@ -257,6 +282,10 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
     unsigned int ecx1 = regs[2];
 
     bool has_avx = (ecx1 & (1 << 28)) != 0;
+    // Every AVX2 and AVX-512 file also compiles with -mfma -mf16c -mpopcnt.
+    [[maybe_unused]] bool has_fma_f16c_popcnt =
+            (ecx1 & ((1u << 12) | (1u << 23) | (1u << 29))) ==
+            ((1u << 12) | (1u << 23) | (1u << 29));
 
     bool has_xsave_osxsave =
             (ecx1 & ((1 << 26) | (1 << 27))) == ((1 << 26) | (1 << 27));
@@ -287,7 +316,8 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
         bool has_avx2 = (ebx7 & (1 << 5)) != 0;
         // The AVX2 and higher SIMD files compile with -mbmi2.
         bool has_bmi2 = (ebx7 & (1 << 8)) != 0;
-        if (has_avx2 && has_bmi2) {
+        bool avx2_usable = has_avx2 && has_bmi2 && has_fma_f16c_popcnt;
+        if (avx2_usable) {
             supported_simd_levels |= (1 << static_cast<int>(SIMDLevel::AVX2));
             detected_level = SIMDLevel::AVX2;
         }
@@ -295,7 +325,8 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
 #if defined(COMPILE_SIMD_AVX512)
         bool cpu_has_avx512f = (ebx7 & (1 << 16)) != 0;
         bool os_supports_avx512 = (xcr0 & 0xE0) == 0xE0;
-        bool has_avx512f = cpu_has_avx512f && os_supports_avx512 && has_bmi2;
+        // The AVX-512 files are compiled with the AVX2 flags too.
+        bool has_avx512f = cpu_has_avx512f && os_supports_avx512 && avx2_usable;
         if (has_avx512f) {
             bool has_avx512cd = (ebx7 & (1 << 28)) != 0;
             bool has_avx512vl = (ebx7 & (1 << 31)) != 0;
@@ -351,6 +382,14 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
     if (has_sve()) {
         supported_simd_levels |= (1 << static_cast<int>(SIMDLevel::ARM_SVE));
         detected_level = SIMDLevel::ARM_SVE;
+
+#ifdef COMPILE_SIMD_ARM_SVE_BF16
+        if (has_sve_bf16()) {
+            supported_simd_levels |=
+                    (1 << static_cast<int>(SIMDLevel::ARM_SVE_BF16));
+            detected_level = SIMDLevel::ARM_SVE_BF16;
+        }
+#endif
     }
 #endif
 
@@ -431,6 +470,8 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
     return SIMDLevel::AVX512;
 #elif defined(COMPILE_SIMD_AVX2)
     return SIMDLevel::AVX2;
+#elif defined(COMPILE_SIMD_ARM_SVE_BF16)
+    return SIMDLevel::ARM_SVE_BF16;
 #elif defined(COMPILE_SIMD_ARM_SVE)
     return SIMDLevel::ARM_SVE;
 #elif defined(COMPILE_SIMD_ARM_NEON)
@@ -469,6 +510,8 @@ std::string to_string(SIMDLevel level) {
             return "ARM_NEON";
         case SIMDLevel::ARM_SVE:
             return "ARM_SVE";
+        case SIMDLevel::ARM_SVE_BF16:
+            return "ARM_SVE_BF16";
         case SIMDLevel::RISCV_RVV:
             return "RISCV_RVV";
         case SIMDLevel::COUNT:
@@ -498,6 +541,9 @@ SIMDLevel to_simd_level(const std::string& level_str) {
     }
     if (level_str == "ARM_SVE") {
         return SIMDLevel::ARM_SVE;
+    }
+    if (level_str == "ARM_SVE_BF16") {
+        return SIMDLevel::ARM_SVE_BF16;
     }
     if (level_str == "RISCV_RVV") {
         return SIMDLevel::RISCV_RVV;

@@ -79,8 +79,9 @@ struct IVFRaBitQSSDSearchParameters : IVFSearchParameters {
  * reconstruction, search_and_return_codes and standalone codes (sa_encode).
  * Search parameters max_codes, max_lists_num, ensure_topk_full and
  * max_empty_result_buckets throw; inverted_list_context is not used.
- * read_index supports IO_FLAG_READ_ONLY and IO_FLAG_ONDISK_SAME_DIR,
- * and rejects IO_FLAG_SKIP_IVF_DATA and IO_FLAG_MMAP.
+ * read_index leaves the file closed: call attach_file() with its path, as
+ * for a new index, which opens it read-only whatever the io_flags.
+ * read_index rejects IO_FLAG_SKIP_IVF_DATA and IO_FLAG_MMAP.
  */
 struct IndexIVFRaBitQSSD : IndexIVF {
     /// most SSD reads a search thread can have in flight
@@ -148,6 +149,9 @@ struct IndexIVFRaBitQSSD : IndexIVF {
     /** Store the disk-resident part in a new file (created or truncated),
      * replacing the inverted lists of an empty index. Its file system must
      * support O_DIRECT.
+     *
+     * For inverted lists loaded by read_index, open their existing file
+     * read-only instead: the path is the caller's, so the index can be moved.
      */
     void attach_file(const char* filename);
 

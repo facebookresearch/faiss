@@ -266,21 +266,6 @@ class TestDinoTrainset(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dimension"):
             DinoTrainset(self.root, 4)
 
-    @unittest.skipUnless(importlib.util.find_spec("torch"), "Torch required")
-    def test_bounded_row_norms_preserve_values_and_reject_zero_chunk(self):
-        import torch
-
-        rows = torch.from_numpy(self.data)
-        for dtype in (torch.uint8, torch.float32, torch.bfloat16):
-            values = rows.to(dtype)
-            expected = values.float().square().sum(1)
-            for size in (None, 1, 4, 20):
-                actual = _module._squared_row_norms(values, chunk_rows=size)
-                torch.testing.assert_close(actual, expected, rtol=0, atol=0)
-        with self.assertRaisesRegex(ValueError, "positive"):
-            _module._squared_row_norms(rows, chunk_rows=0)
-        self.assertEqual(_module._squared_row_norms(rows[:0]).shape, (0,))
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -173,6 +173,9 @@ outputs:
         - python_abi =3.12
         {% endif %}
       commands:
+        - test -f $SP_DIR/faiss/swigfaiss_sve.py  # [linux and aarch64]
+        - test -f $SP_DIR/faiss/_swigfaiss_sve$SHLIB_EXT  # [linux and aarch64]
+        - python -c "import ctypes, faiss; has_sve = ctypes.CDLL(None).getauxval(16) & (1 << 22); assert not has_sve or 'ARM_SVE' in faiss.get_compile_options()"  # [linux and aarch64]
         - FAISS_METALLIB_PATH="$PREFIX/lib" python -X faulthandler -m pytest tests/ --ignore=tests/external_module_test.py -q -k 'not test_update_codebooks_with_double and not (TestProductLocalSearchQuantizer and test_lut) and not test_compute_GT_gpu and not test_compute_GT_ip_gpu'  # [arm64]
         - python -X faulthandler -m unittest discover -v -s tests/ -p "test_*"  # [not arm64]
         - python -X faulthandler -m unittest discover -v -s tests/ -p "torch_*"  # [not aarch64]

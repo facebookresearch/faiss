@@ -16,7 +16,9 @@
 
 #include <gtest/gtest.h>
 
+#include <faiss/Emeans.h>
 #include <faiss/IndexFlat.h>
+#include <faiss/IndexHNSW.h>
 #include <faiss/IndexIVFFlat.h>
 #include <faiss/IndexScalarQuantizer.h>
 #include <faiss/impl/AuxIndexStructures.h>
@@ -26,6 +28,7 @@
 #include <faiss/impl/ResultHandler.h>
 #include <faiss/invlists/InvertedLists.h>
 #include <faiss/utils/fp16.h>
+#include <faiss/utils/random.h>
 
 namespace {
 
@@ -878,4 +881,554 @@ TEST(IVF, train_float16_clustering_index_sees_bounded_batches) {
     EXPECT_EQ(quantizer.ntotal, nlist);
     EXPECT_GT(clustering_index.max_search_rows, 0);
     EXPECT_LE(clustering_index.max_search_rows, index.cp.decode_block_size);
+}
+
+void expect_bitwise_eq(
+        const std::vector<float>& actual,
+        const std::vector<float>& expected) {
+    ASSERT_EQ(actual.size(), expected.size());
+    if (!actual.empty()) {
+        EXPECT_EQ(
+                std::memcmp(
+                        actual.data(),
+                        expected.data(),
+                        actual.size() * sizeof(float)),
+                0);
+    }
+}
+
+class CustomCodeSizeCodec : public faiss::Index {
+   public:
+    CustomCodeSizeCodec(int d_in, size_t code_size_in)
+            : faiss::Index(d_in), code_size_(code_size_in) {
+        is_trained = true;
+    }
+
+    size_t sa_code_size() const override {
+        return code_size_;
+    }
+
+    void sa_encode(faiss::idx_t, const float*, uint8_t*) const override {}
+    void sa_decode(faiss::idx_t, const uint8_t*, float*) const override {}
+    void add(faiss::idx_t, const float*) override {}
+    void search(
+            faiss::idx_t,
+            const float*,
+            faiss::idx_t,
+            float*,
+            faiss::idx_t*,
+            const faiss::SearchParameters*) const override {}
+    void reset() override {}
+
+   private:
+    size_t code_size_;
+};
+
+TEST(Emeans, train_ex_float16_and_encoded_match_float32) {
+    constexpr int d = 16;
+    constexpr int n = 400;
+    constexpr int k = 12;
+
+    std::vector<float> input = make_training_data(n, d);
+    // Include fp16 subnormals and negative zero.
+    input[0] = std::ldexp(1.0f, -20);
+    input[1] = -0.0f;
+    auto encoded = encode_fp16(input);
+    auto rounded = decode_fp16(encoded);
+
+    std::vector<float> explicit_init(rounded.begin(), rounded.begin() + k * d);
+
+    for (bool spherical : {false, true}) {
+        for (bool use_init : {false, true}) {
+            for (double nepochs : {0.5, 2.3}) {
+                faiss::EmeansParameters params;
+                params.nepochs = nepochs;
+                params.seed = 31415;
+                params.spherical = spherical;
+                params.decode_block_size = 5; // < k to test chunked init gather
+
+                const float* init_ptr =
+                        use_init ? explicit_init.data() : nullptr;
+
+                faiss::Emeans ref(d, k, params);
+                ref.train(n, rounded.data(), init_ptr);
+
+                faiss::Emeans fp16_em(d, k, params);
+                fp16_em.train_ex(
+                        n,
+                        encoded.data(),
+                        faiss::NumericType::Float16,
+                        init_ptr);
+                expect_bitwise_eq(fp16_em.centroids, ref.centroids);
+                EXPECT_EQ(fp16_em.assignments, ref.assignments);
+                EXPECT_EQ(fp16_em.n_splits, ref.n_splits);
+
+                TrackingFp16Codec codec(d);
+                faiss::Emeans enc_em(d, k, params);
+                enc_em.train_encoded(
+                        n,
+                        reinterpret_cast<const uint8_t*>(encoded.data()),
+                        &codec,
+                        init_ptr);
+                expect_bitwise_eq(enc_em.centroids, ref.centroids);
+                EXPECT_EQ(enc_em.assignments, ref.assignments);
+                EXPECT_EQ(enc_em.n_splits, ref.n_splits);
+                EXPECT_GT(codec.decode_calls.load(), 0u);
+                EXPECT_LE(codec.max_decode_rows, params.decode_block_size);
+            }
+        }
+    }
+
+    // decode_block_size == 1 still matches bitwise; decode_block_size == 0 is
+    // permitted when no codec is used.
+    {
+        faiss::EmeansParameters blk1;
+        blk1.nepochs = 1.0;
+        blk1.seed = 123;
+        blk1.decode_block_size = 1;
+        faiss::Emeans ref(d, k, blk1);
+        ref.train(n, rounded.data());
+        TrackingFp16Codec codec(d);
+        faiss::Emeans enc(d, k, blk1);
+        enc.train_encoded(
+                n, reinterpret_cast<const uint8_t*>(encoded.data()), &codec);
+        expect_bitwise_eq(enc.centroids, ref.centroids);
+        EXPECT_EQ(codec.max_decode_rows, 1u);
+
+        faiss::EmeansParameters blk0 = blk1;
+        blk0.decode_block_size = 0;
+        faiss::Emeans fp16_zero_blk(d, k, blk0);
+        fp16_zero_blk.train_ex(n, encoded.data(), faiss::NumericType::Float16);
+        expect_bitwise_eq(fp16_zero_blk.centroids, ref.centroids);
+    }
+}
+
+TEST(Emeans, train_ex_float16_and_encoded_closing_handover_parity) {
+    // Place all data in 2 tight clusters, and initialize 4 of the 6 centroids
+    // far away so cost-based revival splits trigger repeatedly during the last
+    // pass (exercising both hand_over_rows and close_split_centroids).
+    constexpr int d = 8;
+    constexpr int n = 600;
+    constexpr int k = 6;
+
+    std::vector<float> input(n * d);
+    for (int i = 0; i < n; ++i) {
+        const float center = (i % 2 == 0) ? -10.0f : 10.0f;
+        for (int j = 0; j < d; ++j) {
+            input[static_cast<size_t>(i) * d + j] = center +
+                    static_cast<float>(((i * 19 + j * 31) % 41) - 20) / 10.0f;
+        }
+    }
+    auto encoded = encode_fp16(input);
+    auto rounded = decode_fp16(encoded);
+
+    std::vector<float> init(k * d, 0.0f);
+    for (int j = 0; j < d; ++j) {
+        init[0 * d + j] = -10.0f;
+        init[1 * d + j] = 10.0f;
+        init[2 * d + j] = 500.0f + static_cast<float>(j);
+        init[3 * d + j] = -500.0f - static_cast<float>(j);
+        init[4 * d + j] = 750.0f - static_cast<float>(j);
+        init[5 * d + j] = -750.0f + static_cast<float>(j);
+    }
+
+    faiss::EmeansParameters params;
+    params.nepochs = 1.0;
+    params.batch_size = 40;
+    params.unused_threshold = -1.0;
+    params.seed = 99;
+    params.decode_block_size = 29;
+
+    faiss::Emeans ref(d, k, params);
+    ref.train(n, rounded.data(), init.data());
+    ASSERT_GT(ref.n_splits, 0u);
+    ASSERT_FALSE(ref.split_events.empty());
+
+    // Confirm closing handover actually changed the final centroids compared
+    // to running without handover (capture_assignments = false).
+    faiss::EmeansParameters no_handover_params = params;
+    no_handover_params.capture_assignments = false;
+    faiss::Emeans no_handover(d, k, no_handover_params);
+    no_handover.train(n, rounded.data(), init.data());
+    EXPECT_NE(ref.centroids, no_handover.centroids);
+
+    faiss::Emeans fp16_em(d, k, params);
+    fp16_em.train_ex(
+            n, encoded.data(), faiss::NumericType::Float16, init.data());
+    expect_bitwise_eq(fp16_em.centroids, ref.centroids);
+    EXPECT_EQ(fp16_em.assignments, ref.assignments);
+    EXPECT_EQ(fp16_em.n_splits, ref.n_splits);
+
+    TrackingFp16Codec codec(d);
+    faiss::Emeans enc_em(d, k, params);
+    enc_em.train_encoded(
+            n,
+            reinterpret_cast<const uint8_t*>(encoded.data()),
+            &codec,
+            init.data());
+    expect_bitwise_eq(enc_em.centroids, ref.centroids);
+    EXPECT_EQ(enc_em.assignments, ref.assignments);
+    EXPECT_EQ(enc_em.n_splits, ref.n_splits);
+    EXPECT_LE(codec.max_decode_rows, params.decode_block_size);
+    // Bounded batched decoding: far fewer calls than per-row decoding.
+    EXPECT_LT(codec.decode_calls.load(), static_cast<size_t>(n) / 4);
+}
+
+TEST(Emeans, train_ex_subsampling_sparse_and_dense_match_float32) {
+    constexpr int d = 8;
+    constexpr int n = 1600;
+    constexpr int k = 10;
+
+    auto encoded = encode_fp16(make_training_data(n, d));
+    auto rounded = decode_fp16(encoded);
+
+    // Exercise exact sparse/dense threshold (n/16 = 100):
+    // mppc=10 -> limit=100 (sparse: limit <= n/16);
+    // mppc=11 -> limit=110 (dense: limit > n/16);
+    // mppc=50 -> limit=500 (dense).
+    for (int mppc : {10, 11, 50}) {
+        faiss::EmeansParameters params;
+        params.nepochs = 2.0;
+        params.seed = 1234;
+        params.max_points_per_centroid = mppc;
+
+        faiss::Emeans ref(d, k, params);
+        ref.train(n, rounded.data());
+
+        faiss::Emeans fp16_em(d, k, params);
+        fp16_em.train_ex(n, encoded.data(), faiss::NumericType::Float16);
+        expect_bitwise_eq(fp16_em.centroids, ref.centroids);
+        EXPECT_EQ(fp16_em.assignments, ref.assignments);
+
+        // Verify exact sorted prefix of rand_perm(n, seed) contract.
+        const size_t limit = static_cast<size_t>(mppc) * k;
+        std::vector<int> perm(n);
+        faiss::rand_perm(perm.data(), n, params.seed);
+        perm.resize(limit);
+        std::sort(perm.begin(), perm.end());
+        std::vector<float> expected_sub(limit * d);
+        for (size_t i = 0; i < limit; ++i) {
+            std::copy_n(
+                    rounded.data() + static_cast<size_t>(perm[i]) * d,
+                    d,
+                    expected_sub.data() + i * d);
+        }
+        faiss::EmeansParameters no_sub = params;
+        no_sub.max_points_per_centroid = 0;
+        faiss::Emeans direct(d, k, no_sub);
+        direct.train(static_cast<faiss::idx_t>(limit), expected_sub.data());
+        expect_bitwise_eq(fp16_em.centroids, direct.centroids);
+        for (size_t i = 0; i < limit; ++i) {
+            EXPECT_EQ(fp16_em.assignments[perm[i]], direct.assignments[i]);
+        }
+    }
+}
+
+TEST(Emeans, train_ex_and_encoded_validation) {
+    constexpr int d = 4;
+    constexpr int n = 40;
+    constexpr int k = 4;
+
+    auto encoded = encode_fp16(make_training_data(n, d));
+    auto rounded = decode_fp16(encoded);
+    std::vector<float> good_init(k * d, 1.0f);
+    faiss::Emeans em(d, k);
+
+    // Unsupported numeric type (even when n == 0).
+    EXPECT_THROW(
+            em.train_ex(0, nullptr, faiss::NumericType::UInt8),
+            faiss::FaissException);
+    EXPECT_THROW(
+            em.train_ex(n, encoded.data(), faiss::NumericType::Int8),
+            faiss::FaissException);
+
+    // Null input with n > 0 across all entry points.
+    EXPECT_THROW(
+            em.train_ex(n, nullptr, faiss::NumericType::Float16),
+            faiss::FaissException);
+    TrackingFp16Codec good_codec(d);
+    EXPECT_THROW(
+            em.train_encoded(n, nullptr, &good_codec), faiss::FaissException);
+
+    // n == 0 (with and without init_centroids) and 0 < n < k without init.
+    EXPECT_THROW(
+            em.train_ex(0, nullptr, faiss::NumericType::Float16),
+            faiss::FaissException);
+    EXPECT_THROW(
+            em.train_ex(
+                    0, nullptr, faiss::NumericType::Float16, good_init.data()),
+            faiss::FaissException);
+    EXPECT_THROW(
+            em.train_ex(k - 1, encoded.data(), faiss::NumericType::Float16),
+            faiss::FaissException);
+
+    // Non-finite fp16 (NaN & Inf), including in rows outside a tiny subset.
+    for (uint16_t bad_bits : {uint16_t(0x7e00), uint16_t(0x7c00)}) {
+        auto bad = encoded;
+        bad.back() = bad_bits;
+        faiss::EmeansParameters sub_params;
+        sub_params.max_points_per_centroid = 2;
+        faiss::Emeans sub_em(d, k, sub_params);
+        EXPECT_THROW(
+                sub_em.train_ex(n, bad.data(), faiss::NumericType::Float16),
+                faiss::FaissException);
+    }
+
+    // Non-finite explicit init_centroids across Float32, Float16, and codec.
+    std::vector<float> bad_init(k * d, 0.0f);
+    bad_init[2] = std::numeric_limits<float>::quiet_NaN();
+    EXPECT_THROW(
+            em.train(n, rounded.data(), bad_init.data()),
+            faiss::FaissException);
+    EXPECT_THROW(
+            em.train_ex(
+                    n,
+                    encoded.data(),
+                    faiss::NumericType::Float16,
+                    bad_init.data()),
+            faiss::FaissException);
+    EXPECT_THROW(
+            em.train_encoded(
+                    n,
+                    reinterpret_cast<const uint8_t*>(encoded.data()),
+                    &good_codec,
+                    bad_init.data()),
+            faiss::FaissException);
+
+    // Codec validation: null, wrong dim, untrained, zero/overflow code size,
+    // decode_block_size == 0.
+    EXPECT_THROW(
+            em.train_encoded(
+                    n,
+                    reinterpret_cast<const uint8_t*>(encoded.data()),
+                    nullptr),
+            faiss::FaissException);
+    TrackingFp16Codec wrong_dim(d + 1);
+    EXPECT_THROW(
+            em.train_encoded(
+                    n,
+                    reinterpret_cast<const uint8_t*>(encoded.data()),
+                    &wrong_dim),
+            faiss::FaissException);
+    faiss::IndexScalarQuantizer untrained(
+            d, faiss::ScalarQuantizer::QuantizerType::QT_8bit);
+    ASSERT_FALSE(untrained.is_trained);
+    EXPECT_THROW(
+            em.train_encoded(
+                    n,
+                    reinterpret_cast<const uint8_t*>(encoded.data()),
+                    &untrained),
+            faiss::FaissException);
+    CustomCodeSizeCodec zero_code_codec(d, 0);
+    EXPECT_THROW(
+            em.train_encoded(
+                    n,
+                    reinterpret_cast<const uint8_t*>(encoded.data()),
+                    &zero_code_codec),
+            faiss::FaissException);
+    CustomCodeSizeCodec overflow_code_codec(
+            d, std::numeric_limits<size_t>::max() / k + 1);
+    try {
+        em.train_encoded(
+                k,
+                reinterpret_cast<const uint8_t*>(encoded.data()),
+                &overflow_code_codec);
+        FAIL() << "Expected FaissException for encoded byte size overflow";
+    } catch (const faiss::FaissException& e) {
+        EXPECT_NE(std::string(e.what()).find("overflow"), std::string::npos)
+                << e.what();
+    }
+    faiss::EmeansParameters zero_blk;
+    zero_blk.decode_block_size = 0;
+    faiss::Emeans zero_blk_em(d, k, zero_blk);
+    EXPECT_THROW(
+            zero_blk_em.train_encoded(
+                    n,
+                    reinterpret_cast<const uint8_t*>(encoded.data()),
+                    &good_codec),
+            faiss::FaissException);
+}
+
+TEST(IVF, use_emeans_float16_and_encoded) {
+    constexpr int d = 16;
+    constexpr int n = 400;
+    constexpr int nlist = 16;
+
+    auto encoded = encode_fp16(make_training_data(n, d));
+    auto rounded = decode_fp16(encoded);
+
+    // 1. L2 flat quantizer (quantizer_trains_alone == 0) + spherical IP
+    for (bool spherical_ip : {false, true}) {
+        const faiss::MetricType metric =
+                spherical_ip ? faiss::METRIC_INNER_PRODUCT : faiss::METRIC_L2;
+        auto configure_ivf = [&](faiss::IndexIVFFlat& ivf) {
+            ivf.cp.use_emeans = true;
+            ivf.cp.emeans_nepochs = 2.0;
+            ivf.cp.seed = 77;
+            ivf.cp.spherical = spherical_ip;
+            ivf.cp.decode_block_size = 31;
+        };
+
+        faiss::IndexFlat q_ref(d, metric);
+        faiss::IndexIVFFlat ivf_ref(&q_ref, d, nlist, metric);
+        configure_ivf(ivf_ref);
+        ivf_ref.train(n, rounded.data());
+
+        faiss::IndexFlat q_fp16(d, metric);
+        faiss::IndexIVFFlat ivf_fp16(&q_fp16, d, nlist, metric);
+        configure_ivf(ivf_fp16);
+        ivf_fp16.train_ex(n, encoded.data(), faiss::NumericType::Float16);
+
+        TrackingFp16Codec codec(d);
+        faiss::IndexFlat q_enc(d, metric);
+        faiss::IndexIVFFlat ivf_enc(&q_enc, d, nlist, metric);
+        configure_ivf(ivf_enc);
+        ivf_enc.train_encoded(
+                n, reinterpret_cast<const uint8_t*>(encoded.data()), &codec);
+
+        std::vector<float> c_ref(nlist * d), c_fp16(nlist * d),
+                c_enc(nlist * d);
+        q_ref.reconstruct_n(0, nlist, c_ref.data());
+        q_fp16.reconstruct_n(0, nlist, c_fp16.data());
+        q_enc.reconstruct_n(0, nlist, c_enc.data());
+        expect_bitwise_eq(c_fp16, c_ref);
+        expect_bitwise_eq(c_enc, c_ref);
+        EXPECT_LE(codec.max_decode_rows, ivf_enc.cp.decode_block_size);
+    }
+
+    // 2. HNSW coarse quantizer (quantizer_trains_alone == 2) + level-0 links
+    //    for both train_ex(Float16) and train_encoded(codec).
+    faiss::IndexHNSWFlat q_hnsw_ref(d, 8);
+    q_hnsw_ref.level_0_link_samples_per_node = 4;
+    faiss::IndexIVFFlat ivf_hnsw_ref(&q_hnsw_ref, d, nlist);
+    ivf_hnsw_ref.quantizer_trains_alone = 2;
+    ivf_hnsw_ref.cp.use_emeans = true;
+    ivf_hnsw_ref.cp.emeans_nepochs = 2.0;
+    ivf_hnsw_ref.cp.seed = 77;
+    ivf_hnsw_ref.train(n, rounded.data());
+
+    faiss::IndexHNSWFlat q_hnsw_fp16(d, 8);
+    q_hnsw_fp16.level_0_link_samples_per_node = 4;
+    faiss::IndexIVFFlat ivf_hnsw_fp16(&q_hnsw_fp16, d, nlist);
+    ivf_hnsw_fp16.quantizer_trains_alone = 2;
+    ivf_hnsw_fp16.cp.use_emeans = true;
+    ivf_hnsw_fp16.cp.emeans_nepochs = 2.0;
+    ivf_hnsw_fp16.cp.seed = 77;
+    ivf_hnsw_fp16.train_ex(n, encoded.data(), faiss::NumericType::Float16);
+
+    TrackingFp16Codec hnsw_codec(d);
+    faiss::IndexHNSWFlat q_hnsw_enc(d, 8);
+    q_hnsw_enc.level_0_link_samples_per_node = 4;
+    faiss::IndexIVFFlat ivf_hnsw_enc(&q_hnsw_enc, d, nlist);
+    ivf_hnsw_enc.quantizer_trains_alone = 2;
+    ivf_hnsw_enc.cp.use_emeans = true;
+    ivf_hnsw_enc.cp.emeans_nepochs = 2.0;
+    ivf_hnsw_enc.cp.seed = 77;
+    ivf_hnsw_enc.cp.decode_block_size = 31;
+    ivf_hnsw_enc.train_encoded(
+            n, reinterpret_cast<const uint8_t*>(encoded.data()), &hnsw_codec);
+
+    std::vector<float> h_ref(nlist * d), h_fp16(nlist * d), h_enc(nlist * d);
+    q_hnsw_ref.reconstruct_n(0, nlist, h_ref.data());
+    q_hnsw_fp16.reconstruct_n(0, nlist, h_fp16.data());
+    q_hnsw_enc.reconstruct_n(0, nlist, h_enc.data());
+    expect_bitwise_eq(h_fp16, h_ref);
+    expect_bitwise_eq(h_enc, h_ref);
+    EXPECT_EQ(q_hnsw_fp16.hnsw.neighbors, q_hnsw_ref.hnsw.neighbors);
+    EXPECT_EQ(q_hnsw_enc.hnsw.neighbors, q_hnsw_ref.hnsw.neighbors);
+    EXPECT_TRUE(ivf_hnsw_fp16.is_trained);
+    EXPECT_TRUE(ivf_hnsw_enc.is_trained);
+
+    // 3. quantizer_trains_alone == 1 still throws with use_emeans on
+    // fp16/codec,
+    //    and zero decode_block_size throws on train_encoded.
+    faiss::IndexFlat q_alone(d, faiss::METRIC_L2);
+    faiss::IndexIVFFlat ivf_alone(&q_alone, d, nlist);
+    ivf_alone.quantizer_trains_alone = 1;
+    ivf_alone.cp.use_emeans = true;
+    EXPECT_THROW(
+            ivf_alone.train_ex(n, encoded.data(), faiss::NumericType::Float16),
+            faiss::FaissException);
+    EXPECT_THROW(
+            ivf_alone.train_encoded(
+                    n,
+                    reinterpret_cast<const uint8_t*>(encoded.data()),
+                    &hnsw_codec),
+            faiss::FaissException);
+
+    faiss::IndexFlat q_zero_blk(d, faiss::METRIC_L2);
+    faiss::IndexIVFFlat ivf_zero_blk(&q_zero_blk, d, nlist);
+    ivf_zero_blk.cp.use_emeans = true;
+    ivf_zero_blk.cp.decode_block_size = 0;
+    EXPECT_THROW(
+            ivf_zero_blk.train_encoded(
+                    n,
+                    reinterpret_cast<const uint8_t*>(encoded.data()),
+                    &hnsw_codec),
+            faiss::FaissException);
+}
+
+TEST(Emeans, train_emeans_centroids_skips_export_and_keeps_handover) {
+    constexpr int d = 8;
+    constexpr int n = 4000;
+    constexpr int k = 32;
+
+    auto encoded = encode_fp16(make_training_data(n, d));
+    auto rounded = decode_fp16(encoded);
+
+    for (int max_pts : {0, 25}) { // non-subsampled and subsampled (limit = 800)
+        faiss::EmeansParameters params;
+        params.nepochs = 1.0;
+        params.batch_size = 50; // small batches trigger closing-pass splits
+        params.max_points_per_centroid = max_pts;
+        params.seed = 1234;
+        params.decode_block_size = 64;
+
+        faiss::Emeans ref(d, k, params);
+        ref.train(n, rounded.data());
+        ASSERT_EQ(ref.assignments.size(), static_cast<size_t>(n));
+        if (max_pts == 0) {
+            EXPECT_GT(ref.n_splits, 0u);
+        }
+
+        // Float32
+        faiss::Emeans f32(d, k, params);
+        f32.assignments = {42, 43};
+        faiss::emeans_detail::train_emeans_centroids(
+                f32,
+                n,
+                reinterpret_cast<const uint8_t*>(rounded.data()),
+                faiss::NumericType::Float32,
+                nullptr);
+        EXPECT_TRUE(f32.assignments.empty());
+        expect_bitwise_eq(f32.centroids, ref.centroids);
+        EXPECT_EQ(f32.n_splits, ref.n_splits);
+
+        // Float16
+        faiss::Emeans f16(d, k, params);
+        f16.assignments = {42, 43};
+        faiss::emeans_detail::train_emeans_centroids(
+                f16,
+                n,
+                reinterpret_cast<const uint8_t*>(encoded.data()),
+                faiss::NumericType::Float16,
+                nullptr);
+        EXPECT_TRUE(f16.assignments.empty());
+        expect_bitwise_eq(f16.centroids, ref.centroids);
+        EXPECT_EQ(f16.n_splits, ref.n_splits);
+
+        // Encoded codec
+        TrackingFp16Codec codec(d);
+        faiss::Emeans enc(d, k, params);
+        enc.assignments = {42, 43};
+        faiss::emeans_detail::train_emeans_centroids(
+                enc,
+                n,
+                reinterpret_cast<const uint8_t*>(encoded.data()),
+                faiss::NumericType::Float32,
+                &codec);
+        EXPECT_TRUE(enc.assignments.empty());
+        expect_bitwise_eq(enc.centroids, ref.centroids);
+        EXPECT_EQ(enc.n_splits, ref.n_splits);
+    }
 }

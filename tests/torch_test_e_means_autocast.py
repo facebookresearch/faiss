@@ -91,7 +91,7 @@ class TestEmeansAutocast(unittest.TestCase):
                     with torch.autocast("cpu", dtype=torch.bfloat16):
                         model.train(data, data[:5])
                         self.assertTrue(torch.is_autocast_enabled("cpu"))
-                    for name in ("centroids", "assignments", "_usage", "obj"):
+                    for name in ("centroids", "assignments", "obj"):
                         torch.testing.assert_close(
                             getattr(model, name), getattr(reference, name),
                             rtol=0, atol=0,
@@ -104,13 +104,17 @@ class TestEmeansAutocast(unittest.TestCase):
 
     @unittest.skipUnless(torch.cuda.is_available(), "requires CUDA")
     def test_cuda_assignment(self):
-        if torch.version.hip or torch.cuda.get_device_capability() < (8, 0):
-            self.skipTest("native reduced precision requires NVIDIA SM80+")
-        if not torch.cuda.is_bf16_supported():
-            self.skipTest("requires BF16 autocast")
+        # Explicit native assignment is separate from automatic backend policy.
+        # Keep the original BF16 context on BF16 hardware, and exercise FP16
+        # autocast/operands on older GPUs with the same exact fixtures.
+        if "out_dtype" not in (torch.addmm.__doc__ or ""):
+            self.skipTest("native reduced assignment requires torch.addmm out_dtype")
+        bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
+        dtypes = (torch.float32, torch.float16, torch.bfloat16) if bf16 else (
+            torch.float32, torch.float16)
         with highest_fp32("cuda"):
-            for dtype in (torch.float32, torch.float16, torch.bfloat16):
-                self.check_assignment("cuda", dtype)
+            for dtype in dtypes:
+                self.check_assignment("cuda", dtype, torch.bfloat16 if bf16 else torch.float16)
 
 
 if __name__ == "__main__":

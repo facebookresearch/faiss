@@ -622,3 +622,135 @@ class TestSQByteDirectAcrossSIMDLevels(unittest.TestCase):
             return out
 
         self.do_test(measure, lambda truth, metric: truth)
+
+
+@for_all_simd_levels
+class TestBF16L2Cancellation(unittest.TestCase):
+    """The QT_bf16 L2 distance must be exact when the expansion
+    ||q||^2 + ||c||^2 - 2 <q, c> is not accurate. All the values below are
+    exact in bf16 and in the sum of the squared differences.
+
+    The index holds q and then 4 copies of c, so the distances are 0 and then
+    4 times the expected distance. search() scores the first 4 codes together
+    and the last code alone. A level that does not accept d uses the scalar
+    code.
+    """
+
+    def check(self, q, c, expected):
+        index = faiss.IndexScalarQuantizer(
+            len(q), faiss.ScalarQuantizer.QT_bf16, faiss.METRIC_L2
+        )
+        index.add(np.vstack([q] + [c] * 4))
+        D, _ = index.search(q[None], 5)
+        np.testing.assert_array_equal(D[0], [0] + [expected] * 4)
+        dc = index.get_distance_computer()
+        dc.set_query(faiss.swig_ptr(q))
+        self.assertEqual(dc(1), expected)
+        self.assertEqual(dc.symmetric_dis(0, 1), expected)
+
+    def test_near_duplicate(self):
+        """q and c differ by 2^-13 in one component, so the distance is
+        2^-26. The expansion loses it, because ||q||^2 >= 1."""
+        for d in (7, 33, 64, 768):
+            with self.subTest(d=d):
+                q = np.ones(d, dtype="float32")
+                q[0] = 0
+                c = np.ones(d, dtype="float32")
+                c[0] = 2.0**-13
+                self.check(q, c, 2.0**-26)
+
+    def test_rounded_norm(self):
+        """||c||^2 = 0.25 + 9 * 2^-26 is not exact in float, because the
+        step between floats near 0.25 is 2^-25. So the expansion is larger
+        than 0 but not accurate. The distance is 9 * 2^-26."""
+        for d in (7, 33, 64, 768):
+            with self.subTest(d=d):
+                q = np.zeros(d, dtype="float32")
+                q[1] = 0.5
+                c = q.copy()
+                c[0] = 3 * 2.0**-13
+                self.check(q, c, 9 * 2.0**-26)
+
+    def test_large_components(self):
+        """The square of the shared component 2^65 is larger than the maximum
+        float, so the expansion is NaN. The distance is 1."""
+        for d in (7, 33, 64, 768):
+            with self.subTest(d=d):
+                q = np.zeros(d, dtype="float32")
+                q[0] = 2.0**65
+                c = q.copy()
+                c[1] = 1
+                self.check(q, c, 1.0)
+
+
+class SQFloat16AVX2Test(unittest.TestCase):
+    def setUp(self) -> None:
+        if not faiss.SIMDConfig.is_simd_level_available(faiss.SIMDLevel_AVX2):
+            self.skipTest("AVX2 is not available")
+        previous_level = faiss.SIMDConfig.get_level()
+        self.addCleanup(faiss.SIMDConfig.set_level, previous_level)
+        faiss.SIMDConfig.set_level(faiss.SIMDLevel_AVX2)
+
+    def check_flat_search(self, codec: str) -> None:
+        rng = np.random.RandomState(1234)
+        # Cover all tail sizes, the 384 cutoff, and a full block at d=392.
+        for d in (*range(1, 8), 111, 383, 384, 392, 399):
+            with self.subTest(d=d):
+                xb = rng.standard_normal((43, d)).astype("float32")
+                xq = rng.standard_normal((1, d)).astype("float32")
+                index = faiss.index_factory(d, codec)
+                index.add(xb)
+                self.check_search(index, xq)
+                self.check_symmetric_distances(index)
+
+    @staticmethod
+    def reference(x: np.ndarray, y: np.ndarray, metric: int) -> np.ndarray:
+        x, y = x.astype("float64"), y.astype("float64")
+        if metric == faiss.METRIC_L2:
+            return ((x - y) ** 2).sum(axis=-1)
+        return (x * y).sum(axis=-1)
+
+    def check_search(self, index: faiss.Index, xq: np.ndarray) -> None:
+        n = index.ntotal
+        decoded = index.reconstruct_n(0, n)
+        expected = self.reference(xq, decoded, index.metric_type)
+        distances, ids = index.search(xq, n)
+        np.testing.assert_array_equal(np.sort(ids[0]), np.arange(n))
+        np.testing.assert_allclose(
+            distances[0], expected[ids[0]], rtol=1e-5, atol=1e-5
+        )
+
+    def check_symmetric_distances(self, index: faiss.Index) -> None:
+        decoded = index.reconstruct_n(0, index.ntotal)
+        dc = index.get_distance_computer()
+        np.testing.assert_allclose(
+            [dc.symmetric_dis(0, i) for i in range(1, index.ntotal)],
+            self.reference(decoded[0], decoded[1:], index.metric_type),
+            rtol=1e-5,
+            atol=1e-5,
+        )
+
+    def check_ivf_search(self, metric: int) -> None:
+        d = 399
+        rng = np.random.RandomState(1234)
+        # One list of 43 codes exercises four-code batches and leftovers.
+        xb = rng.standard_normal((43, d)).astype("float32")
+        xq = rng.standard_normal((1, d)).astype("float32")
+        for codec in ("SQfp16", "SQbf16"):
+            with self.subTest(codec=codec):
+                index = faiss.index_factory(d, f"IVF1,{codec}", metric)
+                index.train(xb)
+                index.add(xb)
+                self.check_search(index, xq)
+
+    def test_fp16(self) -> None:
+        self.check_flat_search("SQfp16")
+
+    def test_bf16(self) -> None:
+        self.check_flat_search("SQbf16")
+
+    def test_ivf_l2(self) -> None:
+        self.check_ivf_search(faiss.METRIC_L2)
+
+    def test_ivf_inner_product(self) -> None:
+        self.check_ivf_search(faiss.METRIC_INNER_PRODUCT)
