@@ -1020,12 +1020,12 @@
   <compound refid="structfaiss_1_1DirectMapAdd" kind="struct"><name>faiss::DirectMapAdd</name>
     <member refid="structfaiss_1_1DirectMapAdd_1a0fdaf0f84ca296c744f91d14d4dc0061" kind="typedef"><name>Type</name></member>
     <member refid="structfaiss_1_1DirectMapAdd_1a49d9d117f75dbca38ce5cc021d070a3e" kind="variable"><name>direct_map</name></member>
-    <member refid="structfaiss_1_1DirectMapAdd_1a48cdcf383204e03f222dfd5268da07f7" kind="variable"><name>type</name></member>
-    <member refid="structfaiss_1_1DirectMapAdd_1a8717801b62dde28c1f6449b866e0d859" kind="variable"><name>ntotal</name></member>
-    <member refid="structfaiss_1_1DirectMapAdd_1ad53244cf90fa50ab2067622fdac9cff6" kind="variable"><name>n</name></member>
-    <member refid="structfaiss_1_1DirectMapAdd_1a589d3b9a6160cd5377bc2b509d6785e9" kind="variable"><name>xids</name></member>
+    <member refid="structfaiss_1_1DirectMapAdd_1a2cf0d89dc37e484f1d50025334354c8b" kind="variable"><name>type</name></member>
+    <member refid="structfaiss_1_1DirectMapAdd_1a89c74bb8982200c9a5230b0d2e4949d2" kind="variable"><name>ntotal</name></member>
+    <member refid="structfaiss_1_1DirectMapAdd_1adbbc8635459bfc823915e5813cbdd5c7" kind="variable"><name>n</name></member>
+    <member refid="structfaiss_1_1DirectMapAdd_1a6ab86bd397a284ff6f99bf8d3512c679" kind="variable"><name>xids</name></member>
     <member refid="structfaiss_1_1DirectMapAdd_1a2e06dfbace35457f530a462f3efed280" kind="variable"><name>all_ofs</name></member>
-    <member refid="structfaiss_1_1DirectMapAdd_1acf027302b2e6239431def2101879768f" kind="function"><name>DirectMapAdd</name></member>
+    <member refid="structfaiss_1_1DirectMapAdd_1abc879359c5ed8748ff4fd9bfca5e9ae1" kind="function"><name>DirectMapAdd</name></member>
     <member refid="structfaiss_1_1DirectMapAdd_1af80ac88a6ba7c8eb07c41e4c8cce70f6" kind="function"><name>add</name></member>
     <member refid="structfaiss_1_1DirectMapAdd_1ace859085fad9a2a5948560b0cf37b342" kind="function"><name>~DirectMapAdd</name></member>
   </compound>

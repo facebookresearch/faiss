@@ -34,9 +34,9 @@
         </inbodydescription>
         <location file="faiss/invlists/DirectMap.h" line="97" column="15" bodyfile="faiss/invlists/DirectMap.h" bodystart="97" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1DirectMapAdd_1a48cdcf383204e03f222dfd5268da07f7" prot="public" static="no" mutable="no">
-        <type>DirectMap::Type</type>
-        <definition>DirectMap::Type faiss::DirectMapAdd::type</definition>
+      <memberdef kind="variable" id="structfaiss_1_1DirectMapAdd_1a2cf0d89dc37e484f1d50025334354c8b" prot="public" static="no" mutable="no">
+        <type>const DirectMap::Type</type>
+        <definition>const DirectMap::Type faiss::DirectMapAdd::type</definition>
         <argsstring></argsstring>
         <name>type</name>
         <qualifiedname>faiss::DirectMapAdd::type</qualifiedname>
@@ -46,11 +46,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/DirectMap.h" line="98" column="21" bodyfile="faiss/invlists/DirectMap.h" bodystart="98" bodyend="-1"/>
+        <location file="faiss/invlists/DirectMap.h" line="98" column="27" bodyfile="faiss/invlists/DirectMap.h" bodystart="98" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1DirectMapAdd_1a8717801b62dde28c1f6449b866e0d859" prot="public" static="no" mutable="no">
-        <type>size_t</type>
-        <definition>size_t faiss::DirectMapAdd::ntotal</definition>
+      <memberdef kind="variable" id="structfaiss_1_1DirectMapAdd_1a89c74bb8982200c9a5230b0d2e4949d2" prot="public" static="no" mutable="no">
+        <type>const size_t</type>
+        <definition>const size_t faiss::DirectMapAdd::ntotal</definition>
         <argsstring></argsstring>
         <name>ntotal</name>
         <qualifiedname>faiss::DirectMapAdd::ntotal</qualifiedname>
@@ -60,11 +60,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/DirectMap.h" line="99" column="12" bodyfile="faiss/invlists/DirectMap.h" bodystart="99" bodyend="-1"/>
+        <location file="faiss/invlists/DirectMap.h" line="99" column="18" bodyfile="faiss/invlists/DirectMap.h" bodystart="99" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1DirectMapAdd_1ad53244cf90fa50ab2067622fdac9cff6" prot="public" static="no" mutable="no">
-        <type>size_t</type>
-        <definition>size_t faiss::DirectMapAdd::n</definition>
+      <memberdef kind="variable" id="structfaiss_1_1DirectMapAdd_1adbbc8635459bfc823915e5813cbdd5c7" prot="public" static="no" mutable="no">
+        <type>const size_t</type>
+        <definition>const size_t faiss::DirectMapAdd::n</definition>
         <argsstring></argsstring>
         <name>n</name>
         <qualifiedname>faiss::DirectMapAdd::n</qualifiedname>
@@ -74,11 +74,11 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/DirectMap.h" line="100" column="12" bodyfile="faiss/invlists/DirectMap.h" bodystart="100" bodyend="-1"/>
+        <location file="faiss/invlists/DirectMap.h" line="100" column="18" bodyfile="faiss/invlists/DirectMap.h" bodystart="100" bodyend="-1"/>
       </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1DirectMapAdd_1a589d3b9a6160cd5377bc2b509d6785e9" prot="public" static="no" mutable="no">
-        <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
-        <definition>const idx_t* faiss::DirectMapAdd::xids</definition>
+      <memberdef kind="variable" id="structfaiss_1_1DirectMapAdd_1a6ab86bd397a284ff6f99bf8d3512c679" prot="public" static="no" mutable="no">
+        <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *const</type>
+        <definition>const idx_t* const faiss::DirectMapAdd::xids</definition>
         <argsstring></argsstring>
         <name>xids</name>
         <qualifiedname>faiss::DirectMapAdd::xids</qualifiedname>
@@ -88,7 +88,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/DirectMap.h" line="101" column="17" bodyfile="faiss/invlists/DirectMap.h" bodystart="101" bodyend="-1"/>
+        <location file="faiss/invlists/DirectMap.h" line="101" column="23" bodyfile="faiss/invlists/DirectMap.h" bodystart="101" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DirectMapAdd_1a2e06dfbace35457f530a462f3efed280" prot="public" static="no" mutable="no">
         <type>std::vector&lt; <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> &gt;</type>
@@ -106,10 +106,10 @@
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
-      <memberdef kind="function" id="structfaiss_1_1DirectMapAdd_1acf027302b2e6239431def2101879768f" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+      <memberdef kind="function" id="structfaiss_1_1DirectMapAdd_1abc879359c5ed8748ff4fd9bfca5e9ae1" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
         <definition>faiss::DirectMapAdd::DirectMapAdd</definition>
-        <argsstring>(DirectMap &amp;direct_map, size_t n, const idx_t *xids)</argsstring>
+        <argsstring>(DirectMap &amp;direct_map, size_t n, const idx_t *xids, size_t ntotal_in)</argsstring>
         <name>DirectMapAdd</name>
         <qualifiedname>faiss::DirectMapAdd::DirectMapAdd</qualifiedname>
         <param>
@@ -123,6 +123,10 @@
         <param>
           <type>const <ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
           <declname>xids</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>ntotal_in</declname>
         </param>
         <briefdescription>
         </briefdescription>
@@ -157,7 +161,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/DirectMap.h" line="108" column="10"/>
+        <location file="faiss/invlists/DirectMap.h" line="114" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1DirectMapAdd_1ace859085fad9a2a5948560b0cf37b342" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -171,7 +175,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/DirectMap.h" line="110" column="5"/>
+        <location file="faiss/invlists/DirectMap.h" line="116" column="5"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -192,17 +196,17 @@
         </childnode>
       </node>
     </collaborationgraph>
-    <location file="faiss/invlists/DirectMap.h" line="94" column="1" bodyfile="faiss/invlists/DirectMap.h" bodystart="94" bodyend="111"/>
+    <location file="faiss/invlists/DirectMap.h" line="94" column="1" bodyfile="faiss/invlists/DirectMap.h" bodystart="94" bodyend="117"/>
     <listofallmembers>
       <member refid="structfaiss_1_1DirectMapAdd_1af80ac88a6ba7c8eb07c41e4c8cce70f6" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>add</name></member>
       <member refid="structfaiss_1_1DirectMapAdd_1a2e06dfbace35457f530a462f3efed280" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>all_ofs</name></member>
       <member refid="structfaiss_1_1DirectMapAdd_1a49d9d117f75dbca38ce5cc021d070a3e" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>direct_map</name></member>
-      <member refid="structfaiss_1_1DirectMapAdd_1acf027302b2e6239431def2101879768f" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>DirectMapAdd</name></member>
-      <member refid="structfaiss_1_1DirectMapAdd_1ad53244cf90fa50ab2067622fdac9cff6" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>n</name></member>
-      <member refid="structfaiss_1_1DirectMapAdd_1a8717801b62dde28c1f6449b866e0d859" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>ntotal</name></member>
+      <member refid="structfaiss_1_1DirectMapAdd_1abc879359c5ed8748ff4fd9bfca5e9ae1" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>DirectMapAdd</name></member>
+      <member refid="structfaiss_1_1DirectMapAdd_1adbbc8635459bfc823915e5813cbdd5c7" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>n</name></member>
+      <member refid="structfaiss_1_1DirectMapAdd_1a89c74bb8982200c9a5230b0d2e4949d2" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>ntotal</name></member>
       <member refid="structfaiss_1_1DirectMapAdd_1a0fdaf0f84ca296c744f91d14d4dc0061" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>Type</name></member>
-      <member refid="structfaiss_1_1DirectMapAdd_1a48cdcf383204e03f222dfd5268da07f7" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>type</name></member>
-      <member refid="structfaiss_1_1DirectMapAdd_1a589d3b9a6160cd5377bc2b509d6785e9" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>xids</name></member>
+      <member refid="structfaiss_1_1DirectMapAdd_1a2cf0d89dc37e484f1d50025334354c8b" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>type</name></member>
+      <member refid="structfaiss_1_1DirectMapAdd_1a6ab86bd397a284ff6f99bf8d3512c679" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>xids</name></member>
       <member refid="structfaiss_1_1DirectMapAdd_1ace859085fad9a2a5948560b0cf37b342" prot="public" virt="non-virtual"><scope>faiss::DirectMapAdd</scope><name>~DirectMapAdd</name></member>
     </listofallmembers>
   </compounddef>
