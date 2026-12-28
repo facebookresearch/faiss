@@ -214,13 +214,12 @@ void IndexIVFAdditiveQuantizerFastScan::estimate_norm_scale(
     AlignedTable<float> dis_tables;
     AlignedTable<float> biases;
 
-    size_t index_nprobe = nprobe;
-    nprobe = 1;
-    CoarseQuantized cq{index_nprobe, coarse_dis.data(), coarse_ids.data()};
+    // The training search above returns one coarse centroid per vector,
+    // regardless of the number of probes configured for search.
+    CoarseQuantized cq{1, coarse_dis.data(), coarse_ids.data()};
     FastScanDistancePostProcessing empty_context{};
 
     compute_LUT(n, x, cq, dis_tables, biases, empty_context);
-    nprobe = index_nprobe;
 
     float scale = 0;
 
