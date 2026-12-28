@@ -72,8 +72,10 @@ float compute_optimal_scaling_factor(
     float sqr_denominator = static_cast<float>(d) * 0.25f;
     float numerator = 0.0f;
 
+    // Start from the code at t_start, clamped as quantize_ex_bits clamps it
     for (size_t i = 0; i < d; ++i) {
-        int cur = static_cast<int>((t_start * o_abs[i]) + kEps);
+        int cur = std::min(
+                static_cast<int>((t_start * o_abs[i]) + kEps), max_code);
         cur_o_bar[i] = cur;
         sqr_denominator += static_cast<float>(cur * cur + cur);
         numerator += (cur + 0.5f) * o_abs[i];
@@ -91,16 +93,21 @@ float compute_optimal_scaling_factor(
             std::greater<>>
             next_t(std::greater<>(), std::move(pq_storage));
 
-    // Initialize queue with next quantization level for each dimension
+    // Initialize queue with next quantization level for each dimension that
+    // can still grow; a saturated dimension keeps max_code
     for (size_t i = 0; i < d; ++i) {
+        if (cur_o_bar[i] == max_code) {
+            continue;
+        }
         float t_next = static_cast<float>(cur_o_bar[i] + 1) * inv_o_abs[i];
         if (t_next < t_end) {
             next_t.emplace(t_next, i);
         }
     }
 
-    float max_ip = 0.0f;
-    float t = 0.0f;
+    // The code at t_start is a candidate too
+    float max_ip = numerator * inv_sqrt_denom;
+    float t = t_start;
 
     while (!next_t.empty()) {
         float cur_t = next_t.top().first;
@@ -114,9 +121,7 @@ float compute_optimal_scaling_factor(
         sqr_denominator += delta;
         numerator += o_abs[update_id];
 
-        float old_denom = sqr_denominator - delta;
-        inv_sqrt_denom = inv_sqrt_denom *
-                (1.0f - 0.5f * delta / (old_denom + delta * 0.5f));
+        inv_sqrt_denom = 1.0f / std::sqrt(sqr_denominator);
 
         float cur_ip = numerator * inv_sqrt_denom;
 
