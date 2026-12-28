@@ -966,6 +966,7 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
         uint32_t h = dynamic_cast<const IndexNSGFlat*>(idx) ? fourcc("INSf")
                 : dynamic_cast<const IndexNSGPQ*>(idx)      ? fourcc("INSp")
                 : dynamic_cast<const IndexNSGSQ*>(idx)      ? fourcc("INSs")
+                : typeid(*idx) == typeid(IndexNSG)          ? fourcc("INSg")
                                                             : 0;
         FAISS_THROW_IF_MSG(
                 h == 0, "don't know how to serialize this IndexNSG subtype");
@@ -1016,9 +1017,10 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
     } else if (
             const IndexNNDescent* idxnnd =
                     dynamic_cast<const IndexNNDescent*>(idx)) {
-        auto idxnndflat = dynamic_cast<const IndexNNDescentFlat*>(idx);
-        FAISS_THROW_IF_NOT(idxnndflat);
-        uint32_t h = fourcc("INNf");
+        uint32_t h = dynamic_cast<const IndexNNDescentFlat*>(idx)
+                ? fourcc("INNf")
+                : typeid(*idx) == typeid(IndexNNDescent) ? fourcc("INNg")
+                                                         : 0;
         FAISS_THROW_IF_MSG(
                 h == 0,
                 "don't know how to serialize this IndexNNDescent subtype");
