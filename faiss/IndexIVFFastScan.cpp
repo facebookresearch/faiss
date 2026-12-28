@@ -158,7 +158,7 @@ void IndexIVFFastScan::add_with_ids(
     AlignedTable<uint8_t> flat_codes(n * code_size);
     encode_vectors(n, x, idx.get(), flat_codes.get());
 
-    DirectMapAdd dm_adder(direct_map, n, xids);
+    DirectMapAdd dm_adder(direct_map, n, xids, ntotal);
     BlockInvertedLists* bil = dynamic_cast<BlockInvertedLists*>(invlists);
     FAISS_THROW_IF_NOT_MSG(bil, "only block inverted lists supported");
 
