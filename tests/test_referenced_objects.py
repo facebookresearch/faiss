@@ -78,6 +78,14 @@ class TestReferenced(unittest.TestCase):
         gc.collect()
         index.search(xb, 10)
 
+    def check_reference(self, sub_index, make_index):
+        refc = sys.getrefcount(sub_index)
+        index = make_index(sub_index)
+        self.assertEqual(sys.getrefcount(sub_index), refc + 1)
+        del index
+        gc.collect()
+        self.assertEqual(sys.getrefcount(sub_index), refc)
+
     def test_SearchParameters_setattr_no_leak(self):
         # Regression: assigning IDSelectorBatch to params.sel after
         # construction must not leak. Before the fix, the SWIG property
@@ -141,6 +149,71 @@ class TestReferenced(unittest.TestCase):
 dbin = 32
 xtbin = np.random.randint(256, size=(100, int(dbin / 8))).astype("uint8")
 xbbin = np.random.randint(256, size=(20, int(dbin / 8))).astype("uint8")
+
+
+def add_reference_test(name, make_sub_index, make_index):
+    def test(self):
+        self.check_reference(make_sub_index(), make_index)
+
+    setattr(TestReferenced, "test_reference_" + name, test)
+
+
+def add_constructor_test(name, make_sub_index, *args):
+    add_reference_test(
+        name, make_sub_index, lambda sub: getattr(faiss, name)(sub, *args)
+    )
+
+
+def add_method_test(name, method, make_sub_index, *args):
+    def make_index(sub_index):
+        index = getattr(faiss, name)(*args)
+        getattr(index, method)(sub_index)
+        return index
+
+    add_reference_test(name + "_" + method, make_sub_index, make_index)
+
+
+def make_flat():
+    return faiss.IndexFlatL2(d)
+
+
+def make_binary():
+    return faiss.IndexBinaryFlat(16)
+
+
+def make_ivf():
+    return faiss.IndexIVFFlat(make_flat(), d, 4)
+
+
+def make_replicas_by_keyword(sub_index):
+    index = faiss.IndexReplicas(d, False)
+    index.add_replica(index=sub_index)
+    return index
+
+
+for quantizer_type in "Residual", "LocalSearch":
+    for suffix in "", "FastScan":
+        name = f"IndexIVFProduct{quantizer_type}Quantizer{suffix}"
+        add_constructor_test(name, make_flat, d, 4, 2, 2, 4)
+add_constructor_test("IndexHNSW2Level", make_flat, 4, 5, 16)
+add_constructor_test("IndexNSG", make_flat, 16)
+add_constructor_test("IndexNNDescent", make_flat, 16)
+add_constructor_test("IndexShardsIVF", make_flat, 4)
+add_constructor_test("IndexBinaryHNSW", make_binary, 16)
+
+add_method_test("IndexShards", "addIndex", make_flat, d)
+add_method_test("IndexShardsIVF", "addIndex", make_ivf, make_flat(), 4)
+add_method_test("IndexSplitVectors", "add_sub_index", make_flat, d)
+add_method_test("IndexReplicas", "add_replica", make_flat, d, False)
+add_method_test("IndexBinaryShards", "addIndex", make_binary, 16)
+add_method_test("IndexBinaryReplicas", "add_replica", make_binary, 16, False)
+
+add_reference_test(
+    "constructor_keyword",
+    make_flat,
+    lambda sub: faiss.IndexShardsIVF(quantizer=sub, nlist=4),
+)
+add_reference_test("method_keyword", make_flat, make_replicas_by_keyword)
 
 
 class TestReferencedBinary(unittest.TestCase):
