@@ -16362,6 +16362,8 @@
   </compound>
   <compound refid="namespacefaiss_1_1_0d025162346326304150377122222356350320132046146244" kind="namespace"><name>faiss::@025162346326304150377122222356350320132046146244</name>
   </compound>
+  <compound refid="namespacefaiss_1_1_0d032143126225317011113024170013253303121112106105" kind="namespace"><name>faiss::@032143126225317011113024170013253303121112106105</name>
+  </compound>
   <compound refid="namespacefaiss_1_1_0d060206075043017151330076236005323143322154051257" kind="namespace"><name>faiss::@060206075043017151330076236005323143322154051257</name>
   </compound>
   <compound refid="namespacefaiss_1_1_0d066074123042265215217057065153076327035372300034" kind="namespace"><name>faiss::@066074123042265215217057065153076327035372300034</name>
@@ -17797,6 +17799,8 @@
   <compound refid="masked__sum-avx512_8h" kind="file"><name>masked_sum-avx512.h</name>
   </compound>
   <compound refid="masked__sum_8h" kind="file"><name>masked_sum.h</name>
+  </compound>
+  <compound refid="partitioning__bisect_8h" kind="file"><name>partitioning_bisect.h</name>
   </compound>
   <compound refid="partitioning__simdlib256_8h" kind="file"><name>partitioning_simdlib256.h</name>
     <member refid="partitioning__simdlib256_8h_1a3601954068ff2d3b5d249ab6b5ae8082" kind="define"><name>IFV</name></member>

@@ -21471,7 +21471,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="965" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="965" bodyend="974"/>
+        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="841" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="841" bodyend="850"/>
       </memberdef>
       <memberdef kind="function" id="namespacefaiss_1a365c7b264fd4da7aa79578276f96813d" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -21511,7 +21511,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="977" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="977" bodyend="986"/>
+        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="853" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="853" bodyend="862"/>
       </memberdef>
       <memberdef kind="function" id="namespacefaiss_1affbb8aa8afdebbd4b862b4bb17bc3abe" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -21551,7 +21551,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="989" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="989" bodyend="998"/>
+        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="865" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="865" bodyend="874"/>
       </memberdef>
       <memberdef kind="function" id="namespacefaiss_1a01cfcf4776dc6fd86604fd28bbebc228" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -21591,7 +21591,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="1001" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="1001" bodyend="1010"/>
+        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="877" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="877" bodyend="886"/>
       </memberdef>
       <memberdef kind="function" id="namespacefaiss_1ae1e48fd083ff81b655dcb416f2b15d2e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -21627,7 +21627,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="1013" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="1013" bodyend="1020"/>
+        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="889" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="889" bodyend="896"/>
       </memberdef>
       <memberdef kind="function" id="namespacefaiss_1a46042faedc4f69e954b48f7970576f43" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -21663,7 +21663,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="1023" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="1023" bodyend="1030"/>
+        <location file="faiss/utils/simd_impl/partitioning_simdlib256.h" line="899" column="1" bodyfile="faiss/utils/simd_impl/partitioning_simdlib256.h" bodystart="899" bodyend="906"/>
       </memberdef>
       <memberdef kind="function" id="namespacefaiss_1a5fdac0aa4da8e5008a9fb67ea5d091e5" prot="public" static="no" constexpr="yes" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>

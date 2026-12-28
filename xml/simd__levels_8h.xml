@@ -1122,14 +1122,14 @@
         </childnode>
         <childnode refid="71" relation="include">
         </childnode>
-        <childnode refid="129" relation="include">
+        <childnode refid="146" relation="include">
         </childnode>
       </node>
-      <node id="146">
+      <node id="147">
         <label>faiss/utils/pq_code_distance.h</label>
         <link refid="pq__code__distance_8h_source"/>
       </node>
-      <node id="147">
+      <node id="148">
         <label>faiss/utils/rabitq_simd.h</label>
         <link refid="rabitq__simd_8h_source"/>
         <childnode refid="63" relation="include">
@@ -1157,7 +1157,7 @@
         <label>faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h</label>
         <link refid="exhaustive__L2sqr__blas__cmax_8h_source"/>
       </node>
-      <node id="148">
+      <node id="149">
         <label>faiss/utils/simd_impl/fp16_kernels.h</label>
         <link refid="fp16__kernels_8h_source"/>
       </node>
@@ -1165,22 +1165,28 @@
         <label>faiss/utils/simd_impl/hamming_impl.h</label>
         <link refid="simd__impl_2hamming__impl_8h_source"/>
       </node>
-      <node id="150">
+      <node id="151">
         <label>faiss/utils/simd_impl/masked_sum-avx2.h</label>
         <link refid="masked__sum-avx2_8h_source"/>
       </node>
-      <node id="151">
+      <node id="152">
         <label>faiss/utils/simd_impl/masked_sum-avx512.h</label>
         <link refid="masked__sum-avx512_8h_source"/>
       </node>
-      <node id="149">
+      <node id="150">
         <label>faiss/utils/simd_impl/masked_sum.h</label>
         <link refid="masked__sum_8h_source"/>
         <childnode refid="54" relation="include">
         </childnode>
-        <childnode refid="150" relation="include">
-        </childnode>
         <childnode refid="151" relation="include">
+        </childnode>
+        <childnode refid="152" relation="include">
+        </childnode>
+      </node>
+      <node id="146">
+        <label>faiss/utils/simd_impl/partitioning_bisect.h</label>
+        <link refid="partitioning__bisect_8h_source"/>
+        <childnode refid="129" relation="include">
         </childnode>
       </node>
       <node id="129">
@@ -1191,7 +1197,7 @@
         <label>faiss/utils/simd_impl/super_kmeans_dispatch.h</label>
         <link refid="super__kmeans__dispatch_8h_source"/>
       </node>
-      <node id="152">
+      <node id="153">
         <label>faiss/utils/simd_impl/super_kmeans_kernels.h</label>
         <link refid="super__kmeans__kernels_8h_source"/>
         <childnode refid="119" relation="include">
@@ -1266,17 +1272,17 @@
         </childnode>
         <childnode refid="145" relation="include">
         </childnode>
-        <childnode refid="146" relation="include">
-        </childnode>
         <childnode refid="147" relation="include">
-        </childnode>
-        <childnode refid="78" relation="include">
         </childnode>
         <childnode refid="148" relation="include">
         </childnode>
+        <childnode refid="78" relation="include">
+        </childnode>
         <childnode refid="149" relation="include">
         </childnode>
-        <childnode refid="152" relation="include">
+        <childnode refid="150" relation="include">
+        </childnode>
+        <childnode refid="153" relation="include">
         </childnode>
       </node>
     </invincdepgraph>
@@ -1424,7 +1430,7 @@
 <codeline lineno="21"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>x86</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="22"><highlight class="normal"><sp/><sp/><sp/><sp/>AVX2,</highlight></codeline>
 <codeline lineno="23"><highlight class="normal"><sp/><sp/><sp/><sp/>AVX512,</highlight></codeline>
-<codeline lineno="24"><highlight class="normal"><sp/><sp/><sp/><sp/>AVX512_SPR,<sp/></highlight><highlight class="comment">//<sp/>Sapphire<sp/>Rapids:<sp/>AVX512_VPOPCNT<sp/>+<sp/>BF16<sp/>+<sp/>FP16<sp/>+<sp/>VNNI</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="24"><highlight class="normal"><sp/><sp/><sp/><sp/>AVX512_SPR,<sp/></highlight><highlight class="comment">//<sp/>Sapphire<sp/>Rapids:<sp/>AVX512_VPOPCNT<sp/>+<sp/>BF16<sp/>+<sp/>FP16<sp/>+<sp/>VNNI<sp/>+<sp/>VBMI2</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="25"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>arm<sp/>&amp;<sp/>aarch64</highlight><highlight class="normal"></highlight></codeline>
 <codeline lineno="26"><highlight class="normal"><sp/><sp/><sp/><sp/>ARM_NEON,</highlight></codeline>
 <codeline lineno="27"><highlight class="normal"><sp/><sp/><sp/><sp/>ARM_SVE,<sp/></highlight><highlight class="comment">//<sp/>Scalable<sp/>Vector<sp/>Extension<sp/>(ARMv8.2+)</highlight><highlight class="normal"></highlight></codeline>

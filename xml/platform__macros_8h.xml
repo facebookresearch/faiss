@@ -1358,14 +1358,14 @@
         <childnode refid="197" relation="include">
         </childnode>
       </node>
-      <node id="234">
+      <node id="235">
         <label>faiss/impl/approx_topk/rq_beam_search_tab-inl.h</label>
         <link refid="rq__beam__search__tab-inl_8h_source"/>
       </node>
-      <node id="233">
+      <node id="234">
         <label>faiss/impl/approx_topk/rq_beam_search_tab.h</label>
         <link refid="rq__beam__search__tab_8h"/>
-        <childnode refid="234" relation="include">
+        <childnode refid="235" relation="include">
         </childnode>
       </node>
       <node id="199">
@@ -1392,7 +1392,7 @@
         <label>faiss/impl/binary_hamming/IndexPQ_impl.h</label>
         <link refid="IndexPQ__impl_8h_source"/>
       </node>
-      <node id="235">
+      <node id="236">
         <label>faiss/impl/binary_hamming/dispatch.h</label>
         <link refid="binary__hamming_2dispatch_8h_source"/>
         <childnode refid="119" relation="include">
@@ -1414,7 +1414,7 @@
         <childnode refid="23" relation="include">
         </childnode>
       </node>
-      <node id="243">
+      <node id="244">
         <label>faiss/impl/fast_scan/LookupTableScaler.h</label>
         <link refid="LookupTableScaler_8h_source"/>
         <childnode refid="66" relation="include">
@@ -1456,7 +1456,7 @@
         <label>faiss/impl/fast_scan/kernels_neon.h</label>
         <link refid="kernels__neon_8h_source"/>
       </node>
-      <node id="244">
+      <node id="245">
         <label>faiss/impl/fast_scan/kernels_simd256.h</label>
         <link refid="kernels__simd256_8h_source"/>
         <childnode refid="66" relation="include">
@@ -1502,7 +1502,7 @@
         <label>faiss/impl/hnsw/LockVector.h</label>
         <link refid="LockVector_8h_source"/>
       </node>
-      <node id="236">
+      <node id="237">
         <label>faiss/impl/hnsw/MinimaxHeap.h</label>
         <link refid="MinimaxHeap_8h_source"/>
       </node>
@@ -1546,7 +1546,7 @@
         <childnode refid="178" relation="include">
         </childnode>
       </node>
-      <node id="237">
+      <node id="238">
         <label>faiss/impl/nndescent/gram.h</label>
         <link refid="gram_8h_source"/>
       </node>
@@ -1568,13 +1568,13 @@
         <label>faiss/impl/pipnn/kernels.h</label>
         <link refid="kernels_8h_source"/>
       </node>
-      <node id="238">
+      <node id="239">
         <label>faiss/impl/pipnn/simd_kernels.h</label>
         <link refid="simd__kernels_8h_source"/>
-        <childnode refid="239" relation="include">
+        <childnode refid="240" relation="include">
         </childnode>
       </node>
-      <node id="239">
+      <node id="240">
         <label>faiss/impl/pipnn/topk_impl.h</label>
         <link refid="topk__impl_8h_source"/>
       </node>
@@ -1673,14 +1673,14 @@
         </childnode>
         <childnode refid="209" relation="include">
         </childnode>
-        <childnode refid="232" relation="include">
-        </childnode>
-        <childnode refid="253" relation="include">
+        <childnode refid="233" relation="include">
         </childnode>
         <childnode refid="254" relation="include">
         </childnode>
+        <childnode refid="255" relation="include">
+        </childnode>
       </node>
-      <node id="240">
+      <node id="241">
         <label>faiss/impl/polysemous_training/dispatch.h</label>
         <link refid="polysemous__training_2dispatch_8h_source"/>
       </node>
@@ -1802,10 +1802,10 @@
         <childnode refid="206" relation="include">
         </childnode>
       </node>
-      <node id="241">
+      <node id="242">
         <label>faiss/impl/simdlib/simdlib.h</label>
         <link refid="simdlib_8h_source"/>
-        <childnode refid="234" relation="include">
+        <childnode refid="235" relation="include">
         </childnode>
         <childnode refid="199" relation="include">
         </childnode>
@@ -1813,13 +1813,13 @@
         </childnode>
         <childnode refid="215" relation="include">
         </childnode>
-        <childnode refid="242" relation="include">
+        <childnode refid="243" relation="include">
         </childnode>
-        <childnode refid="246" relation="include">
+        <childnode refid="247" relation="include">
         </childnode>
         <childnode refid="207" relation="include">
         </childnode>
-        <childnode refid="247" relation="include">
+        <childnode refid="248" relation="include">
         </childnode>
       </node>
       <node id="214">
@@ -1834,16 +1834,16 @@
         <childnode refid="79" relation="include">
         </childnode>
       </node>
-      <node id="242">
+      <node id="243">
         <label>faiss/impl/simdlib/simdlib_dispatch.h</label>
         <link refid="simdlib__dispatch_8h_source"/>
         <childnode refid="65" relation="include">
         </childnode>
-        <childnode refid="243" relation="include">
+        <childnode refid="244" relation="include">
         </childnode>
         <childnode refid="212" relation="include">
         </childnode>
-        <childnode refid="244" relation="include">
+        <childnode refid="245" relation="include">
         </childnode>
         <childnode refid="213" relation="include">
         </childnode>
@@ -1859,24 +1859,24 @@
         </childnode>
         <childnode refid="82" relation="include">
         </childnode>
-        <childnode refid="245" relation="include">
+        <childnode refid="246" relation="include">
         </childnode>
         <childnode refid="208" relation="include">
         </childnode>
         <childnode refid="209" relation="include">
         </childnode>
       </node>
-      <node id="246">
+      <node id="247">
         <label>faiss/impl/simdlib/simdlib_emulated.h</label>
         <link refid="simdlib__emulated_8h_source"/>
-        <childnode refid="241" relation="include">
+        <childnode refid="242" relation="include">
         </childnode>
       </node>
       <node id="207">
         <label>faiss/impl/simdlib/simdlib_neon.h</label>
         <link refid="simdlib__neon_8h_source"/>
       </node>
-      <node id="247">
+      <node id="248">
         <label>faiss/impl/simdlib/simdlib_ppc64.h</label>
         <link refid="simdlib__ppc64_8h_source"/>
       </node>
@@ -2032,7 +2032,7 @@
         <childnode refid="209" relation="include">
         </childnode>
       </node>
-      <node id="245">
+      <node id="246">
         <label>faiss/utils/approx_topk_hamming/approx_topk_hamming.h</label>
         <link refid="approx__topk__hamming_8h_source"/>
         <childnode refid="93" relation="include">
@@ -2193,14 +2193,14 @@
         </childnode>
         <childnode refid="64" relation="include">
         </childnode>
-        <childnode refid="209" relation="include">
+        <childnode refid="232" relation="include">
         </childnode>
       </node>
       <node id="111">
         <label>faiss/utils/pq_code_distance.h</label>
         <link refid="pq__code__distance_8h_source"/>
       </node>
-      <node id="248">
+      <node id="249">
         <label>faiss/utils/rabitq_simd.h</label>
         <link refid="rabitq__simd_8h_source"/>
         <childnode refid="184" relation="include">
@@ -2236,22 +2236,28 @@
         <label>faiss/utils/simd_impl/hamming_impl.h</label>
         <link refid="simd__impl_2hamming__impl_8h_source"/>
       </node>
-      <node id="250">
+      <node id="251">
         <label>faiss/utils/simd_impl/masked_sum-avx2.h</label>
         <link refid="masked__sum-avx2_8h_source"/>
       </node>
-      <node id="251">
+      <node id="252">
         <label>faiss/utils/simd_impl/masked_sum-avx512.h</label>
         <link refid="masked__sum-avx512_8h_source"/>
       </node>
-      <node id="249">
+      <node id="250">
         <label>faiss/utils/simd_impl/masked_sum.h</label>
         <link refid="masked__sum_8h_source"/>
         <childnode refid="47" relation="include">
         </childnode>
-        <childnode refid="250" relation="include">
-        </childnode>
         <childnode refid="251" relation="include">
+        </childnode>
+        <childnode refid="252" relation="include">
+        </childnode>
+      </node>
+      <node id="232">
+        <label>faiss/utils/simd_impl/partitioning_bisect.h</label>
+        <link refid="partitioning__bisect_8h_source"/>
+        <childnode refid="209" relation="include">
         </childnode>
       </node>
       <node id="209">
@@ -2262,13 +2268,13 @@
         <label>faiss/utils/simd_impl/super_kmeans_dispatch.h</label>
         <link refid="super__kmeans__dispatch_8h_source"/>
       </node>
-      <node id="252">
+      <node id="253">
         <label>faiss/utils/simd_impl/super_kmeans_kernels.h</label>
         <link refid="super__kmeans__kernels_8h_source"/>
         <childnode refid="206" relation="include">
         </childnode>
       </node>
-      <node id="232">
+      <node id="233">
         <label>faiss/utils/simd_levels.h</label>
         <link refid="simd__levels_8h_source"/>
         <childnode refid="173" relation="include">
@@ -2281,11 +2287,11 @@
         </childnode>
         <childnode refid="197" relation="include">
         </childnode>
-        <childnode refid="233" relation="include">
+        <childnode refid="234" relation="include">
         </childnode>
         <childnode refid="199" relation="include">
         </childnode>
-        <childnode refid="235" relation="include">
+        <childnode refid="236" relation="include">
         </childnode>
         <childnode refid="66" relation="include">
         </childnode>
@@ -2297,15 +2303,15 @@
         </childnode>
         <childnode refid="213" relation="include">
         </childnode>
-        <childnode refid="236" relation="include">
-        </childnode>
         <childnode refid="237" relation="include">
-        </childnode>
-        <childnode refid="204" relation="include">
         </childnode>
         <childnode refid="238" relation="include">
         </childnode>
-        <childnode refid="240" relation="include">
+        <childnode refid="204" relation="include">
+        </childnode>
+        <childnode refid="239" relation="include">
+        </childnode>
+        <childnode refid="241" relation="include">
         </childnode>
         <childnode refid="106" relation="include">
         </childnode>
@@ -2321,9 +2327,9 @@
         </childnode>
         <childnode refid="205" relation="include">
         </childnode>
-        <childnode refid="241" relation="include">
-        </childnode>
         <childnode refid="242" relation="include">
+        </childnode>
+        <childnode refid="243" relation="include">
         </childnode>
         <childnode refid="218" relation="include">
         </childnode>
@@ -2339,24 +2345,24 @@
         </childnode>
         <childnode refid="111" relation="include">
         </childnode>
-        <childnode refid="248" relation="include">
+        <childnode refid="249" relation="include">
         </childnode>
         <childnode refid="73" relation="include">
         </childnode>
         <childnode refid="222" relation="include">
         </childnode>
-        <childnode refid="249" relation="include">
+        <childnode refid="250" relation="include">
         </childnode>
-        <childnode refid="252" relation="include">
+        <childnode refid="253" relation="include">
         </childnode>
       </node>
-      <node id="253">
+      <node id="254">
         <label>faiss/utils/sorting.h</label>
         <link refid="sorting_8h_source"/>
         <childnode refid="11" relation="include">
         </childnode>
       </node>
-      <node id="254">
+      <node id="255">
         <label>faiss/utils/utils.h</label>
         <link refid="utils_8h_source"/>
         <childnode refid="116" relation="include">

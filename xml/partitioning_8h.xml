@@ -9,7 +9,7 @@
     <includes refid="simd__levels_8h" local="no">faiss/utils/simd_levels.h</includes>
     <includedby refid="ResultHandler_8h" local="no">faiss/impl/ResultHandler.h</includedby>
     <includedby refid="simd__result__handlers_8h" local="no">faiss/impl/fast_scan/simd_result_handlers.h</includedby>
-    <includedby refid="partitioning__simdlib256_8h" local="no">faiss/utils/simd_impl/partitioning_simdlib256.h</includedby>
+    <includedby refid="partitioning__bisect_8h" local="no">faiss/utils/simd_impl/partitioning_bisect.h</includedby>
     <incdepgraph>
       <node id="4">
         <label>faiss/impl/platform_macros.h</label>
@@ -223,6 +223,12 @@
         <link refid="exhaustive__L2sqr__blas__cmax_8h_source"/>
       </node>
       <node id="21">
+        <label>faiss/utils/simd_impl/partitioning_bisect.h</label>
+        <link refid="partitioning__bisect_8h_source"/>
+        <childnode refid="22" relation="include">
+        </childnode>
+      </node>
+      <node id="22">
         <label>faiss/utils/simd_impl/partitioning_simdlib256.h</label>
         <link refid="partitioning__simdlib256_8h"/>
       </node>
