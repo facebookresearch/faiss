@@ -212,6 +212,11 @@ class_wrappers.handle_IDSelectorSubset(
     IDSelectorBitmap, class_owns=False, force_int64=False
 )
 class_wrappers.handle_CodeSet(CodeSet)
+class_wrappers.handle_DistanceComputer(DistanceComputer)
+# NegativeDistanceComputer redeclares set_query in the SWIG bindings,
+# so it does not inherit the wrapped method from DistanceComputer
+class_wrappers.handle_DistanceComputer(NegativeDistanceComputer)
+class_wrappers.handle_FlatCodesDistanceComputer(FlatCodesDistanceComputer)
 
 class_wrappers.handle_Tensor2D(Tensor2D)
 class_wrappers.handle_Tensor2D(Int32Tensor2D)

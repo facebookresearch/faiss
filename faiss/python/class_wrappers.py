@@ -567,6 +567,102 @@ def handle_Quantizer(the_class):
     replace_method(the_class, "decode", replacement_decode)
 
 
+def handle_DistanceComputer(the_class):
+    """NumPy adapter for DistanceComputer.set_query."""
+
+    def replacement_set_query(self, x):
+        """Set the current query vector.
+
+        Parameters
+        ----------
+        x : array_like
+            Query vector, shape (d,) where d is the dimension of the
+            index the distance computer was obtained from. `dtype`
+            must be float32.
+
+        Notes
+        -----
+        The C++ distance computer keeps a pointer to `x` rather than
+        copying it, so this wrapper retains a reference to the array
+        (or to the contiguous copy made for a non-contiguous input)
+        until the next `set_query` call. Mutating `x` in place after
+        this call may therefore change subsequent distances, and
+        implementations that precompute query-dependent tables in
+        `set_query` will not see such mutations: call `set_query`
+        again after changing the query. For a caller-managed raw
+        pointer use `set_query_c`.
+        """
+        if not isinstance(x, np.ndarray) or x.ndim != 1:
+            raise TypeError(
+                "set_query requires a one-dimensional NumPy array, "
+                "got %s"
+                % (
+                    "shape %s" % (x.shape,)
+                    if isinstance(x, np.ndarray)
+                    else type(x).__name__
+                )
+            )
+        if x.dtype != np.float32:
+            raise TypeError(
+                "set_query requires dtype float32, got %s" % x.dtype
+            )
+        if x.size == 0:
+            raise ValueError("set_query requires a non-empty query vector")
+        x = np.ascontiguousarray(x)
+        self.set_query_c(swig_ptr(x))
+        # The C++ object dereferences this pointer on later calls, so
+        # keep the array alive for as long as it is the current query.
+        self._query = x
+
+    replace_method(the_class, "set_query", replacement_set_query)
+
+
+def handle_FlatCodesDistanceComputer(the_class):
+    """NumPy adapter for FlatCodesDistanceComputer.distance_to_code."""
+
+    def replacement_distance_to_code(self, code):
+        """Compute the distance from the current query to an encoded
+        vector.
+
+        Call `set_query` first. This computes one distance at a time,
+        matching the underlying C++ function.
+
+        Parameters
+        ----------
+        code : array_like
+            Encoded vector, shape (self.code_size,), for example one
+            row of the codes returned by `Index.sa_encode`. `dtype`
+            must be uint8.
+
+        Returns
+        -------
+        distance : float
+            Distance between the current query and `code`, in the
+            metric of the index the distance computer was obtained
+            from. For a caller-managed raw pointer use
+            `distance_to_code_c`.
+        """
+        if not isinstance(code, np.ndarray) or code.ndim != 1:
+            raise TypeError(
+                "distance_to_code requires a one-dimensional NumPy "
+                "array, got %s"
+                % (
+                    "shape %s" % (code.shape,)
+                    if isinstance(code, np.ndarray)
+                    else type(code).__name__
+                )
+            )
+        code = _check_dtype_uint8(code)
+        if code.shape[0] != self.code_size:
+            raise ValueError(
+                "distance_to_code requires a code of length "
+                "code_size=%d, got length %d" % (self.code_size, code.shape[0])
+            )
+        return self.distance_to_code_c(swig_ptr(code))
+
+    replace_method(the_class, "distance_to_code", replacement_distance_to_code)
+
+
 def handle_NSG(the_class):
 
     def replacement_build(self, x, graph):
