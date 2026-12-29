@@ -32,6 +32,7 @@ FAISS_DECLARE_GETTER(SearchParametersHNSW, const FaissIDSelector*, sel)
 FAISS_DECLARE_GETTER_SETTER(SearchParametersHNSW, int, efSearch)
 FAISS_DECLARE_GETTER_SETTER(SearchParametersHNSW, int, check_relative_distance)
 FAISS_DECLARE_GETTER_SETTER(SearchParametersHNSW, int, bounded_queue)
+FAISS_DECLARE_GETTER_SETTER(SearchParametersHNSW, int, two_hop_filtering)
 
 #ifdef __cplusplus
 }

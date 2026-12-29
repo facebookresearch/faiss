@@ -22,6 +22,7 @@
 #include <faiss/impl/VisitedTable.h>
 #include <faiss/impl/hnsw/LockVector.h>
 #include <faiss/impl/hnsw/MinimaxHeap.h>
+#include <faiss/utils/prefetch.h>
 
 namespace faiss {
 
@@ -1041,6 +1042,14 @@ inline void extract_search_params(
     }
 }
 
+inline bool use_two_hop_filtering(const SearchParameters* params) {
+    if (!params || !params->sel) {
+        return false;
+    }
+    auto* hnsw_params = dynamic_cast<const SearchParametersHNSW*>(params);
+    return hnsw_params && hnsw_params->two_hop_filtering;
+}
+
 struct DefaultCandidateDistanceEvaluator {
     DistanceComputer& qdis;
 
@@ -1238,6 +1247,181 @@ int search_from_candidates_fixVT(
     return nres;
 }
 
+/** Level-0 search for SearchParametersHNSW::two_hop_filtering.
+ *
+ * In search_from_candidates_fixVT, accepted and rejected nodes compete for the
+ * efSearch places in the queue, so a selective `sel` leaves few places to the
+ * accepted ones. Here the search is bounded by the best efSearch accepted
+ * nodes. Where few neighbors of a node are accepted:
+ *
+ * - the accepted neighbors of its rejected neighbors are scored as well, as in
+ *   ACORN-1 (Patel et al., "ACORN: Performant and Predicate-Agnostic Search
+ *   Over Vector Embeddings and Structured Data", SIGMOD 2024);
+ * - its rejected neighbors are scored only until efSearch accepted nodes are
+ *   found. They lead to the region of the query. At most efSearch of them are
+ *   expanded, which limits the cost when `sel` accepts few nodes or none.
+ */
+template <typename VTType, class C, typename DistanceEvaluator>
+int search_from_candidates_two_hop_fixVT(
+        const HNSW& hnsw,
+        DistanceEvaluator& evaluator,
+        ResultHandler& res,
+        const MinimaxHeapT<HC_for<C>>& starting_nodes,
+        VTType& vt,
+        HNSWStats& stats,
+        int level,
+        int nres_in,
+        const SearchParameters* params) {
+    int nres = nres_in;
+    size_t ndis = 0;
+
+    bool do_dis_check;
+    int efSearch;
+    const IDSelector* sel;
+    extract_search_params(hnsw, params, do_dis_check, efSearch, sel);
+
+    // the callers size the queue as max(efSearch, k)
+    const size_t ef = starting_nodes.n;
+    vt.reserve(ef);
+
+    TopCandidatesQueue<C> best_accepted; // at most `ef` nodes
+    CandidatesQueue<C> candidates;       // nodes to expand, accepted or not
+    typename C::T threshold = res.threshold;
+
+    auto add_node = [&](size_t idx, float dis, bool is_accepted) {
+        if (is_accepted && C::cmp(threshold, dis)) {
+            if (res.add_result(dis, idx)) {
+                threshold = res.threshold;
+                nres += 1;
+            }
+        }
+        if (best_accepted.size() >= ef &&
+            !C::cmp(best_accepted.top().first, dis)) {
+            return;
+        }
+        candidates.emplace(dis, idx);
+        if (is_accepted) {
+            best_accepted.emplace(dis, idx);
+            if (best_accepted.size() > ef) {
+                best_accepted.pop();
+            }
+        }
+    };
+
+    auto score_nodes = [&](const std::vector<storage_idx_t>& ids,
+                           bool are_accepted) {
+        for (size_t i = 0; i < ids.size(); i += 4) {
+            ndis += evaluator.evaluate(
+                    ids.data() + i,
+                    std::min<size_t>(4, ids.size() - i),
+                    [&] { return threshold; },
+                    [&](size_t idx, float dis) {
+                        add_node(idx, dis, are_accepted);
+                    });
+        }
+    };
+
+    for (int i = 0; i < starting_nodes.size(); i++) {
+        const storage_idx_t v = starting_nodes.ids[i];
+        FAISS_ASSERT(v >= 0);
+        vt.set(v);
+        add_node(v, starting_nodes.dis[i], sel->is_member(v));
+    }
+
+    // Two hops can reach many more accepted nodes than one hop has neighbors:
+    // stop when there are as many as in one hop.
+    const size_t max_two_hop = hnsw.nb_neighbors(level);
+    std::vector<storage_idx_t> accepted_ids, rejected_ids;
+    size_t nstep = 0;
+    size_t nstep_rejected = 0;
+
+    while (!candidates.empty()) {
+        const auto [d0, v0] = candidates.top();
+        if (do_dis_check && best_accepted.size() >= ef &&
+            C::cmp(d0, best_accepted.top().first)) {
+            break;
+        }
+        candidates.pop();
+
+        size_t begin, end;
+        hnsw.neighbor_range(v0, level, &begin, &end);
+        size_t jmax = begin;
+        while (jmax < end && hnsw.neighbors[jmax] >= 0) {
+            vt.prefetch(hnsw.neighbors[jmax]);
+            jmax++;
+        }
+
+        accepted_ids.clear();
+        rejected_ids.clear();
+        size_t n_accepted = 0;
+        for (size_t j = begin; j < jmax; j++) {
+            const storage_idx_t v1 = hnsw.neighbors[j];
+            const bool is_accepted = sel->is_member(v1);
+            n_accepted += is_accepted;
+            if (!vt.get(v1)) {
+                (is_accepted ? accepted_ids : rejected_ids).push_back(v1);
+            }
+        }
+        // One hop is sufficient when at least 1/8 of the neighbors are
+        // accepted. The default search is then as efficient.
+        const bool is_sparse = 8 * n_accepted < jmax - begin;
+        if (is_sparse && !sel->is_member(v0) && ++nstep_rejected > ef) {
+            continue;
+        }
+
+        const auto is_visited = [&](storage_idx_t v1) { return !vt.set(v1); };
+        std::erase_if(accepted_ids, is_visited);
+        std::erase_if(rejected_ids, is_visited);
+
+        if (is_sparse) {
+            for (storage_idx_t v1 : rejected_ids) {
+                size_t begin2, end2;
+                hnsw.neighbor_range(v1, level, &begin2, &end2);
+                for (size_t j = begin2; j < end2; j += 64 / sizeof(v1)) {
+                    prefetch_L2(&hnsw.neighbors[j]);
+                }
+                prefetch_L2(&hnsw.neighbors[end2 - 1]);
+            }
+            for (storage_idx_t v1 : rejected_ids) {
+                if (accepted_ids.size() >= max_two_hop) {
+                    break;
+                }
+                size_t begin2, end2;
+                hnsw.neighbor_range(v1, level, &begin2, &end2);
+                for (size_t j = begin2; j < end2; j++) {
+                    const storage_idx_t v2 = hnsw.neighbors[j];
+                    if (v2 < 0) {
+                        break;
+                    }
+                    if (sel->is_member(v2) && vt.set(v2)) {
+                        accepted_ids.push_back(v2);
+                    }
+                }
+            }
+        }
+        score_nodes(accepted_ids, true);
+        if (!is_sparse || (best_accepted.size() < ef && nstep_rejected < ef)) {
+            score_nodes(rejected_ids, false);
+        }
+
+        nstep++;
+        if (!do_dis_check && nstep > ef) {
+            break;
+        }
+    }
+
+    if (level == 0) {
+        stats.n1++;
+        if (candidates.empty()) {
+            stats.n2++;
+        }
+        stats.ndis += ndis;
+        stats.nhops += nstep;
+    }
+
+    return nres;
+}
+
 /// Dispatches the VisitedTable concrete type while keeping the distance
 /// evaluator statically selected outside the graph traversal loop.
 template <class C, typename DistanceEvaluator>
@@ -1252,6 +1436,18 @@ int search_from_candidates_evaluator_dispatch(
         int nres_in,
         const SearchParameters* params) {
     auto call = [&]<typename VTType>(VTType& vt_concrete) -> int {
+        if (use_two_hop_filtering(params)) {
+            return search_from_candidates_two_hop_fixVT<VTType, C>(
+                    hnsw,
+                    evaluator,
+                    res,
+                    candidates,
+                    vt_concrete,
+                    stats,
+                    level,
+                    nres_in,
+                    params);
+        }
         return search_from_candidates_fixVT<VTType, C>(
                 hnsw,
                 evaluator,
@@ -1783,12 +1979,18 @@ HNSWStats search_impl(
     }
 
     int ef = std::max(cur_efSearch, k);
-    if (bounded_queue) {
+    const bool two_hop_filtering = use_two_hop_filtering(params);
+    if (bounded_queue || two_hop_filtering) {
         MinimaxHeapT<HC_for<C>> candidates(ef);
 
         candidates.push(nearest, d_nearest);
 
-        switch (hnsw.search_method) {
+        // The two-hop search does not use Panorama's progressive traversal.
+        const auto search_method =
+                two_hop_filtering && hnsw.search_method == HNSW::SM_PANORAMA
+                ? HNSW::SM_DEFAULT
+                : hnsw.search_method;
+        switch (search_method) {
             case HNSW::SM_DEFAULT:
                 search_from_candidates_dispatch<C>(
                         hnsw, qdis, res, candidates, vt, stats, 0, 0, params);

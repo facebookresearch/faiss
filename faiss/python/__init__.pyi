@@ -295,6 +295,7 @@ class SearchParametersHNSW(SearchParameters):
     efSearch: int
     check_relative_distance: bool
     bounded_queue: bool
+    two_hop_filtering: bool
     def __init__(self) -> None: ...
 
 class SearchParametersSVSVamana(SearchParameters):

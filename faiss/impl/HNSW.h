@@ -57,6 +57,13 @@ struct SearchParametersHNSW : SearchParameters {
     bool check_relative_distance = true;
     bool bounded_queue = true;
 
+    /// Only used when `sel` is set. By default, accepted and rejected vectors
+    /// compete for the efSearch places in the queue, so the recall drops when
+    /// `sel` accepts few vectors. If true, efSearch counts only accepted
+    /// vectors, and where these are sparse, the level-0 search also looks for
+    /// them among the neighbors of the rejected neighbors.
+    bool two_hop_filtering = false;
+
     ~SearchParametersHNSW() {}
 };
 
