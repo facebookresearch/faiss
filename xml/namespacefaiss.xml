@@ -1480,7 +1480,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIDMap.h" line="136" column="1" bodyfile="faiss/IndexIDMap.h" bodystart="136" bodyend="-1"/>
+        <location file="faiss/IndexIDMap.h" line="139" column="1" bodyfile="faiss/IndexIDMap.h" bodystart="139" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="namespacefaiss_1a6ef8c895a2cae869135d123eff6940cc" prot="public" static="no">
         <type><ref refid="structfaiss_1_1IndexIDMap2Template" kindref="compound">IndexIDMap2Template</ref>&lt; <ref refid="structfaiss_1_1IndexBinary" kindref="compound">IndexBinary</ref> &gt;</type>
@@ -1494,7 +1494,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexIDMap.h" line="137" column="1" bodyfile="faiss/IndexIDMap.h" bodystart="137" bodyend="-1"/>
+        <location file="faiss/IndexIDMap.h" line="140" column="1" bodyfile="faiss/IndexIDMap.h" bodystart="140" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="namespacefaiss_1a184c5bba7257192cb6f673b0162c90a0" prot="public" static="no">
         <type><ref refid="classfaiss_1_1IndexReplicasTemplate" kindref="compound">IndexReplicasTemplate</ref>&lt; <ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> &gt;</type>

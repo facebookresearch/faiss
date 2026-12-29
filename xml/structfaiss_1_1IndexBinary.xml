@@ -692,6 +692,7 @@
         <reimplementedby refid="structfaiss_1_1IndexBinaryHNSW_1a7bab1a84623e4b9531263c4935315ca9">reset</reimplementedby>
         <reimplementedby refid="structfaiss_1_1IndexBinaryIVF_1a9dfe26312102f0010940fd2fbdf87d85">reset</reimplementedby>
         <reimplementedby refid="structfaiss_1_1IndexBinaryMultiHash_1a00d897dd26ce53cdc826d116e97c8b7f">reset</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1IndexIDMap2Template_1aa397df8c246eac209a8ed0a806ce3493">reset</reimplementedby>
         <reimplementedby refid="structfaiss_1_1IndexIDMapTemplate_1a31821431b6a6b960ecb18b8c2ac46372">reset</reimplementedby>
         <briefdescription>
 <para>Removes all elements from the database. </para>

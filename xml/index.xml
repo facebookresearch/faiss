@@ -4956,6 +4956,7 @@
     <member refid="structfaiss_1_1IndexIDMapTemplate_1a6312303b535755beee7b487c99b07df1" kind="variable"><name>own_fields</name></member>
     <member refid="structfaiss_1_1IndexIDMapTemplate_1a174faa6da8b03c633612fdc3383c5e87" kind="variable"><name>id_map</name></member>
     <member refid="structfaiss_1_1IndexIDMap2Template_1a329f106e2ca6b71377083d5709f1b281" kind="function"><name>IndexIDMap2Template</name></member>
+    <member refid="structfaiss_1_1IndexIDMap2Template_1aa397df8c246eac209a8ed0a806ce3493" kind="function"><name>reset</name></member>
     <member refid="structfaiss_1_1IndexIDMap2Template_1afbd7827eb740d19fb7f48f734cd05dd4" kind="function"><name>construct_rev_map</name></member>
     <member refid="structfaiss_1_1IndexIDMap2Template_1a1d51d193a4a5ce8b692109ef5f447ed1" kind="function"><name>add_with_ids</name></member>
     <member refid="structfaiss_1_1IndexIDMap2Template_1a751cb1ab67ffa1de83260e7bc72f61fe" kind="function"><name>add_with_ids</name></member>
@@ -4974,7 +4975,6 @@
     <member refid="structfaiss_1_1IndexIDMapTemplate_1a6b9a5e978a69c99d93b6b8b2a3324f34" kind="function"><name>train</name></member>
     <member refid="structfaiss_1_1IndexIDMapTemplate_1a359760842cb13bffb9f1ec648e83df79" kind="function"><name>train_dataset</name></member>
     <member refid="structfaiss_1_1IndexIDMapTemplate_1a38202bdb217843c71d3a3398b967b8ce" kind="function"><name>train_ex</name></member>
-    <member refid="structfaiss_1_1IndexIDMapTemplate_1a31821431b6a6b960ecb18b8c2ac46372" kind="function"><name>reset</name></member>
     <member refid="structfaiss_1_1IndexIDMapTemplate_1ac5c72a7cfa93433325e3e5f1584146f3" kind="function"><name>range_search</name></member>
     <member refid="structfaiss_1_1IndexIDMapTemplate_1a4f8a46a711b5f2d4f921c717b4ebba37" kind="function"><name>check_compatible_for_merge</name></member>
     <member refid="structfaiss_1_1IndexIDMapTemplate_1ad31234e502c5dd7c8881a25cd582424a" kind="function"><name>sa_code_size</name></member>
