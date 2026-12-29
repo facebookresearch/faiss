@@ -2088,6 +2088,7 @@
         <name>reset</name>
         <qualifiedname>faiss::IndexIVF::reset</qualifiedname>
         <reimplements refid="structfaiss_1_1Index_1a849361f5f0ab0aba8d419c86f2594191">reset</reimplements>
+        <reimplementedby refid="structfaiss_1_1IndexIVFFlatDedup_1ab649e8935d24172fb64a670b0d720fdf">reset</reimplementedby>
         <reimplementedby refid="structfaiss_1_1IndexIVFPQR_1ae0e979a014a9defe2254e9543657b075">reset</reimplementedby>
         <reimplementedby refid="structfaiss_1_1IndexIVFRaBitQSSD_1a5cff9d24ce768b4b5765f8db3f562b07">reset</reimplementedby>
         <reimplementedby refid="structfaiss_1_1IndexIVFSQFastScan_1a8dae7bfc5354adba04c9c0bfd60f311b">reset</reimplementedby>
