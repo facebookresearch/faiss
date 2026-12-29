@@ -234,18 +234,21 @@ typename C::T partition_fuzzy(
         size_t q_min,
         size_t q_max,
         size_t* q_out) {
-    constexpr bool is_uint16 = std::is_same<typename C::T, uint16_t>::value;
+    constexpr bool is_uint16 = std::is_same_v<typename C::T, uint16_t>;
     if constexpr (is_uint16) {
         if (is_aligned_pointer(vals)) {
-            return with_simd_level_256bit([&]<SIMDLevel SL>() -> typename C::T {
-                if constexpr (SL == SIMDLevel::NONE) {
-                    return partitioning::partition_fuzzy_median3<C>(
-                            vals, ids, n, q_min, q_max, q_out);
-                } else {
-                    return partition_fuzzy_simd<SL, C>(
-                            (uint16_t*)vals, ids, n, q_min, q_max, q_out);
-                }
-            });
+            constexpr int levels = AVAILABLE_SIMD_LEVELS_AVX2_NEON |
+                    (1 << int(SIMDLevel::AVX512_SPR));
+            return with_selected_simd_levels<levels>(
+                    [&]<SIMDLevel SL>() -> typename C::T {
+                        if constexpr (SL == SIMDLevel::NONE) {
+                            return partitioning::partition_fuzzy_median3<C>(
+                                    vals, ids, n, q_min, q_max, q_out);
+                        } else {
+                            return partition_fuzzy_simd<SL, C>(
+                                    vals, ids, n, q_min, q_max, q_out);
+                        }
+                    });
         }
     }
     return partitioning::partition_fuzzy_median3<C>(

@@ -33,6 +33,7 @@ SPR_FEATURES = VPOPCNT_FEATURES | {
     "avx512_vnni",
     "avx512_bf16",
     "avx512_fp16",
+    "avx512_vbmi2",
 }
 
 

@@ -917,6 +917,28 @@ class TestReconsHash(unittest.TestCase):
     def test_IVFFlat(self):
         self.do_test("IVF5,Flat")
 
+    def test_hashtable_implicit_ids(self):
+        d = 16
+        xt = faiss.randn((200, d), 123)
+        xb = faiss.randn((90, d), 456)
+        for desc in ("IVF5,Flat", "IVF5,SQ8"):
+            idx = faiss.index_factory(d, desc)
+            idx.train(xt)
+            idx.set_direct_map_type(faiss.DirectMap.Hashtable)
+            idx.add(xb[:30])
+            idx.add(xb[30:60])
+            codes = idx.sa_encode(xb[60:])
+            idx.add_sa_codes(codes)
+
+            ref = faiss.clone_index(idx)
+            ref.reset()
+            ref.set_direct_map_type(faiss.DirectMap.Array)
+            ref.add(xb)
+            for i in range(90):
+                np.testing.assert_allclose(
+                    idx.reconstruct(i), ref.reconstruct(i), atol=1e-6
+                )
+
     def test_IVFSQ(self):
         self.do_test("IVF5,SQfp16")
 
