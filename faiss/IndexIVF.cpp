@@ -5,6 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+#include <faiss/Emeans.h>
 #include <faiss/IndexIVF.h>
 #include <faiss/SuperKMeans.h>
 
@@ -24,7 +25,9 @@
 
 #include <faiss/IndexFlat.h>
 #include <faiss/IndexHNSW.h>
+#include <faiss/IndexPiPNN.h>
 #include <faiss/impl/AuxIndexStructures.h>
+#include <faiss/impl/ClusteringHelpers.h>
 #include <faiss/impl/CodePacker.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/IDSelector.h>
@@ -103,6 +106,14 @@ void train_q1_impl(
         if (hnsw && hnsw->level_0_link_samples_per_node > 0) {
             add_hnsw_quantizer_links(*hnsw, n, x, numeric_type, codec, verbose);
         }
+        auto* pipnn = dynamic_cast<IndexPiPNN*>(quantizer);
+        if (pipnn && pipnn->link_samples_per_node > 0 && !pipnn->defer_build) {
+            pipnn->add_links_from_sample(
+                    std::min(n, pipnn->link_samples_per_node * nlist),
+                    x,
+                    numeric_type,
+                    codec);
+        }
     };
 
     // k-means on the training rows, with `assigner` as assignment index
@@ -121,12 +132,39 @@ void train_q1_impl(
             "Codec dimension %d not the same as quantizer dimension %d",
             codec ? codec->d : 0,
             int(d));
+
+    auto train_emeans = [&]() {
+        FAISS_THROW_IF_MSG(
+                cp.use_super_kmeans || clustering_index,
+                "cp.use_emeans is incompatible with use_super_kmeans and a "
+                "user-provided clustering_index");
+        FAISS_THROW_IF_MSG(
+                cp.nredo != 1 || cp.int_centroids || cp.frozen_centroids ||
+                        cp.init_method != ClusteringInitMethod::RANDOM,
+                "cp.use_emeans does not support nredo, int_centroids, "
+                "frozen_centroids or a non-random init_method");
+        EmeansParameters emeans_cp;
+        emeans_cp.nepochs = cp.emeans_nepochs;
+        emeans_cp.max_points_per_centroid = cp.max_points_per_centroid;
+        emeans_cp.seed = detail::get_actual_rng_seed(cp.seed);
+        emeans_cp.verbose = cp.verbose;
+        emeans_cp.spherical = cp.spherical;
+        emeans_cp.decode_block_size = cp.decode_block_size;
+        Emeans clus(static_cast<int>(d), static_cast<int>(nlist), emeans_cp);
+        emeans_detail::train_emeans_centroids(clus, n, x, numeric_type, codec);
+        return clus.centroids;
+    };
+
     if (quantizer->is_trained &&
         (static_cast<size_t>(quantizer->ntotal) == nlist)) {
         if (verbose) {
             printf("IVF quantizer does not need training.\n");
         }
     } else if (q1.quantizer_trains_alone == 1) {
+        FAISS_THROW_IF_MSG(
+                cp.use_emeans,
+                "cp.use_emeans is not supported with quantizers that train "
+                "alone (e.g. multi-index quantizers)");
         FAISS_THROW_IF_MSG(
                 codec,
                 "encoded training is not supported when the IVF quantizer "
@@ -152,15 +190,17 @@ void train_q1_impl(
                 cp.use_super_kmeans && codec,
                 "SuperKMeans does not support encoded training data");
         FAISS_THROW_IF_MSG(
-                cp.use_super_kmeans &&
+                (cp.use_super_kmeans || cp.use_emeans) &&
                         !(metric_type == METRIC_L2 ||
                           (metric_type == METRIC_INNER_PRODUCT &&
                            cp.spherical)),
-                "SuperKMeans requires L2 or spherical inner-product "
-                "clustering");
+                "SuperKMeans and e-means require L2 or spherical "
+                "inner-product clustering");
 
         quantizer->reset();
-        if (cp.use_super_kmeans) {
+        if (cp.use_emeans) {
+            quantizer->add(nlist, train_emeans().data());
+        } else if (cp.use_super_kmeans) {
             SuperKMeansParameters super_cp;
             static_cast<ClusteringParameters&>(super_cp) = cp;
             SuperKMeans clus(
@@ -192,7 +232,9 @@ void train_q1_impl(
                 (metric_type == METRIC_INNER_PRODUCT && cp.spherical));
 
         Clustering clus(static_cast<int>(d), static_cast<int>(nlist), cp);
-        if (!clustering_index) {
+        if (cp.use_emeans) {
+            clus.centroids = train_emeans();
+        } else if (!clustering_index) {
             IndexFlatL2 assigner(d);
             train_clustering(clus, assigner);
         } else {
@@ -325,7 +367,7 @@ void IndexIVF::add_with_ids(idx_t n, const float* x, const idx_t* xids) {
 
 void IndexIVF::add_sa_codes(idx_t n, const uint8_t* codes, const idx_t* xids) {
     size_t coarse_size = coarse_code_size();
-    DirectMapAdd dm_adder(direct_map, n, xids);
+    DirectMapAdd dm_adder(direct_map, n, xids, ntotal);
 
     for (idx_t i = 0; i < n; i++) {
         const uint8_t* code = codes + (code_size + coarse_size) * i;
@@ -377,7 +419,7 @@ void IndexIVF::add_core(
     std::unique_ptr<uint8_t[]> flat_codes(new uint8_t[n * code_size]);
     encode_vectors(n, x, coarse_idx, flat_codes.get());
 
-    DirectMapAdd dm_adder(direct_map, n, xids);
+    DirectMapAdd dm_adder(direct_map, n, xids, ntotal);
 
 #pragma omp parallel reduction(+ : nadd)
     {
@@ -497,7 +539,6 @@ void IndexIVF::search(
 #pragma omp parallel for if (nt > 1)
         for (idx_t slice = 0; slice < nt; slice++) {
             try {
-                IndexIVFStats local_stats;
                 idx_t i0 = n * slice / nt;
                 idx_t i1 = n * (slice + 1) / nt;
                 if (i1 > i0) {
@@ -516,13 +557,17 @@ void IndexIVF::search(
         omp_rethrow_if_exception(ex);
 
         // collect stats
+        IndexIVFStats search_stats;
         for (idx_t slice = 0; slice < nt; slice++) {
-            indexIVF_stats.add(stats[slice]);
+            search_stats.add(stats[slice]);
         }
+        indexIVF_stats.add(search_stats);
     } else {
         // handle parallelization at level below (or don't run in parallel at
         // all)
-        sub_search_func(n, x, distances, labels, &indexIVF_stats);
+        IndexIVFStats search_stats;
+        sub_search_func(n, x, distances, labels, &search_stats);
+        indexIVF_stats.add(search_stats);
     }
 }
 
@@ -617,6 +662,10 @@ void IndexIVF::search_preassigned(
         try {
             std::unique_ptr<InvertedListScanner> scanner(
                     get_InvertedListScanner(store_pairs, sel, params));
+            // max_codes counts codes passing the selector, so test it first.
+            scanner->sel_after_distance = params &&
+                    params->sel_after_distance &&
+                    cur_max_codes == unlimited_list_size;
 
             /*****************************************************
              * Depending on parallel_mode, there are two possible ways
@@ -678,8 +727,14 @@ void IndexIVF::search_preassigned(
                         key,
                         nlist);
 
-                // don't waste time on empty lists
-                if (invlists->is_empty(key, inverted_list_context)) {
+                std::unique_ptr<InvertedListsIterator> iterator;
+                if (invlists->use_iterator) {
+                    iterator.reset(invlists->get_iterator_for_scan(
+                            key, inverted_list_context));
+                    if (!iterator) {
+                        return (size_t)0;
+                    }
+                } else if (invlists->is_empty(key, inverted_list_context)) {
                     return (size_t)0;
                 }
 
@@ -687,11 +742,8 @@ void IndexIVF::search_preassigned(
                 if (invlists->use_iterator) {
                     scanner->set_list(key, coarse_dis_i);
                     size_t list_size = 0;
-                    std::unique_ptr<InvertedListsIterator> it(
-                            invlists->get_iterator(key, inverted_list_context));
-
                     nheap += scanner->iterate_codes(
-                            it.get(), simi, idxi, k, list_size);
+                            iterator.get(), simi, idxi, k, list_size);
 
                     return list_size;
                 } else {
@@ -886,13 +938,7 @@ void IndexIVF::search_preassigned(
 
     omp_rethrow_if_exception(ex);
 
-    if (ivf_stats == nullptr) {
-        ivf_stats = &indexIVF_stats;
-    }
-    ivf_stats->nq += n;
-    ivf_stats->nlist += nlistv;
-    ivf_stats->ndis += ndis;
-    ivf_stats->nheap_updates += nheap;
+    add_search_stats(n, nlistv, ndis, nheap, ivf_stats);
 }
 
 void IndexIVF::range_search(
@@ -918,23 +964,15 @@ void IndexIVF::range_search(
     double t0 = getmillisecs();
     quantizer->search(
             nx, x, cur_nprobe, coarse_dis.get(), keys.get(), quantizer_params);
-    indexIVF_stats.quantization_time += getmillisecs() - t0;
+    double quantization_time = getmillisecs() - t0;
 
     t0 = getmillisecs();
     invlists->prefetch_lists(keys.get(), static_cast<int>(nx * cur_nprobe));
 
     range_search_preassigned(
-            nx,
-            x,
-            radius,
-            keys.get(),
-            coarse_dis.get(),
-            result,
-            false,
-            params,
-            &indexIVF_stats);
+            nx, x, radius, keys.get(), coarse_dis.get(), result, false, params);
 
-    indexIVF_stats.search_time += getmillisecs() - t0;
+    add_search_times(quantization_time, getmillisecs() - t0);
 }
 
 void IndexIVF::range_search_preassigned(
@@ -952,7 +990,7 @@ void IndexIVF::range_search_preassigned(
     cur_nprobe = std::min((idx_t)nlist, cur_nprobe);
     FAISS_THROW_IF_NOT(cur_nprobe > 0);
 
-    idx_t cur_max_codes = params ? params->max_codes : this->max_codes;
+    const size_t cur_max_codes = params ? params->max_codes : this->max_codes;
     // Range-search early-stop budget. 0 disables the empty-bucket stop.
     const size_t max_empty_result_buckets =
             params ? params->max_empty_result_buckets : 0;
@@ -966,6 +1004,12 @@ void IndexIVF::range_search_preassigned(
     FAISS_THROW_IF_NOT_MSG(
             max_empty_result_buckets == 0 || parallel_mode == 0,
             "max_empty_result_buckets supported only for parallel_mode = 0");
+
+    FAISS_THROW_IF_MSG(
+            params && cur_max_codes != 0 && parallel_mode != 0,
+            "max_codes supported only for parallel_mode = 0");
+
+    const size_t scan_budget = parallel_mode == 0 ? cur_max_codes : 0;
 
     size_t nlistv = 0, ndis = 0;
 
@@ -1010,7 +1054,14 @@ void IndexIVF::range_search_preassigned(
                         ik,
                         nlist);
 
-                if (invlists->is_empty(key, inverted_list_context)) {
+                std::unique_ptr<InvertedListsIterator> iterator;
+                if (invlists->use_iterator) {
+                    iterator.reset(invlists->get_iterator_for_scan(
+                            key, inverted_list_context));
+                    if (!iterator) {
+                        return;
+                    }
+                } else if (invlists->is_empty(key, inverted_list_context)) {
                     return;
                 }
 
@@ -1018,16 +1069,17 @@ void IndexIVF::range_search_preassigned(
                 const size_t scan_cnt0 = qres.stats.scan_cnt;
                 if (invlists->use_iterator) {
                     size_t list_size = 0;
-                    std::unique_ptr<InvertedListsIterator> it(
-                            invlists->get_iterator(key, inverted_list_context));
-
                     scanner->iterate_codes_range(
-                            it.get(), radius, qres, list_size);
+                            iterator.get(), radius, qres, list_size);
                     qres.stats.scan_cnt += list_size;
                 } else {
                     InvertedLists::ScopedCodes scodes(invlists, key);
                     InvertedLists::ScopedIds ids(invlists, key);
                     size_t list_size = invlists->list_size(key);
+                    if (scan_budget != 0) {
+                        list_size = std::min(
+                                list_size, scan_budget - qres.stats.scan_cnt);
+                    }
 
                     scanner->scan_codes_range(
                             list_size, scodes.get(), ids.get(), radius, qres);
@@ -1049,6 +1101,10 @@ void IndexIVF::range_search_preassigned(
                         size_t ndup = 0;
                         for (idx_t ik = 0; ik < cur_nprobe; ik++) {
                             scan_list_func(i, ik, qres);
+                            if (scan_budget != 0 &&
+                                qres.stats.scan_cnt >= scan_budget) {
+                                break;
+                            }
                             if (max_empty_result_buckets > 0) {
                                 // Early-stop check: stop range search after
                                 // enough consecutive empty probes.
@@ -1115,12 +1171,7 @@ void IndexIVF::range_search_preassigned(
 
     omp_rethrow_if_exception(ex);
 
-    if (stats == nullptr) {
-        stats = &indexIVF_stats;
-    }
-    stats->nq += nx;
-    stats->nlist += nlistv;
-    stats->ndis += ndis;
+    add_search_stats(nx, nlistv, ndis, 0, stats);
 }
 
 void IndexIVF::search1(
@@ -1143,7 +1194,7 @@ void IndexIVF::search1(
     double t0 = getmillisecs();
     quantizer->search(
             nx, x, cur_nprobe, coarse_dis.get(), keys.get(), quantizer_params);
-    indexIVF_stats.quantization_time += getmillisecs() - t0;
+    double quantization_time = getmillisecs() - t0;
 
     t0 = getmillisecs();
     invlists->prefetch_lists(keys.get(), static_cast<int>(nx * cur_nprobe));
@@ -1171,7 +1222,7 @@ void IndexIVF::search1(
         scanner->scan_codes(list_size, scodes.get(), ids.get(), handler);
     }
 
-    indexIVF_stats.search_time += getmillisecs() - t0;
+    add_search_times(quantization_time, getmillisecs() - t0);
 }
 
 InvertedListScanner* IndexIVF::get_InvertedListScanner(
@@ -1273,7 +1324,13 @@ void IndexIVF::search_and_reconstruct(
     std::unique_ptr<idx_t[]> idx(new idx_t[n * cur_nprobe]);
     std::unique_ptr<float[]> coarse_dis(new float[n * cur_nprobe]);
 
-    quantizer->search(n, x, cur_nprobe, coarse_dis.get(), idx.get());
+    quantizer->search(
+            n,
+            x,
+            cur_nprobe,
+            coarse_dis.get(),
+            idx.get(),
+            params ? params->quantizer_params : nullptr);
 
     invlists->prefetch_lists(idx.get(), static_cast<int>(n * cur_nprobe));
 
@@ -1322,6 +1379,9 @@ void IndexIVF::search_and_return_codes(
         params = dynamic_cast<const IVFSearchParameters*>(params_in);
         FAISS_THROW_IF_NOT_MSG(params, "IndexIVF params have incorrect type");
     }
+    FAISS_THROW_IF_MSG(
+            invlists->code_size == InvertedLists::INVALID_CODE_SIZE,
+            "search_and_return_codes not supported for these inverted lists");
     const size_t cur_nprobe =
             std::min(nlist, params ? params->nprobe : this->nprobe);
     FAISS_THROW_IF_NOT(cur_nprobe > 0);
@@ -1329,7 +1389,13 @@ void IndexIVF::search_and_return_codes(
     std::unique_ptr<idx_t[]> idx(new idx_t[n * cur_nprobe]);
     std::unique_ptr<float[]> coarse_dis(new float[n * cur_nprobe]);
 
-    quantizer->search(n, x, cur_nprobe, coarse_dis.get(), idx.get());
+    quantizer->search(
+            n,
+            x,
+            cur_nprobe,
+            coarse_dis.get(),
+            idx.get(),
+            params ? params->quantizer_params : nullptr);
 
     invlists->prefetch_lists(idx.get(), static_cast<int>(n * cur_nprobe));
 
@@ -1670,15 +1736,43 @@ void IndexIVFStats::reset() {
 }
 
 void IndexIVFStats::add(const IndexIVFStats& other) {
-    nq += other.nq;
-    nlist += other.nlist;
-    ndis += other.ndis;
-    nheap_updates += other.nheap_updates;
-    quantization_time += other.quantization_time;
-    search_time += other.search_time;
+    detail::atomic_fetch_add_relaxed(nq, other.nq);
+    detail::atomic_fetch_add_relaxed(nlist, other.nlist);
+    detail::atomic_fetch_add_relaxed(ndis, other.ndis);
+    detail::atomic_fetch_add_relaxed(nheap_updates, other.nheap_updates);
+    detail::atomic_fetch_add_relaxed(
+            quantization_time, other.quantization_time);
+    detail::atomic_fetch_add_relaxed(search_time, other.search_time);
 }
 
 IndexIVFStats indexIVF_stats;
+
+void add_search_stats(
+        size_t nq,
+        size_t nlist,
+        size_t ndis,
+        size_t nheap_updates,
+        IndexIVFStats* stats) {
+    if (stats == nullptr) {
+        stats = &indexIVF_stats;
+    }
+    detail::atomic_fetch_add_relaxed(stats->nq, nq);
+    detail::atomic_fetch_add_relaxed(stats->nlist, nlist);
+    detail::atomic_fetch_add_relaxed(stats->ndis, ndis);
+    detail::atomic_fetch_add_relaxed(stats->nheap_updates, nheap_updates);
+}
+
+void add_search_times(
+        double quantization_time,
+        double search_time,
+        IndexIVFStats* stats) {
+    if (stats == nullptr) {
+        stats = &indexIVF_stats;
+    }
+    detail::atomic_fetch_add_relaxed(
+            stats->quantization_time, quantization_time);
+    detail::atomic_fetch_add_relaxed(stats->search_time, search_time);
+}
 
 /*************************************************************************
  * InvertedListScanner

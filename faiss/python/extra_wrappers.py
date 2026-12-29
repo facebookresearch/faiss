@@ -10,6 +10,7 @@
 
 import numpy as np
 
+from faiss.class_wrappers import _check_writable
 from faiss.loader import *
 
 import faiss
@@ -145,6 +146,7 @@ def eval_intersection(I1, I2):
 
 
 def normalize_L2(x):
+    _check_writable(x, "x")
     fvec_renorm_L2(x.shape[1], x.shape[0], swig_ptr(x))
 
 
@@ -212,6 +214,7 @@ def matrix_bucket_sort_inplace(tab, nbucket=None, nt=0):
     lims : array_like
         cumulative sum of bucket sizes (size vmax + 1)
     """
+    _check_writable(tab, "tab")
     assert tab.dtype == "int32" or tab.dtype == "int64"
     nrow, ncol = tab.shape
     if nbucket is None:
@@ -221,6 +224,48 @@ def matrix_bucket_sort_inplace(tab, nbucket=None, nt=0):
         nrow, ncol, faiss.swig_ptr(tab), nbucket, faiss.swig_ptr(lims), nt
     )
     return lims
+
+
+optimal_kmeans_combine_c = optimal_kmeans_combine
+
+
+def optimal_kmeans_combine(A, B, sym=False, params=None, stats=None):
+    """Combination of two cost tables of the optimal k-means
+    (contrib/optimal_kmeans/02_cpp.md):
+    C[S] = min over the subsets L of S of A[L] + B[S ^ L].
+
+    Parameters
+    ----------
+    A, B : array_like
+        float32 tables of size 2^n
+    sym : bool
+        A and B are the same table
+    params : OptimalKMeansCombineParams, optional
+    stats : OptimalKMeansStats, optional
+        counters, accumulated
+
+    Returns
+    -------
+    C : array_like
+        float32 table of size 2^n
+    split : array_like
+        uint64 table of size 2^n, the L of the minimum (the smallest one on
+        ties)
+    """
+    A = np.ascontiguousarray(A, dtype="float32")
+    B = np.ascontiguousarray(B, dtype="float32")
+    N = A.size
+    n = N.bit_length() - 1
+    assert N == 1 << n and B.size == N, "tables of size 2^n"
+    if params is None:
+        params = OptimalKMeansCombineParams()
+    C = np.empty(N, dtype="float32")
+    split = np.empty(N, dtype="uint64")
+    optimal_kmeans_combine_c(
+        n, swig_ptr(A), swig_ptr(B), sym, swig_ptr(C), swig_ptr(split),
+        params, stats
+    )
+    return C, split
 
 
 ###########################################
@@ -360,7 +405,7 @@ class MapInt64ToInt64:
 ######################################################
 
 
-def knn(xq, xb, k, metric=METRIC_L2, metric_arg=0.0):
+def knn(xq, xb, k, metric=METRIC_L2, metric_arg=0.0, *, column_bias=None):
     """
     Compute the k nearest neighbors of a vector without constructing an index
 
@@ -378,6 +423,14 @@ def knn(xq, xb, k, metric=METRIC_L2, metric_arg=0.0):
     metric : MetricType, optional
         distance measure to use (either METRIC_L2 or METRIC_INNER_PRODUCT)
 
+    column_bias : array_like, optional
+        Complete FP32 column term, shape (nb,), replacing database squared
+        norms for L2. Returned scores are ||xq||^2 + column_bias - 2*xq.xb
+        with the existing zero clamp, as for ordinary L2. The caller keeps
+        biased scores nonnegative. Unsupported for other metrics. This is
+        not an extra penalty added to separately computed norms. +inf masks
+        a column; missing results use float32 max and ID -1.
+
     Returns
     -------
     D : array_like
@@ -385,6 +438,8 @@ def knn(xq, xb, k, metric=METRIC_L2, metric_arg=0.0):
     I : array_like
         Labels of the nearest neighbors, shape (nq, k)
     """
+    if column_bias is not None and metric != METRIC_L2:
+        raise NotImplementedError("column_bias is supported only for METRIC_L2")
     xq = np.ascontiguousarray(xq, dtype="float32")
     xb = np.ascontiguousarray(xb, dtype="float32")
     nq, d = xq.shape
@@ -394,7 +449,16 @@ def knn(xq, xb, k, metric=METRIC_L2, metric_arg=0.0):
     I = np.empty((nq, k), dtype="int64")
     D = np.empty((nq, k), dtype="float32")
 
-    if metric == METRIC_L2:
+    if column_bias is not None:
+        column_bias = np.ascontiguousarray(column_bias, dtype="float32")
+        if column_bias.shape != (nb,):
+            raise ValueError("column_bias must have one value per database vector")
+        knn_L2sqr_with_norms(
+            swig_ptr(xq), swig_ptr(xb), d, nq, nb, k, swig_ptr(D), swig_ptr(I),
+            swig_ptr(column_bias), cvar.distance_compute_blas_query_bs,
+            cvar.distance_compute_blas_database_bs,
+        )
+    elif metric == METRIC_L2:
         knn_L2sqr(
             swig_ptr(xq), swig_ptr(xb), d, nq, nb, k, swig_ptr(D), swig_ptr(I)
         )
@@ -508,7 +572,8 @@ class Kmeans:
        redo clustering this many times and keep best
     verbose: bool, optional
     spherical: bool, optional
-       do we want normalized centroids?
+       normalize centroids after each iteration and assign vectors to the
+       centroid with the largest inner product
     int_centroids: bool, optional
        round centroids coordinates to integer
     seed: int, optional
@@ -564,7 +629,11 @@ class Kmeans:
                     self.index, ngpu=self.gpu
                 )
         else:
+            self.index = IndexFlatL2(d)
             if self.gpu:
+                self.index = faiss.index_cpu_to_all_gpus(
+                    self.index, ngpu=self.gpu
+                )
                 fac = GpuProgressiveDimIndexFactory(ngpu=self.gpu)
             else:
                 fac = ProgressiveDimIndexFactory()
@@ -585,8 +654,11 @@ class Kmeans:
 
         - the centroids are in the centroids field of size (`k`, `d`).
 
-        - the objective value at each iteration is in the array obj (size
-          `niter`)
+        - `obj` stores the objective value at each iteration. By default,
+          k-means minimizes the sum of squared L2 distances to the assigned
+          centroids. With `spherical=True`, it maximizes the sum of inner
+          products. For unit-length vectors and centroids, these inner
+          products are cosine similarities.
 
         - detailed optimization statistics are in the array iteration_stats.
 
@@ -726,7 +798,7 @@ def pack_bitstrings(a, nbit):
     """
     n, M = a.shape
     a = np.ascontiguousarray(a, dtype="int32")
-    if is_sequence(nbit):
+    if is_sequence(nbit) or isinstance(nbit, np.ndarray):
         nbit = np.ascontiguousarray(nbit, dtype="int32")
         assert nbit.shape == (M,)
         code_size = int((nbit.sum() + 7) // 8)

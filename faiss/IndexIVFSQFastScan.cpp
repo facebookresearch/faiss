@@ -13,9 +13,11 @@
 #include <algorithm>
 #include <cstring>
 #include <memory>
+#include <unordered_set>
 #include <vector>
 
 #include <faiss/impl/AuxIndexStructures.h>
+#include <faiss/impl/CodePacker.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/IDSelector.h>
 #include <faiss/impl/ScalarQuantizer.h>
@@ -586,6 +588,9 @@ void IndexIVFSQFastScan::search_preassigned(
                     idx_t lo = direct_map.get(id);
                     idx_t list_no = lo_listno(lo);
                     idx_t offset = lo_offset(lo);
+                    // callers that ask for store_pairs (eg.
+                    // search_and_reconstruct) expect (list_no, offset) pairs
+                    idx_t label = store_pairs ? lo : id;
 
                     recombine_code(
                             list_no,
@@ -597,11 +602,13 @@ void IndexIVFSQFastScan::search_preassigned(
 
                     if (metric_type == METRIC_L2) {
                         if (dis < heap_dis[0]) {
-                            maxheap_replace_top(k, heap_dis, heap_ids, dis, id);
+                            maxheap_replace_top(
+                                    k, heap_dis, heap_ids, dis, label);
                         }
                     } else {
                         if (dis > heap_dis[0]) {
-                            minheap_replace_top(k, heap_dis, heap_ids, dis, id);
+                            minheap_replace_top(
+                                    k, heap_dis, heap_ids, dis, label);
                         }
                     }
                 }
@@ -718,6 +725,27 @@ void IndexIVFSQFastScan::add_with_ids(
         const float* x,
         const idx_t* xids) {
     FAISS_THROW_IF_NOT(is_trained);
+
+    if (lo_codes_invlists && direct_map.type == DirectMap::Hashtable) {
+        const auto& locations = direct_map.hashtable;
+        if (xids) {
+            std::unordered_set<idx_t> seen;
+            for (idx_t i = 0; i < n; ++i) {
+                FAISS_THROW_IF_MSG(
+                        locations.count(xids[i]) ||
+                                !seen.insert(xids[i]).second,
+                        "duplicate ID in reranked SQ FastScan");
+            }
+        } else {
+            // IVF derives implicit IDs from ntotal, which decreases on removal.
+            FAISS_THROW_IF_NOT_MSG(n <= INT64_MAX - ntotal, "too many vectors");
+            for (idx_t i = 0; i < n; ++i) {
+                FAISS_THROW_IF_MSG(
+                        locations.count(ntotal + i),
+                        "implicit ID already exists; use add_with_ids with new IDs");
+            }
+        }
+    }
 
     constexpr idx_t bs = 65536;
     if (n > bs) {
@@ -840,6 +868,91 @@ void IndexIVFSQFastScan::add_with_ids(
     }
 
     ntotal += n;
+}
+
+size_t IndexIVFSQFastScan::remove_ids(const IDSelector& sel) {
+    if (!lo_codes_invlists) {
+        return IndexIVFFastScan::remove_ids(sel);
+    }
+
+    const auto* ids = dynamic_cast<const IDSelectorArray*>(&sel);
+    FAISS_THROW_IF_NOT_MSG(
+            ids && direct_map.type == DirectMap::Hashtable,
+            "reranked SQ FastScan removal requires a Hashtable direct map "
+            "and IDSelectorArray");
+    auto* hi = dynamic_cast<BlockInvertedLists*>(invlists);
+    auto* lo = dynamic_cast<ArrayInvertedLists*>(lo_codes_invlists);
+    FAISS_THROW_IF_NOT_MSG(
+            hi && hi->packer && lo, "unsupported inverted lists");
+
+    auto& locations = direct_map.hashtable;
+    const auto& packer = *hi->packer;
+    std::vector<uint8_t> code(packer.code_size);
+    const std::vector<uint8_t> zero_code(packer.code_size, 0);
+    size_t removed = 0;
+    for (size_t i = 0; i < ids->n; ++i) {
+        const auto entry = locations.find(ids->ids[i]);
+        if (entry == locations.end()) {
+            continue;
+        }
+        const size_t list = lo_listno(entry->second);
+        const size_t offset = lo_offset(entry->second);
+        auto& list_ids = hi->ids.at(list);
+        FAISS_THROW_IF_NOT_MSG(
+                offset < list_ids.size() &&
+                        lo->list_size(list) == list_ids.size() &&
+                        list_ids[offset] == entry->first &&
+                        lo->ids[list][offset] == entry->first,
+                "inconsistent SQ FastScan inverted lists or direct map");
+        FAISS_THROW_IF_NOT_MSG(
+                lo->ids[list].is_owned && lo->codes[list].is_owned,
+                "cannot remove from read-only SQ FastScan inverted lists");
+
+        const size_t last = list_ids.size() - 1;
+        auto& packed = hi->codes[list];
+        const auto moved = locations.find(list_ids.back());
+        FAISS_THROW_IF_NOT_MSG(
+                moved != locations.end() &&
+                        uint64_t(moved->second) == lo_build(list, last) &&
+                        lo->ids[list][last] == moved->first,
+                "inconsistent SQ FastScan inverted lists or direct map");
+        if (offset != last) {
+            packer.unpack_1(packed.data(), last, code.data());
+        }
+        if (last % packer.nvec == 0) {
+            // Shrink before changing either list or the map: it can allocate.
+            packed.resize(packed.size() - packer.block_size);
+        } else {
+            // A later add ORs new codes into this slot.
+            packer.pack_1(zero_code.data(), last, packed.data());
+        }
+        if (offset != last) {
+            packer.pack_1(code.data(), offset, packed.data());
+            list_ids[offset] = moved->first;
+            lo->update_entry(
+                    list,
+                    offset,
+                    moved->first,
+                    lo->codes[list].data() + last * lo->code_size);
+            moved->second = lo_build(list, offset);
+        }
+        list_ids.pop_back();
+        lo->resize(list, last);
+        locations.erase(entry);
+        --ntotal;
+        ++removed;
+    }
+    return removed;
+}
+
+void IndexIVFSQFastScan::update_vectors(
+        int n,
+        const idx_t* ids,
+        const float* x) {
+    FAISS_THROW_IF_MSG(
+            lo_codes_invlists,
+            "update_vectors is not supported for reranked SQ FastScan");
+    IndexIVFFastScan::update_vectors(n, ids, x);
 }
 
 void IndexIVFSQFastScan::reset() {

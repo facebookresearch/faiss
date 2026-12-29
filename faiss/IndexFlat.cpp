@@ -316,7 +316,7 @@ FlatCodesDistanceComputer* IndexFlat::get_FlatCodesDistanceComputer() const {
 }
 
 void IndexFlat::reconstruct(idx_t key, float* recons) const {
-    FAISS_THROW_IF_NOT(key < ntotal);
+    FAISS_THROW_IF_NOT(key >= 0 && key < ntotal);
     memcpy(recons, &(codes[key * code_size]), code_size);
 }
 
@@ -457,8 +457,6 @@ FlatCodesDistanceComputer* IndexFlatL2::get_FlatCodesDistanceComputer() const {
 IndexFlat1D::IndexFlat1D(bool continuous_update_in)
         : IndexFlatL2(1), continuous_update(continuous_update_in) {}
 
-/// if not continuous_update, call this between the last add and
-/// the first search
 void IndexFlat1D::update_permutation() {
     perm.resize(ntotal);
     if (ntotal < 1000000) {
@@ -473,6 +471,18 @@ void IndexFlat1D::add(idx_t n, const float* x) {
     if (continuous_update) {
         update_permutation();
     }
+}
+
+size_t IndexFlat1D::remove_ids(const IDSelector& sel) {
+    size_t nremove = IndexFlatL2::remove_ids(sel);
+    if (nremove > 0) {
+        if (continuous_update) {
+            update_permutation();
+        } else {
+            perm.clear();
+        }
+    }
+    return nremove;
 }
 
 void IndexFlat1D::reset() {

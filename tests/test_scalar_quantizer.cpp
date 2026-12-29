@@ -1,6 +1,12 @@
 /*
- * Copyright (c) Meta Platforms, Inc. and affiliates.
+ * Portions Copyright (c) Meta Platforms, Inc. and affiliates.
  *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/*
+ * Portions Copyright 2026 Arm Limited and/or its affiliates
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
@@ -13,16 +19,19 @@
 #include <cstring>
 #include <memory>
 #include <random>
+#include <string>
 #include <vector>
 
 #include <faiss/IndexFlat.h>
 #include <faiss/IndexIVFFlat.h>
 #include <faiss/IndexScalarQuantizer.h>
+#include <faiss/impl/IDSelector.h>
 #include <faiss/impl/ScalarQuantizer.h>
 #include <faiss/impl/scalar_quantizer/distance_computers.h>
 #include <faiss/impl/scalar_quantizer/quantizers.h>
 #include <faiss/impl/scalar_quantizer/scanners.h>
 #include <faiss/impl/scalar_quantizer/similarities.h>
+#include <faiss/utils/bf16.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/random.h>
 #include <faiss/utils/simd_levels.h>
@@ -134,6 +143,8 @@ void expect_lloyd_max_simd_dispatch_for_compatible_dim(
     EXPECT_NE(typeid(*scanner_raw), typeid(ScalarLloydMaxL2Scanner<NBits>));
 }
 
+// The SIMD encoders and decoders need d % 8 == 0. AnyDimSimdDispatch checks
+// the distance computers and scanners at this d.
 template <int NBits>
 void expect_lloyd_max_simd_dispatch_fallback_for_incompatible_dim(
         faiss::SIMDLevel level,
@@ -145,23 +156,8 @@ void expect_lloyd_max_simd_dispatch_fallback_for_incompatible_dim(
     std::unique_ptr<faiss::ScalarQuantizer::SQuantizer> quantizer(
             sq.select_quantizer());
     ASSERT_NE(quantizer, nullptr);
-
-    std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> dc(
-            sq.get_distance_computer(faiss::METRIC_L2));
-    ASSERT_NE(dc, nullptr);
-
-    std::unique_ptr<faiss::InvertedListScanner> scanner(
-            sq.select_InvertedListScanner(
-                    faiss::METRIC_L2, nullptr, false, nullptr, false));
-    ASSERT_NE(scanner, nullptr);
-
     auto* quantizer_raw = quantizer.get();
-    auto* dc_raw = dc.get();
-    auto* scanner_raw = scanner.get();
-
     EXPECT_EQ(typeid(*quantizer_raw), typeid(ScalarLloydMaxQuantizer<NBits>));
-    EXPECT_EQ(typeid(*dc_raw), typeid(ScalarLloydMaxL2DistanceComputer<NBits>));
-    EXPECT_EQ(typeid(*scanner_raw), typeid(ScalarLloydMaxL2Scanner<NBits>));
 }
 
 // Random data never lands exactly on a boundary, so the distance-path parity
@@ -199,16 +195,39 @@ void check_lloyd_max_boundary_encode_parity(
 }
 
 // Parity between a SIMD level and the scalar (NONE) path for one quantizer
-// type, metric and dimension.
+// type, metric and dimension. For SIMD distance computers that round the query
+// to bf16, pass bf16_query_tolerance. The scalar path then gets the rounded
+// query, so only the summation order differs and the tolerance is tighter. The
+// distances must also be within bf16_query_tolerance of the scalar distances
+// for the float query.
 void check_sq_distance_path_parity(
         faiss::SIMDLevel level,
         faiss::ScalarQuantizer::QuantizerType qtype,
         faiss::MetricType metric,
-        size_t d) {
+        size_t d,
+        float bf16_query_tolerance = 0) {
     ScopedSIMDLevel scoped(level);
     const size_t n = 64;
     std::vector<float> xb = make_normalized_vectors(n, d);
     std::vector<float> xq = make_normalized_vectors(1, d);
+    // The direct quantizer types store each component as an integer. Scale the
+    // components to [0, 254] for QT_8bit_direct and to [-127, 127] for
+    // QT_8bit_direct_signed.
+    for (std::vector<float>* v : {&xb, &xq}) {
+        for (float& x : *v) {
+            if (qtype == faiss::ScalarQuantizer::QT_8bit_direct) {
+                x = (x + 1) * 127;
+            } else if (qtype == faiss::ScalarQuantizer::QT_8bit_direct_signed) {
+                x *= 127;
+            }
+        }
+    }
+    std::vector<float> xq_ref = xq;
+    if (bf16_query_tolerance > 0) {
+        for (float& x : xq_ref) {
+            x = faiss::decode_bf16(faiss::encode_bf16(x));
+        }
+    }
 
     faiss::ScalarQuantizer sq(d, qtype);
     sq.train(n, xb.data());
@@ -251,8 +270,9 @@ void check_sq_distance_path_parity(
         }
     }
 
-    auto expect_distance_near = [](float ref, float out) {
-        EXPECT_NEAR(ref, out, 5e-3 * std::max(1.0f, std::fabs(ref)));
+    const float rel_tolerance = bf16_query_tolerance > 0 ? 1e-5f : 5e-3f;
+    auto expect_distance_near = [&](float ref, float out) {
+        EXPECT_NEAR(ref, out, rel_tolerance * std::max(1.0f, std::fabs(ref)));
     };
 
     std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> scalar_dc(
@@ -263,7 +283,7 @@ void check_sq_distance_path_parity(
     ASSERT_NE(scalar_dc, nullptr);
     ASSERT_NE(simd_dc, nullptr);
 
-    scalar_dc->set_query(xq.data());
+    scalar_dc->set_query(xq_ref.data());
     simd_dc->set_query(xq.data());
 
     for (const uint8_t* code : query_codes) {
@@ -290,9 +310,32 @@ void check_sq_distance_path_parity(
             simd_dis[1],
             simd_dis[2],
             simd_dis[3]);
+    const bool is_uniform = qtype == faiss::ScalarQuantizer::QT_8bit_uniform ||
+            qtype == faiss::ScalarQuantizer::QT_4bit_uniform;
     for (int k = 0; k < 4; k++) {
         expect_distance_near(scalar_dis[k], simd_dis[k]);
-        EXPECT_EQ(simd_dis[k], simd_dc->query_to_code(query_codes[k]));
+        if (is_uniform) {
+            expect_distance_near(
+                    simd_dis[k], simd_dc->query_to_code(query_codes[k]));
+        } else if (level == faiss::SIMDLevel::AVX2 && !arbitrary_bytes_ok) {
+            const float single = simd_dc->query_to_code(query_codes[k]);
+            EXPECT_EQ(std::memcmp(&simd_dis[k], &single, sizeof(float)), 0);
+        } else {
+            EXPECT_EQ(simd_dis[k], simd_dc->query_to_code(query_codes[k]));
+        }
+    }
+
+    if (bf16_query_tolerance > 0) {
+        std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> float_dc(
+                faiss::scalar_quantizer::sq_select_distance_computer<
+                        faiss::SIMDLevel::NONE>(metric, qtype, d, sq.trained));
+        float_dc->set_query(xq.data());
+        for (const uint8_t* code : query_codes) {
+            EXPECT_NEAR(
+                    float_dc->query_to_code(code),
+                    simd_dc->query_to_code(code),
+                    bf16_query_tolerance);
+        }
     }
 
     std::vector<uint8_t> bundle(4 * sq.code_size, 0);
@@ -335,7 +378,7 @@ void check_sq_distance_path_parity(
     ASSERT_NE(scalar_scanner, nullptr);
     ASSERT_NE(simd_scanner, nullptr);
 
-    scalar_scanner->set_query(xq.data());
+    scalar_scanner->set_query(xq_ref.data());
     simd_scanner->set_query(xq.data());
     scalar_scanner->set_list(0, 0.0f);
     simd_scanner->set_list(0, 0.0f);
@@ -344,6 +387,90 @@ void check_sq_distance_path_parity(
         expect_distance_near(
                 scalar_scanner->distance_to_code(code),
                 simd_scanner->distance_to_code(code));
+    }
+}
+
+// Verify every code value (0..2^bits-1) in each of the 8 lanes of an 8-dim
+// block, with the single-code buffer sized to exact sq.code_size (4 bytes for
+// 4-bit, 6 bytes for 6-bit) so an 8-byte over-read faults under ASAN.
+void check_subbyte_codec_all_lanes(
+        faiss::SIMDLevel level,
+        faiss::ScalarQuantizer::QuantizerType qtype,
+        int bits,
+        faiss::MetricType metric) {
+    ScopedSIMDLevel scoped(level);
+    constexpr size_t d = 8;
+    const int num_levels = 1 << bits;
+
+    faiss::ScalarQuantizer sq(d, qtype);
+    if (qtype == faiss::ScalarQuantizer::QT_4bit_uniform) {
+        sq.trained = {-1.0f, 2.0f};
+    } else {
+        sq.trained.resize(2 * d);
+        for (size_t j = 0; j < d; j++) {
+            sq.trained[j] = -0.5f - 0.1f * static_cast<float>(j);
+            sq.trained[d + j] = 1.2f + 0.15f * static_cast<float>(j);
+        }
+    }
+
+    std::unique_ptr<faiss::ScalarQuantizer::SQuantizer> scalar_quant(
+            faiss::scalar_quantizer::sq_select_quantizer<
+                    faiss::SIMDLevel::NONE>(qtype, d, sq.trained));
+    std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> scalar_dc(
+            faiss::scalar_quantizer::sq_select_distance_computer<
+                    faiss::SIMDLevel::NONE>(metric, qtype, d, sq.trained));
+    std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> simd_dc(
+            sq.get_distance_computer(metric));
+    ASSERT_NE(scalar_quant, nullptr);
+    ASSERT_NE(scalar_dc, nullptr);
+    ASSERT_NE(simd_dc, nullptr);
+
+    std::vector<float> xq(d);
+    for (size_t j = 0; j < d; j++) {
+        xq[j] = 0.25f * static_cast<float>(j + 1);
+    }
+    scalar_dc->set_query(xq.data());
+    simd_dc->set_query(xq.data());
+
+    for (int v = 0; v < num_levels; v++) {
+        std::vector<float> x(d);
+        for (size_t j = 0; j < d; j++) {
+            const int code_val =
+                    (v + static_cast<int>(j) * 7) & (num_levels - 1);
+            const float unit =
+                    (static_cast<float>(code_val) + 0.5f) / (num_levels - 1);
+            const float vmin =
+                    (qtype == faiss::ScalarQuantizer::QT_4bit_uniform)
+                    ? sq.trained[0]
+                    : sq.trained[j];
+            const float vdiff =
+                    (qtype == faiss::ScalarQuantizer::QT_4bit_uniform)
+                    ? sq.trained[1]
+                    : sq.trained[d + j];
+            x[j] = vmin + unit * vdiff;
+        }
+        // Allocate exact code_size bytes so a wider read is out-of-bounds.
+        std::vector<uint8_t> exact_code(sq.code_size, 0);
+        scalar_quant->encode_vector(x.data(), exact_code.data());
+        for (size_t j = 0; j < d; j++) {
+            const int code_val =
+                    (v + static_cast<int>(j) * 7) & (num_levels - 1);
+            const float expected_unit =
+                    (static_cast<float>(code_val) + 0.5f) / (num_levels - 1);
+            const float actual_unit = (bits == 4)
+                    ? faiss::scalar_quantizer::Codec4bit<
+                              faiss::SIMDLevel::NONE>::
+                              decode_component(exact_code.data(), j)
+                    : faiss::scalar_quantizer::Codec6bit<
+                              faiss::SIMDLevel::NONE>::
+                              decode_component(exact_code.data(), j);
+            EXPECT_FLOAT_EQ(actual_unit, expected_unit);
+        }
+
+        EXPECT_NEAR(
+                scalar_dc->query_to_code(exact_code.data()),
+                simd_dc->query_to_code(exact_code.data()),
+                1e-5f);
     }
 }
 
@@ -394,6 +521,40 @@ void check_sq8_ip_batch_matches_single(faiss::SIMDLevel level, size_t d) {
             EXPECT_NEAR(dis[k], ref, 1e-5);
         }
     }
+
+    // Reusing the query buffer must replace both the scaled query and bias.
+    std::fill(xq.begin(), xq.end(), 0.0f);
+    dc->set_query(xq.data());
+    EXPECT_EQ(dc->query_to_code(codes.data()), 0.0f);
+}
+
+void check_sq8_ip_overflow() {
+    constexpr size_t d = 8;
+    faiss::ScalarQuantizer sq(d, faiss::ScalarQuantizer::QT_8bit);
+    sq.trained.resize(2 * d, 0x1p127f);
+    std::fill_n(sq.trained.begin(), d, -0x1p126f);
+
+    std::array<float, d> query{};
+    query.fill(1.0f);
+    std::array<uint8_t, d> code{};
+    code.fill(127);
+    std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> dc(
+            sq.get_distance_computer(faiss::METRIC_INNER_PRODUCT));
+    dc->set_query(query.data());
+
+    // Code 127 decodes to the midpoint of the range, exactly zero.
+    EXPECT_EQ(dc->query_to_code(code.data()), 0.0f);
+    std::array<float, 4> scores{};
+    dc->query_to_codes_batch_4(
+            code.data(),
+            code.data(),
+            code.data(),
+            code.data(),
+            scores[0],
+            scores[1],
+            scores[2],
+            scores[3]);
+    EXPECT_EQ(scores, (std::array<float, 4>{}));
 }
 
 void check_tqmse_roundtrip(
@@ -716,6 +877,8 @@ TEST(ScalarQuantizer, LloydMaxSimdDistancePathParity) {
               faiss::ScalarQuantizer::QT_8bit_eden}) {
             SCOPED_TRACE(static_cast<int>(qtype));
             check_sq_distance_path_parity(level, qtype, faiss::METRIC_L2, 32);
+            check_sq_distance_path_parity(
+                    level, qtype, faiss::METRIC_INNER_PRODUCT, 32);
         }
     }
 }
@@ -740,6 +903,38 @@ TEST(ScalarQuantizer, LloydMaxSimdBoundaryEncodeParity) {
     }
 }
 
+TEST(ScalarQuantizer, FourAndSixBitSimdDistancePathParity) {
+    const std::vector<faiss::SIMDLevel> levels =
+            available_sq_parity_simd_levels();
+    if (levels.empty()) {
+        GTEST_SKIP() << "No SIMD level available for 4-bit/6-bit parity tests";
+    }
+
+    for (faiss::SIMDLevel level : levels) {
+        for (auto metric : {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+            check_subbyte_codec_all_lanes(
+                    level, faiss::ScalarQuantizer::QT_4bit, 4, metric);
+            check_subbyte_codec_all_lanes(
+                    level, faiss::ScalarQuantizer::QT_4bit_uniform, 4, metric);
+            check_subbyte_codec_all_lanes(
+                    level, faiss::ScalarQuantizer::QT_6bit, 6, metric);
+            for (auto qtype :
+                 {faiss::ScalarQuantizer::QT_4bit,
+                  faiss::ScalarQuantizer::QT_6bit,
+                  faiss::ScalarQuantizer::QT_4bit_uniform}) {
+                for (size_t d : {8, 16, 24, 64, 128}) {
+                    SCOPED_TRACE(
+                            testing::Message()
+                            << faiss::to_string(level)
+                            << " qtype=" << static_cast<int>(qtype)
+                            << " metric=" << metric << " d=" << d);
+                    check_sq_distance_path_parity(level, qtype, metric, d);
+                }
+            }
+        }
+    }
+}
+
 // d = 24 and 72 are multiples of 8 but not 16: AVX512 falls back to AVX2.
 // From d = 384 the loops have four accumulators per code. d = 400 adds one
 // remainder block at AVX512 and two at AVX2. d = 456 falls back to AVX2 and
@@ -759,6 +954,10 @@ TEST(ScalarQuantizer, SQ8InnerProductSimdDistancePathParity) {
     }
 
     for (faiss::SIMDLevel level : levels) {
+        if (level == faiss::SIMDLevel::ARM_NEON) {
+            ScopedSIMDLevel scoped(level);
+            check_sq8_ip_overflow();
+        }
         for (size_t d : {8, 16, 24, 64, 72, 128, 384, 400, 456}) {
             SCOPED_TRACE(
                     testing::Message()
@@ -893,22 +1092,137 @@ TEST(ScalarQuantizer, Float16AccumulatorLoopParity) {
     } restore_flag;
     faiss::SIMDConfig::sq_avx512_4_accumulators = true;
     for (faiss::SIMDLevel level :
-         {faiss::SIMDLevel::AVX512, faiss::SIMDLevel::AVX2}) {
+         {faiss::SIMDLevel::AVX512,
+          faiss::SIMDLevel::AVX2,
+          faiss::SIMDLevel::ARM_NEON}) {
         if (!faiss::SIMDConfig::is_simd_level_available(level)) {
             continue;
         }
         for (auto qtype :
              {faiss::ScalarQuantizer::QT_fp16,
-              faiss::ScalarQuantizer::QT_bf16}) {
+              faiss::ScalarQuantizer::QT_bf16,
+              faiss::ScalarQuantizer::QT_8bit_uniform,
+              faiss::ScalarQuantizer::QT_8bit}) {
             for (auto metric :
                  {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
-                for (size_t d : {111, 120, 568}) {
+                for (size_t d : {16, 111, 120, 399, 568}) {
+                    if (d == 399 &&
+                        (level != faiss::SIMDLevel::AVX2 ||
+                         (qtype != faiss::ScalarQuantizer::QT_fp16 &&
+                          qtype != faiss::ScalarQuantizer::QT_bf16))) {
+                        continue;
+                    }
+                    if (level == faiss::SIMDLevel::ARM_NEON && d % 8 != 0) {
+                        continue;
+                    }
                     SCOPED_TRACE(
                             testing::Message()
                             << "level=" << static_cast<int>(level)
                             << " qtype=" << static_cast<int>(qtype)
                             << " metric=" << metric << " d=" << d);
                     check_sq_distance_path_parity(level, qtype, metric, d);
+                }
+            }
+        }
+    }
+}
+
+// Numeric parity alone does not catch a fallback to the scalar kernels.
+void expect_simd_dispatch(
+        faiss::SIMDLevel level,
+        faiss::ScalarQuantizer::QuantizerType qtype,
+        faiss::MetricType metric,
+        size_t d) {
+    using faiss::scalar_quantizer::sq_select_distance_computer;
+    using faiss::scalar_quantizer::sq_select_InvertedListScanner;
+    ScopedSIMDLevel scoped(level);
+    faiss::ScalarQuantizer sq(d, qtype);
+    sq.train(64, make_normalized_vectors(64, d).data());
+    std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> dc(
+            sq.get_distance_computer(metric));
+    std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> scalar_dc(
+            sq_select_distance_computer<faiss::SIMDLevel::NONE>(
+                    metric, qtype, d, sq.trained));
+    std::unique_ptr<faiss::InvertedListScanner> scanner(
+            sq.select_InvertedListScanner(
+                    metric, nullptr, false, nullptr, false));
+    std::unique_ptr<faiss::InvertedListScanner> scalar_scanner(
+            sq_select_InvertedListScanner<faiss::SIMDLevel::NONE>(
+                    qtype,
+                    metric,
+                    d,
+                    sq.code_size,
+                    sq.trained,
+                    nullptr,
+                    false,
+                    nullptr,
+                    false));
+    const auto* dc_raw = dc.get();
+    const auto* scalar_dc_raw = scalar_dc.get();
+    const auto* scanner_raw = scanner.get();
+    const auto* scalar_scanner_raw = scalar_scanner.get();
+    EXPECT_NE(typeid(*dc_raw), typeid(*scalar_dc_raw));
+    EXPECT_NE(typeid(*scanner_raw), typeid(*scalar_scanner_raw));
+}
+
+TEST(ScalarQuantizer, Float16AVX2AnyDimDispatch) {
+    if (!faiss::SIMDConfig::is_simd_level_available(faiss::SIMDLevel::AVX2)) {
+        GTEST_SKIP() << "AVX2 not available on this machine";
+    }
+    for (auto qtype :
+         {faiss::ScalarQuantizer::QT_fp16, faiss::ScalarQuantizer::QT_bf16}) {
+        SCOPED_TRACE(static_cast<int>(qtype));
+        expect_simd_dispatch(
+                faiss::SIMDLevel::AVX2, qtype, faiss::METRIC_L2, 111);
+    }
+}
+
+// The levels whose distance computers and scanners take any d.
+std::vector<faiss::SIMDLevel> any_dim_simd_levels() {
+    std::vector<faiss::SIMDLevel> levels;
+    for (faiss::SIMDLevel level :
+         {faiss::SIMDLevel::AVX2, faiss::SIMDLevel::ARM_NEON}) {
+        if (faiss::SIMDConfig::is_simd_level_available(level)) {
+            levels.push_back(level);
+        }
+    }
+    return levels;
+}
+
+// At these d, the SIMD loops end with a partial block. At AVX2, d = 401 has
+// four accumulators per code. QT_bf16 is in the BF16Dot tests and in
+// Float16AVX2AnyDimDispatch.
+TEST(ScalarQuantizer, AnyDimSimdDispatch) {
+    const std::vector<faiss::SIMDLevel> levels = any_dim_simd_levels();
+    if (levels.empty()) {
+        GTEST_SKIP() << "no SIMD level takes any d on this machine";
+    }
+    using SQ = faiss::ScalarQuantizer;
+    for (faiss::SIMDLevel level : levels) {
+        for (auto qtype :
+             {SQ::QT_8bit,
+              SQ::QT_6bit,
+              SQ::QT_4bit,
+              SQ::QT_8bit_uniform,
+              SQ::QT_4bit_uniform,
+              SQ::QT_fp16,
+              SQ::QT_8bit_direct,
+              SQ::QT_8bit_direct_signed,
+              SQ::QT_1bit_eden,
+              SQ::QT_2bit_eden,
+              SQ::QT_3bit_eden,
+              SQ::QT_4bit_eden,
+              SQ::QT_8bit_eden}) {
+            for (auto metric :
+                 {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+                for (size_t d : {1, 7, 13, 33, 100, 401}) {
+                    SCOPED_TRACE(
+                            testing::Message()
+                            << faiss::to_string(level)
+                            << " qtype=" << static_cast<int>(qtype)
+                            << " metric=" << metric << " d=" << d);
+                    check_sq_distance_path_parity(level, qtype, metric, d);
+                    expect_simd_dispatch(level, qtype, metric, d);
                 }
             }
         }
@@ -1014,5 +1328,180 @@ TEST(ScalarQuantizer, RVVZeroDimDistancePathParity) {
             EXPECT_FLOAT_EQ(scalar_dc->symmetric_dis(0, 1), 0.0f);
             EXPECT_FLOAT_EQ(simd_dc->symmetric_dis(0, 1), 0.0f);
         }
+    }
+}
+
+// The levels whose QT_bf16 distance computers round the query to bf16 and use
+// bf16 dot products. These distance computers take any d. The ARM_NEON one
+// exists only when the compiler targets the BF16 instructions.
+std::vector<faiss::SIMDLevel> bf16_dot_levels() {
+    std::vector<faiss::SIMDLevel> levels;
+    for (faiss::SIMDLevel level :
+         {faiss::SIMDLevel::ARM_SVE_BF16, faiss::SIMDLevel::AVX512_SPR}) {
+        if (faiss::SIMDConfig::is_simd_level_available(level)) {
+            levels.push_back(level);
+        }
+    }
+#if defined(__aarch64__) && defined(__ARM_FEATURE_BF16_VECTOR_ARITHMETIC)
+    levels.push_back(faiss::SIMDLevel::ARM_NEON);
+#endif
+    return levels;
+}
+
+const std::vector<size_t> kBF16DotDims =
+        {1, 7, 13, 24, 33, 64, 65, 100, 128, 257, 768};
+
+// Rounding a unit query to bf16 moves it by at most r = 2^-8. With
+// ||c|| <= 1 + r for the codes, that changes <q, c> by at most r (1 + r), and
+// ||q - c||^2 by at most 2 r (||q|| + ||c||) + r^2 = r (4 + 3 r).
+void check_bf16_dot_parity(faiss::SIMDLevel level) {
+    const float r = 1.0f / 256;
+    for (auto metric : {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+        const float bound =
+                metric == faiss::METRIC_L2 ? r * (4 + 3 * r) : r * (1 + r);
+        for (size_t d : kBF16DotDims) {
+            SCOPED_TRACE(
+                    testing::Message() << "metric=" << metric << " d=" << d);
+            check_sq_distance_path_parity(
+                    level,
+                    faiss::ScalarQuantizer::QT_bf16,
+                    metric,
+                    d,
+                    bound + 1e-5f);
+        }
+    }
+}
+
+// These distance computers keep a bf16 copy of the query, while the generic
+// ones read the float query on each call, so changing the float query after
+// set_query shows which one was selected.
+void check_bf16_dot_selected(faiss::SIMDLevel level) {
+    for (size_t d : kBF16DotDims) {
+        const std::vector<float> xb = make_normalized_vectors(2, d);
+        faiss::ScalarQuantizer sq(d, faiss::ScalarQuantizer::QT_bf16);
+        sq.train(2, xb.data());
+        std::vector<uint8_t> code(sq.code_size);
+        sq.compute_codes(xb.data(), code.data(), 1);
+
+        ScopedSIMDLevel scoped(level);
+        for (auto metric : {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+            SCOPED_TRACE(
+                    testing::Message() << "metric=" << metric << " d=" << d);
+            std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> dc(
+                    sq.get_distance_computer(metric));
+            std::unique_ptr<faiss::InvertedListScanner> scanner(
+                    sq.select_InvertedListScanner(
+                            metric, nullptr, false, nullptr, false));
+            ASSERT_NE(dc, nullptr);
+            ASSERT_NE(scanner, nullptr);
+
+            std::vector<float> xq(xb.begin() + d, xb.end());
+            dc->set_query(xq.data());
+            scanner->set_query(xq.data());
+            scanner->set_list(0, 0.0f);
+            const float dc_dis = dc->query_to_code(code.data());
+            const float scanner_dis = scanner->distance_to_code(code.data());
+            std::fill(xq.begin(), xq.end(), 0.0f);
+            EXPECT_EQ(dc_dis, dc->query_to_code(code.data()));
+            EXPECT_EQ(scanner_dis, scanner->distance_to_code(code.data()));
+        }
+    }
+}
+
+// End-to-end search. Without an ID selector, the scanner scores most codes
+// four at a time, and with one, one at a time, so both searches must return
+// the same results. Each query is a database vector, so it finds itself
+// first, at L2 distance 0.
+void check_bf16_dot_search(faiss::SIMDLevel level) {
+    ScopedSIMDLevel scoped(level);
+
+    const size_t d = 61;
+    const size_t nb = 257;
+    const size_t nq = 16;
+    const size_t k = 10;
+    const std::vector<float> xb = make_normalized_vectors(nb, d);
+    faiss::IDSelectorAll sel;
+    faiss::SearchParameters params;
+    params.sel = &sel;
+
+    for (auto metric : {faiss::METRIC_L2, faiss::METRIC_INNER_PRODUCT}) {
+        SCOPED_TRACE(testing::Message() << "metric=" << metric);
+        faiss::IndexScalarQuantizer index(
+                d, faiss::ScalarQuantizer::QT_bf16, metric);
+        index.train(nb, xb.data());
+        index.add(nb, xb.data());
+
+        std::vector<float> dis(nq * k), dis_sel(nq * k);
+        std::vector<faiss::idx_t> ids(nq * k), ids_sel(nq * k);
+        index.search(nq, xb.data(), k, dis.data(), ids.data());
+        index.search(nq, xb.data(), k, dis_sel.data(), ids_sel.data(), &params);
+        EXPECT_EQ(dis, dis_sel);
+        EXPECT_EQ(ids, ids_sel);
+        for (size_t q = 0; q < nq; q++) {
+            EXPECT_EQ(ids[q * k], static_cast<faiss::idx_t>(q));
+            if (metric == faiss::METRIC_L2) {
+                EXPECT_EQ(dis[q * k], 0.0f);
+            }
+        }
+    }
+}
+
+void check_at_bf16_dot_levels(void (*check)(faiss::SIMDLevel)) {
+    const std::vector<faiss::SIMDLevel> levels = bf16_dot_levels();
+    if (levels.empty()) {
+        GTEST_SKIP() << "no SIMD level uses BF16 dot products on this machine";
+    }
+    for (faiss::SIMDLevel level : levels) {
+        SCOPED_TRACE(testing::Message() << "level=" << static_cast<int>(level));
+        check(level);
+    }
+}
+
+TEST(ScalarQuantizer, BF16DotDistancePathParity) {
+    check_at_bf16_dot_levels(check_bf16_dot_parity);
+}
+
+TEST(ScalarQuantizer, BF16DotDispatchSelection) {
+    check_at_bf16_dot_levels(check_bf16_dot_selected);
+}
+
+TEST(ScalarQuantizer, BF16DotSearch) {
+    check_at_bf16_dot_levels(check_bf16_dot_search);
+}
+
+// The other quantizer types fall back from ARM_SVE_BF16 to ARM_NEON.
+TEST(ScalarQuantizer, SVEBF16OtherTypesUseNEON) {
+    if (!faiss::SIMDConfig::is_simd_level_available(
+                faiss::SIMDLevel::ARM_SVE_BF16)) {
+        GTEST_SKIP() << "ARM_SVE_BF16 not available on this machine";
+    }
+    const size_t d = 64;
+    const std::vector<float> xb = make_normalized_vectors(64, d);
+    for (auto qtype :
+         {faiss::ScalarQuantizer::QT_8bit,
+          faiss::ScalarQuantizer::QT_4bit,
+          faiss::ScalarQuantizer::QT_8bit_uniform,
+          faiss::ScalarQuantizer::QT_4bit_uniform,
+          faiss::ScalarQuantizer::QT_fp16,
+          faiss::ScalarQuantizer::QT_8bit_direct,
+          faiss::ScalarQuantizer::QT_6bit}) {
+        SCOPED_TRACE(static_cast<int>(qtype));
+        faiss::ScalarQuantizer sq(d, qtype);
+        sq.train(64, xb.data());
+        auto selected = [&](faiss::SIMDLevel level) {
+            ScopedSIMDLevel scoped(level);
+            std::unique_ptr<faiss::ScalarQuantizer::SQDistanceComputer> dc(
+                    sq.get_distance_computer(faiss::METRIC_L2));
+            std::unique_ptr<faiss::InvertedListScanner> scanner(
+                    sq.select_InvertedListScanner(
+                            faiss::METRIC_L2, nullptr, false, nullptr, false));
+            auto* dc_raw = dc.get();
+            auto* scanner_raw = scanner.get();
+            return std::string(typeid(*dc_raw).name()) + " " +
+                    typeid(*scanner_raw).name();
+        };
+        EXPECT_EQ(
+                selected(faiss::SIMDLevel::ARM_SVE_BF16),
+                selected(faiss::SIMDLevel::ARM_NEON));
     }
 }

@@ -93,7 +93,7 @@ void DirectMap::add_single_id(idx_t id, idx_t list_no, size_t offset) {
     }
 
     if (type == Array) {
-        assert(id == array.size());
+        assert(static_cast<size_t>(id) == array.size());
         if (list_no >= 0) {
             array.push_back(lo_build(list_no, offset));
         } else {
@@ -117,14 +117,17 @@ void DirectMap::check_can_add(const idx_t* ids) {
 DirectMapAdd::DirectMapAdd(
         DirectMap& direct_map_in,
         size_t n_in,
-        const idx_t* xids_in)
+        const idx_t* xids_in,
+        size_t ntotal_in)
         : direct_map(direct_map_in),
           type(direct_map_in.type),
+          ntotal(direct_map_in.type == DirectMap::Array
+                         ? direct_map_in.array.size()
+                         : ntotal_in),
           n(n_in),
           xids(xids_in) {
     if (type == DirectMap::Array) {
         FAISS_THROW_IF_NOT(xids == nullptr);
-        ntotal = direct_map.array.size();
         direct_map.array.resize(ntotal + n, -1);
     } else if (type == DirectMap::Hashtable) {
         // can't parallel update hashtable so use temp array

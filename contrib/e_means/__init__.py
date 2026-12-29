@@ -6,13 +6,18 @@
 """Explicit NumPy reference and lazily imported tensor E-means."""
 
 from .e_means import NumpyEmeans
+from .e_means_balanced_numpy import NumpyEmeansBalanced
 
 __all__ = [
     "Emeans",
     "NumpyEmeans",
+    "EmeansBalanced",
+    "NumpyEmeansBalanced",
     "QuantizedEmeans",
     "DistributedEmeans",
     "DistributedNumpyEmeans",
+    "DistributedEmeansBalanced",
+    "DistributedNumpyEmeansBalanced",
     "EmeansShardedCentroids",
     "EmeansShardedCentroidsIVF",
 ]
@@ -23,6 +28,10 @@ def __getattr__(name):
         from .e_means_torch import Emeans
 
         return Emeans
+    if name == "EmeansBalanced":
+        from .e_means_balanced import EmeansBalanced
+
+        return EmeansBalanced
     if name == "QuantizedEmeans":
         from .e_means_quantized import QuantizedEmeans
 
@@ -35,6 +44,10 @@ def __getattr__(name):
         from .e_means_distributed import DistributedNumpyEmeans
 
         return DistributedNumpyEmeans
+    if name in ("DistributedEmeansBalanced", "DistributedNumpyEmeansBalanced"):
+        from . import e_means_distributed
+
+        return getattr(e_means_distributed, name)
     if name == "EmeansShardedCentroids":
         from .sharded_centroids import EmeansShardedCentroids
 

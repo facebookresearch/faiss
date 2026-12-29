@@ -10,7 +10,8 @@
 #include <cstring>
 
 #include <faiss/impl/FaissAssert.h>
-#include <faiss/impl/platform_macros.h>
+#include <faiss/impl/pipnn/simd_kernels.h>
+#include <faiss/impl/simd_dispatch.h>
 #include <faiss/utils/bf16.h>
 #include <faiss/utils/random.h>
 
@@ -115,7 +116,7 @@ bool ReservoirRef::offer(int32_t id, uint16_t hash, uint16_t key) {
     return true;
 }
 
-Hyperplanes::Hyperplanes(int d, int m, int64_t seed) : d(d), m(m) {
+Hyperplanes::Hyperplanes(int d_in, int m_in, int64_t seed) : d(d_in), m(m_in) {
     FAISS_THROW_IF_NOT_FMT(d >= 1, "Hyperplanes: d must be >= 1, got %d", d);
     FAISS_THROW_IF_NOT_FMT(
             m >= 1 && m <= 16, "Hyperplanes: m must be in [1, 16], got %d", m);
@@ -130,19 +131,29 @@ Hyperplanes::Hyperplanes(int d, int m, int64_t seed) : d(d), m(m) {
     }
 }
 
-FAISS_NOINLINE void Hyperplanes::sketch(const float* x, float* out16) const {
-    // Local accumulators, j ascending: the result depends only on the values
-    // of x, never on its buffer, alignment or caller.
-    float acc[16] = {};
-    const float* h = ht.data();
-    for (int j = 0; j < d; j++) {
-        const float xj = x[j];
-        const float* hj = h + static_cast<size_t>(j) * 16;
-        for (int i = 0; i < 16; i++) {
-            acc[i] += xj * hj[i];
+template <>
+void sketch_rows<SIMDLevel::NONE>(
+        const float* const* X,
+        size_t n,
+        size_t d,
+        const float* ht,
+        float* out) {
+    for (size_t r = 0; r < n; r++) {
+        float acc[16] = {};
+        for (size_t j = 0; j < d; j++) {
+            for (int i = 0; i < 16; i++) {
+                acc[i] += X[r][j] * ht[j * 16 + i];
+            }
         }
+        std::memcpy(out + r * 16, acc, sizeof(acc));
     }
-    std::memcpy(out16, acc, sizeof(acc));
+}
+
+void Hyperplanes::sketch_rows(const float* const* X, size_t n, float* out)
+        const {
+    with_selected_simd_levels<kSimdLevels>([&]<SIMDLevel SL>() {
+        pipnn::sketch_rows<SL>(X, n, d, ht.data(), out);
+    });
 }
 
 uint16_t residual_hash(const float* sketch_p, const float* sketch_c, int m) {

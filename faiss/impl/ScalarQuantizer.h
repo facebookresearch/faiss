@@ -32,6 +32,9 @@ struct ScalarQuantizer : Quantizer {
         QT_fp16,
         QT_8bit_direct, ///< fast indexing of uint8s
         QT_6bit,        ///< 6 bits per component
+        /// The AVX512_SPR (d % 16 == 0) and ARM_SVE_BF16 distance computers
+        /// round the query to bf16, so their distances differ slightly from
+        /// those of the other SIMD levels. FAISS_SIMD_LEVEL pins the level.
         QT_bf16,
         QT_8bit_direct_signed, ///< fast indexing of signed int8s ranging from
                                ///< [-128 to 127]

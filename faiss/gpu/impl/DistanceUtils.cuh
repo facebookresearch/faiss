@@ -361,7 +361,11 @@ __global__ void incrementIndex(
         idx_t increment) {
     for (idx_t i = blockIdx.y; i < indices.getSize(0); i += gridDim.y) {
         for (auto j = threadIdx.x; j < k; j += blockDim.x) {
-            indices[i][idx_t(blockIdx.x) * k + j] += blockIdx.x * increment;
+            auto offset = idx_t(blockIdx.x) * k + j;
+            T index = indices[i][offset];
+            if (index >= 0) {
+                indices[i][offset] = index + blockIdx.x * increment;
+            }
         }
     }
 }

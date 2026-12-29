@@ -78,10 +78,10 @@ struct IVFFlatScanner : InvertedListScanner {
     using C = typename VectorDistance::C;
 
     IVFFlatScanner(
-            const VectorDistance& vd,
-            bool store_pairs,
-            const IDSelector* sel)
-            : InvertedListScanner(store_pairs, sel), vd(vd) {
+            const VectorDistance& vd_in,
+            bool store_pairs_in,
+            const IDSelector* sel_in)
+            : InvertedListScanner(store_pairs_in, sel_in), vd(vd_in) {
         keep_max = vd.is_similarity;
         code_size = vd.d * sizeof(float);
     }
@@ -91,8 +91,8 @@ struct IVFFlatScanner : InvertedListScanner {
         this->xi = query;
     }
 
-    void set_list(idx_t list_no, float /* coarse_dis */) override {
-        this->list_no = list_no;
+    void set_list(idx_t list_no_in, float /* coarse_dis */) override {
+        list_no = list_no_in;
     }
 
     float distance_to_code(const uint8_t* code) const final;
@@ -125,6 +125,9 @@ struct IndexIVFFlatDedup : IndexIVFFlat {
 
     /// Non-fp32 input is rejected for the same reason as train_encoded.
     void train_ex(idx_t n, const void* x, NumericType numeric_type) override;
+
+    /// also clears the duplicate id map
+    void reset() override;
 
     /// implemented for all IndexIVF* classes
     void add_with_ids(idx_t n, const float* x, const idx_t* xids) override;

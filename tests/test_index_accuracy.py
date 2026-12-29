@@ -76,7 +76,7 @@ class IndexAccuracy(unittest.TestCase):
         index.polysemous_training.n_iter = 50000
         index.polysemous_training.n_redo = 1
         res = ev.launch("normal PQ", index)
-        ev.evalres(res)
+        e_baseline = ev.evalres(res)
         index.search_type = faiss.IndexPQ.ST_polysemous
 
         index.polysemous_ht = int(M / 16.0 * 58)
@@ -84,15 +84,14 @@ class IndexAccuracy(unittest.TestCase):
         stats = faiss.cvar.indexPQ_stats
         stats.reset()
 
-        res = ev.launch("Polysemous ht=%d" % index.polysemous_ht, index)
-        ev.evalres(res)
+        # launch() would add the database a second time
+        res = index.search(ev.xq, ev.k)
+        e_polysemous = ev.evalres(res)
         # The randu dataset is difficult, so we are not too picky on
         # the results. Here we assert that we have < 10 % loss when
         # computing full PQ on fewer than 20% of the data.
         assert stats.n_hamming_pass < stats.ncode / 5
-        # Test disabled because difference is 0.17 on aarch64
-        # TODO check why???
-        # assert e_polysemous[10] > e_baseline[10] - 0.1
+        self.assertGreater(e_polysemous[10], e_baseline[10] - 0.1)
 
     def test_polysemous_OOM(self):
         """this used to cause OOM when training polysemous with large
@@ -344,10 +343,7 @@ class TestNNDescent(unittest.TestCase):
 
         K = 16
         index = faiss.IndexNNDescentFlat(d, K, metric)
-        index.nndescent.S = 10
-        index.nndescent.R = 32
-        index.nndescent.L = K + 20
-        index.nndescent.iter = 5
+        index.nndescent.max_rounds = 5
         index.verbose = False
 
         index.nndescent.search_L = search_L
@@ -500,6 +496,35 @@ class TestFlat1D(unittest.TestCase):
         new_D = new_D**2
         max_diff_D = np.abs(ref_D - new_D).max()
         assert max_diff_D < 1e-5
+
+    def test_remove_ids(self):
+        index = faiss.IndexFlat1D()
+        index.add(np.array([[3], [1], [4], [2], [5]], dtype="float32"))
+        self.assertEqual(index.remove_ids(np.array([1], dtype="int64")), 1)
+        self.assertEqual(index.ntotal, 4)
+        xq = np.array([[2.25]], dtype="float32")
+        D, I = index.search(xq, 4)
+        np.testing.assert_array_equal(I, [[2, 0, 1, 3]])
+        np.testing.assert_array_equal(D, [[0.25, 0.75, 1.75, 2.75]])
+        self.assertEqual(index.remove_ids(np.array([99], dtype="int64")), 0)
+        np.testing.assert_array_equal(index.search(xq, 4)[1], I)
+        self.assertEqual(index.remove_ids(np.arange(4, dtype="int64")), 4)
+        np.testing.assert_array_equal(index.search(xq, 4)[1], [[-1] * 4])
+
+    def test_remove_ids_manual_update(self):
+        index = faiss.IndexFlat1D(False)
+        index.add(np.array([[3], [1], [2]], dtype="float32"))
+        index.update_permutation()
+        self.assertEqual(index.remove_ids(np.array([1], dtype="int64")), 1)
+        xq = np.array([[2.25]], dtype="float32")
+        with self.assertRaisesRegex(RuntimeError, "Call update_permutation"):
+            index.search(xq, 2)
+        # Restoring the original size must not make a stale permutation valid.
+        index.add(np.array([[4]], dtype="float32"))
+        with self.assertRaisesRegex(RuntimeError, "Call update_permutation"):
+            index.search(xq, 3)
+        index.update_permutation()
+        np.testing.assert_array_equal(index.search(xq, 3)[1], [[1, 0, 2]])
 
     def test_size_0(self):
         index = faiss.IndexFlat1D()

@@ -46,6 +46,18 @@ class TestHNSW(unittest.TestCase):
 
         check_io_and_clone(index, self.xq, Dhnsw, Ihnsw)
 
+    def test_untrained_hnsw_sq_ip_search(self):
+        for d in (8, 16):
+            with self.subTest(d=d):
+                index = faiss.IndexHNSWSQ(
+                    d,
+                    faiss.ScalarQuantizer.QT_8bit,
+                    16,
+                    faiss.METRIC_INNER_PRODUCT,
+                )
+                _, labels = index.search(np.ones((1, d), dtype=np.float32), 1)
+                np.testing.assert_array_equal(labels, [[-1]])
+
     def test_deterministic_build(self):
         # nb must be large enough that the batch-size cap (2% of n) exceeds
         # the >100 threshold gating the parallel build region; otherwise the
@@ -218,6 +230,7 @@ class TestHNSW(unittest.TestCase):
         )
         self.assertEqual(index2.storage, None)
         self.assertRaises(RuntimeError, index2.search, self.xb, 1)
+        self.assertRaises(RuntimeError, index2.reconstruct, 0)
 
         # make sure we can store an index with empty storage
         faiss.deserialize_index(faiss.serialize_index(index2))
@@ -490,6 +503,26 @@ class TestNSG(unittest.TestCase):
         knn_graph[:100, 5] = -111
         self.subtest_build(knn_graph, 480, faiss.METRIC_INNER_PRODUCT)
 
+    def test_small(self):
+        """fewer vectors than the search paths L and search_L"""
+        xb, k = self.xb[:50], 60
+        index = faiss.IndexNSGFlat(xb.shape[1], 32)
+        index.GK = self.GK
+        index.add(xb)
+        index.nsg.search_L = 100
+        D, I = index.search(xb, k)
+        Dref, Iref = faiss.knn(xb, xb, len(xb))
+        np.testing.assert_array_equal(I[:, : len(xb)], Iref)
+        np.testing.assert_allclose(D[:, : len(xb)], Dref, atol=1e-5)
+        self.assertTrue(np.all(I[:, len(xb) :] == -1))
+
+    def test_no_free_link(self):
+        """copies of a few vectors use all links: used to loop forever"""
+        index = faiss.IndexNSGFlat(self.xb.shape[1], 4)
+        index.GK = 16
+        with self.assertRaisesRegex(RuntimeError, "Use a larger R"):
+            index.add(np.repeat(self.xb[:4], 50, axis=0))
+
     def test_reset(self):
         d = self.xq.shape[1]
 
@@ -652,22 +685,20 @@ class TestNNDescent(unittest.TestCase):
 
 
 class TestNNDescentGenRandom(unittest.TestCase):
-    """Regression tests for gen_random edge cases in NNDescent."""
+    """Regression tests for the random initial nodes of the search."""
 
-    def test_search_L_equals_ntotal(self):
-        """gen_random(size, N) crashed with division by zero when size == N,
-        which search() reaches when search_L >= ntotal."""
+    def test_search_more_than_ntotal(self):
+        """returns all vectors, then -1"""
         d = 32
-        nb = 200  # just above NUM_EVAL_POINTS=100
+        nb = 200
         xb = np.random.default_rng(42).random((nb, d)).astype("float32")
         xq = np.random.default_rng(43).random((10, d)).astype("float32")
 
         index = faiss.IndexNNDescentFlat(d, 32)
-        index.nndescent.search_L = nb  # triggers gen_random(size=nb, N=nb)
-        index.train(xb)
         index.add(xb)
-
-        index.search(xq, k=1)
+        _, I = index.search(xq, nb + 1)
+        np.testing.assert_array_equal(np.sort(I[:, :nb]), [np.arange(nb)] * 10)
+        np.testing.assert_array_equal(I[:, nb], -1)
 
 
 class TestNNDescentKNNG(unittest.TestCase):
@@ -686,14 +717,11 @@ class TestNNDescentKNNG(unittest.TestCase):
         knn = knn[:, 1:]
 
         index = faiss.IndexNNDescentFlat(d, K, metric)
-        index.nndescent.S = 10
-        index.nndescent.R = 32
-        index.nndescent.L = K + 20
-        index.nndescent.iter = 5
+        index.nndescent.max_rounds = 5
         index.verbose = True
 
         index.add(xb)
-        graph = index.nndescent.final_graph
+        graph = index.nndescent.ids
         graph = faiss.vector_to_array(graph)
         graph = graph.reshape(nb, K)
 
@@ -708,18 +736,15 @@ class TestNNDescentKNNG(unittest.TestCase):
         self.assertGreater(recall, 0.99)
 
     def test_small_nndescent(self):
-        """building a too small graph used to crash, make sure it raises
-        an exception instead.
-        TODO: build the exact knn graph for small cases
-        """
-        d = 32
-        K = 10
-        index = faiss.IndexNNDescentFlat(d, K, faiss.METRIC_L2)
-        index.nndescent.S = 10
-        index.nndescent.R = 32
-        index.nndescent.L = K + 20
-        index.nndescent.iter = 5
-        index.verbose = True
-
-        xb = np.zeros((78, d), dtype="float32")
-        self.assertRaises(RuntimeError, index.add, xb)
+        d, K = 32, 10
+        xb = np.random.default_rng(1).random((78, d), dtype="float32")
+        index = faiss.IndexNNDescentFlat(d, K)
+        with self.assertRaisesRegex(RuntimeError, "need more than K"):
+            index.add(xb[:K])
+        # the rejected vectors are not in the storage
+        index.add(xb)
+        _, gt = faiss.knn(xb, xb, K + 1)
+        graph = faiss.vector_to_array(index.nndescent.ids)
+        np.testing.assert_array_equal(
+            np.sort(graph.reshape(-1, K)), np.sort(gt[:, 1:])
+        )

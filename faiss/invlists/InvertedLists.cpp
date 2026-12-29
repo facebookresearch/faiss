@@ -26,6 +26,14 @@ InvertedLists::InvertedLists(size_t nlist_, size_t code_size_)
 
 InvertedLists::~InvertedLists() {}
 
+InvertedListsIterator* InvertedLists::get_iterator_for_scan(
+        size_t list_no,
+        void* inverted_list_context) const {
+    std::unique_ptr<InvertedListsIterator> it(
+            get_iterator(list_no, inverted_list_context));
+    return it->is_available() ? it.release() : nullptr;
+}
+
 idx_t InvertedLists::get_single_id(size_t list_no, size_t offset) const {
     assert(offset < list_size(list_no));
     const idx_t* ids = get_ids(list_no);
@@ -298,23 +306,24 @@ size_t ArrayInvertedLists::add_entries(
 }
 
 size_t ArrayInvertedLists::list_size(size_t list_no) const {
-    assert(list_no < nlist);
+    FAISS_THROW_IF_NOT(list_no < nlist);
     return ids[list_no].size();
 }
 
 bool ArrayInvertedLists::is_empty(size_t list_no, void* inverted_list_context)
         const {
     FAISS_THROW_IF_NOT(inverted_list_context == nullptr);
+    FAISS_THROW_IF_NOT(list_no < nlist);
     return ids[list_no].size() == 0;
 }
 
 const uint8_t* ArrayInvertedLists::get_codes(size_t list_no) const {
-    assert(list_no < nlist);
+    FAISS_THROW_IF_NOT(list_no < nlist);
     return codes[list_no].data();
 }
 
 const idx_t* ArrayInvertedLists::get_ids(size_t list_no) const {
-    assert(list_no < nlist);
+    FAISS_THROW_IF_NOT(list_no < nlist);
     return ids[list_no].data();
 }
 
@@ -931,10 +940,12 @@ void StopWordsInvertedLists::prefetch_lists(const idx_t* list_nos, int nlist_in)
  * CappedInvertedLists implementation
  ******************************************/
 
-CappedInvertedLists::CappedInvertedLists(InvertedLists* il0, size_t maxsize)
-        : InvertedLists(il0->nlist, il0->code_size),
-          il0(il0),
-          maxsize(maxsize) {}
+CappedInvertedLists::CappedInvertedLists(
+        InvertedLists* il0_in,
+        size_t maxsize_in)
+        : InvertedLists(il0_in->nlist, il0_in->code_size),
+          il0(il0_in),
+          maxsize(maxsize_in) {}
 
 size_t CappedInvertedLists::list_size(size_t list_no) const {
     size_t sz = il0->list_size(list_no);
@@ -974,9 +985,9 @@ const uint8_t* CappedInvertedLists::get_single_code(
     return il0->get_single_code(list_no, offset);
 }
 
-void CappedInvertedLists::prefetch_lists(const idx_t* list_nos, int nlist)
+void CappedInvertedLists::prefetch_lists(const idx_t* list_nos, int nlist_in)
         const {
-    il0->prefetch_lists(list_nos, nlist);
+    il0->prefetch_lists(list_nos, nlist_in);
 }
 
 size_t CappedInvertedLists::add_entries(

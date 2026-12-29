@@ -228,6 +228,52 @@ TEST(RaBitQBatchEstimates, Q4KernelUnalignedTailsMatchByteReference) {
     }
 }
 
+TEST(RaBitQBatchEstimates, XorKernelMatchesByteReference) {
+    RestoreSIMD restore;
+    std::mt19937 rng(7);
+    for (size_t qb = 1; qb <= 8; ++qb) {
+        for (size_t size : {0, 1, 9, 63, 64, 65, 193, 256}) {
+            std::vector<uint8_t> query(1 + qb * size);
+            std::vector<uint8_t> storage[4];
+            for (auto& v : query) {
+                v = rng();
+            }
+            const uint8_t* codes[4];
+            for (int i = 0; i < 4; ++i) {
+                storage[i].resize(i + 1 + size);
+                for (auto& v : storage[i]) {
+                    v = rng();
+                }
+                codes[i] = storage[i].data() + i + 1;
+            }
+            for (auto level : available_levels()) {
+                faiss::SIMDConfig::set_level(level);
+                uint64_t results[4];
+                faiss::with_selected_simd_levels<
+                        faiss::AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT>(
+                        [&]<faiss::SIMDLevel SL>() {
+                            faiss::rabitq::bitwise_xor_batch_4<SL>(
+                                    query.data() + 1, codes, size, qb, results);
+                        });
+                for (int i = 0; i < 4; ++i) {
+                    uint64_t dot = 0;
+                    for (size_t j = 0; j < size; ++j) {
+                        for (size_t plane = 0; plane < qb; ++plane) {
+                            const uint8_t x =
+                                    codes[i][j] ^ query[1 + plane * size + j];
+                            for (int bit = 0; bit < 8; ++bit) {
+                                dot += uint64_t((x >> bit) & 1) << plane;
+                            }
+                        }
+                    }
+                    EXPECT_EQ(results[i], dot)
+                            << "qb=" << qb << " size=" << size;
+                }
+            }
+        }
+    }
+}
+
 TEST(RaBitQBatchEstimates, MultiBitKernelsMatchIndependentReference) {
     RestoreSIMD restore;
     std::mt19937 rng(31415);

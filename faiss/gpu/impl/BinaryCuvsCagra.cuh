@@ -115,10 +115,10 @@ class BinaryCuvsCagra {
     /// Parameters to build CAGRA graph using NN Descent
     size_t nn_descent_niter_ = 20;
 
+    using CuvsIndex = CuvsCagraIndex<uint8_t>;
+
     /// Instance of trained cuVS CAGRA index
-    std::shared_ptr<
-            cuvs::neighbors::cagra::device_padded_index<uint8_t, uint32_t>>
-            cuvs_index{nullptr};
+    std::shared_ptr<CuvsIndex> cuvs_index{nullptr};
 };
 
 } // namespace gpu

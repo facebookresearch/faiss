@@ -295,7 +295,7 @@ TEST(OMPExceptionSafety, nndescent_search) {
 
     IndexNNDescent index(storage.get(), 4);
     index.ntotal = 1;
-    // has_built defaults to false, so nndescent.search() will throw.
+    // the graph is not built, so nndescent.search() will throw.
 
     std::vector<float> xq(d, 0.0f);
     std::vector<float> distances(1);

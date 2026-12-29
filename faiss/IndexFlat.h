@@ -226,11 +226,13 @@ struct IndexFlat1D : IndexFlatL2 {
 
     explicit IndexFlat1D(bool continuous_update = true);
 
-    /// if not continuous_update, call this between the last add and
-    /// the first search
+    /// if not continuous_update, call this after adding or removing vectors
+    /// and before searching
     void update_permutation();
 
     void add(idx_t n, const float* x) override;
+
+    size_t remove_ids(const IDSelector& sel) override;
 
     void reset() override;
 
