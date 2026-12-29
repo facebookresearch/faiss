@@ -118,6 +118,18 @@ class TestRemove(unittest.TestCase):
         xb2 = xb2.view("float32").reshape(5, 5)
         np.testing.assert_array_equal(xb2[:, 0], xb[np.arange(5) * 2 + 1, 0])
 
+    def test_reset_id_map2(self):
+        index = faiss.IndexIDMap2(faiss.IndexFlatL2(2))
+        x = np.array([[1, 2]], dtype="float32")
+        index.add_with_ids(x, np.array([42], dtype="int64"))
+        index.reset()
+        index.check_consistency()
+        index.add_with_ids(x, np.array([43], dtype="int64"))
+        index.check_consistency()
+        np.testing.assert_array_equal(index.reconstruct(43), x[0])
+        with self.assertRaises(RuntimeError):
+            index.reconstruct(42)
+
     def test_remove_id_map(self):
         sub_index = faiss.IndexFlat(5)
         xb = np.zeros((10, 5), dtype="float32")
