@@ -339,6 +339,33 @@ class TestOperatingPoints(unittest.TestCase):
         keys = [k for k, _, _ in op.operating_points]
         self.assertEqual(keys, ["B"])
 
+    def sample(self, sizes, n_autotune, rs=None):
+        op = evaluation.OperatingPointsWithRanges()
+        for i, n in enumerate(sizes):
+            op.add_range(f"p{i}", list(range(n)))
+        return op.sample_experiments(n_autotune, rs=rs)
+
+    def test_sample_experiments_max_size(self):
+        exps = self.sample([4, 3], 5)
+        self.assertEqual(len(exps), 5)
+        self.assertEqual(exps[:2], [0, 11])
+        self.assertEqual(len(set(exps)), 5)
+        self.assertTrue(all(0 <= cno < 12 for cno in exps))
+
+    def test_sample_experiments_all(self):
+        self.assertEqual(sorted(self.sample([4, 3], 0)), list(range(12)))
+
+    def test_sample_experiments_rs(self):
+        exps = [
+            self.sample([4, 3, 5], 10, np.random.RandomState(seed))
+            for seed in (1, 1, 2)
+        ]
+        self.assertEqual(exps[0], exps[1])
+        self.assertNotEqual(exps[0], exps[2])
+
+    def test_sample_experiments_single(self):
+        self.assertEqual(self.sample([1], 0), [0])
+
 
 class TestPreassigned(unittest.TestCase):
 

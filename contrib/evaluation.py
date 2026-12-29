@@ -389,13 +389,18 @@ class OperatingPointsWithRanges(OperatingPoints):
     def num_experiments(self):
         return int(np.prod([len(values) for name, values in self.ranges]))
 
-    def sample_experiments(self, n_autotune, rs=np.random):
+    def sample_experiments(self, n_autotune, rs=None):
         """sample a set of experiments of max size n_autotune
-        (run all experiments in random order if n_autotune is 0)
+        (run all experiments in random order if n_autotune is 0).
+        The first and last experiments are always included. rs is the
+        np.random.RandomState to sample with (default: seeded with 123)
         """
         assert n_autotune == 0 or n_autotune >= 2
         totex = self.num_experiments()
-        rs = np.random.RandomState(123)
+        if totex == 1:
+            return [0]
+        if rs is None:
+            rs = np.random.RandomState(123)
         if n_autotune == 0 or totex < n_autotune:
             experiments = rs.permutation(totex - 2)
         else:

@@ -572,7 +572,7 @@ def main():
         raise RuntimeError()
 
     totex = op.num_experiments()
-    experiments = op.sample_experiments()
+    experiments = op.sample_experiments(args.n_autotune)
     print(f"total nb experiments {totex}, running {len(experiments)}")
 
     print("perform search")
