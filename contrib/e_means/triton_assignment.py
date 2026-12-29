@@ -2306,7 +2306,7 @@ def _closing_partials_kernel(x, stride_x, stride_inner, index, starts, offsets, 
                              CAST: tl.constexpr, UNIT_INNER: tl.constexpr):
     # Piece p of centroid c: its sorted rows in [max(start, s * PIECE), min(end, (s + 1) * PIECE)),
     # summed in FP64 in index order, split at a multiple of ``step`` if one falls inside.
-    p = tl.program_id(0)
+    p = tl.program_id(0).to(tl.int64)
     if p < tl.load(offsets + k):
         c = tl.load(owner + p)
         start = tl.load(starts + c)
@@ -2350,7 +2350,7 @@ def _closing_flush_kernel(starts, offsets, left, right, sums, stride_s, counts, 
     # Centroid c: its piece partials in order, flushed into the sums at every
     # multiple of ``step`` sorted positions, as a per-segment loop over blocks of
     # ``step`` rows does.
-    c = tl.program_id(0)
+    c = tl.program_id(0).to(tl.int64)
     start = tl.load(starts + c)
     end = tl.load(starts + c + 1)
     if start < end:
