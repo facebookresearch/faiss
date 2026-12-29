@@ -8,21 +8,16 @@
 #include <faiss/Emeans.h>
 
 #include <algorithm>
-#include <bit>
 #include <cmath>
 #include <cstdio>
-#include <cstring>
-#include <limits>
 #include <numbers>
 #include <numeric>
-#include <unordered_map>
 
 #include <faiss/impl/AuxIndexStructures.h>
-#include <faiss/impl/ClusteringHelpers.h>
+#include <faiss/impl/EmeansHelpers.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/utils/distances.h>
 #include <faiss/utils/random.h>
-#include <faiss/utils/utils.h>
 
 namespace faiss {
 
@@ -30,86 +25,16 @@ namespace {
 
 // Constants of the Python version (faiss/contrib/e_means).
 constexpr double kAlphaMinFactor = 0.1;
-constexpr size_t kCheckUnusedEvery = 5;
-constexpr size_t kFloat32CountLimit = size_t(1) << 24;
-constexpr float kInitUsage = 1.0f / 65536;
 constexpr double kRemovalThreshold = 0.3;
 constexpr double kSplitGain = 2.0 / std::numbers::pi;
-constexpr int kAutoQualityMaxD = 16;
-constexpr size_t kAssignmentChunkSize = 65536;
-// (C_B, b_k, b_n, b_T) of B = C_B k^b_k n^b_n nepochs^b_T
-constexpr double kThroughputLaw[4] = {0.014486, -0.023788, 1.028066, 0.900220};
-constexpr double kQualityLaw[4] = {0.00181075, -0.023788, 1.028066, 0.900220};
-// (C_a, a_k, a_B, a_n, a_T) of alpha0 = C_a k^a_k B^a_B n^a_n nepochs^a_T
-constexpr double kAlphaLaw[5] = {1.1171, -0.5596, 0.9644, -0.4310, -0.1379};
 
 /*********************************************************
  * Recipe
  *********************************************************/
 
-/// nearest power of two in log scale, at least 1
-size_t round_power_of_two(double value) {
-    if (value <= 1) {
-        return 1;
-    }
-    const size_t low = std::bit_floor(size_t(value));
-    return value * value < 2.0 * low * low ? low : 2 * low;
-}
-
-double step_law(size_t n, size_t k, double nepochs, size_t batch_size) {
-    const double* c = kAlphaLaw;
-    const double alpha0 = c[0] * std::pow(double(k), c[1]) *
-            std::pow(double(batch_size), c[2]) * std::pow(double(n), c[3]) *
-            std::pow(nepochs, c[4]);
-    return std::clamp(alpha0, 1e-4, 1.0);
-}
-
-std::vector<size_t> epoch_rows(size_t n, double nepochs) {
-    const double whole = std::floor(nepochs);
-    const size_t remainder = size_t(std::nearbyint((nepochs - whole) * n));
-    if (whole == 0) {
-        return {remainder};
-    }
-    std::vector<size_t> rows(size_t(whole) - 1, n);
-    if (remainder) {
-        rows.push_back(remainder);
-    }
-    rows.push_back(n);
-    return rows;
-}
-
 double scheduled_alpha(double alpha0, size_t step, size_t total_steps) {
-    const double fraction = double(step) / total_steps;
-    const double cosine = 0.5 * (1.0 + std::cos(std::numbers::pi * fraction));
+    const double cosine = detail::cosine_decay(step, total_steps);
     return alpha0 * (kAlphaMinFactor + (1.0 - kAlphaMinFactor) * cosine);
-}
-
-EmeansRecipe make_recipe(
-        const EmeansParameters& p,
-        size_t n,
-        size_t k,
-        size_t d) {
-    EmeansRecipe r;
-    if (p.batch_size == 0) {
-        const bool quality = p.batch_law == EmeansBatchLaw::QUALITY ||
-                (p.batch_law == EmeansBatchLaw::AUTO && d <= kAutoQualityMaxD);
-        const double* c = quality ? kQualityLaw : kThroughputLaw;
-        const double raw = c[0] * std::pow(double(k), c[1]) *
-                std::pow(double(n), c[2]) * std::pow(p.nepochs, c[3]);
-        size_t batch = round_power_of_two(std::min(raw, double(n)));
-        // the two fitted recipes cap the batch differently
-        batch = std::min(batch, quality ? n / 2 : round_power_of_two(n / 2.0));
-        r.batch_size = std::max<size_t>(1, batch);
-    } else {
-        r.batch_size = std::min(p.batch_size, n);
-    }
-    r.alpha0 =
-            p.alpha0 > 0 ? p.alpha0 : step_law(n, k, p.nepochs, r.batch_size);
-    r.epoch_rows = epoch_rows(n, p.nepochs);
-    for (size_t rows : r.epoch_rows) {
-        r.total_steps += (rows + r.batch_size - 1) / r.batch_size;
-    }
-    return r;
 }
 
 /*********************************************************
@@ -240,9 +165,10 @@ Splits choose_removal_splits(const Emeans& em) {
 /// revive light clusters by splitting mass-sampled donors
 Splits choose_mass_splits(Emeans& em) {
     const size_t k = em.k;
-    const float threshold =
-            std::accumulate(em.usage.begin(), em.usage.end(), 0.0) *
-            em.unused_threshold / k;
+    const float threshold = detail::mass_threshold(
+            std::accumulate(em.usage.begin(), em.usage.end(), 0.0),
+            em.unused_threshold,
+            k);
     std::vector<int64_t> unused, donors;
     for (size_t j = 0; j < k; j++) {
         if (em.usage[j] < threshold) {
@@ -251,22 +177,7 @@ Splits choose_mass_splits(Emeans& em) {
             donors.push_back(j);
         }
     }
-    const size_t nsplit = std::min(unused.size(), donors.size());
-    if (nsplit == 0) {
-        return {};
-    }
-    // Gumbel top-k: sampling without replacement
-    std::vector<double> keys(k);
-    for (size_t j = 0; j < k; j++) {
-        // uniform in (0, 1), both ends excluded
-        const double u = (em.split_rng.rand_int() + 0.5) / 0x1p31;
-        keys[j] = std::log(em.usage[j]) - std::log(-std::log(u));
-    }
-    std::partial_sort(
-            donors.begin(),
-            donors.begin() + nsplit,
-            donors.end(),
-            [&](int64_t a, int64_t b) { return keys[a] > keys[b]; });
+    const size_t nsplit = em.draw_donors(donors, unused.size());
     donors.resize(nsplit);
     unused.resize(nsplit);
     return {donors, unused};
@@ -317,70 +228,6 @@ void apply_splits(Emeans& em, const Splits& s) {
 }
 
 /*********************************************************
- * Row source (Float32, Float16, or codec-encoded, with optional subset)
- *********************************************************/
-
-struct RowSource {
-    size_t d = 0;
-    size_t line_size = 0;
-    const uint8_t* base = nullptr;
-    bool fp16 = false;
-    const Index* codec = nullptr;
-    const int* subset = nullptr;
-    size_t decode_block_size = 0;
-
-    size_t physical_row(int64_t i) const {
-        return subset ? static_cast<size_t>(subset[i]) : static_cast<size_t>(i);
-    }
-
-    const float* raw_f32() const {
-        return (!codec && !fp16) ? reinterpret_cast<const float*>(base)
-                                 : nullptr;
-    }
-
-    template <class Id>
-    void gather(
-            const Id* ids,
-            size_t m,
-            float* out,
-            std::vector<uint8_t>& code_scratch) const {
-        if (m == 0) {
-            return;
-        }
-        if (codec) {
-            const size_t blk = std::min(m, decode_block_size);
-            FAISS_THROW_IF_NOT_MSG(
-                    blk <= std::numeric_limits<size_t>::max() / line_size,
-                    "encoded decode block byte size overflow");
-            code_scratch.resize(blk * line_size);
-            for (size_t b0 = 0; b0 < m; b0 += blk) {
-                const size_t mb = std::min(blk, m - b0);
-                for (size_t r = 0; r < mb; r++) {
-                    std::memcpy(
-                            code_scratch.data() + r * line_size,
-                            base + physical_row(ids[b0 + r]) * line_size,
-                            line_size);
-                }
-                codec->sa_decode(
-                        static_cast<idx_t>(mb),
-                        code_scratch.data(),
-                        out + b0 * d);
-            }
-        } else if (fp16) {
-            const uint16_t* x16 = reinterpret_cast<const uint16_t*>(base);
-            for (size_t r = 0; r < m; r++) {
-                fp16_to_fp32(d, x16 + physical_row(ids[r]) * d, out + r * d);
-            }
-        } else {
-            const float* xf = reinterpret_cast<const float*>(base);
-            for (size_t r = 0; r < m; r++) {
-                std::copy_n(xf + physical_row(ids[r]) * d, d, out + r * d);
-            }
-        }
-    }
-};
-
-/*********************************************************
  * Closing handover (train() with captured labels and cost-based revival)
  *********************************************************/
 
@@ -390,7 +237,7 @@ struct RowSource {
  * relabelled. */
 std::vector<bool> hand_over_rows(
         const Emeans& em,
-        const RowSource& src,
+        const detail::EmeansRowSource& src,
         const std::vector<int>& order,
         std::vector<int64_t>& labels,
         const std::vector<int32_t>& second_labels,
@@ -411,7 +258,7 @@ std::vector<bool> hand_over_rows(
             search.push_back(i);
         }
     }
-    const size_t d = em.d, chunk = kAssignmentChunkSize;
+    const size_t d = em.d, chunk = detail::kEmeansChunkSize;
     std::vector<float> dis;
     std::vector<int64_t> lab;
     for (size_t begin = 0; begin < search.size(); begin += chunk) {
@@ -450,7 +297,7 @@ double l2sqr(size_t d, const float* a, const float* b) {
  * every centroid whose rows changed. */
 void close_split_centroids(
         Emeans& em,
-        const RowSource& src,
+        const detail::EmeansRowSource& src,
         const std::vector<int>& order,
         std::vector<int64_t>& labels,
         const std::vector<bool>& stale,
@@ -533,7 +380,7 @@ void close_split_centroids(
         return;
     }
 
-    const size_t chunk = kAssignmentChunkSize;
+    const size_t chunk = detail::kEmeansChunkSize;
     std::vector<int64_t> chunk_ids;
     std::vector<int64_t> chunk_child;
     chunk_ids.reserve(std::min(chunk, order.size()));
@@ -573,9 +420,7 @@ void close_split_centroids(
 
 void start_epoch(Emeans& em) {
     em.epoch_rows_done = 0;
-    em.splits_before = em.n_splits;
-    em.pass_counts.assign(em.k, 0);
-    em.objective = 0;
+    em.start_pass();
     const bool last = em.epoch + 1 == em.recipe.epoch_rows.size();
     em.pass_sums.assign(last ? em.k * em.d : 0, 0);
 }
@@ -589,6 +434,21 @@ size_t pass_rows(const Emeans& em) {
 
 size_t next_batch_size(const Emeans& em) {
     return std::min(em.recipe.batch_size, pass_rows(em) - em.epoch_rows_done);
+}
+
+void accumulate_wide_sums(
+        Emeans& em,
+        size_t m,
+        const float* x,
+        const int64_t* labels) {
+    const size_t d = em.d;
+    for (size_t i = 0; i < m; i++) {
+        double* row = em.wide_stats.data() + labels[i] * (d + 1);
+        for (size_t t = 0; t < d; t++) {
+            row[t] += x[i * d + t];
+        }
+        row[d] += 1;
+    }
 }
 
 void accumulate_chunk(
@@ -612,10 +472,9 @@ void accumulate_chunk(
             lab,
             cost ? second.data() : nullptr,
             second_labels);
+    detail::check_found(m, lab);
     double obj = 0;
     for (size_t i = 0; i < m; i++) {
-        FAISS_THROW_IF_MSG(
-                lab[i] < 0, "input contains NaN, Inf or overflowing values");
         obj += dis[i];
     }
     if (!em.removal_stats.empty()) {
@@ -641,13 +500,7 @@ void accumulate_chunk(
         accumulate_cluster_sums(d, m, k, x, lab, em.batch_stats.data());
         return;
     }
-    for (size_t i = 0; i < m; i++) {
-        double* row = em.wide_stats.data() + lab[i] * (d + 1);
-        for (size_t t = 0; t < d; t++) {
-            row[t] += x[i * d + t];
-        }
-        row[d] += 1;
-    }
+    accumulate_wide_sums(em, m, x, lab);
 }
 
 /// accumulate() with optional second-nearest labels for the handover
@@ -666,10 +519,10 @@ void accumulate_rows(
     if (em.pending_rows == 0) {
         std::fill(em.batch_stats.begin(), em.batch_stats.end(), 0.0f);
         em.batch_objective = 0;
-        em.wide_stats.assign(
-                target > kFloat32CountLimit ? em.k * (em.d + 1) : 0, 0);
+        const bool wide = target > detail::kEmeansFloat32CountLimit;
+        em.wide_stats.assign(wide ? em.k * (em.d + 1) : 0, 0);
     }
-    const size_t chunk = kAssignmentChunkSize, d = em.d;
+    const size_t chunk = detail::kEmeansChunkSize, d = em.d;
     for (size_t begin = 0; begin < m; begin += chunk) {
         const size_t mi = std::min(chunk, m - begin);
         accumulate_chunk(
@@ -682,6 +535,31 @@ void accumulate_rows(
     }
 }
 
+/// EMAs of U and R: every row decays, then adds its batch sums (U: touched
+/// rows only)
+void update_removal_stats(Emeans& em, float alpha_f, float decay_f) {
+    const size_t k = em.k, d = em.d;
+    std::vector<int64_t> touched;
+    for (size_t j = 0; j < k; j++) {
+        float* u = em.removal_stats.data() + j * (d + 1);
+        for (size_t t = 0; t <= d; t++) {
+            u[t] *= decay_f;
+        }
+        u[d] += alpha_f * em.batch_removal[j * (d + 1) + d];
+        if (em.batch_stats[j * (d + 1) + d] != 0) {
+            touched.push_back(j);
+        }
+    }
+    update_removal_axes(
+            d,
+            touched.size(),
+            touched.data(),
+            alpha_f,
+            em.batch_removal.data(),
+            em.removal_stats.data(),
+            em.axes.data());
+}
+
 /// EMA update of the masses, centroids and removal statistics, and the pass
 /// totals.
 void apply_statistics(Emeans& em, double alpha) {
@@ -690,27 +568,7 @@ void apply_statistics(Emeans& em, double alpha) {
     const float alpha_f = alpha, decay_f = decay;
     const float* stats = em.batch_stats.data();
     if (!em.removal_stats.empty()) {
-        // EMAs of U and R: every row decays, then adds its batch sums (U:
-        // touched rows only)
-        std::vector<int64_t> touched;
-        for (size_t j = 0; j < k; j++) {
-            float* u = em.removal_stats.data() + j * (d + 1);
-            for (size_t t = 0; t <= d; t++) {
-                u[t] *= decay_f;
-            }
-            u[d] += alpha_f * em.batch_removal[j * (d + 1) + d];
-            if (stats[j * (d + 1) + d] != 0) {
-                touched.push_back(j);
-            }
-        }
-        update_removal_axes(
-                d,
-                touched.size(),
-                touched.data(),
-                alpha_f,
-                em.batch_removal.data(),
-                em.removal_stats.data(),
-                em.axes.data());
+        update_removal_stats(em, alpha_f, decay_f);
     }
     em.objective += em.batch_objective;
     // at alpha = 1, touched centroids become their batch means and empty
@@ -752,30 +610,21 @@ void apply_statistics(Emeans& em, double alpha) {
  *********************************************************/
 
 Emeans::Emeans(int d_, int k_, const EmeansParameters& params)
-        : EmeansParameters(params), d(d_), k(k_) {
-    FAISS_THROW_IF_NOT(d_ > 0 && k_ > 0);
-}
+        : EmeansParameters(params), EmeansBase(d_, k_) {}
 
 void Emeans::begin(idx_t n_in, const float* init_centroids) {
     FAISS_THROW_IF_NOT(n_in > 0 && nepochs > 0 && nepochs < 0x1p63);
-    FAISS_THROW_IF_NOT_MSG(
-            alpha0 >= 0 && alpha0 <= 1,
-            "alpha0 must be in [0, 1] (0: chosen by the step law)");
-    const EmeansRecipe r = make_recipe(*this, n_in, k, d);
+    const EmeansRecipe r = detail::emeans_recipe(*this, nepochs, n_in, k, d);
     FAISS_THROW_IF_NOT(r.total_steps > 0);
     n = n_in;
     recipe = r;
-    positions.assign(init_centroids, init_centroids + k * d);
-    centroids.clear();
-    assignments.clear();
+    start_training(seed, init_centroids);
     if (spherical) {
         normalize_rows(d, k, positions.data());
         unit_positions = positions;
     }
-    usage.assign(k, kInitUsage);
     batch_stats.assign(k * (d + 1), 0);
     pending_rows = 0;
-    split_rng = RandomGenerator(uint64_t(seed) + 15486557);
     const bool revival = unused_threshold != 0;
     removal_stats.assign(revival ? k * (d + 1) : 0, 0);
     batch_removal.assign(revival ? k * (d + 1) : 0, 0);
@@ -786,11 +635,7 @@ void Emeans::begin(idx_t n_in, const float* init_centroids) {
     }
     moved_at.clear();
     split_events.clear();
-    iteration_stats.clear();
-    n_splits = 0;
-    step = epoch = 0;
     start_epoch(*this);
-    t0 = getmillisecs();
     if (verbose) {
         const size_t total_rows = std::accumulate(
                 recipe.epoch_rows.begin(), recipe.epoch_rows.end(), size_t(0));
@@ -821,7 +666,8 @@ void Emeans::update() {
     }
     apply_statistics(
             *this, scheduled_alpha(recipe.alpha0, step, recipe.total_steps));
-    if ((step + 1) % kCheckUnusedEvery == 0 && !removal_stats.empty()) {
+    if ((step + 1) % detail::kEmeansCheckUnusedEvery == 0 &&
+        !removal_stats.empty()) {
         apply_splits(
                 *this,
                 unused_threshold < 0 ? choose_removal_splits(*this)
@@ -844,17 +690,7 @@ void Emeans::end_epoch() {
             epoch,
             rows,
             epoch_rows_done);
-    double count_square = 0;
-    for (double c : pass_counts) {
-        count_square += c * c;
-    }
-    ClusteringIterationStats stat{};
-    stat.obj = objective;
-    stat.time = (getmillisecs() - t0) / 1000.0;
-    stat.imbalance_factor = k * count_square / (double(rows) * rows);
-    stat.nsplit = static_cast<int>(n_splits - splits_before);
-    iteration_stats.push_back(stat);
-    epoch++;
+    const ClusteringIterationStats stat = end_pass(rows);
     if (epoch < recipe.epoch_rows.size()) {
         start_epoch(*this);
     }
@@ -891,9 +727,7 @@ void Emeans::finalize() {
         normalize_rows(d, k, centroids.data());
     }
     for (auto* v :
-         {&positions,
-          &usage,
-          &unit_positions,
+         {&unit_positions,
           &batch_stats,
           &removal_stats,
           &batch_removal,
@@ -902,17 +736,17 @@ void Emeans::finalize() {
     }
     wide_stats = std::vector<double>();
     pass_sums = std::vector<double>();
-    pass_counts.clear();
+    free_training_state();
 }
 
 namespace {
 
-/// gather the rows order[0:m] of src in chunks of kAssignmentChunkSize,
+/// gather the rows order[0:m] of src in chunks of kEmeansChunkSize,
 /// accumulate them and, if requested, capture their labels by row and their
 /// second-nearest labels in visiting order
 void accumulate_batch(
         Emeans& em,
-        const RowSource& src,
+        const detail::EmeansRowSource& src,
         const int* order,
         size_t m,
         int64_t* labels,
@@ -920,7 +754,7 @@ void accumulate_batch(
         std::vector<float>& rows,
         std::vector<uint8_t>& code_scratch,
         std::vector<int64_t>& lab) {
-    const size_t d = em.d, chunk = kAssignmentChunkSize;
+    const size_t d = em.d, chunk = detail::kEmeansChunkSize;
     if (labels) {
         lab.resize(std::min(chunk, m));
     }
@@ -944,229 +778,56 @@ void accumulate_batch(
     }
 }
 
-void train_rows(
-        Emeans& em,
-        size_t n,
-        const RowSource& src,
+} // namespace
+
+void Emeans::train_rows(
+        size_t n_in,
+        const detail::EmeansRowSource& src,
         const float* init_centroids,
         std::vector<int64_t>& labels) {
-    const size_t k = em.k, d = em.d;
     std::vector<float> rows;
     std::vector<uint8_t> code_scratch;
     std::vector<int64_t> batch_lab;
-    std::vector<float> init;
-    if (!init_centroids) {
-        FAISS_THROW_IF_NOT_FMT(n >= k, "need at least k=%zd rows", k);
-        std::vector<int> perm(n);
-        rand_perm(perm.data(), n, em.seed);
-        init.resize(k * d);
-        src.gather(perm.data(), k, init.data(), code_scratch);
-        init_centroids = init.data();
-    }
-    em.begin(n, init_centroids);
-    labels.assign(em.capture_assignments ? n : 0, -1);
+    begin(n_in, init_centroids);
+    labels.assign(capture_assignments ? n_in : 0, -1);
     std::vector<int32_t> second_labels(
-            em.capture_assignments && em.unused_threshold < 0 ? n : 0);
-    const size_t nepoch = em.recipe.epoch_rows.size();
-    std::vector<int> order(n);
+            capture_assignments && unused_threshold < 0 ? n_in : 0);
+    const size_t nepoch = recipe.epoch_rows.size();
+    std::vector<int> order(n_in);
     for (size_t e = 0; e < nepoch; e++) {
         const bool last = e + 1 == nepoch;
         if (last && !second_labels.empty()) {
-            em.moved_at.assign(k, -1);
+            moved_at.assign(k, -1);
         }
-        rand_perm(order.data(), n, uint64_t(em.seed) + 1 + e);
-        while (const size_t m = next_batch_size(em)) {
+        rand_perm(order.data(), n_in, uint64_t(seed) + 1 + e);
+        while (const size_t m = next_batch_size(*this)) {
             accumulate_batch(
-                    em,
+                    *this,
                     src,
-                    order.data() + em.epoch_rows_done,
+                    order.data() + epoch_rows_done,
                     m,
                     last && !labels.empty() ? labels.data() : nullptr,
                     last && !second_labels.empty()
-                            ? second_labels.data() + em.epoch_rows_done
+                            ? second_labels.data() + epoch_rows_done
                             : nullptr,
                     rows,
                     code_scratch,
                     batch_lab);
-            em.update();
+            update();
             InterruptCallback::check();
         }
-        em.end_epoch();
+        end_epoch();
     }
-    if (!em.split_events.empty()) {
+    if (!split_events.empty()) {
         // below one epoch, the last pass covers a prefix of order
-        order.resize(em.recipe.epoch_rows.back());
+        order.resize(recipe.epoch_rows.back());
         const std::vector<bool> stale = hand_over_rows(
-                em, src, order, labels, second_labels, rows, code_scratch);
+                *this, src, order, labels, second_labels, rows, code_scratch);
         close_split_centroids(
-                em, src, order, labels, stale, rows, code_scratch);
+                *this, src, order, labels, stale, rows, code_scratch);
     }
-    em.finalize();
+    finalize();
 }
-
-/// Exact sorted first limit entries of rand_perm(n_in, seed). Uses sparse
-/// displaced-slot tracking when limit << n_in to keep memory O(limit) instead
-/// of O(n_in).
-std::vector<int> emeans_sample_subset(size_t n_in, size_t limit, int64_t seed) {
-    RandomGenerator rng(seed);
-    std::vector<int> subset;
-    if (limit <= n_in / 16) {
-        subset.resize(limit);
-        std::unordered_map<int, int> displaced;
-        displaced.reserve(limit);
-        for (size_t i = 0; i < limit; i++) {
-            const int ii = static_cast<int>(i);
-            const int j = ii + rng.rand_int(static_cast<int>(n_in - i));
-            auto it_i = displaced.find(ii);
-            const int val_i = (it_i != displaced.end()) ? it_i->second : ii;
-            if (it_i != displaced.end()) {
-                displaced.erase(it_i);
-            }
-            if (j == ii) {
-                subset[i] = val_i;
-            } else {
-                auto it_j = displaced.find(j);
-                const int val_j = (it_j != displaced.end()) ? it_j->second : j;
-                subset[i] = val_j;
-                displaced[j] = val_i;
-            }
-        }
-    } else {
-        subset.resize(n_in);
-        std::iota(subset.begin(), subset.end(), 0);
-        for (size_t i = 0; i < limit; i++) {
-            std::swap(subset[i], subset[i + rng.rand_int(int(n_in - i))]);
-        }
-        subset.resize(limit);
-    }
-    std::sort(subset.begin(), subset.end());
-    return subset;
-}
-
-void train_impl(
-        Emeans& em,
-        idx_t n_in,
-        const uint8_t* x,
-        NumericType numeric_type,
-        const Index* codec,
-        const float* init_centroids,
-        bool export_assignments = true) {
-    FAISS_THROW_IF_MSG(
-            n_in < 0 || n_in > std::numeric_limits<int>::max(),
-            "train() takes 0 to 2^31 - 1 rows: subsample them, or use "
-            "begin() and accumulate()");
-    size_t code_size = 0;
-    if (codec) {
-        FAISS_THROW_IF_NOT_FMT(
-                static_cast<size_t>(codec->d) == em.d,
-                "Codec dimension %d not the same as data dimension %zu",
-                codec->d,
-                em.d);
-        FAISS_THROW_IF_NOT_MSG(
-                codec->is_trained, "codec must be trained before decoding");
-        code_size = codec->sa_code_size();
-        FAISS_THROW_IF_NOT_MSG(
-                code_size > 0, "codec must have positive sa_code_size()");
-        FAISS_THROW_IF_NOT_MSG(
-                static_cast<size_t>(n_in) <=
-                        std::numeric_limits<size_t>::max() / code_size,
-                "encoded training input byte size overflow");
-        FAISS_THROW_IF_NOT_MSG(
-                em.decode_block_size > 0, "decode_block_size must be positive");
-    } else {
-        FAISS_THROW_IF_NOT_FMT(
-                numeric_type == NumericType::Float32 ||
-                        numeric_type == NumericType::Float16,
-                "Emeans::train_ex: unsupported numeric type %d",
-                static_cast<int>(numeric_type));
-    }
-    FAISS_THROW_IF_NOT_MSG(
-            n_in == 0 || x != nullptr, "training data must not be null");
-    if (init_centroids != nullptr) {
-        for (size_t i = 0; i < em.k * em.d; i++) {
-            FAISS_THROW_IF_NOT_MSG(
-                    std::isfinite(init_centroids[i]),
-                    "init_centroids contains NaN or Inf");
-        }
-    }
-    const bool fp16 = !codec && numeric_type == NumericType::Float16;
-    if (fp16 && n_in > 0) {
-        FAISS_THROW_IF_NOT_MSG(
-                detail::fp16_all_finite(
-                        static_cast<size_t>(n_in) * em.d,
-                        reinterpret_cast<const uint16_t*>(x)),
-                "input contains NaN's or Inf's");
-    }
-
-    RowSource src;
-    src.d = em.d;
-    src.base = x;
-    src.fp16 = fp16;
-    src.codec = codec;
-    src.line_size = codec ? code_size
-            : fp16        ? sizeof(uint16_t) * em.d
-                          : sizeof(float) * em.d;
-    src.decode_block_size = em.decode_block_size;
-
-    const size_t limit = em.max_points_per_centroid > 0
-            ? static_cast<size_t>(em.max_points_per_centroid) * em.k
-            : 0;
-    if (em.max_points_per_centroid <= 0 || static_cast<size_t>(n_in) <= limit) {
-        if (export_assignments) {
-            train_rows(em, n_in, src, init_centroids, em.assignments);
-        } else {
-            std::vector<int64_t> labels;
-            train_rows(em, n_in, src, init_centroids, labels);
-            em.assignments.clear();
-        }
-        return;
-    }
-    if (em.verbose) {
-        printf("WARNING clustering %zd points to %zd centroids: sampling %zd "
-               "points (max_points_per_centroid=%d)\n",
-               size_t(n_in),
-               em.k,
-               limit,
-               em.max_points_per_centroid);
-    }
-    std::vector<int> subset = emeans_sample_subset(n_in, limit, em.seed);
-    src.subset = subset.data();
-    std::vector<int64_t> labels;
-    train_rows(em, limit, src, init_centroids, labels);
-    if (!export_assignments || labels.empty()) {
-        em.assignments.clear();
-        return;
-    }
-    em.assignments.assign(n_in, -1);
-    FAISS_THROW_IF_NOT(labels.size() <= subset.size());
-    const int* subset_ptr = subset.data();
-    const int64_t* labels_ptr = labels.data();
-    for (size_t i = 0; i < labels.size(); i++) {
-        em.assignments[static_cast<size_t>(subset_ptr[i])] = labels_ptr[i];
-    }
-}
-
-} // namespace
-
-namespace emeans_detail {
-
-void train_emeans_centroids(
-        Emeans& em,
-        idx_t n_in,
-        const uint8_t* x,
-        NumericType numeric_type,
-        const Index* codec) {
-    train_impl(
-            em,
-            n_in,
-            x,
-            numeric_type,
-            codec,
-            /*init_centroids=*/nullptr,
-            /*export_assignments=*/false);
-}
-
-} // namespace emeans_detail
 
 void Emeans::train(idx_t n_in, const float* x, const float* init_centroids) {
     train_ex(n_in, x, NumericType::Float32, init_centroids);
@@ -1177,7 +838,7 @@ void Emeans::train_ex(
         const void* x,
         NumericType numeric_type,
         const float* init_centroids) {
-    train_impl(
+    train_sampled(
             *this,
             n_in,
             static_cast<const uint8_t*>(x),
@@ -1193,7 +854,7 @@ void Emeans::train_encoded(
         const float* init_centroids) {
     FAISS_THROW_IF_NOT_MSG(
             codec != nullptr, "encoded training requires a codec");
-    train_impl(*this, n_in, x, NumericType::Float32, codec, init_centroids);
+    train_sampled(*this, n_in, x, NumericType::Float32, codec, init_centroids);
 }
 
 void Emeans::assign(
@@ -1203,7 +864,7 @@ void Emeans::assign(
         int64_t* labels) const {
     FAISS_THROW_IF_MSG(n_in < 0, "n must not be negative");
     FAISS_THROW_IF_NOT_MSG(centroids.size() == k * d, "train first");
-    const size_t chunk = kAssignmentChunkSize;
+    const size_t chunk = detail::kEmeansChunkSize;
     for (size_t begin = 0; begin < size_t(n_in); begin += chunk) {
         const size_t m = std::min(chunk, size_t(n_in) - begin);
         assign_rows(

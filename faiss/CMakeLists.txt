@@ -119,6 +119,7 @@ set(FAISS_SRC
   AutoTune.cpp
   Clustering.cpp
   Emeans.cpp
+  EmeansBase.cpp
   SuperKMeans.cpp
   IVFlib.cpp
   Index.cpp
@@ -181,6 +182,7 @@ set(FAISS_SRC
   impl/VisitedTable.cpp
   impl/ClusteringInitialization.cpp
   impl/ClusteringHelpers.cpp
+  impl/EmeansHelpers.cpp
   impl/CodePacker.cpp
   impl/CodePackerRaBitQ.cpp
   impl/IDSelector.cpp
@@ -270,6 +272,7 @@ set(FAISS_HEADERS
   AutoTune.h
   Clustering.h
   Emeans.h
+  EmeansBase.h
   SuperKMeans.h
   IVFlib.h
   Index.h
@@ -336,6 +339,7 @@ set(FAISS_HEADERS
   impl/VisitedTable.h
   impl/ClusteringInitialization.h
   impl/ClusteringHelpers.h
+  impl/EmeansHelpers.h
   impl/CodePacker.h
   impl/CodePackerRaBitQ.h
   impl/IDSelector.h
