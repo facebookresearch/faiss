@@ -102,6 +102,27 @@ def dataset_paths(d: int, nb: int, nq: int, seed: int) -> tuple[str, str]:
     )
 
 
+def save_atomic(path: str, arr) -> None:
+    # Several copies of the test can share the cache directory, so publish by
+    # rename: a reader sees a whole file or none, and a mapping of the file it
+    # replaces stays valid.
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            np.save(f, arr)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
+def load_dataset(xb_path: str, xq_path: str):
+    xb = np.load(xb_path, mmap_mode="c")
+    xq = np.load(xq_path)
+    return xb, xq
+
+
 def make_dataset(d: int, nb: int, nq: int, seed: int):
     # SyntheticDataset: a low-intrinsic-dimensional ellipsoid so recall is
     # meaningful; HNSWFlat needs no training (nt=0). Serialized once and
@@ -109,15 +130,17 @@ def make_dataset(d: int, nb: int, nq: int, seed: int):
     # still makes its own resident copy, but the source can be evicted under
     # pressure rather than swapped). Queries are tiny and kept in memory.
     xb_path, xq_path = dataset_paths(d, nb, nq, seed)
-    if not (os.path.exists(xb_path) and os.path.exists(xq_path)):
-        ds = SyntheticDataset(d, 0, nb, nq, seed=seed)
-        np.save(xb_path, ds.get_database())
-        np.save(xq_path, ds.get_queries())
-        del ds
-        gc.collect()
-    xb = np.load(xb_path, mmap_mode="c")
-    xq = np.load(xq_path)
-    return xb, xq
+    try:
+        return load_dataset(xb_path, xq_path)
+    except (OSError, ValueError, EOFError):
+        # Missing, or truncated by a writer that did not finish.
+        pass
+    ds = SyntheticDataset(d, 0, nb, nq, seed=seed)
+    save_atomic(xb_path, ds.get_database())
+    save_atomic(xq_path, ds.get_queries())
+    del ds
+    gc.collect()
+    return load_dataset(xb_path, xq_path)
 
 
 def ground_truth(xb, xq, k):
