@@ -67,4 +67,19 @@ int faiss_IndexPreTransform_prepend_transform(
     }
     CATCH_AND_HANDLE
 }
+
+size_t faiss_IndexPreTransform_chain_size(const FaissIndexPreTransform* index) {
+    return reinterpret_cast<const IndexPreTransform*>(index)->chain.size();
+}
+
+FaissVectorTransform* faiss_IndexPreTransform_chain_at(
+        const FaissIndexPreTransform* index,
+        size_t i) {
+    const auto& chain =
+            reinterpret_cast<const IndexPreTransform*>(index)->chain;
+    if (i >= chain.size()) {
+        return nullptr;
+    }
+    return reinterpret_cast<FaissVectorTransform*>(chain[i]);
+}
 }
