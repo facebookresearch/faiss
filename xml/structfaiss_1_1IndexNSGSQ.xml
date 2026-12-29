@@ -783,6 +783,7 @@
         <name>remove_ids</name>
         <qualifiedname>faiss::Index::remove_ids</qualifiedname>
         <reimplementedby refid="structfaiss_1_1IndexFastScan_1aff3bf1664f78f7a121f4f513e2f75af7">remove_ids</reimplementedby>
+        <reimplementedby refid="structfaiss_1_1IndexFlat1D_1abc1303f38dd813b5b403f1862dcb0fe5">remove_ids</reimplementedby>
         <reimplementedby refid="structfaiss_1_1IndexFlatCodes_1a6d033f2cbc377bb26948a5dfa6b5aa3c">remove_ids</reimplementedby>
         <reimplementedby refid="structfaiss_1_1IndexFlatPanorama_1ac4df64ba5bb9ef11f73351ee5946434a">remove_ids</reimplementedby>
         <reimplementedby refid="structfaiss_1_1IndexIDMap2Template_1a8bd3808ffe012654687a584f5e553d50">remove_ids</reimplementedby>
