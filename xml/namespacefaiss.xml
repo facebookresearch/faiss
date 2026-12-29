@@ -1565,7 +1565,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/InvertedLists.h" line="396" column="1" bodyfile="faiss/invlists/InvertedLists.h" bodystart="396" bodyend="-1"/>
+        <location file="faiss/invlists/InvertedLists.h" line="403" column="1" bodyfile="faiss/invlists/InvertedLists.h" bodystart="403" bodyend="-1"/>
       </memberdef>
       <memberdef kind="typedef" id="namespacefaiss_1ab31ee0533e3f8f49e1fcf2b7ccfedf59" prot="public" static="no">
         <type><ref refid="structfaiss_1_1simd8uint32__tpl" kindref="compound">simd8uint32_tpl</ref>&lt; <ref refid="namespacefaiss_1aca360ba1cc6270b79a9228cdf3e63df5" kindref="member">SINGLE_SIMD_LEVEL_256</ref> &gt;</type>

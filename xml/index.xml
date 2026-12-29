@@ -208,6 +208,7 @@
     <member refid="structfaiss_1_1InvertedLists_1aa91b9da89f2992774d7c2becf8a0dcd3" kind="function"><name>get_single_code</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a70946b6616ada7d8a0321fcb17e7b7e4" kind="function"><name>prefetch_lists</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>
@@ -250,6 +251,7 @@
     <member refid="structfaiss_1_1InvertedLists_1ad9bd9641ac86e0851d39a96119db3e78" kind="function"><name>release_ids</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ac1fb72410cefa4f4d28ec90677c02ab3" kind="function"><name>get_single_id</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a70946b6616ada7d8a0321fcb17e7b7e4" kind="function"><name>prefetch_lists</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>
@@ -351,6 +353,7 @@
     <member refid="structfaiss_1_1InvertedLists_1a70946b6616ada7d8a0321fcb17e7b7e4" kind="function"><name>prefetch_lists</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>
@@ -458,6 +461,7 @@
     <member refid="structfaiss_1_1CappedInvertedLists_1a1c661cd0a431559069d1ca4fc8935c38" kind="function"><name>resize</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>
@@ -3184,6 +3188,7 @@
     <member refid="structfaiss_1_1ReadOnlyInvertedLists_1a7b65c76388ba2fbc17a7060f6cf87039" kind="function"><name>resize</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>
@@ -10219,6 +10224,7 @@
     <member refid="structfaiss_1_1InvertedLists_1a70946b6616ada7d8a0321fcb17e7b7e4" kind="function"><name>prefetch_lists</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a0a2adbbd1d6b4f8ed1cbfa9bb93f4401" kind="function"><name>add_entries</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
@@ -10911,6 +10917,7 @@
     <member refid="structfaiss_1_1ReadOnlyInvertedLists_1a7b65c76388ba2fbc17a7060f6cf87039" kind="function"><name>resize</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>
@@ -11825,6 +11832,7 @@
     <member refid="structfaiss_1_1InvertedLists_1aa91b9da89f2992774d7c2becf8a0dcd3" kind="function"><name>get_single_code</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>
@@ -13151,6 +13159,7 @@
     <member refid="structfaiss_1_1InvertedLists_1a70946b6616ada7d8a0321fcb17e7b7e4" kind="function"><name>prefetch_lists</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ac2a0686121ef5bdd6eb70f7eb3cf9b3a" kind="function"><name>merge_from</name></member>
@@ -13365,6 +13374,7 @@
     <member refid="structfaiss_1_1InvertedLists_1a70946b6616ada7d8a0321fcb17e7b7e4" kind="function"><name>prefetch_lists</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>
@@ -14965,6 +14975,7 @@
     <member refid="structfaiss_1_1ReadOnlyInvertedLists_1a7b65c76388ba2fbc17a7060f6cf87039" kind="function"><name>resize</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>
@@ -15181,6 +15192,7 @@
     <member refid="structfaiss_1_1ReadOnlyInvertedLists_1a7b65c76388ba2fbc17a7060f6cf87039" kind="function"><name>resize</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>
@@ -15540,6 +15552,7 @@
     <member refid="structfaiss_1_1ReadOnlyInvertedLists_1a7b65c76388ba2fbc17a7060f6cf87039" kind="function"><name>resize</name></member>
     <member refid="structfaiss_1_1InvertedLists_1adc9d4472a745350a9dcbc92f799e73fe" kind="function"><name>is_empty</name></member>
     <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" kind="function"><name>get_iterator</name></member>
+    <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" kind="function"><name>get_iterator_for_scan</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" kind="function"><name>add_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" kind="function"><name>update_entry</name></member>
     <member refid="structfaiss_1_1InvertedLists_1ada14d9bbf04c21b36f61971abece616e" kind="function"><name>reset</name></member>

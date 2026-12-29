@@ -1089,6 +1089,29 @@
         </inbodydescription>
         <location file="faiss/invlists/InvertedLists.h" line="118" column="35"/>
       </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
+        <type><ref refid="structfaiss_1_1InvertedListsIterator" kindref="compound">InvertedListsIterator</ref> *</type>
+        <definition>virtual InvertedListsIterator * faiss::InvertedLists::get_iterator_for_scan</definition>
+        <argsstring>(size_t list_no, void *inverted_list_context) const</argsstring>
+        <name>get_iterator_for_scan</name>
+        <qualifiedname>faiss::InvertedLists::get_iterator_for_scan</qualifiedname>
+        <param>
+          <type>size_t</type>
+          <declname>list_no</declname>
+        </param>
+        <param>
+          <type>void *</type>
+          <declname>inverted_list_context</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Open a list for IVF search. Return nullptr if the list should be skipped, otherwise return an iterator owned by the caller. Override this if checking iterator availability is not a suitable empty check. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/invlists/InvertedLists.h" line="125" column="35"/>
+      </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedLists_1aa8fe060cb73a42c570d7e835ab172356" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>size_t</type>
         <definition>virtual size_t faiss::InvertedLists::add_entry</definition>
@@ -1119,7 +1142,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/InvertedLists.h" line="126" column="20"/>
+        <location file="faiss/invlists/InvertedLists.h" line="133" column="20"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedLists_1aa4fca5b69a56ab5b65274f3ff5ca7705" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -1149,7 +1172,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/InvertedLists.h" line="138" column="18"/>
+        <location file="faiss/invlists/InvertedLists.h" line="145" column="18"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedLists_1ac2a0686121ef5bdd6eb70f7eb3cf9b3a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -1172,7 +1195,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/InvertedLists.h" line="159" column="10"/>
+        <location file="faiss/invlists/InvertedLists.h" line="166" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedLists_1a8ceb168dc21abb9f9a711558a7ef4b71" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>size_t</type>
@@ -1205,7 +1228,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/InvertedLists.h" line="180" column="12"/>
+        <location file="faiss/invlists/InvertedLists.h" line="187" column="12"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedLists_1a022deb11a08e2dad3386369e90f946a8" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>double</type>
@@ -1220,7 +1243,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/InvertedLists.h" line="190" column="12"/>
+        <location file="faiss/invlists/InvertedLists.h" line="197" column="12"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedLists_1ac82ad98d664f6478aa919c0ec1b811cc" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -1235,7 +1258,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/InvertedLists.h" line="193" column="10"/>
+        <location file="faiss/invlists/InvertedLists.h" line="200" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1InvertedLists_1a903eed79c2fd1483c6e0eb500200da9f" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>size_t</type>
@@ -1250,7 +1273,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/InvertedLists.h" line="196" column="12"/>
+        <location file="faiss/invlists/InvertedLists.h" line="203" column="12"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-type">
@@ -1306,7 +1329,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/invlists/InvertedLists.h" line="163" column="5" bodyfile="faiss/invlists/InvertedLists.h" bodystart="163" bodyend="175"/>
+        <location file="faiss/invlists/InvertedLists.h" line="170" column="5" bodyfile="faiss/invlists/InvertedLists.h" bodystart="170" bodyend="182"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -1367,6 +1390,7 @@ id                                     (int64)
       <member refid="structfaiss_1_1RaBitQSSDInvertedLists_1a28603b98e2e99a4d5ec7842e28680aa2" prot="public" virt="virtual"><scope>faiss::RaBitQSSDInvertedLists</scope><name>get_codes</name></member>
       <member refid="structfaiss_1_1RaBitQSSDInvertedLists_1a60781318423b6c701d933715a370d8a5" prot="public" virt="virtual"><scope>faiss::RaBitQSSDInvertedLists</scope><name>get_ids</name></member>
       <member refid="structfaiss_1_1InvertedLists_1a033771088288195d5098b3760a2e7c3a" prot="public" virt="virtual"><scope>faiss::RaBitQSSDInvertedLists</scope><name>get_iterator</name></member>
+      <member refid="structfaiss_1_1InvertedLists_1adb083bd4ee8bcb9f8c42f9fe92d3a15b" prot="public" virt="virtual"><scope>faiss::RaBitQSSDInvertedLists</scope><name>get_iterator_for_scan</name></member>
       <member refid="structfaiss_1_1InvertedLists_1aa91b9da89f2992774d7c2becf8a0dcd3" prot="public" virt="virtual"><scope>faiss::RaBitQSSDInvertedLists</scope><name>get_single_code</name></member>
       <member refid="structfaiss_1_1RaBitQSSDInvertedLists_1a50fe18ea0bff8e3a8b9f8cb400490ac3" prot="public" virt="virtual"><scope>faiss::RaBitQSSDInvertedLists</scope><name>get_single_id</name></member>
       <member refid="structfaiss_1_1InvertedLists_1a022deb11a08e2dad3386369e90f946a8" prot="public" virt="non-virtual"><scope>faiss::RaBitQSSDInvertedLists</scope><name>imbalance_factor</name></member>
