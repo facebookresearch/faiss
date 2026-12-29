@@ -15,8 +15,13 @@
 
 namespace faiss {
 
-IndexLattice::IndexLattice(idx_t d_in, int nsq_in, int scale_nbit_in, int r2)
-        : IndexFlatCodes(0, d_in, METRIC_L2),
+IndexLattice::IndexLattice(
+        idx_t d_in,
+        int nsq_in,
+        int scale_nbit_in,
+        int r2,
+        MetricType metric)
+        : IndexFlatCodes(0, d_in, metric),
           nsq(nsq_in),
           dsq(d_in / nsq_in),
           zn_sphere_codec(static_cast<int>(dsq), r2),
