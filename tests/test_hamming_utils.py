@@ -46,6 +46,26 @@ _THRESHOLD_CASES = [(8, 28), (16, 60), (32, 120), (64, 240)]
 
 @for_all_simd_levels
 class TestHammingUtils(unittest.TestCase):
+    def test_complement_distance_does_not_wrap(self):
+        # A 256-bit code and its complement differ in every bit. NEON used
+        # to sum that distance in uint8_t, so 256 wrapped to 0.
+        for ncodes in (16, 32, 64):
+            with self.subTest(ncodes=ncodes):
+                a = _make_codes(4, ncodes, seed=3 + ncodes)
+                b = np.bitwise_not(a)
+                dis = np.empty((4, 4), dtype=np.int32)
+                faiss.hammings(
+                    faiss.swig_ptr(a),
+                    faiss.swig_ptr(b),
+                    4,
+                    4,
+                    ncodes,
+                    faiss.swig_ptr(dis),
+                )
+                np.testing.assert_array_equal(
+                    np.diag(dis), np.full(4, 8 * ncodes, dtype=np.int32)
+                )
+
     def test_hammings_all_pairs(self):
         # Templated (8, 16, 32, 64) and default-case (24, 40) code sizes.
         for ncodes in (8, 16, 32, 24, 40, 64):
