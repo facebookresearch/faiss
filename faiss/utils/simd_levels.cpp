@@ -348,18 +348,21 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
 #if defined(COMPILE_SIMD_AVX512_SPR)
                 // Check for Sapphire Rapids features.
                 // The SPR code path is compiled with AVX512_VNNI, BF16,
-                // FP16 and VPOPCNTDQ, and falls back to the VPOPCNT kernels,
-                // which need BITALG. All five features are required.
+                // FP16, VBMI2 and VPOPCNTDQ, and falls back to the VPOPCNT
+                // kernels, which need BITALG.
                 // AMD Zen 4 has VPOPCNTDQ and BF16 but not FP16, and must
                 // remain on the AVX512_VPOPCNT level.
                 // CPUID EAX=7, ECX=1: EAX bit 5 = AVX512_BF16
                 // CPUID EAX=7, ECX=0: EDX bit 23 = AVX512_FP16
                 // (Linux: X86_FEATURE_AVX512_FP16 = 18*32+23)
+                // CPUID EAX=7, ECX=0: ECX bit 6 = AVX512_VBMI2
+                const bool has_avx512_vbmi2 = (ecx7 & (1 << 6)) != 0;
                 bool has_avx512_fp16 = (cpuid7_edx & (1 << 23)) != 0;
                 cpuid_count(7, 1, regs);
                 const bool has_avx512_bf16 = (regs[0] & (1 << 5)) != 0;
                 if (has_avx512_vnni && has_avx512_vpopcntdq &&
-                    has_avx512_bitalg && has_avx512_bf16 && has_avx512_fp16) {
+                    has_avx512_bitalg && has_avx512_bf16 && has_avx512_fp16 &&
+                    has_avx512_vbmi2) {
                     detected_level = SIMDLevel::AVX512_SPR;
                     supported_simd_levels |=
                             (1 << static_cast<int>(SIMDLevel::AVX512_SPR));
