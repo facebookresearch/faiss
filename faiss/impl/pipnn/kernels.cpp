@@ -319,40 +319,6 @@ void leaf_knn(
     });
 }
 
-void pairwise_distances(
-        const float* X,
-        const float* norms,
-        size_t n,
-        size_t d,
-        MetricType metric,
-        float* out) {
-    FAISS_THROW_IF_NOT_MSG(
-            metric == METRIC_L2 || metric == METRIC_INNER_PRODUCT,
-            "pairwise_distances: metric must be METRIC_L2 or METRIC_INNER_PRODUCT");
-    FAISS_THROW_IF_NOT_MSG(d >= 1, "pairwise_distances: d must be >= 1");
-    FAISS_THROW_IF_NOT_MSG(
-            metric == METRIC_INNER_PRODUCT || norms,
-            "pairwise_distances: norms is required for METRIC_L2");
-    if (n == 0) {
-        return;
-    }
-    // Row i reads only its lower part of the Gram scratch; mirrored writes of
-    // earlier rows go to their strict upper triangle.
-    gram_lower(X, n, d, out);
-    const bool is_l2 = metric == METRIC_L2;
-    for (size_t i = 0; i < n; i++) {
-        float* oi = out + i * n;
-        const float ni = is_l2 ? norms[i] : 0;
-        for (size_t j = 0; j < i; j++) {
-            const float nj = is_l2 ? norms[j] : 0;
-            const float v = gram_to_distance(is_l2, ni, nj, oi[j]);
-            oi[j] = v;
-            out[j * n + i] = v;
-        }
-        oi[i] = gram_to_distance(is_l2, ni, ni, oi[i]);
-    }
-}
-
 void gather_rows(
         const Index& storage,
         const int32_t* ids,

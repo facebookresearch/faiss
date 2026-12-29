@@ -63,16 +63,6 @@ void leaf_knn(
         int32_t* nn_idx,
         float* nn_dist);
 
-/// n x n distances (L2 clamped at 0, IP -dot); out is also the Gram scratch.
-/// The L2 diagonal is small and non-negative, but not necessarily 0.
-void pairwise_distances(
-        const float* X,
-        const float* norms,
-        size_t n,
-        size_t d,
-        MetricType metric,
-        float* out);
-
 /// Rows ids[0..k) of `storage` as floats into out (k x d). SQ rows are decoded
 /// directly; other types use reconstruct(), which must not open OpenMP regions.
 void gather_rows(
