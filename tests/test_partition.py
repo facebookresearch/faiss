@@ -138,15 +138,18 @@ class TestPartitioningFloatMin(unittest.TestCase, PartitionTests):
 @for_all_simd_levels
 class TestPartitioningUint16(unittest.TestCase, PartitionTests):
 
-    def do_partition(self, n, q, maxval=65536, seed=None):
+    def test_partition_int32_ids(self):
+        self.do_partition(165, (70, 80), maxval=16, id_dtype="int32")
+
+    def do_partition(self, n, q, maxval=65536, seed=None, id_dtype="int64"):
         if seed is None:
             for i in range(50):
-                self.do_partition(n, q, maxval, i + 1234)
+                self.do_partition(n, q, maxval, i + 1234, id_dtype)
             return
 
         rs = np.random.RandomState(seed)
         vals = rs.randint(maxval, size=n).astype("uint16")
-        ids = (rs.permutation(n) + 12345).astype("int64")
+        ids = (rs.permutation(n) + 12345).astype(id_dtype)
         dic = dict(zip(ids, vals))
 
         sp = faiss.swig_ptr
@@ -174,6 +177,7 @@ class TestPartitioningUint16(unittest.TestCase, PartitionTests):
         thresh = vals_orig[o[q]]
         n_eq = (vals_orig[o[:q]] == thresh).sum()
 
+        self.assertEqual(len(set(ids[:q])), q)
         for i in range(q):
             self.assertEqual(vals[i], dic[ids[i]])
             self.assertLessEqual(vals[i], thresh)
@@ -185,14 +189,17 @@ class TestPartitioningUint16(unittest.TestCase, PartitionTests):
 @for_all_simd_levels
 class TestPartitioningUint16Min(unittest.TestCase, PartitionTests):
 
-    def do_partition(self, n, q, maxval=65536, seed=None):
+    def test_partition_int32_ids(self):
+        self.do_partition(165, (70, 80), maxval=16, id_dtype="int32")
+
+    def do_partition(self, n, q, maxval=65536, seed=None, id_dtype="int64"):
         if seed is None:
             for i in range(50):
-                self.do_partition(n, q, maxval, i + 1234)
+                self.do_partition(n, q, maxval, i + 1234, id_dtype)
             return
         rs = np.random.RandomState(seed)
         vals = rs.randint(maxval, size=n).astype("uint16")
-        ids = (rs.permutation(n) + 12345).astype("int64")
+        ids = (rs.permutation(n) + 12345).astype(id_dtype)
         dic = dict(zip(ids, vals))
 
         sp = faiss.swig_ptr
@@ -222,6 +229,7 @@ class TestPartitioningUint16Min(unittest.TestCase, PartitionTests):
         thresh = vals_orig[o[q]]
         n_eq = (vals_orig[o[:q]] == thresh).sum()
 
+        self.assertEqual(len(set(ids[:q])), q)
         for i in range(q):
             self.assertEqual(vals[i], dic[ids[i]])
             self.assertLessEqual(vals[i], thresh)

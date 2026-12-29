@@ -9,7 +9,36 @@
 #include <faiss/utils/simd_impl/masked_sum.h>
 
 #include <arm_neon.h>
+#include <algorithm>
+#include <cmath>
 #include <limits>
+#include <memory>
+
+#include <faiss/impl/AuxIndexStructures.h>
+#include <faiss/impl/ResultHandler.h>
+#include <faiss/utils/simd_impl/exhaustive_L2sqr_blas_cmax.h>
+
+#ifndef FINTEGER
+#define FINTEGER long
+#endif
+
+extern "C" {
+
+int sgemm_(
+        const char* transa,
+        const char* transb,
+        FINTEGER* m,
+        FINTEGER* n,
+        FINTEGER* k,
+        const float* alpha,
+        const float* a,
+        FINTEGER* lda,
+        const float* b,
+        FINTEGER* ldb,
+        float* beta,
+        float* c,
+        FINTEGER* ldc);
+}
 
 #define THE_SIMD_LEVEL SIMDLevel::ARM_NEON
 #include <faiss/utils/simd_impl/distances_autovec-inl.h>
@@ -305,6 +334,235 @@ int fvec_madd_and_argmin<SIMDLevel::ARM_NEON>(
         }
     }
     return static_cast<int>(imin);
+}
+
+namespace {
+
+// The distance between x_i and y_j, clamped at 0, because the expansion can
+// round below 0 for identical vectors. The multiplication by 2 is exact, so
+// the result is equal to ||x||^2 + ||y||^2 - 2 * ip of the default kernel.
+inline float top1_distance(float ip, float y_norm, float x_norm) {
+    return std::max(std::fma(ip, -2.0f, x_norm + y_norm), 0.0f);
+}
+
+// The nearest database vector of query i among database vectors [j0, j0 +
+// count), from the dot products in ip_line. Four accumulators of 4 lanes track
+// the minimum of every 16th vector, so the compare and select of consecutive
+// vectors do not wait for each other. A lane takes a vector only if its
+// distance is smaller, so a NaN distance never replaces a minimum, and the
+// lower index wins between equal distances.
+void nearest_in_block(
+        const float* ip_line,
+        const float* y_norms,
+        size_t count,
+        size_t j0,
+        float x_norm,
+        float& min_distance,
+        int64_t& min_index) {
+    constexpr size_t kAccumulators = 4;
+    constexpr size_t kStep = 4 * kAccumulators;
+    float32x4_t min_distances[kAccumulators];
+    uint32x4_t min_indices[kAccumulators];
+    uint32x4_t indices[kAccumulators];
+    const uint32_t iota[4] = {0, 1, 2, 3};
+    for (size_t k = 0; k < kAccumulators; k++) {
+        min_distances[k] = vdupq_n_f32(std::numeric_limits<float>::infinity());
+        min_indices[k] = vdupq_n_u32(0);
+        indices[k] = vaddq_u32(
+                vld1q_u32(iota), vdupq_n_u32(static_cast<uint32_t>(4 * k)));
+    }
+    const uint32x4_t step = vdupq_n_u32(static_cast<uint32_t>(kStep));
+    const float32x4_t x_norms = vdupq_n_f32(x_norm);
+    const float32x4_t zeros = vdupq_n_f32(0.0f);
+
+    size_t j = 0;
+    for (; j + kStep <= count; j += kStep) {
+        for (size_t k = 0; k < kAccumulators; k++) {
+            // top1_distance for 4 vectors
+            const float32x4_t distances = vmaxq_f32(
+                    vfmaq_n_f32(
+                            vaddq_f32(x_norms, vld1q_f32(y_norms + j + 4 * k)),
+                            vld1q_f32(ip_line + j + 4 * k),
+                            -2.0f),
+                    zeros);
+            const uint32x4_t smaller = vcltq_f32(distances, min_distances[k]);
+            min_distances[k] = vbslq_f32(smaller, distances, min_distances[k]);
+            min_indices[k] = vbslq_u32(smaller, indices[k], min_indices[k]);
+            indices[k] = vaddq_u32(indices[k], step);
+        }
+    }
+
+    float lane_distances[kStep];
+    uint32_t lane_indices[kStep];
+    for (size_t k = 0; k < kAccumulators; k++) {
+        vst1q_f32(lane_distances + 4 * k, min_distances[k]);
+        vst1q_u32(lane_indices + 4 * k, min_indices[k]);
+    }
+    for (size_t l = 0; l < kStep; l++) {
+        const int64_t index = lane_indices[l] + j0;
+        if (min_distance > lane_distances[l] ||
+            (min_distance == lane_distances[l] && min_index > index)) {
+            min_distance = lane_distances[l];
+            min_index = index;
+        }
+    }
+
+    for (; j < count; j++) {
+        const float distance = top1_distance(ip_line[j], y_norms[j], x_norm);
+        if (min_distance > distance) {
+            min_distance = distance;
+            min_index = j + j0;
+        }
+    }
+}
+
+template <class QueryTiles>
+void exhaustive_L2sqr_blas_cmax_neon(
+        QueryTiles& queries,
+        const float* y,
+        size_t d,
+        size_t nx,
+        size_t ny,
+        Top1BlockResultHandler<CMax<float, int64_t>>& res,
+        const float* y_norms,
+        size_t bs_x,
+        size_t bs_y) {
+    // BLAS does not like empty matrices
+    if (nx == 0 || ny == 0) {
+        return;
+    }
+
+    std::unique_ptr<float[]> ip_block(
+            new float[std::min(bs_x, nx) * std::min(bs_y, ny)]);
+    std::unique_ptr<float[]> x_norms(new float[nx]);
+    std::unique_ptr<float[]> del2;
+
+    queries.prepare_norms(nx, x_norms.get());
+
+    if (!y_norms) {
+        float* y_norms2 = new float[ny];
+        del2.reset(y_norms2);
+        fvec_norms_L2sqr(y_norms2, y, d, ny);
+        y_norms = y_norms2;
+    }
+
+    for (size_t i0 = 0; i0 < nx; i0 += bs_x) {
+        const size_t i1 = std::min(i0 + bs_x, nx);
+        const float* xt = queries.tile(i0, i1, x_norms.get());
+
+        res.begin_multiple(i0, i1);
+
+        for (size_t j0 = 0; j0 < ny; j0 += bs_y) {
+            const size_t j1 = std::min(j0 + bs_y, ny);
+            {
+                float one = 1, zero = 0;
+                FINTEGER nyi = j1 - j0, nxi = i1 - i0, di = d;
+                sgemm_("Transpose",
+                       "Not transpose",
+                       &nyi,
+                       &nxi,
+                       &di,
+                       &one,
+                       y + j0 * d,
+                       &di,
+                       xt,
+                       &di,
+                       &zero,
+                       ip_block.get(),
+                       &nyi);
+            }
+#pragma omp parallel for schedule(static) if ((i1 - i0) >= 16)
+            for (int64_t i = static_cast<int64_t>(i0);
+                 i < static_cast<int64_t>(i1);
+                 i++) {
+                const size_t count = j1 - j0;
+                float min_distance = res.dis_tab[i];
+                int64_t min_index = res.ids_tab[i];
+                nearest_in_block(
+                        ip_block.get() + (i - i0) * count,
+                        y_norms + j0,
+                        count,
+                        j0,
+                        x_norms[i],
+                        min_distance,
+                        min_index);
+                res.add_result(i, min_distance, min_index);
+            }
+        }
+        // Does nothing for SingleBestResultHandler, but
+        // keeping the call for the consistency.
+        res.end_multiple();
+        InterruptCallback::check();
+    }
+}
+
+} // namespace
+
+template <>
+void exhaustive_L2sqr_blas_cmax<SIMDLevel::ARM_NEON>(
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t nx,
+        size_t ny,
+        Top1BlockResultHandler<CMax<float, int64_t>>& res,
+        const float* y_norms,
+        size_t query_block_size,
+        size_t database_block_size) {
+    Fp32QueryTiles queries{x, d};
+    exhaustive_L2sqr_blas_cmax_neon(
+            queries,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            query_block_size,
+            database_block_size);
+}
+
+template <>
+void exhaustive_L2sqr_blas_cmax<SIMDLevel::ARM_NEON>(
+        const float* x,
+        const float* y,
+        size_t d,
+        size_t nx,
+        size_t ny,
+        Top1BlockResultHandler<CMax<float, int64_t>>& res,
+        const float* y_norms) {
+    exhaustive_L2sqr_blas_cmax<SIMDLevel::ARM_NEON>(
+            x,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            distance_compute_blas_query_bs,
+            distance_compute_blas_database_bs);
+}
+
+template <>
+void exhaustive_L2sqr_blas_cmax_fp16<SIMDLevel::ARM_NEON>(
+        const uint16_t* x,
+        const float* y,
+        size_t d,
+        size_t nx,
+        size_t ny,
+        Top1BlockResultHandler<CMax<float, int64_t>>& res,
+        const float* y_norms) {
+    Fp16QueryTiles queries(x, d, nx);
+    exhaustive_L2sqr_blas_cmax_neon(
+            queries,
+            y,
+            d,
+            nx,
+            ny,
+            res,
+            y_norms,
+            distance_compute_blas_query_bs,
+            distance_compute_blas_database_bs);
 }
 
 } // namespace faiss

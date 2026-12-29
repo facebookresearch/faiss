@@ -90,7 +90,7 @@ void IndexIVFFlat::add_core(
 
     int64_t n_add = 0;
 
-    DirectMapAdd dm_adder(direct_map, n, xids);
+    DirectMapAdd dm_adder(direct_map, n, xids, ntotal);
 
 #pragma omp parallel reduction(+ : n_add)
     {

@@ -624,6 +624,65 @@ class TestSQByteDirectAcrossSIMDLevels(unittest.TestCase):
         self.do_test(measure, lambda truth, metric: truth)
 
 
+@for_all_simd_levels
+class TestBF16L2Cancellation(unittest.TestCase):
+    """The QT_bf16 L2 distance must be exact when the expansion
+    ||q||^2 + ||c||^2 - 2 <q, c> is not accurate. All the values below are
+    exact in bf16 and in the sum of the squared differences.
+
+    The index holds q and then 4 copies of c, so the distances are 0 and then
+    4 times the expected distance. search() scores the first 4 codes together
+    and the last code alone. A level that does not accept d uses the scalar
+    code.
+    """
+
+    def check(self, q, c, expected):
+        index = faiss.IndexScalarQuantizer(
+            len(q), faiss.ScalarQuantizer.QT_bf16, faiss.METRIC_L2
+        )
+        index.add(np.vstack([q] + [c] * 4))
+        D, _ = index.search(q[None], 5)
+        np.testing.assert_array_equal(D[0], [0] + [expected] * 4)
+        dc = index.get_distance_computer()
+        dc.set_query(faiss.swig_ptr(q))
+        self.assertEqual(dc(1), expected)
+        self.assertEqual(dc.symmetric_dis(0, 1), expected)
+
+    def test_near_duplicate(self):
+        """q and c differ by 2^-13 in one component, so the distance is
+        2^-26. The expansion loses it, because ||q||^2 >= 1."""
+        for d in (7, 33, 64, 768):
+            with self.subTest(d=d):
+                q = np.ones(d, dtype="float32")
+                q[0] = 0
+                c = np.ones(d, dtype="float32")
+                c[0] = 2.0**-13
+                self.check(q, c, 2.0**-26)
+
+    def test_rounded_norm(self):
+        """||c||^2 = 0.25 + 9 * 2^-26 is not exact in float, because the
+        step between floats near 0.25 is 2^-25. So the expansion is larger
+        than 0 but not accurate. The distance is 9 * 2^-26."""
+        for d in (7, 33, 64, 768):
+            with self.subTest(d=d):
+                q = np.zeros(d, dtype="float32")
+                q[1] = 0.5
+                c = q.copy()
+                c[0] = 3 * 2.0**-13
+                self.check(q, c, 9 * 2.0**-26)
+
+    def test_large_components(self):
+        """The square of the shared component 2^65 is larger than the maximum
+        float, so the expansion is NaN. The distance is 1."""
+        for d in (7, 33, 64, 768):
+            with self.subTest(d=d):
+                q = np.zeros(d, dtype="float32")
+                q[0] = 2.0**65
+                c = q.copy()
+                c[1] = 1
+                self.check(q, c, 1.0)
+
+
 class SQFloat16AVX2Test(unittest.TestCase):
     def setUp(self) -> None:
         if not faiss.SIMDConfig.is_simd_level_available(faiss.SIMDLevel_AVX2):

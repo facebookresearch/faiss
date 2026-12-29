@@ -91,10 +91,8 @@ def supported_instruction_sets():
             result.add("AVX2")
         if "avx512" in numpy.distutils.cpuinfo.cpu.info[0].get("flags", ""):
             result.add("AVX512")
-        if "avx512_fp16" in numpy.distutils.cpuinfo.cpu.info[0].get(
-            "flags", ""
-        ):
-            # avx512_fp16 is supported starting SPR
+        flags = numpy.distutils.cpuinfo.cpu.info[0].get("flags", "").split()
+        if {"avx512_fp16", "avx512_vbmi2"}.issubset(flags):
             result.add("AVX512_SPR")
         if is_sve_supported():
             result.add("SVE")

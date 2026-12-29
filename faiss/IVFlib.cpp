@@ -539,16 +539,25 @@ void range_search_with_parameters(
 
     index_ivf->quantizer->search(n, x, params->nprobe, Dq.data(), Iq.data());
 
-    if (nb_dis_ptr) {
-        *nb_dis_ptr = count_ndis(index_ivf, n * params->nprobe, Iq.data());
-    }
-
     double t2 = getmillisecs();
 
+    IndexIVFStats search_stats;
     index_ivf->range_search_preassigned(
-            n, x, radius, Iq.data(), Dq.data(), result, false, params);
+            n,
+            x,
+            radius,
+            Iq.data(),
+            Dq.data(),
+            result,
+            false,
+            params,
+            nb_dis_ptr ? &search_stats : nullptr);
 
     double t3 = getmillisecs();
+    if (nb_dis_ptr) {
+        *nb_dis_ptr = search_stats.ndis;
+        indexIVF_stats.add(search_stats);
+    }
     if (ms_per_stage) {
         ms_per_stage[0] = t1 - t0;
         ms_per_stage[1] = t2 - t1;

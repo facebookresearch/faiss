@@ -498,7 +498,8 @@ def range_search_with_parameters(
         params = IVFSearchParameters()
         index_ivf = extract_index_ivf(index)
         params.nprobe = index_ivf.nprobe
-        params.max_codes = index_ivf.max_codes
+        if index_ivf.parallel_mode == 0:
+            params.max_codes = index_ivf.max_codes
     nb_dis = np.empty(1, "uint64")
     ms_per_stage = np.empty(3, "float64")
     res = RangeSearchResult(n)

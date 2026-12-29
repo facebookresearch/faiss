@@ -599,7 +599,7 @@ void exhaustive_L2sqr_blas<Top1BlockResultHandler<CMax<float, int64_t>>>(
             [&]<SIMDLevel SL>() {
                 if constexpr (
                         SL == SIMDLevel::AVX2 || SL == SIMDLevel::AVX512 ||
-                        SL == SIMDLevel::ARM_SVE) {
+                        SL == SIMDLevel::ARM_NEON || SL == SIMDLevel::ARM_SVE) {
                     exhaustive_L2sqr_blas_cmax<SL>(
                             x, y, d, nx, ny, res, y_norms, bs_x, bs_y);
                 } else {
@@ -637,7 +637,7 @@ void exhaustive_L2sqr_blas_fp16<Top1BlockResultHandler<CMax<float, int64_t>>>(
             [&]<SIMDLevel SL>() {
                 if constexpr (
                         SL == SIMDLevel::AVX2 || SL == SIMDLevel::AVX512 ||
-                        SL == SIMDLevel::ARM_SVE) {
+                        SL == SIMDLevel::ARM_NEON || SL == SIMDLevel::ARM_SVE) {
                     exhaustive_L2sqr_blas_cmax_fp16<SL>(
                             x, y, d, nx, ny, res, y_norms);
                 } else {
