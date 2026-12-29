@@ -42,6 +42,18 @@ int faiss_IndexPreTransform_prepend_transform(
         FaissIndexPreTransform* index,
         FaissVectorTransform* ltrans);
 
+/// Returns the number of VectorTransforms in the transform chain.
+size_t faiss_IndexPreTransform_chain_size(
+        const FaissIndexPreTransform* index);
+
+/// Returns the i-th VectorTransform in the transform chain, or NULL
+/// if i is out of range. The returned pointer is owned by the index
+/// (when own_fields is set) and must not be freed separately; it stays
+/// valid as long as the index and its chain are unchanged.
+FaissVectorTransform* faiss_IndexPreTransform_chain_at(
+        const FaissIndexPreTransform* index,
+        size_t i);
+
 #ifdef __cplusplus
 }
 #endif
