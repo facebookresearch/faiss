@@ -1,0 +1,123 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1nsg_1_1Neighbor" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::nsg::Neighbor</compoundname>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1nsg_1_1Neighbor_1a0d8a4b28443585475068ed105dee3be1" prot="public" static="no" mutable="no">
+        <type>int32_t</type>
+        <definition>int32_t faiss::nsg::Neighbor::id</definition>
+        <argsstring></argsstring>
+        <name>id</name>
+        <qualifiedname>faiss::nsg::Neighbor::id</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/NSG.h" line="46" column="13" bodyfile="faiss/impl/NSG.h" bodystart="46" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1nsg_1_1Neighbor_1a2450a0db64aece4e092f8ac36bb1b9c2" prot="public" static="no" mutable="no">
+        <type>float</type>
+        <definition>float faiss::nsg::Neighbor::distance</definition>
+        <argsstring></argsstring>
+        <name>distance</name>
+        <qualifiedname>faiss::nsg::Neighbor::distance</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/NSG.h" line="47" column="11" bodyfile="faiss/impl/NSG.h" bodystart="47" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1nsg_1_1Neighbor_1a9af72a358327873a8b4a48fe9064fab0" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::nsg::Neighbor::flag</definition>
+        <argsstring></argsstring>
+        <name>flag</name>
+        <qualifiedname>faiss::nsg::Neighbor::flag</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/NSG.h" line="48" column="10" bodyfile="faiss/impl/NSG.h" bodystart="48" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1nsg_1_1Neighbor_1abdbb517c55a31cd4898bbdd2811f54b6" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::nsg::Neighbor::Neighbor</definition>
+        <argsstring>()=default</argsstring>
+        <name>Neighbor</name>
+        <qualifiedname>faiss::nsg::Neighbor::Neighbor</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/NSG.h" line="50" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1nsg_1_1Neighbor_1af55393e612039a96125d7df570b3df2c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
+        <type></type>
+        <definition>faiss::nsg::Neighbor::Neighbor</definition>
+        <argsstring>(int id_in, float distance_in, bool f)</argsstring>
+        <name>Neighbor</name>
+        <qualifiedname>faiss::nsg::Neighbor::Neighbor</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>id_in</declname>
+        </param>
+        <param>
+          <type>float</type>
+          <declname>distance_in</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>f</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/NSG.h" line="51" column="5" bodyfile="faiss/impl/NSG.h" bodystart="51" bodyend="52"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1nsg_1_1Neighbor_1a178a5ab80a1c7df1abb981cfec9feed7" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>bool</type>
+        <definition>bool faiss::nsg::Neighbor::operator&lt;</definition>
+        <argsstring>(const Neighbor &amp;other) const</argsstring>
+        <name>operator&lt;</name>
+        <qualifiedname>faiss::nsg::Neighbor::operator&lt;</qualifiedname>
+        <param>
+          <type>const Neighbor &amp;</type>
+          <declname>other</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/NSG.h" line="54" column="12" bodyfile="faiss/impl/NSG.h" bodystart="54" bodyend="56"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <location file="faiss/impl/NSG.h" line="45" column="1" bodyfile="faiss/impl/NSG.h" bodystart="45" bodyend="57"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1nsg_1_1Neighbor_1a2450a0db64aece4e092f8ac36bb1b9c2" prot="public" virt="non-virtual"><scope>faiss::nsg::Neighbor</scope><name>distance</name></member>
+      <member refid="structfaiss_1_1nsg_1_1Neighbor_1a9af72a358327873a8b4a48fe9064fab0" prot="public" virt="non-virtual"><scope>faiss::nsg::Neighbor</scope><name>flag</name></member>
+      <member refid="structfaiss_1_1nsg_1_1Neighbor_1a0d8a4b28443585475068ed105dee3be1" prot="public" virt="non-virtual"><scope>faiss::nsg::Neighbor</scope><name>id</name></member>
+      <member refid="structfaiss_1_1nsg_1_1Neighbor_1abdbb517c55a31cd4898bbdd2811f54b6" prot="public" virt="non-virtual"><scope>faiss::nsg::Neighbor</scope><name>Neighbor</name></member>
+      <member refid="structfaiss_1_1nsg_1_1Neighbor_1af55393e612039a96125d7df570b3df2c" prot="public" virt="non-virtual"><scope>faiss::nsg::Neighbor</scope><name>Neighbor</name></member>
+      <member refid="structfaiss_1_1nsg_1_1Neighbor_1a178a5ab80a1c7df1abb981cfec9feed7" prot="public" virt="non-virtual"><scope>faiss::nsg::Neighbor</scope><name>operator&lt;</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

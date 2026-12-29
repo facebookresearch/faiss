@@ -17,7 +17,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="68" column="5"/>
+        <location file="faiss/IndexNNDescent.h" line="62" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNNDescentFlat_1ad9fde378040894d87bd7a74974bd600b" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -44,7 +44,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="69" column="5"/>
+        <location file="faiss/IndexNNDescent.h" line="63" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNNDescent_1a37aa303f2517a2d160eb308081c021fb" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -86,7 +86,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="44" column="10"/>
+        <location file="faiss/IndexNNDescent.h" line="38" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNNDescent_1a11e65f02f9edb9c09fc0152486b96aff" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -110,7 +110,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="47" column="10"/>
+        <location file="faiss/IndexNNDescent.h" line="41" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNNDescent_1aa1010710fd5bca3f9f1e8028bae382cc" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -151,7 +151,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="50" column="10"/>
+        <location file="faiss/IndexNNDescent.h" line="44" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNNDescent_1a1c6827189741d6d596421fae6475f4da" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -193,7 +193,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="58" column="10"/>
+        <location file="faiss/IndexNNDescent.h" line="52" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNNDescent_1ad2111361ac164b69f4658be446845f88" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -209,7 +209,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="60" column="10"/>
+        <location file="faiss/IndexNNDescent.h" line="54" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1Index_1aaf5bf3a1bdd5a1020841bb171fab6ead" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -1502,65 +1502,20 @@
         <location file="faiss/Index.h" line="435" column="18"/>
       </memberdef>
     </sectiondef>
-    <sectiondef kind="public-type">
-      <memberdef kind="typedef" id="structfaiss_1_1IndexNNDescent_1a548293c07bf7047a4c7995ee5def04a8" prot="public" static="no">
-        <type>NNDescent::storage_idx_t</type>
-        <definition>using faiss::IndexNNDescent::storage_idx_t =  NNDescent::storage_idx_t</definition>
-        <argsstring></argsstring>
-        <name>storage_idx_t</name>
-        <qualifiedname>faiss::IndexNNDescent::storage_idx_t</qualifiedname>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="25" column="5" bodyfile="faiss/IndexNNDescent.h" bodystart="25" bodyend="-1"/>
-      </memberdef>
-      <memberdef kind="typedef" id="structfaiss_1_1Index_1af317cb1e2ad0bd145f716f2243b693eb" prot="public" static="no">
-        <type>float</type>
-        <definition>using faiss::Index::component_t =  float</definition>
-        <argsstring></argsstring>
-        <name>component_t</name>
-        <qualifiedname>faiss::Index::component_t</qualifiedname>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/Index.h" line="106" column="5" bodyfile="faiss/Index.h" bodystart="106" bodyend="-1"/>
-      </memberdef>
-      <memberdef kind="typedef" id="structfaiss_1_1Index_1a1c60d7a12bf3ad27054963df8cccd93f" prot="public" static="no">
-        <type>float</type>
-        <definition>using faiss::Index::distance_t =  float</definition>
-        <argsstring></argsstring>
-        <name>distance_t</name>
-        <qualifiedname>faiss::Index::distance_t</qualifiedname>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/Index.h" line="107" column="5" bodyfile="faiss/Index.h" bodystart="107" bodyend="-1"/>
-      </memberdef>
-    </sectiondef>
     <sectiondef kind="public-attrib">
-      <memberdef kind="variable" id="structfaiss_1_1IndexNNDescent_1abbb67095a45de116b553cd4be872440f" prot="public" static="no" mutable="no">
-        <type><ref refid="structfaiss_1_1NNDescent" kindref="compound">NNDescent</ref></type>
-        <definition>NNDescent faiss::IndexNNDescent::nndescent</definition>
+      <memberdef kind="variable" id="structfaiss_1_1IndexNNDescent_1a313a3d76c64b0e78bc4e6f40dc606c64" prot="public" static="no" mutable="no">
+        <type><ref refid="structfaiss_1_1DeterministicNNDescent" kindref="compound">DeterministicNNDescent</ref></type>
+        <definition>DeterministicNNDescent faiss::IndexNNDescent::nndescent</definition>
         <argsstring></argsstring>
         <name>nndescent</name>
         <qualifiedname>faiss::IndexNNDescent::nndescent</qualifiedname>
         <briefdescription>
-<para>Faiss results are 64-bit. </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="30" column="15" bodyfile="faiss/IndexNNDescent.h" bodystart="30" bodyend="-1"/>
+        <location file="faiss/IndexNNDescent.h" line="24" column="28" bodyfile="faiss/IndexNNDescent.h" bodystart="24" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IndexNNDescent_1aefe928f763b3fd4c8ae87b061b7413b3" prot="public" static="no" mutable="no">
         <type>bool</type>
@@ -1575,7 +1530,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="33" column="10" bodyfile="faiss/IndexNNDescent.h" bodystart="33" bodyend="-1"/>
+        <location file="faiss/IndexNNDescent.h" line="27" column="10" bodyfile="faiss/IndexNNDescent.h" bodystart="27" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IndexNNDescent_1a93dbed36e0d306e9c362ba0e0ab5e822" prot="public" static="no" mutable="no">
         <type><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> *</type>
@@ -1590,7 +1545,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNNDescent.h" line="34" column="11" bodyfile="faiss/IndexNNDescent.h" bodystart="34" bodyend="-1"/>
+        <location file="faiss/IndexNNDescent.h" line="28" column="11" bodyfile="faiss/IndexNNDescent.h" bodystart="28" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1Index_1a2a002388d2c081c2dbab8508dcefe73d" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -1683,10 +1638,40 @@
         <location file="faiss/Index.h" line="119" column="11" bodyfile="faiss/Index.h" bodystart="119" bodyend="-1"/>
       </memberdef>
     </sectiondef>
+    <sectiondef kind="public-type">
+      <memberdef kind="typedef" id="structfaiss_1_1Index_1af317cb1e2ad0bd145f716f2243b693eb" prot="public" static="no">
+        <type>float</type>
+        <definition>using faiss::Index::component_t =  float</definition>
+        <argsstring></argsstring>
+        <name>component_t</name>
+        <qualifiedname>faiss::Index::component_t</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Index.h" line="106" column="5" bodyfile="faiss/Index.h" bodystart="106" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="typedef" id="structfaiss_1_1Index_1a1c60d7a12bf3ad27054963df8cccd93f" prot="public" static="no">
+        <type>float</type>
+        <definition>using faiss::Index::distance_t =  float</definition>
+        <argsstring></argsstring>
+        <name>distance_t</name>
+        <qualifiedname>faiss::Index::distance_t</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/Index.h" line="107" column="5" bodyfile="faiss/Index.h" bodystart="107" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
     <briefdescription>
     </briefdescription>
     <detaileddescription>
-<para>Flat index topped with with a <ref refid="structfaiss_1_1NNDescent" kindref="compound">NNDescent</ref> structure to access elements more efficiently. </para>
+<para>Flat index topped with with a NNDescent structure to access elements more efficiently. </para>
     </detaileddescription>
     <inheritancegraph>
       <node id="3">
@@ -1707,6 +1692,12 @@
       </node>
     </inheritancegraph>
     <collaborationgraph>
+      <node id="4">
+        <label>faiss::DeterministicNNDescent</label>
+        <link refid="structfaiss_1_1DeterministicNNDescent"/>
+        <childnode refid="5" relation="public-inheritance">
+        </childnode>
+      </node>
       <node id="3">
         <label>faiss::Index</label>
         <link refid="structfaiss_1_1Index"/>
@@ -1729,12 +1720,12 @@
         <childnode refid="2" relation="public-inheritance">
         </childnode>
       </node>
-      <node id="4">
-        <label>faiss::NNDescent</label>
-        <link refid="structfaiss_1_1NNDescent"/>
+      <node id="5">
+        <label>faiss::NNDescentParams</label>
+        <link refid="structfaiss_1_1NNDescentParams"/>
       </node>
     </collaborationgraph>
-    <location file="faiss/IndexNNDescent.h" line="67" column="1" bodyfile="faiss/IndexNNDescent.h" bodystart="67" bodyend="70"/>
+    <location file="faiss/IndexNNDescent.h" line="61" column="1" bodyfile="faiss/IndexNNDescent.h" bodystart="61" bodyend="64"/>
     <listofallmembers>
       <member refid="structfaiss_1_1IndexNNDescent_1a37aa303f2517a2d160eb308081c021fb" prot="public" virt="virtual"><scope>faiss::IndexNNDescentFlat</scope><name>add</name></member>
       <member refid="structfaiss_1_1Index_1a9b96e70ad82d0cc1d3861bb9e7966f0f" prot="public" virt="virtual"><scope>faiss::IndexNNDescentFlat</scope><name>add_dataset</name></member>
@@ -1759,7 +1750,7 @@
       <member refid="structfaiss_1_1Index_1a989b8815705e95d61adcb87380660415" prot="public" virt="virtual"><scope>faiss::IndexNNDescentFlat</scope><name>merge_from</name></member>
       <member refid="structfaiss_1_1Index_1a6f60646d6877658ea4df05e0231ed232" prot="public" virt="non-virtual"><scope>faiss::IndexNNDescentFlat</scope><name>metric_arg</name></member>
       <member refid="structfaiss_1_1Index_1a8e18f641854b2bde83ecff0a2f9a6f4e" prot="public" virt="non-virtual"><scope>faiss::IndexNNDescentFlat</scope><name>metric_type</name></member>
-      <member refid="structfaiss_1_1IndexNNDescent_1abbb67095a45de116b553cd4be872440f" prot="public" virt="non-virtual"><scope>faiss::IndexNNDescentFlat</scope><name>nndescent</name></member>
+      <member refid="structfaiss_1_1IndexNNDescent_1a313a3d76c64b0e78bc4e6f40dc606c64" prot="public" virt="non-virtual"><scope>faiss::IndexNNDescentFlat</scope><name>nndescent</name></member>
       <member refid="structfaiss_1_1Index_1a6970683faa021b7a6f1a0865c0d4eccd" prot="public" virt="non-virtual"><scope>faiss::IndexNNDescentFlat</scope><name>ntotal</name></member>
       <member refid="structfaiss_1_1IndexNNDescent_1aefe928f763b3fd4c8ae87b061b7413b3" prot="public" virt="non-virtual"><scope>faiss::IndexNNDescentFlat</scope><name>own_fields</name></member>
       <member refid="structfaiss_1_1Index_1a5d69b1965b4cd9d11a57222dfc89b7ba" prot="public" virt="virtual"><scope>faiss::IndexNNDescentFlat</scope><name>range_search</name></member>
@@ -1777,7 +1768,6 @@
       <member refid="structfaiss_1_1Index_1a06690b86bad667d42a0387c7cd3359e9" prot="public" virt="virtual"><scope>faiss::IndexNNDescentFlat</scope><name>search_ex</name></member>
       <member refid="structfaiss_1_1Index_1a2c8558fcff4af954a0988348fdbc1c37" prot="public" virt="virtual"><scope>faiss::IndexNNDescentFlat</scope><name>search_subset</name></member>
       <member refid="structfaiss_1_1IndexNNDescent_1a93dbed36e0d306e9c362ba0e0ab5e822" prot="public" virt="non-virtual"><scope>faiss::IndexNNDescentFlat</scope><name>storage</name></member>
-      <member refid="structfaiss_1_1IndexNNDescent_1a548293c07bf7047a4c7995ee5def04a8" prot="public" virt="non-virtual"><scope>faiss::IndexNNDescentFlat</scope><name>storage_idx_t</name></member>
       <member refid="structfaiss_1_1IndexNNDescent_1a11e65f02f9edb9c09fc0152486b96aff" prot="public" virt="virtual"><scope>faiss::IndexNNDescentFlat</scope><name>train</name></member>
       <member refid="structfaiss_1_1Index_1aaf5bf3a1bdd5a1020841bb171fab6ead" prot="public" virt="virtual"><scope>faiss::IndexNNDescentFlat</scope><name>train_dataset</name></member>
       <member refid="structfaiss_1_1Index_1af8f340497140cc8b091f4732c3460537" prot="public" virt="virtual"><scope>faiss::IndexNNDescentFlat</scope><name>train_ex</name></member>

@@ -103,7 +103,6 @@
     <innerclass refid="structfaiss_1_1MaybeOwnedVector" prot="public">faiss::MaybeOwnedVector</innerclass>
     <innerclass refid="structfaiss_1_1is__maybe__owned__vector" prot="public">faiss::is_maybe_owned_vector</innerclass>
     <innerclass refid="structfaiss_1_1is__maybe__owned__vector_3_01MaybeOwnedVector_3_01T_01_4_01_4" prot="public">faiss::is_maybe_owned_vector&lt; MaybeOwnedVector&lt; T &gt; &gt;</innerclass>
-    <innerclass refid="structfaiss_1_1NNDescent" prot="public">faiss::NNDescent</innerclass>
     <innerclass refid="structfaiss_1_1NSG" prot="public">faiss::NSG</innerclass>
     <innerclass refid="structfaiss_1_1OptimalKMeansCost1" prot="public">faiss::OptimalKMeansCost1</innerclass>
     <innerclass refid="structfaiss_1_1OptimalKMeansCombineParams" prot="public">faiss::OptimalKMeansCombineParams</innerclass>

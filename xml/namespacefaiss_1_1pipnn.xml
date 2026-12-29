@@ -164,7 +164,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="85" column="15" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="85" bodyend="-1"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="75" column="15" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="75" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="Partition_8h_1a98852f107aec096b38d669ce307c505c" prot="public" static="no" constexpr="yes" mutable="no">
         <type>int</type>
@@ -502,45 +502,6 @@
         </inbodydescription>
         <location file="faiss/impl/pipnn/kernels.h" line="55" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="55" declcolumn="6"/>
       </memberdef>
-      <memberdef kind="function" id="kernels_8h_1a72b9b36917b4ba2c310153852b3de166" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
-        <type>void</type>
-        <definition>void faiss::pipnn::pairwise_distances</definition>
-        <argsstring>(const float *X, const float *norms, size_t n, size_t d, MetricType metric, float *out)</argsstring>
-        <name>pairwise_distances</name>
-        <qualifiedname>faiss::pipnn::pairwise_distances</qualifiedname>
-        <param>
-          <type>const float *</type>
-          <declname>X</declname>
-        </param>
-        <param>
-          <type>const float *</type>
-          <declname>norms</declname>
-        </param>
-        <param>
-          <type>size_t</type>
-          <declname>n</declname>
-        </param>
-        <param>
-          <type>size_t</type>
-          <declname>d</declname>
-        </param>
-        <param>
-          <type><ref refid="namespacefaiss_1afd12191c638da74760ff397cf319752c" kindref="member">MetricType</ref></type>
-          <declname>metric</declname>
-        </param>
-        <param>
-          <type>float *</type>
-          <declname>out</declname>
-        </param>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-<para>n x n distances (L2 clamped at 0, IP -dot); out is also the Gram scratch. The L2 diagonal is small and non-negative, but not necessarily 0. </para>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="68" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="68" declcolumn="6"/>
-      </memberdef>
       <memberdef kind="function" id="kernels_8h_1a2d94d6212454123c173bead0ce03ba45" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
         <definition>void faiss::pipnn::gather_rows</definition>
@@ -570,7 +531,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="78" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="78" declcolumn="6"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="68" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="68" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="kernels_8h_1aa0c9d3379fc788415e461b25936b908c" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>const float *</type>
@@ -589,7 +550,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="89" column="13" declfile="faiss/impl/pipnn/kernels.h" declline="89" declcolumn="13"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="79" column="13" declfile="faiss/impl/pipnn/kernels.h" declline="79" declcolumn="13"/>
       </memberdef>
       <memberdef kind="function" id="kernels_8h_1a391aa4803b79f25174b9bfb2957aab5e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -624,7 +585,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="93" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="93" declcolumn="6"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="83" column="6" declfile="faiss/impl/pipnn/kernels.h" declline="83" declcolumn="6"/>
       </memberdef>
       <memberdef kind="function" id="kernels_8h_1a7c7b37eba7bf3d3a133b7d84c15e5a2c" prot="public" static="no" const="no" explicit="no" inline="yes" virt="non-virtual">
         <type>void</type>
@@ -647,7 +608,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/pipnn/kernels.h" line="102" column="13" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="102" bodyend="106"/>
+        <location file="faiss/impl/pipnn/kernels.h" line="92" column="13" bodyfile="faiss/impl/pipnn/kernels.h" bodystart="92" bodyend="96"/>
       </memberdef>
       <memberdef kind="function" id="Partition_8h_1ad1a02f6dccd36c22ed49950cb83887e6" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>

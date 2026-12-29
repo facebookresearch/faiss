@@ -215,50 +215,40 @@
 <codeline lineno="63"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>int32_t*<sp/>nn_idx,</highlight></codeline>
 <codeline lineno="64"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>nn_dist);</highlight></codeline>
 <codeline lineno="65"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="66"><highlight class="comment">///<sp/>n<sp/>x<sp/>n<sp/>distances<sp/>(L2<sp/>clamped<sp/>at<sp/>0,<sp/>IP<sp/>-dot);<sp/>out<sp/>is<sp/>also<sp/>the<sp/>Gram<sp/>scratch.</highlight></codeline>
-<codeline lineno="67"><highlight class="comment">///<sp/>The<sp/>L2<sp/>diagonal<sp/>is<sp/>small<sp/>and<sp/>non-negative,<sp/>but<sp/>not<sp/>necessarily<sp/>0.</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="68"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>pairwise_distances(</highlight></codeline>
-<codeline lineno="69"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>X,</highlight></codeline>
-<codeline lineno="70"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>norms,</highlight></codeline>
-<codeline lineno="71"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n,</highlight></codeline>
-<codeline lineno="72"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>d,</highlight></codeline>
-<codeline lineno="73"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1afd12191c638da74760ff397cf319752c" kindref="member">MetricType</ref><sp/>metric,</highlight></codeline>
-<codeline lineno="74"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>out);</highlight></codeline>
-<codeline lineno="75"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="76"><highlight class="comment">///<sp/>Rows<sp/>ids[0..k)<sp/>of<sp/>`storage`<sp/>as<sp/>floats<sp/>into<sp/>out<sp/>(k<sp/>x<sp/>d).<sp/>SQ<sp/>rows<sp/>are<sp/>decoded</highlight></codeline>
-<codeline lineno="77"><highlight class="comment">///<sp/>directly;<sp/>other<sp/>types<sp/>use<sp/>reconstruct(),<sp/>which<sp/>must<sp/>not<sp/>open<sp/>OpenMP<sp/>regions.</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="78"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>gather_rows(</highlight></codeline>
-<codeline lineno="79"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Index&amp;<sp/>storage,</highlight></codeline>
-<codeline lineno="80"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>int32_t*<sp/>ids,</highlight></codeline>
-<codeline lineno="81"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>k,</highlight></codeline>
-<codeline lineno="82"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>out);</highlight></codeline>
-<codeline lineno="83"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="84"><highlight class="comment">///<sp/>Smaller<sp/>rows<sp/>are<sp/>faster<sp/>to<sp/>read<sp/>from<sp/>gathered<sp/>copies.</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="85"><highlight class="normal"></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>kInPlaceMinDim<sp/>=<sp/>768;</highlight></codeline>
-<codeline lineno="86"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="87"><highlight class="comment">///<sp/>Rows<sp/>to<sp/>read<sp/>in<sp/>place,<sp/>or<sp/>null:<sp/>exact<sp/>IndexFlat,<sp/>IndexFlatL2<sp/>or<sp/>IndexFlatIP</highlight></codeline>
-<codeline lineno="88"><highlight class="comment">///<sp/>with<sp/>d<sp/>&gt;=<sp/>kInPlaceMinDim<sp/>(IndexFlatPanorama<sp/>stores<sp/>rows<sp/>in<sp/>another<sp/>layout).</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="89"><highlight class="normal"></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>flat_rows(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Index&amp;<sp/>storage);</highlight></codeline>
-<codeline lineno="90"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="91"><highlight class="comment">///<sp/>rows[i]<sp/>=<sp/>row<sp/>ids[i]<sp/>of<sp/>storage:<sp/>in<sp/>place<sp/>if<sp/>flat_rows<sp/>is<sp/>not<sp/>null<sp/>and<sp/>the</highlight></codeline>
-<codeline lineno="92"><highlight class="comment">///<sp/>kernels<sp/>run<sp/>at<sp/>AVX2<sp/>or<sp/>AVX-512,<sp/>else<sp/>gathered<sp/>into<sp/>buf.</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="93"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>row_pointers(</highlight></codeline>
-<codeline lineno="94"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Index&amp;<sp/>storage,</highlight></codeline>
-<codeline lineno="95"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>int32_t*<sp/>ids,</highlight></codeline>
-<codeline lineno="96"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>k,</highlight></codeline>
-<codeline lineno="97"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>AlignedTable&lt;float,<sp/>64&gt;&amp;<sp/>buf,</highlight></codeline>
-<codeline lineno="98"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;const<sp/>float*&gt;&amp;<sp/>rows);</highlight></codeline>
-<codeline lineno="99"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
-<codeline lineno="100"><highlight class="comment">///<sp/>Grows<sp/>a<sp/>per-thread<sp/>scratch<sp/>table<sp/>and<sp/>never<sp/>shrinks<sp/>it:<sp/>AlignedTable::resize</highlight></codeline>
-<codeline lineno="101"><highlight class="comment">///<sp/>reallocates<sp/>whenever<sp/>the<sp/>rounded<sp/>capacity<sp/>changes,<sp/>shrinking<sp/>included.</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="102"><highlight class="normal"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>ensure_size(AlignedTable&lt;float,<sp/>64&gt;&amp;<sp/>table,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n)<sp/>{</highlight></codeline>
-<codeline lineno="103"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">if</highlight><highlight class="normal"><sp/>(table.size()<sp/>&lt;<sp/>n)<sp/>{</highlight></codeline>
-<codeline lineno="104"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>table.resize(n);</highlight></codeline>
-<codeline lineno="105"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
-<codeline lineno="106"><highlight class="normal">}</highlight></codeline>
-<codeline lineno="107"><highlight class="normal"></highlight></codeline>
-<codeline lineno="108"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>pipnn</highlight><highlight class="normal"></highlight></codeline>
-<codeline lineno="109"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="66"><highlight class="comment">///<sp/>Rows<sp/>ids[0..k)<sp/>of<sp/>`storage`<sp/>as<sp/>floats<sp/>into<sp/>out<sp/>(k<sp/>x<sp/>d).<sp/>SQ<sp/>rows<sp/>are<sp/>decoded</highlight></codeline>
+<codeline lineno="67"><highlight class="comment">///<sp/>directly;<sp/>other<sp/>types<sp/>use<sp/>reconstruct(),<sp/>which<sp/>must<sp/>not<sp/>open<sp/>OpenMP<sp/>regions.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="68"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>gather_rows(</highlight></codeline>
+<codeline lineno="69"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Index&amp;<sp/>storage,</highlight></codeline>
+<codeline lineno="70"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>int32_t*<sp/>ids,</highlight></codeline>
+<codeline lineno="71"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>k,</highlight></codeline>
+<codeline lineno="72"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>out);</highlight></codeline>
+<codeline lineno="73"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="74"><highlight class="comment">///<sp/>Smaller<sp/>rows<sp/>are<sp/>faster<sp/>to<sp/>read<sp/>from<sp/>gathered<sp/>copies.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="75"><highlight class="normal"></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/>kInPlaceMinDim<sp/>=<sp/>768;</highlight></codeline>
+<codeline lineno="76"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="77"><highlight class="comment">///<sp/>Rows<sp/>to<sp/>read<sp/>in<sp/>place,<sp/>or<sp/>null:<sp/>exact<sp/>IndexFlat,<sp/>IndexFlatL2<sp/>or<sp/>IndexFlatIP</highlight></codeline>
+<codeline lineno="78"><highlight class="comment">///<sp/>with<sp/>d<sp/>&gt;=<sp/>kInPlaceMinDim<sp/>(IndexFlatPanorama<sp/>stores<sp/>rows<sp/>in<sp/>another<sp/>layout).</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="79"><highlight class="normal"></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>flat_rows(</highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Index&amp;<sp/>storage);</highlight></codeline>
+<codeline lineno="80"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="81"><highlight class="comment">///<sp/>rows[i]<sp/>=<sp/>row<sp/>ids[i]<sp/>of<sp/>storage:<sp/>in<sp/>place<sp/>if<sp/>flat_rows<sp/>is<sp/>not<sp/>null<sp/>and<sp/>the</highlight></codeline>
+<codeline lineno="82"><highlight class="comment">///<sp/>kernels<sp/>run<sp/>at<sp/>AVX2<sp/>or<sp/>AVX-512,<sp/>else<sp/>gathered<sp/>into<sp/>buf.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="83"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>row_pointers(</highlight></codeline>
+<codeline lineno="84"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>Index&amp;<sp/>storage,</highlight></codeline>
+<codeline lineno="85"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>int32_t*<sp/>ids,</highlight></codeline>
+<codeline lineno="86"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>k,</highlight></codeline>
+<codeline lineno="87"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>AlignedTable&lt;float,<sp/>64&gt;&amp;<sp/>buf,</highlight></codeline>
+<codeline lineno="88"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;const<sp/>float*&gt;&amp;<sp/>rows);</highlight></codeline>
+<codeline lineno="89"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="90"><highlight class="comment">///<sp/>Grows<sp/>a<sp/>per-thread<sp/>scratch<sp/>table<sp/>and<sp/>never<sp/>shrinks<sp/>it:<sp/>AlignedTable::resize</highlight></codeline>
+<codeline lineno="91"><highlight class="comment">///<sp/>reallocates<sp/>whenever<sp/>the<sp/>rounded<sp/>capacity<sp/>changes,<sp/>shrinking<sp/>included.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="92"><highlight class="normal"></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>ensure_size(AlignedTable&lt;float,<sp/>64&gt;&amp;<sp/>table,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n)<sp/>{</highlight></codeline>
+<codeline lineno="93"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">if</highlight><highlight class="normal"><sp/>(table.size()<sp/>&lt;<sp/>n)<sp/>{</highlight></codeline>
+<codeline lineno="94"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>table.resize(n);</highlight></codeline>
+<codeline lineno="95"><highlight class="normal"><sp/><sp/><sp/><sp/>}</highlight></codeline>
+<codeline lineno="96"><highlight class="normal">}</highlight></codeline>
+<codeline lineno="97"><highlight class="normal"></highlight></codeline>
+<codeline lineno="98"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>pipnn</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="99"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
     </programlisting>
     <location file="faiss/impl/pipnn/kernels.h"/>
   </compounddef>

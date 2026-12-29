@@ -17,7 +17,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="82" column="5"/>
+        <location file="faiss/IndexNSG.h" line="79" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNSGFlat_1a9a4f6e4a35c3856ca4a60a332a42fc4a" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type></type>
@@ -44,7 +44,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="83" column="5"/>
+        <location file="faiss/IndexNSG.h" line="80" column="5"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNSG_1a5f8d4dc0ef239c5d6d29252c728dd9fa" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -74,7 +74,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="54" column="10"/>
+        <location file="faiss/IndexNSG.h" line="51" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNSG_1a9fc38a1c373f96d845364143ff933207" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -116,7 +116,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="56" column="10"/>
+        <location file="faiss/IndexNSG.h" line="53" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNSG_1a024c25f4757df14fb741ca9a6fb4cfcb" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -141,7 +141,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="59" column="10"/>
+        <location file="faiss/IndexNSG.h" line="56" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNSG_1a84e2a955e1a1a939b934e4e8be849943" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -182,7 +182,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="62" column="10"/>
+        <location file="faiss/IndexNSG.h" line="59" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNSG_1a443fa9f9a866fca02ff55af0226ccb6a" prot="public" static="no" const="yes" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -224,7 +224,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="70" column="10"/>
+        <location file="faiss/IndexNSG.h" line="67" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNSG_1a88fbd9b8c4fc905a51ba202c1a447e34" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -240,7 +240,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="72" column="10"/>
+        <location file="faiss/IndexNSG.h" line="69" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1IndexNSG_1aeba92394231e269fd0ffd8fe1e6240ea" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -266,7 +266,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="74" column="10"/>
+        <location file="faiss/IndexNSG.h" line="71" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1Index_1aaf5bf3a1bdd5a1020841bb171fab6ead" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
         <type>void</type>
@@ -1650,58 +1650,13 @@
         <detaileddescription>
 <para>indicate how to build a knn graph<itemizedlist>
 <listitem><para>0: build <ref refid="structfaiss_1_1NSG" kindref="compound">NSG</ref> with brute force search</para>
-</listitem><listitem><para>1: build <ref refid="structfaiss_1_1NSG" kindref="compound">NSG</ref> with <ref refid="structfaiss_1_1NNDescent" kindref="compound">NNDescent</ref> </para>
+</listitem><listitem><para>1: build <ref refid="structfaiss_1_1NSG" kindref="compound">NSG</ref> with NNDescent (default with storage) </para>
 </listitem></itemizedlist>
 </para>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
         <location file="faiss/IndexNSG.h" line="41" column="10" bodyfile="faiss/IndexNSG.h" bodystart="41" bodyend="-1"/>
-      </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1IndexNSG_1ac1fbc1508f8ab8d4675da13048195ff9" prot="public" static="no" mutable="no">
-        <type>int</type>
-        <definition>int faiss::IndexNSG::nndescent_S</definition>
-        <argsstring></argsstring>
-        <name>nndescent_S</name>
-        <qualifiedname>faiss::IndexNSG::nndescent_S</qualifiedname>
-        <initializer>= 10</initializer>
-        <briefdescription>
-<para>parameters for nndescent </para>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="44" column="9" bodyfile="faiss/IndexNSG.h" bodystart="44" bodyend="-1"/>
-      </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1IndexNSG_1a13e6a2f1d8cd072b6005b86320acd3da" prot="public" static="no" mutable="no">
-        <type>int</type>
-        <definition>int faiss::IndexNSG::nndescent_R</definition>
-        <argsstring></argsstring>
-        <name>nndescent_R</name>
-        <qualifiedname>faiss::IndexNSG::nndescent_R</qualifiedname>
-        <initializer>= 100</initializer>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="45" column="9" bodyfile="faiss/IndexNSG.h" bodystart="45" bodyend="-1"/>
-      </memberdef>
-      <memberdef kind="variable" id="structfaiss_1_1IndexNSG_1a8f4fad5145737f8c485aeb4b094d9003" prot="public" static="no" mutable="no">
-        <type>int</type>
-        <definition>int faiss::IndexNSG::nndescent_L</definition>
-        <argsstring></argsstring>
-        <name>nndescent_L</name>
-        <qualifiedname>faiss::IndexNSG::nndescent_L</qualifiedname>
-        <briefdescription>
-        </briefdescription>
-        <detaileddescription>
-        </detaileddescription>
-        <inbodydescription>
-        </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="46" column="9" bodyfile="faiss/IndexNSG.h" bodystart="46" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1IndexNSG_1a30deb28e0190cb7be986cf5e1584ce63" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -1711,12 +1666,13 @@
         <qualifiedname>faiss::IndexNSG::nndescent_iter</qualifiedname>
         <initializer>= 10</initializer>
         <briefdescription>
+<para>maximum rounds of NNDescent </para>
         </briefdescription>
         <detaileddescription>
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/IndexNSG.h" line="47" column="9" bodyfile="faiss/IndexNSG.h" bodystart="47" bodyend="-1"/>
+        <location file="faiss/IndexNSG.h" line="44" column="9" bodyfile="faiss/IndexNSG.h" bodystart="44" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1Index_1a2a002388d2c081c2dbab8508dcefe73d" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -1897,7 +1853,7 @@
         <link refid="structfaiss_1_1RandomGenerator"/>
       </node>
     </collaborationgraph>
-    <location file="faiss/IndexNSG.h" line="81" column="1" bodyfile="faiss/IndexNSG.h" bodystart="81" bodyend="84"/>
+    <location file="faiss/IndexNSG.h" line="78" column="1" bodyfile="faiss/IndexNSG.h" bodystart="78" bodyend="81"/>
     <listofallmembers>
       <member refid="structfaiss_1_1IndexNSG_1a9fc38a1c373f96d845364143ff933207" prot="public" virt="virtual"><scope>faiss::IndexNSGFlat</scope><name>add</name></member>
       <member refid="structfaiss_1_1Index_1a9b96e70ad82d0cc1d3861bb9e7966f0f" prot="public" virt="virtual"><scope>faiss::IndexNSGFlat</scope><name>add_dataset</name></member>
@@ -1928,9 +1884,6 @@
       <member refid="structfaiss_1_1Index_1a6f60646d6877658ea4df05e0231ed232" prot="public" virt="non-virtual"><scope>faiss::IndexNSGFlat</scope><name>metric_arg</name></member>
       <member refid="structfaiss_1_1Index_1a8e18f641854b2bde83ecff0a2f9a6f4e" prot="public" virt="non-virtual"><scope>faiss::IndexNSGFlat</scope><name>metric_type</name></member>
       <member refid="structfaiss_1_1IndexNSG_1a30deb28e0190cb7be986cf5e1584ce63" prot="public" virt="non-virtual"><scope>faiss::IndexNSGFlat</scope><name>nndescent_iter</name></member>
-      <member refid="structfaiss_1_1IndexNSG_1a8f4fad5145737f8c485aeb4b094d9003" prot="public" virt="non-virtual"><scope>faiss::IndexNSGFlat</scope><name>nndescent_L</name></member>
-      <member refid="structfaiss_1_1IndexNSG_1a13e6a2f1d8cd072b6005b86320acd3da" prot="public" virt="non-virtual"><scope>faiss::IndexNSGFlat</scope><name>nndescent_R</name></member>
-      <member refid="structfaiss_1_1IndexNSG_1ac1fbc1508f8ab8d4675da13048195ff9" prot="public" virt="non-virtual"><scope>faiss::IndexNSGFlat</scope><name>nndescent_S</name></member>
       <member refid="structfaiss_1_1IndexNSG_1a8ef9a38cf4c8876a2d2d2c309125cd68" prot="public" virt="non-virtual"><scope>faiss::IndexNSGFlat</scope><name>nsg</name></member>
       <member refid="structfaiss_1_1Index_1a6970683faa021b7a6f1a0865c0d4eccd" prot="public" virt="non-virtual"><scope>faiss::IndexNSGFlat</scope><name>ntotal</name></member>
       <member refid="structfaiss_1_1IndexNSG_1a6e95ff08dcda324764fead2438ae04aa" prot="public" virt="non-virtual"><scope>faiss::IndexNSGFlat</scope><name>own_fields</name></member>

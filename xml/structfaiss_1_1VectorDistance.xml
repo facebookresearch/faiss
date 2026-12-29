@@ -336,7 +336,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_impl/distances_autovec-inl.h" line="407" column="22" bodyfile="faiss/utils/simd_impl/distances_autovec-inl.h" bodystart="407" bodyend="416"/>
+        <location file="faiss/utils/simd_impl/distances_autovec-inl.h" line="407" column="22" bodyfile="faiss/utils/simd_impl/distances_autovec-inl.h" bodystart="407" bodyend="417"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1VectorDistance_1ad9b3e593188a37d132f6b89c0f540cca" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>float</type>
@@ -358,7 +358,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_impl/distances_autovec-inl.h" line="419" column="22" bodyfile="faiss/utils/simd_impl/distances_autovec-inl.h" bodystart="419" bodyend="435"/>
+        <location file="faiss/utils/simd_impl/distances_autovec-inl.h" line="420" column="22" bodyfile="faiss/utils/simd_impl/distances_autovec-inl.h" bodystart="420" bodyend="436"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1VectorDistance_1a854d44a84027d2162c9cb3a5431d000c" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>float</type>
@@ -380,7 +380,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/utils/simd_impl/distances_autovec-inl.h" line="438" column="22" bodyfile="faiss/utils/simd_impl/distances_autovec-inl.h" bodystart="438" bodyend="466"/>
+        <location file="faiss/utils/simd_impl/distances_autovec-inl.h" line="439" column="22" bodyfile="faiss/utils/simd_impl/distances_autovec-inl.h" bodystart="439" bodyend="467"/>
       </memberdef>
     </sectiondef>
     <briefdescription>

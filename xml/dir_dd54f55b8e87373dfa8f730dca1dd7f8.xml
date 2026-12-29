@@ -38,7 +38,6 @@
     <innerfile refid="LocalSearchQuantizer_8h">LocalSearchQuantizer.h</innerfile>
     <innerfile refid="mapped__io_8h">mapped_io.h</innerfile>
     <innerfile refid="maybe__owned__vector_8h">maybe_owned_vector.h</innerfile>
-    <innerfile refid="NNDescent_8h">NNDescent.h</innerfile>
     <innerfile refid="NSG_8h">NSG.h</innerfile>
     <innerfile refid="Panorama_8h">Panorama.h</innerfile>
     <innerfile refid="PanoramaStats_8h">PanoramaStats.h</innerfile>

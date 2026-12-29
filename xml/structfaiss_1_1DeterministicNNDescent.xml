@@ -19,7 +19,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="65" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="65" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="71" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="71" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1a636eeb3078e9f67a51958c249cece3bd" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -35,7 +35,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="66" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="66" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="72" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="72" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1a846072f1651efb7f4ab13f39fcc3675d" prot="public" static="no" mutable="no">
         <type>float</type>
@@ -51,7 +51,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="67" column="11" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="67" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="73" column="11" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="73" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1a170a6f9f335387806d50d6caa3ffd9ed" prot="public" static="no" mutable="no">
         <type>int64_t</type>
@@ -66,7 +66,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="68" column="13" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="68" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="74" column="13" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="74" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1a0d7cbe8186b6b9fb3cac3d123755ace7" prot="public" static="no" mutable="no">
         <type>bool</type>
@@ -81,7 +81,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="69" column="10" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="69" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="75" column="10" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="75" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1a957f05e46e6d291375a5019cb0c8d5d7" prot="public" static="no" mutable="no">
         <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
@@ -96,7 +96,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="72" column="11" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="72" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="78" column="11" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="78" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1a6a94abeec8b0aff3573b15eeca4633a2" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -111,7 +111,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="73" column="12" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="73" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="79" column="12" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="79" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1ab254a2c4274170150b4dc630c83f69d7" prot="public" static="no" mutable="no">
         <type><ref refid="namespacefaiss_1afd12191c638da74760ff397cf319752c" kindref="member">MetricType</ref></type>
@@ -126,7 +126,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="74" column="16" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="74" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="80" column="16" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="80" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1aee165d90790c3c9cbff5603f97eafcc3" prot="public" static="no" mutable="no">
         <type>std::vector&lt; int32_t &gt;</type>
@@ -141,7 +141,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="76" column="17" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="76" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="82" column="17" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="82" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1a54fdf51bcc8b5e335382b4296576edd4" prot="public" static="no" mutable="no">
         <type>std::vector&lt; float &gt;</type>
@@ -155,7 +155,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="77" column="17" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="77" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="83" column="17" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="83" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1a5b7e442cae5b8bfd95a7f9e0ea922aba" prot="public" static="no" mutable="no">
         <type>size_t</type>
@@ -171,7 +171,23 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="80" column="12" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="80" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="86" column="12" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="86" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1a31223f53cbe71c2f704354da3b9acd4d" prot="public" static="no" mutable="no">
+        <type>int</type>
+        <definition>int faiss::DeterministicNNDescent::search_L</definition>
+        <argsstring></argsstring>
+        <name>search_L</name>
+        <qualifiedname>faiss::DeterministicNNDescent::search_L</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>size of the candidate pool of <ref refid="structfaiss_1_1DeterministicNNDescent_1aacdf3ce09fc2afe14c1da83e9c288944" kindref="member">search()</ref>; at least k is used </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="98" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="98" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1ae4ec05d976faf47187b11d3d2d02fd7f" prot="public" static="no" mutable="no">
         <type>std::vector&lt; uint8_t &gt;</type>
@@ -186,7 +202,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="93" column="17" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="93" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="114" column="17" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="114" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1DeterministicNNDescent_1ae6bfc34b86391c6dad2fbf9e697b7c6a" prot="public" static="no" mutable="no">
         <type>std::vector&lt; int32_t &gt;</type>
@@ -201,7 +217,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="96" column="17" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="96" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="117" column="17" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="117" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1NNDescentParams_1a4b51acc0c820fd7a745d4c9a6c6ac4e2" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -217,7 +233,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="20" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="20" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="22" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="22" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1NNDescentParams_1a9e3c3b5354e61856e80a5e0297ffbedb" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -233,7 +249,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="21" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="21" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="23" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="23" bodyend="-1"/>
       </memberdef>
       <memberdef kind="variable" id="structfaiss_1_1NNDescentParams_1aae9876446bc7d56e073d7d1799a05304" prot="public" static="no" mutable="no">
         <type>int</type>
@@ -249,7 +265,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="24" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="24" bodyend="-1"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="26" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="26" bodyend="-1"/>
       </memberdef>
     </sectiondef>
     <sectiondef kind="public-func">
@@ -270,7 +286,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="83" column="10"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="89" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1DeterministicNNDescent_1aeb8faa5bc6ce1c7ecf749838fd9e1eed" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
@@ -289,7 +305,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="86" column="11"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="92" column="11"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1DeterministicNNDescent_1a8ca6fc57f3ee461789dcd6bf5288af29" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -308,7 +324,57 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="89" column="10"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="95" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1DeterministicNNDescent_1aacdf3ce09fc2afe14c1da83e9c288944" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::DeterministicNNDescent::search</definition>
+        <argsstring>(DistanceComputer &amp;qdis, int k, idx_t *labels, float *distances, VisitedTable &amp;vt) const</argsstring>
+        <name>search</name>
+        <qualifiedname>faiss::DeterministicNNDescent::search</qualifiedname>
+        <param>
+          <type><ref refid="structfaiss_1_1DistanceComputer" kindref="compound">DistanceComputer</ref> &amp;</type>
+          <declname>qdis</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>k</declname>
+        </param>
+        <param>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref> *</type>
+          <declname>labels</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>distances</declname>
+        </param>
+        <param>
+          <type><ref refid="structfaiss_1_1VisitedTable" kindref="compound">VisitedTable</ref> &amp;</type>
+          <declname>vt</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Searches the graph for the k nearest of the query of qdis, from random nodes. If there are fewer than k, the last labels are -1. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="102" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1DeterministicNNDescent_1a84fbd1c697b45c0018a8c02d4b32b609" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::DeterministicNNDescent::reset</definition>
+        <argsstring>()</argsstring>
+        <name>reset</name>
+        <qualifiedname>faiss::DeterministicNNDescent::reset</qualifiedname>
+        <briefdescription>
+<para>removes the graph, keeps the parameters </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="110" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1DeterministicNNDescent_1a9384af5396b7372cb163899f9c96e096" prot="public" static="no" const="yes" explicit="no" inline="no" virt="non-virtual">
         <type>void</type>
@@ -322,7 +388,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="98" column="10"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="119" column="10"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NNDescentParams_1a805375b2f0ef1fcd7398c694bfcf141e" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>int</type>
@@ -336,7 +402,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="26" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="26" bodyend="28"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="28" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="28" bodyend="30"/>
       </memberdef>
       <memberdef kind="function" id="structfaiss_1_1NNDescentParams_1a740b5058d96e2d32284632e1cc95a9b0" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
         <type>int</type>
@@ -350,7 +416,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/impl/DeterministicNNDescent.h" line="30" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="30" bodyend="32"/>
+        <location file="faiss/impl/DeterministicNNDescent.h" line="32" column="9" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="32" bodyend="34"/>
       </memberdef>
     </sectiondef>
     <briefdescription>
@@ -364,7 +430,9 @@ Generic Similarity Measures&quot;, WWW 2011. The batch structure follows pyNNDes
 </listitem><listitem><para>Rounds: a round reads a fixed copy of the graph. For each node u, a local join computes the distances between the members of the neighborhood of u (its K neighbors and R nearest reverse neighbors), for the pairs where at least one member is new (added by the previous round), and inserts each pair as a candidate in the rows of both members. The new row of a node holds the K best of its old row and of its candidates by (distance, id), with the smallest distance of each id. This set does not depend on the order of the candidates, so the rows do not depend on the thread count.</para>
 </listitem></itemizedlist>
 </para>
-<para>The vectors are read in place for <ref refid="structfaiss_1_1IndexFlat" kindref="compound">IndexFlat</ref>, decoded for <ref refid="structfaiss_1_1IndexScalarQuantizer" kindref="compound">IndexScalarQuantizer</ref>, and reconstructed for other storage types. The distances of a leaf and of a local join come from the inner products of the float vectors: from the nndescent::gram_upper_rows kernel on AVX2, AVX-512 and ARM NEON or SVE, else from BLAS. The values of a level do not depend on the thread count, but differ between levels. Distances are smaller-is-better: for METRIC_INNER_PRODUCT they are negated inner products. A distance that overflows to NaN becomes +inf. </para>
+<para>The vectors are read in place for <ref refid="structfaiss_1_1IndexFlat" kindref="compound">IndexFlat</ref>, and reconstructed for other storage types. The distances of a leaf and of a local join come from the inner products of the float vectors: from the nndescent::gram_upper_rows kernel on AVX2, AVX-512 and ARM NEON or SVE, else from BLAS. The values of a level do not depend on the thread count, but differ between levels.</para>
+<para>For other metrics, the distances are computed one pair at a time, which is slower.</para>
+<para>Distances are smaller-is-better: they are negated for similarity metrics. A distance that is NaN becomes +inf. </para>
     </detaileddescription>
     <inheritancegraph>
       <node id="1">
@@ -390,7 +458,7 @@ Generic Similarity Measures&quot;, WWW 2011. The batch structure follows pyNNDes
         <link refid="structfaiss_1_1NNDescentParams"/>
       </node>
     </collaborationgraph>
-    <location file="faiss/impl/DeterministicNNDescent.h" line="64" column="1" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="64" bodyend="99"/>
+    <location file="faiss/impl/DeterministicNNDescent.h" line="70" column="1" bodyfile="faiss/impl/DeterministicNNDescent.h" bodystart="70" bodyend="120"/>
     <listofallmembers>
       <member refid="structfaiss_1_1DeterministicNNDescent_1a8ca6fc57f3ee461789dcd6bf5288af29" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>build</name></member>
       <member refid="structfaiss_1_1DeterministicNNDescent_1a9384af5396b7372cb163899f9c96e096" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>check_params</name></member>
@@ -410,8 +478,11 @@ Generic Similarity Measures&quot;, WWW 2011. The batch structure follows pyNNDes
       <member refid="structfaiss_1_1DeterministicNNDescent_1aa764625dc04b6932892a7798b446d2f4" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>ntrees</name></member>
       <member refid="structfaiss_1_1DeterministicNNDescent_1ae6bfc34b86391c6dad2fbf9e697b7c6a" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>order</name></member>
       <member refid="structfaiss_1_1NNDescentParams_1a9e3c3b5354e61856e80a5e0297ffbedb" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>R</name></member>
+      <member refid="structfaiss_1_1DeterministicNNDescent_1a84fbd1c697b45c0018a8c02d4b32b609" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>reset</name></member>
       <member refid="structfaiss_1_1DeterministicNNDescent_1aeb8faa5bc6ce1c7ecf749838fd9e1eed" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>round</name></member>
       <member refid="structfaiss_1_1NNDescentParams_1aae9876446bc7d56e073d7d1799a05304" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>sample</name></member>
+      <member refid="structfaiss_1_1DeterministicNNDescent_1aacdf3ce09fc2afe14c1da83e9c288944" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>search</name></member>
+      <member refid="structfaiss_1_1DeterministicNNDescent_1a31223f53cbe71c2f704354da3b9acd4d" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>search_L</name></member>
       <member refid="structfaiss_1_1DeterministicNNDescent_1a170a6f9f335387806d50d6caa3ffd9ed" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>seed</name></member>
       <member refid="structfaiss_1_1DeterministicNNDescent_1a0d7cbe8186b6b9fb3cac3d123755ace7" prot="public" virt="non-virtual"><scope>faiss::DeterministicNNDescent</scope><name>verbose</name></member>
     </listofallmembers>

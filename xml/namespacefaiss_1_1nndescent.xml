@@ -2,8 +2,6 @@
 <doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
   <compounddef id="namespacefaiss_1_1nndescent" kind="namespace" language="C++">
     <compoundname>faiss::nndescent</compoundname>
-    <innerclass refid="structfaiss_1_1nndescent_1_1Neighbor" prot="public">faiss::nndescent::Neighbor</innerclass>
-    <innerclass refid="structfaiss_1_1nndescent_1_1Nhood" prot="public">faiss::nndescent::Nhood</innerclass>
     <sectiondef kind="func">
       <memberdef kind="function" id="gram_8h_1a3bba5acf94bef5a311bf34f34bb22c37" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
         <templateparamlist>
@@ -52,6 +50,6 @@
     </briefdescription>
     <detaileddescription>
     </detaileddescription>
-    <location file="faiss/impl/NNDescent.h" line="49" column="1"/>
+    <location file="faiss/impl/nndescent/gram.h" line="15" column="1"/>
   </compounddef>
 </doxygen>
