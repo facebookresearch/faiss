@@ -1056,7 +1056,7 @@ class ProductQuantizer(Quantizer):
     def get_centroids(self, m: int, i: int) -> npt.NDArray[np.float32]: ...
     def sync_transposed_centroids(self) -> None: ...
     def clear_transposed_centroids(self) -> None: ...
-    def compute_sdc_table(self) -> None: ...
+    def compute_sdc_table(self, metric: MetricType = METRIC_L2) -> None: ...
 
 class AdditiveQuantizer(Quantizer):
     # Core attributes from C++ struct
@@ -3520,7 +3520,13 @@ class IndexNSGFlat(IndexNSG):
 class IndexNSGPQ(IndexNSG):
     pq: ProductQuantizer
 
-    def __init__(self, d: int, pq: ProductQuantizer, R: int) -> None: ...
+    def __init__(
+        self,
+        d: int,
+        pq: ProductQuantizer,
+        R: int,
+        metric: MetricType = METRIC_L2,
+    ) -> None: ...
 
 class IndexNSGSQ(IndexNSG):
     sq: ScalarQuantizer

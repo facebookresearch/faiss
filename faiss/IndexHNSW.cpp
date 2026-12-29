@@ -1081,7 +1081,7 @@ IndexHNSWPQ::IndexHNSWPQ(
 
 void IndexHNSWPQ::train(idx_t n, const float* x) {
     IndexHNSW::train(n, x);
-    (dynamic_cast<IndexPQ*>(storage))->pq.compute_sdc_table();
+    (dynamic_cast<IndexPQ*>(storage))->pq.compute_sdc_table(metric_type);
 }
 
 /**************************************************************

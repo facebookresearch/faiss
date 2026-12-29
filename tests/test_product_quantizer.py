@@ -208,9 +208,12 @@ class TestPQTables(unittest.TestCase):
 
         cent1 = np.expand_dims(centroids, axis=2)  # [M, ksub, 1, dsub]
         cent2 = np.expand_dims(centroids, axis=1)  # [M, 1, ksub, dsub]
-        ref_sdc_tab = ((cent1 - cent2) ** 2).sum(3)
+        if metric == faiss.METRIC_INNER_PRODUCT:
+            ref_sdc_tab = (cent1 * cent2).sum(3)
+        else:
+            ref_sdc_tab = ((cent1 - cent2) ** 2).sum(3)
 
-        pq.compute_sdc_table()
+        pq.compute_sdc_table(metric)
         new_sdc_tab = faiss.vector_to_array(pq.sdc_table)
         new_sdc_tab = new_sdc_tab.reshape(M, pq.ksub, pq.ksub)
 

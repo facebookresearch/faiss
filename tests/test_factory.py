@@ -64,6 +64,11 @@ class TestFactory(unittest.TestCase):
         index = faiss.index_factory(12, "HNSW32,PQ4x12np")
         indexpq = faiss.downcast_index(index.storage)
         self.assertEqual(indexpq.pq.nbits, 12)
+        index = faiss.index_factory(
+            12, "HNSW32,PQ4", faiss.METRIC_INNER_PRODUCT
+        )
+        self.assertEqual(index.metric_type, faiss.METRIC_INNER_PRODUCT)
+        self.assertEqual(index.storage.metric_type, faiss.METRIC_INNER_PRODUCT)
 
     def test_factory_NSG(self):
         index = faiss.index_factory(12, "NSG64", faiss.METRIC_INNER_PRODUCT)
@@ -76,6 +81,11 @@ class TestFactory(unittest.TestCase):
         assert index.nsg.R == 64
         indexpq = faiss.downcast_index(index.storage)
         self.assertEqual(indexpq.pq.nbits, 10)
+        index = faiss.index_factory(
+            12, "NSG64,PQ3", faiss.METRIC_INNER_PRODUCT
+        )
+        self.assertEqual(index.metric_type, faiss.METRIC_INNER_PRODUCT)
+        self.assertEqual(index.storage.metric_type, faiss.METRIC_INNER_PRODUCT)
 
         index = faiss.index_factory(12, "IVF65536_NSG64,Flat")
         index_nsg = faiss.downcast_index(index.quantizer)

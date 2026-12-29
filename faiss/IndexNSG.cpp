@@ -306,15 +306,20 @@ IndexNSGFlat::IndexNSGFlat(int d_in, int R, MetricType metric)
 
 IndexNSGPQ::IndexNSGPQ() = default;
 
-IndexNSGPQ::IndexNSGPQ(int d_in, int pq_m, int M, int pq_nbits)
-        : IndexNSG(new IndexPQ(d_in, pq_m, pq_nbits), M) {
+IndexNSGPQ::IndexNSGPQ(
+        int d_in,
+        int pq_m,
+        int M,
+        int pq_nbits,
+        MetricType metric)
+        : IndexNSG(new IndexPQ(d_in, pq_m, pq_nbits, metric), M) {
     own_fields = true;
     is_trained = false;
 }
 
 void IndexNSGPQ::train(idx_t n, const float* x) {
     IndexNSG::train(n, x);
-    (dynamic_cast<IndexPQ*>(storage))->pq.compute_sdc_table();
+    (dynamic_cast<IndexPQ*>(storage))->pq.compute_sdc_table(metric_type);
 }
 
 /**************************************************************
