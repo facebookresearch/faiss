@@ -18,8 +18,10 @@
     <innerclass refid="structfaiss_1_1ProgressiveDimIndexFactory" prot="public">faiss::ProgressiveDimIndexFactory</innerclass>
     <innerclass refid="structfaiss_1_1ProgressiveDimClustering" prot="public">faiss::ProgressiveDimClustering</innerclass>
     <innerclass refid="structfaiss_1_1EmeansParameters" prot="public">faiss::EmeansParameters</innerclass>
-    <innerclass refid="structfaiss_1_1EmeansRecipe" prot="public">faiss::EmeansRecipe</innerclass>
     <innerclass refid="structfaiss_1_1Emeans" prot="public">faiss::Emeans</innerclass>
+    <innerclass refid="structfaiss_1_1EmeansCommonParameters" prot="public">faiss::EmeansCommonParameters</innerclass>
+    <innerclass refid="structfaiss_1_1EmeansRecipe" prot="public">faiss::EmeansRecipe</innerclass>
+    <innerclass refid="structfaiss_1_1EmeansBase" prot="public">faiss::EmeansBase</innerclass>
     <innerclass refid="structfaiss_1_1AdditiveQuantizer" prot="public">faiss::AdditiveQuantizer</innerclass>
     <innerclass refid="structfaiss_1_1HeapWithBuckets" prot="public">faiss::HeapWithBuckets</innerclass>
     <innerclass refid="structfaiss_1_1HeapWithBuckets_3_01CMax_3_01float_00_01int_01_4_00_01NBUCKETS_00_01N_01_4" prot="public">faiss::HeapWithBuckets&lt; CMax&lt; float, int &gt;, NBUCKETS, N &gt;</innerclass>
@@ -431,10 +433,10 @@
     <innerclass refid="structfaiss_1_1SignBitFactorsWithError" prot="public">faiss::SignBitFactorsWithError</innerclass>
     <innerclass refid="structfaiss_1_1ExtraBitsFactors" prot="public">faiss::ExtraBitsFactors</innerclass>
     <innernamespace refid="namespacefaiss_1_1cppcontrib">faiss::cppcontrib</innernamespace>
+    <innernamespace refid="namespacefaiss_1_1detail">faiss::detail</innernamespace>
     <innernamespace refid="namespacefaiss_1_1emeans__detail">faiss::emeans_detail</innernamespace>
     <innernamespace refid="namespacefaiss_1_1gpu">faiss::gpu</innernamespace>
     <innernamespace refid="namespacefaiss_1_1gpu__metal">faiss::gpu_metal</innernamespace>
-    <innernamespace refid="namespacefaiss_1_1detail">faiss::detail</innernamespace>
     <innernamespace refid="namespacefaiss_1_1eden__utils">faiss::eden_utils</innernamespace>
     <innernamespace refid="namespacefaiss_1_1rabitq__utils">faiss::rabitq_utils</innernamespace>
     <innernamespace refid="namespacefaiss_1_1simd__result__handlers">faiss::simd_result_handlers</innernamespace>
@@ -984,7 +986,7 @@
         </detaileddescription>
         <inbodydescription>
         </inbodydescription>
-        <location file="faiss/Emeans.h" line="19" column="1" bodyfile="faiss/Emeans.h" bodystart="19" bodyend="23"/>
+        <location file="faiss/EmeansBase.h" line="18" column="1" bodyfile="faiss/EmeansBase.h" bodystart="18" bodyend="22"/>
       </memberdef>
       <memberdef kind="enum" id="namespacefaiss_1ad58caa5fc1ff24471af5f971d4471c85" prot="public" static="no" strong="yes">
         <type>uint8_t</type>

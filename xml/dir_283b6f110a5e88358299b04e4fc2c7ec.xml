@@ -15,6 +15,7 @@
     <innerfile refid="clone__index_8h">clone_index.h</innerfile>
     <innerfile refid="Clustering_8h">Clustering.h</innerfile>
     <innerfile refid="Emeans_8h">Emeans.h</innerfile>
+    <innerfile refid="EmeansBase_8h">EmeansBase.h</innerfile>
     <innerfile refid="factory__tools_8h">factory_tools.h</innerfile>
     <innerfile refid="Index_8h">Index.h</innerfile>
     <innerfile refid="Index2Layer_8h">Index2Layer.h</innerfile>

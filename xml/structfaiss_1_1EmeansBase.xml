@@ -1,0 +1,505 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1EmeansBase" kind="struct" language="C++" prot="public" abstract="yes">
+    <compoundname>faiss::EmeansBase</compoundname>
+    <derivedcompoundref refid="structfaiss_1_1Emeans" prot="public" virt="non-virtual">faiss::Emeans</derivedcompoundref>
+    <includes refid="EmeansBase_8h" local="no">EmeansBase.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1a3039b407dfefa0cb4e9ccdfa57014bce" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::EmeansBase::d</definition>
+        <argsstring></argsstring>
+        <name>d</name>
+        <qualifiedname>faiss::EmeansBase::d</qualifiedname>
+        <briefdescription>
+<para>dimension of the vectors </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="59" column="12" bodyfile="faiss/EmeansBase.h" bodystart="59" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1a4aa9ec3c97e0f6cae73b2deab24ab30f" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::EmeansBase::k</definition>
+        <argsstring></argsstring>
+        <name>k</name>
+        <qualifiedname>faiss::EmeansBase::k</qualifiedname>
+        <briefdescription>
+<para>number of centroids </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="60" column="12" bodyfile="faiss/EmeansBase.h" bodystart="60" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1affb1a880b91d04b3d25f7d55477e2058" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; faiss::EmeansBase::centroids</definition>
+        <argsstring></argsstring>
+        <name>centroids</name>
+        <qualifiedname>faiss::EmeansBase::centroids</qualifiedname>
+        <briefdescription>
+<para>final centroids (k * d), set by finalize() </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="63" column="17" bodyfile="faiss/EmeansBase.h" bodystart="63" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1ab94dbc2f09e8934704594075c93a07e0" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; int64_t &gt;</type>
+        <definition>std::vector&lt;int64_t&gt; faiss::EmeansBase::assignments</definition>
+        <argsstring></argsstring>
+        <name>assignments</name>
+        <qualifiedname>faiss::EmeansBase::assignments</qualifiedname>
+        <briefdescription>
+<para>labels of train() (n, -1 for rows it skipped), if capture_assignments </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="65" column="17" bodyfile="faiss/EmeansBase.h" bodystart="65" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1a3c2b68166c1cd66b0db4f8b04216f49c" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; <ref refid="structfaiss_1_1ClusteringIterationStats" kindref="compound">ClusteringIterationStats</ref> &gt;</type>
+        <definition>std::vector&lt;ClusteringIterationStats&gt; faiss::EmeansBase::iteration_stats</definition>
+        <argsstring></argsstring>
+        <name>iteration_stats</name>
+        <qualifiedname>faiss::EmeansBase::iteration_stats</qualifiedname>
+        <briefdescription>
+<para>one entry per pass; time_search stays 0 </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="67" column="17" bodyfile="faiss/EmeansBase.h" bodystart="67" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1a935b9476f6ccabf2448740859722fa84" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::EmeansBase::n_splits</definition>
+        <argsstring></argsstring>
+        <name>n_splits</name>
+        <qualifiedname>faiss::EmeansBase::n_splits</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>number of revived centroids </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="68" column="12" bodyfile="faiss/EmeansBase.h" bodystart="68" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1ab39493e3c5f4732e980b15aa93e65f19" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; faiss::EmeansBase::positions</definition>
+        <argsstring></argsstring>
+        <name>positions</name>
+        <qualifiedname>faiss::EmeansBase::positions</qualifiedname>
+        <briefdescription>
+<para>EMA centroids (k * d). </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="71" column="17" bodyfile="faiss/EmeansBase.h" bodystart="71" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1a3c7556a2f701fd7a644f40a5eae6e1d1" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; float &gt;</type>
+        <definition>std::vector&lt;float&gt; faiss::EmeansBase::usage</definition>
+        <argsstring></argsstring>
+        <name>usage</name>
+        <qualifiedname>faiss::EmeansBase::usage</qualifiedname>
+        <briefdescription>
+<para>EMA masses (k). </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="72" column="17" bodyfile="faiss/EmeansBase.h" bodystart="72" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1a4b34a0e7f36c3c088d4e25c7c912c15e" prot="public" static="no" mutable="no">
+        <type>std::vector&lt; double &gt;</type>
+        <definition>std::vector&lt;double&gt; faiss::EmeansBase::pass_counts</definition>
+        <argsstring></argsstring>
+        <name>pass_counts</name>
+        <qualifiedname>faiss::EmeansBase::pass_counts</qualifiedname>
+        <briefdescription>
+<para>counts of the current pass (k) </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="73" column="17" bodyfile="faiss/EmeansBase.h" bodystart="73" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1aef51cef9ddee9dace989bd27dfb24412" prot="public" static="no" mutable="no">
+        <type>double</type>
+        <definition>double faiss::EmeansBase::objective</definition>
+        <argsstring></argsstring>
+        <name>objective</name>
+        <qualifiedname>faiss::EmeansBase::objective</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>error of the current pass </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="74" column="12" bodyfile="faiss/EmeansBase.h" bodystart="74" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1ab0816b92efcbff83db2e59348f15e66c" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::EmeansBase::step</definition>
+        <argsstring></argsstring>
+        <name>step</name>
+        <qualifiedname>faiss::EmeansBase::step</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>updates so far </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="75" column="12" bodyfile="faiss/EmeansBase.h" bodystart="75" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1a0f1ce412ebdc0cc23fef9047b4e08612" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::EmeansBase::epoch</definition>
+        <argsstring></argsstring>
+        <name>epoch</name>
+        <qualifiedname>faiss::EmeansBase::epoch</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>current pass </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="76" column="12" bodyfile="faiss/EmeansBase.h" bodystart="76" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1a93e6383ed708e09718f1ce1b111f59c1" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::EmeansBase::splits_before</definition>
+        <argsstring></argsstring>
+        <name>splits_before</name>
+        <qualifiedname>faiss::EmeansBase::splits_before</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>n_splits at the start of the pass </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="77" column="12" bodyfile="faiss/EmeansBase.h" bodystart="77" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1a919fb6f16da8ff4a42668a990dd03faa" prot="public" static="no" mutable="no">
+        <type>double</type>
+        <definition>double faiss::EmeansBase::t0</definition>
+        <argsstring></argsstring>
+        <name>t0</name>
+        <qualifiedname>faiss::EmeansBase::t0</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+<para>begin() time, in ms </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="78" column="12" bodyfile="faiss/EmeansBase.h" bodystart="78" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1EmeansBase_1acd64d9ef3f694d28247aee43e7cc8bee" prot="public" static="no" mutable="no">
+        <type><ref refid="structfaiss_1_1RandomGenerator" kindref="compound">RandomGenerator</ref></type>
+        <definition>RandomGenerator faiss::EmeansBase::split_rng</definition>
+        <argsstring></argsstring>
+        <name>split_rng</name>
+        <qualifiedname>faiss::EmeansBase::split_rng</qualifiedname>
+        <briefdescription>
+<para>draws of the mass-based revival </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="79" column="21" bodyfile="faiss/EmeansBase.h" bodystart="79" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1EmeansBase_1abed58830be2d361498aca7da3231767e" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type></type>
+        <definition>faiss::EmeansBase::EmeansBase</definition>
+        <argsstring>(int d, int k)</argsstring>
+        <name>EmeansBase</name>
+        <qualifiedname>faiss::EmeansBase::EmeansBase</qualifiedname>
+        <param>
+          <type>int</type>
+          <declname>d</declname>
+        </param>
+        <param>
+          <type>int</type>
+          <declname>k</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="81" column="5"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1EmeansBase_1ae57f0b9aef880d4c9ed080a6c00cdea9" prot="public" static="no" const="no" explicit="no" inline="no" virt="virtual">
+        <type></type>
+        <definition>virtual faiss::EmeansBase::~EmeansBase</definition>
+        <argsstring>()=default</argsstring>
+        <name>~EmeansBase</name>
+        <qualifiedname>faiss::EmeansBase::~EmeansBase</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="82" column="13"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1EmeansBase_1a750e4596ee0b578514f8a9ad0abf1822" prot="public" static="no" const="no" explicit="no" inline="no" virt="pure-virtual">
+        <type>void</type>
+        <definition>virtual void faiss::EmeansBase::train_rows</definition>
+        <argsstring>(size_t n, const detail::EmeansRowSource &amp;rows, const float *init_centroids, std::vector&lt; int64_t &gt; &amp;labels)=0</argsstring>
+        <name>train_rows</name>
+        <qualifiedname>faiss::EmeansBase::train_rows</qualifiedname>
+        <reimplementedby refid="structfaiss_1_1Emeans_1a182847af30e3836cbacbda6e0f87358f">train_rows</reimplementedby>
+        <param>
+          <type>size_t</type>
+          <declname>n</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1detail_1_1EmeansRowSource" kindref="compound">detail::EmeansRowSource</ref> &amp;</type>
+          <declname>rows</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>init_centroids</declname>
+        </param>
+        <param>
+          <type>std::vector&lt; int64_t &gt; &amp;</type>
+          <declname>labels</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>train() on all n rows; labels gets one label per row if capture_assignments, else is left empty </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="86" column="18"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1EmeansBase_1a5548e22c08c2a2cca4a08f1912ea8210" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::EmeansBase::train_sampled</definition>
+        <argsstring>(const EmeansCommonParameters &amp;p, idx_t n, const uint8_t *x, NumericType numeric_type, const Index *codec, const float *init_centroids, bool export_assignments=true)</argsstring>
+        <name>train_sampled</name>
+        <qualifiedname>faiss::EmeansBase::train_sampled</qualifiedname>
+        <param>
+          <type>const <ref refid="structfaiss_1_1EmeansCommonParameters" kindref="compound">EmeansCommonParameters</ref> &amp;</type>
+          <declname>p</declname>
+        </param>
+        <param>
+          <type><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref></type>
+          <declname>n</declname>
+        </param>
+        <param>
+          <type>const uint8_t *</type>
+          <declname>x</declname>
+        </param>
+        <param>
+          <type>NumericType</type>
+          <declname>numeric_type</declname>
+        </param>
+        <param>
+          <type>const <ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> *</type>
+          <declname>codec</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>init_centroids</declname>
+        </param>
+        <param>
+          <type>bool</type>
+          <declname>export_assignments</declname>
+          <defval>true</defval>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Body of train(), train_ex() and train_encoded(): the checks of the input, the max_points_per_centroid sampling and the draw of the initial centroids around <ref refid="structfaiss_1_1EmeansBase_1a750e4596ee0b578514f8a9ad0abf1822" kindref="member">train_rows()</ref>. x holds n rows of numeric_type (Float32 or Float16), or of codec-&gt;sa_code_size() bytes if codec is not null. Without export_assignments, assignments is left empty. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="97" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1EmeansBase_1ac481fe599e74eb4b06198766345e88e2" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::EmeansBase::start_training</definition>
+        <argsstring>(int64_t seed, const float *init_centroids)</argsstring>
+        <name>start_training</name>
+        <qualifiedname>faiss::EmeansBase::start_training</qualifiedname>
+        <param>
+          <type>int64_t</type>
+          <declname>seed</declname>
+        </param>
+        <param>
+          <type>const float *</type>
+          <declname>init_centroids</declname>
+        </param>
+        <briefdescription>
+<para>Shared part of begin(). </para>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="107" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1EmeansBase_1a5ed05904f18f13cf173c6c1b1512f803" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::EmeansBase::start_pass</definition>
+        <argsstring>()</argsstring>
+        <name>start_pass</name>
+        <qualifiedname>faiss::EmeansBase::start_pass</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="109" column="10"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1EmeansBase_1a7c4f4172b06351d3b2b325dcf2069bde" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>size_t</type>
+        <definition>size_t faiss::EmeansBase::draw_donors</definition>
+        <argsstring>(std::vector&lt; int64_t &gt; &amp;donors, size_t nreceivers)</argsstring>
+        <name>draw_donors</name>
+        <qualifiedname>faiss::EmeansBase::draw_donors</qualifiedname>
+        <param>
+          <type>std::vector&lt; int64_t &gt; &amp;</type>
+          <declname>donors</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>nreceivers</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Move min(nreceivers, donors.size()) donors, drawn without replacement in proportion to usage, to the front of donors; returns their number. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="113" column="12"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1EmeansBase_1a5dd6e6efad797135636848d352cf5528" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type><ref refid="structfaiss_1_1ClusteringIterationStats" kindref="compound">ClusteringIterationStats</ref></type>
+        <definition>ClusteringIterationStats faiss::EmeansBase::end_pass</definition>
+        <argsstring>(double rows)</argsstring>
+        <name>end_pass</name>
+        <qualifiedname>faiss::EmeansBase::end_pass</qualifiedname>
+        <param>
+          <type>double</type>
+          <declname>rows</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>Append the stats of the pass that ends, over rows rows, and move to the next pass. </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="117" column="30"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1EmeansBase_1a2712e2764957b98b54c830fd607c52e9" prot="public" static="no" const="no" explicit="no" inline="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void faiss::EmeansBase::free_training_state</definition>
+        <argsstring>()</argsstring>
+        <name>free_training_state</name>
+        <qualifiedname>faiss::EmeansBase::free_training_state</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/EmeansBase.h" line="119" column="10"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+<para>Results, training state and steps shared by the e-means classes; it holds no settings, so the steps take them as arguments. </para>
+    </detaileddescription>
+    <inheritancegraph>
+      <node id="2">
+        <label>faiss::Emeans</label>
+        <link refid="structfaiss_1_1Emeans"/>
+        <childnode refid="1" relation="public-inheritance">
+        </childnode>
+      </node>
+      <node id="1">
+        <label>faiss::EmeansBase</label>
+        <link refid="structfaiss_1_1EmeansBase"/>
+      </node>
+    </inheritancegraph>
+    <collaborationgraph>
+      <node id="1">
+        <label>faiss::EmeansBase</label>
+        <link refid="structfaiss_1_1EmeansBase"/>
+        <childnode refid="2" relation="usage">
+          <edgelabel>split_rng</edgelabel>
+        </childnode>
+      </node>
+      <node id="2">
+        <label>faiss::RandomGenerator</label>
+        <link refid="structfaiss_1_1RandomGenerator"/>
+      </node>
+    </collaborationgraph>
+    <location file="faiss/EmeansBase.h" line="58" column="1" bodyfile="faiss/EmeansBase.h" bodystart="58" bodyend="120"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1EmeansBase_1ab94dbc2f09e8934704594075c93a07e0" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>assignments</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1affb1a880b91d04b3d25f7d55477e2058" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>centroids</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a3039b407dfefa0cb4e9ccdfa57014bce" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>d</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a7c4f4172b06351d3b2b325dcf2069bde" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>draw_donors</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1abed58830be2d361498aca7da3231767e" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>EmeansBase</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a5dd6e6efad797135636848d352cf5528" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>end_pass</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a0f1ce412ebdc0cc23fef9047b4e08612" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>epoch</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a2712e2764957b98b54c830fd607c52e9" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>free_training_state</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a3c2b68166c1cd66b0db4f8b04216f49c" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>iteration_stats</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a4aa9ec3c97e0f6cae73b2deab24ab30f" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>k</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a935b9476f6ccabf2448740859722fa84" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>n_splits</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1aef51cef9ddee9dace989bd27dfb24412" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>objective</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a4b34a0e7f36c3c088d4e25c7c912c15e" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>pass_counts</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1ab39493e3c5f4732e980b15aa93e65f19" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>positions</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1acd64d9ef3f694d28247aee43e7cc8bee" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>split_rng</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a93e6383ed708e09718f1ce1b111f59c1" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>splits_before</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a5ed05904f18f13cf173c6c1b1512f803" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>start_pass</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1ac481fe599e74eb4b06198766345e88e2" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>start_training</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1ab0816b92efcbff83db2e59348f15e66c" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>step</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a919fb6f16da8ff4a42668a990dd03faa" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>t0</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a750e4596ee0b578514f8a9ad0abf1822" prot="public" virt="pure-virtual"><scope>faiss::EmeansBase</scope><name>train_rows</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a5548e22c08c2a2cca4a08f1912ea8210" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>train_sampled</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1a3c7556a2f701fd7a644f40a5eae6e1d1" prot="public" virt="non-virtual"><scope>faiss::EmeansBase</scope><name>usage</name></member>
+      <member refid="structfaiss_1_1EmeansBase_1ae57f0b9aef880d4c9ed080a6c00cdea9" prot="public" virt="virtual"><scope>faiss::EmeansBase</scope><name>~EmeansBase</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

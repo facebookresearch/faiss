@@ -23,6 +23,7 @@
     <innerfile refid="DeterministicNNDescent_8h">DeterministicNNDescent.h</innerfile>
     <innerfile refid="DistanceComputer_8h">DistanceComputer.h</innerfile>
     <innerfile refid="EDENQuantizer_8h">EDENQuantizer.h</innerfile>
+    <innerfile refid="EmeansHelpers_8h">EmeansHelpers.h</innerfile>
     <innerfile refid="expanded__scanners_8h">expanded_scanners.h</innerfile>
     <innerfile refid="FaissAssert_8h">FaissAssert.h</innerfile>
     <innerfile refid="FaissException_8h">FaissException.h</innerfile>

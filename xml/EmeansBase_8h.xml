@@ -1,0 +1,339 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="EmeansBase_8h" kind="file" language="C++">
+    <compoundname>EmeansBase.h</compoundname>
+    <includes local="no">cstdint</includes>
+    <includes local="no">vector</includes>
+    <includes refid="Clustering_8h" local="no">faiss/Clustering.h</includes>
+    <includes refid="random_8h" local="no">faiss/utils/random.h</includes>
+    <includedby refid="Emeans_8h" local="no">faiss/Emeans.h</includedby>
+    <includedby refid="EmeansHelpers_8h" local="no">faiss/impl/EmeansHelpers.h</includedby>
+    <incdepgraph>
+      <node id="4">
+        <label>faiss/Clustering.h</label>
+        <link refid="Clustering_8h_source"/>
+        <childnode refid="5" relation="include">
+        </childnode>
+        <childnode refid="20" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+      </node>
+      <node id="1">
+        <label>faiss/EmeansBase.h</label>
+        <link refid="EmeansBase_8h"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="22" relation="include">
+        </childnode>
+      </node>
+      <node id="5">
+        <label>faiss/Index.h</label>
+        <link refid="Index_8h_source"/>
+        <childnode refid="6" relation="include">
+        </childnode>
+        <childnode refid="9" relation="include">
+        </childnode>
+        <childnode refid="7" relation="include">
+        </childnode>
+      </node>
+      <node id="6">
+        <label>faiss/MetricType.h</label>
+        <link refid="MetricType_8h_source"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="7" relation="include">
+        </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
+        <childnode refid="9" relation="include">
+        </childnode>
+      </node>
+      <node id="20">
+        <label>faiss/impl/ClusteringInitialization.h</label>
+        <link refid="ClusteringInitialization_8h_source"/>
+        <childnode refid="21" relation="include">
+        </childnode>
+        <childnode refid="2" relation="include">
+        </childnode>
+      </node>
+      <node id="9">
+        <label>faiss/impl/FaissAssert.h</label>
+        <link refid="FaissAssert_8h_source"/>
+        <childnode refid="10" relation="include">
+        </childnode>
+        <childnode refid="14" relation="include">
+        </childnode>
+        <childnode refid="18" relation="include">
+        </childnode>
+        <childnode refid="7" relation="include">
+        </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
+        <childnode refid="12" relation="include">
+        </childnode>
+        <childnode refid="19" relation="include">
+        </childnode>
+      </node>
+      <node id="10">
+        <label>faiss/impl/FaissException.h</label>
+        <link refid="FaissException_8h_source"/>
+        <childnode refid="11" relation="include">
+        </childnode>
+        <childnode refid="12" relation="include">
+        </childnode>
+        <childnode refid="13" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+      </node>
+      <node id="14">
+        <label>faiss/impl/platform_macros.h</label>
+        <link refid="platform__macros_8h_source"/>
+        <childnode refid="15" relation="include">
+        </childnode>
+        <childnode refid="16" relation="include">
+        </childnode>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="7" relation="include">
+        </childnode>
+        <childnode refid="17" relation="include">
+        </childnode>
+      </node>
+      <node id="22">
+        <label>faiss/utils/random.h</label>
+        <link refid="random_8h_source"/>
+        <childnode refid="23" relation="include">
+        </childnode>
+        <childnode refid="24" relation="include">
+        </childnode>
+      </node>
+      <node id="15">
+        <label>atomic</label>
+      </node>
+      <node id="16">
+        <label>cerrno</label>
+      </node>
+      <node id="18">
+        <label>cinttypes</label>
+      </node>
+      <node id="21">
+        <label>cstddef</label>
+      </node>
+      <node id="2">
+        <label>cstdint</label>
+      </node>
+      <node id="7">
+        <label>cstdio</label>
+      </node>
+      <node id="8">
+        <label>cstdlib</label>
+      </node>
+      <node id="11">
+        <label>exception</label>
+      </node>
+      <node id="19">
+        <label>limits</label>
+      </node>
+      <node id="24">
+        <label>random</label>
+      </node>
+      <node id="23">
+        <label>stdint.h</label>
+      </node>
+      <node id="12">
+        <label>string</label>
+      </node>
+      <node id="17">
+        <label>type_traits</label>
+      </node>
+      <node id="13">
+        <label>utility</label>
+      </node>
+      <node id="3">
+        <label>vector</label>
+      </node>
+    </incdepgraph>
+    <invincdepgraph>
+      <node id="2">
+        <label>faiss/Emeans.h</label>
+        <link refid="Emeans_8h_source"/>
+      </node>
+      <node id="1">
+        <label>faiss/EmeansBase.h</label>
+        <link refid="EmeansBase_8h"/>
+        <childnode refid="2" relation="include">
+        </childnode>
+        <childnode refid="3" relation="include">
+        </childnode>
+      </node>
+      <node id="3">
+        <label>faiss/impl/EmeansHelpers.h</label>
+        <link refid="EmeansHelpers_8h_source"/>
+      </node>
+    </invincdepgraph>
+    <innerclass refid="structfaiss_1_1EmeansCommonParameters" prot="public">faiss::EmeansCommonParameters</innerclass>
+    <innerclass refid="structfaiss_1_1EmeansRecipe" prot="public">faiss::EmeansRecipe</innerclass>
+    <innerclass refid="structfaiss_1_1EmeansBase" prot="public">faiss::EmeansBase</innerclass>
+    <innernamespace refid="namespacefaiss">faiss</innernamespace>
+    <innernamespace refid="namespacefaiss_1_1detail">faiss::detail</innernamespace>
+    <innernamespace refid="namespacefaiss_1_1emeans__detail">faiss::emeans_detail</innernamespace>
+    <briefdescription>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <programlisting>
+<codeline lineno="1"><highlight class="comment">/*</highlight></codeline>
+<codeline lineno="2"><highlight class="comment"><sp/>*<sp/>Copyright<sp/>(c)<sp/>Meta<sp/>Platforms,<sp/>Inc.<sp/>and<sp/>affiliates.</highlight></codeline>
+<codeline lineno="3"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="4"><highlight class="comment"><sp/>*<sp/>This<sp/>source<sp/>code<sp/>is<sp/>licensed<sp/>under<sp/>the<sp/>MIT<sp/>license<sp/>found<sp/>in<sp/>the</highlight></codeline>
+<codeline lineno="5"><highlight class="comment"><sp/>*<sp/>LICENSE<sp/>file<sp/>in<sp/>the<sp/>root<sp/>directory<sp/>of<sp/>this<sp/>source<sp/>tree.</highlight></codeline>
+<codeline lineno="6"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="7"><highlight class="normal"></highlight></codeline>
+<codeline lineno="8"><highlight class="normal"></highlight><highlight class="preprocessor">#pragma<sp/>once</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="9"><highlight class="normal"></highlight></codeline>
+<codeline lineno="10"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;cstdint&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="11"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;vector&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="12"><highlight class="normal"></highlight></codeline>
+<codeline lineno="13"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;faiss/Clustering.h&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="14"><highlight class="normal"></highlight><highlight class="preprocessor">#include<sp/>&lt;faiss/utils/random.h&gt;</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="15"><highlight class="normal"></highlight></codeline>
+<codeline lineno="16"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss" kindref="compound">faiss</ref><sp/>{</highlight></codeline>
+<codeline lineno="17"><highlight class="normal"></highlight></codeline>
+<codeline lineno="18" refid="namespacefaiss_1a901c9c8b29f29f32e0879be4f3594473" refkind="member"><highlight class="normal"></highlight><highlight class="keyword">enum<sp/>class</highlight><highlight class="normal"><sp/><ref refid="namespacefaiss_1a901c9c8b29f29f32e0879be4f3594473" kindref="member">EmeansBatchLaw</ref><sp/>{</highlight></codeline>
+<codeline lineno="19" refid="namespacefaiss_1a901c9c8b29f29f32e0879be4f3594473ae1f2d5134ed2543d38a0de9751cf75d9" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1a901c9c8b29f29f32e0879be4f3594473ae1f2d5134ed2543d38a0de9751cf75d9" kindref="member">AUTO</ref>,<sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>QUALITY<sp/>at<sp/>d<sp/>&lt;=<sp/>16,<sp/>THROUGHPUT<sp/>above</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="20" refid="namespacefaiss_1a901c9c8b29f29f32e0879be4f3594473a50f9b1f40c078d242af7ec323ace44b3" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1a901c9c8b29f29f32e0879be4f3594473a50f9b1f40c078d242af7ec323ace44b3" kindref="member">THROUGHPUT</ref>,<sp/></highlight><highlight class="comment">///&lt;<sp/>fewer,<sp/>larger<sp/>batches:<sp/>faster<sp/>training</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="21" refid="namespacefaiss_1a901c9c8b29f29f32e0879be4f3594473aac7ac10cbeba800c78f4de2922bd1e1b" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1a901c9c8b29f29f32e0879be4f3594473aac7ac10cbeba800c78f4de2922bd1e1b" kindref="member">QUALITY</ref>,<sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>batches<sp/>about<sp/>8<sp/>times<sp/>smaller:<sp/>lower<sp/>error</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="22"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="23"><highlight class="normal"></highlight></codeline>
+<codeline lineno="24" refid="structfaiss_1_1EmeansCommonParameters" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1EmeansCommonParameters" kindref="compound">EmeansCommonParameters</ref><sp/>{</highlight></codeline>
+<codeline lineno="25"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1a901c9c8b29f29f32e0879be4f3594473" kindref="member">EmeansBatchLaw</ref><sp/>batch_law<sp/>=<sp/><ref refid="namespacefaiss_1a901c9c8b29f29f32e0879be4f3594473ae1f2d5134ed2543d38a0de9751cf75d9" kindref="member">EmeansBatchLaw::AUTO</ref>;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="26"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>batch<sp/>size;<sp/>0<sp/>=<sp/>chosen<sp/>by<sp/>batch_law</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="27" refid="structfaiss_1_1EmeansCommonParameters_1ae1f22c9c50ac47584b275b63cf8cbe5c" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansCommonParameters_1ae1f22c9c50ac47584b275b63cf8cbe5c" kindref="member">batch_size</ref><sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="28"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>initial<sp/>EMA<sp/>step;<sp/>0<sp/>=<sp/>chosen<sp/>by<sp/>the<sp/>step<sp/>law<sp/>from<sp/>the<sp/>batch<sp/>size</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="29" refid="structfaiss_1_1EmeansCommonParameters_1a3ddffb215f5a6e763d09e78201feadaa" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">double</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansCommonParameters_1a3ddffb215f5a6e763d09e78201feadaa" kindref="member">alpha0</ref><sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="30"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>train()<sp/>samples<sp/>at<sp/>most<sp/>max_points_per_centroid<sp/>*<sp/>k<sp/>rows;<sp/>0<sp/>=<sp/>all<sp/>rows</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="31" refid="structfaiss_1_1EmeansCommonParameters_1aac2bf6615f13d85d55d7af6d3aa46fd0" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansCommonParameters_1aac2bf6615f13d85d55d7af6d3aa46fd0" kindref="member">max_points_per_centroid</ref><sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="32"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>seeds<sp/>all<sp/>random<sp/>draws</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="33" refid="structfaiss_1_1EmeansCommonParameters_1a01ab03d135ff860cb94427003b5f65b0" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>int64_t<sp/><ref refid="structfaiss_1_1EmeansCommonParameters_1a01ab03d135ff860cb94427003b5f65b0" kindref="member">seed</ref><sp/>=<sp/>1234;</highlight></codeline>
+<codeline lineno="34"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>verbose<sp/>=<sp/></highlight><highlight class="keyword">false</highlight><highlight class="normal">;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="35"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>train()<sp/>fills<sp/>assignments</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="36" refid="structfaiss_1_1EmeansCommonParameters_1a0cf2eb3b9ca20cdac76769c63b595cc1" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansCommonParameters_1a0cf2eb3b9ca20cdac76769c63b595cc1" kindref="member">capture_assignments</ref><sp/>=<sp/></highlight><highlight class="keyword">true</highlight><highlight class="normal">;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="37"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>max<sp/>rows<sp/>decoded<sp/>per<sp/>codec-&gt;sa_decode()<sp/>call<sp/>in<sp/>train_encoded();</highlight></codeline>
+<codeline lineno="38"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>must<sp/>be<sp/>&gt;<sp/>0<sp/>when<sp/>using<sp/>a<sp/>codec</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="39" refid="structfaiss_1_1EmeansCommonParameters_1af7ae68052070a6e4889d1a95628d0eb7" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansCommonParameters_1af7ae68052070a6e4889d1a95628d0eb7" kindref="member">decode_block_size</ref><sp/>=<sp/>32768;</highlight></codeline>
+<codeline lineno="40"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="41"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="42"><highlight class="comment">///<sp/>Training<sp/>plan,<sp/>set<sp/>by<sp/>begin().</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="43" refid="structfaiss_1_1EmeansRecipe" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1EmeansRecipe" kindref="compound">EmeansRecipe</ref><sp/>{</highlight></codeline>
+<codeline lineno="44"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>batch_size<sp/>=<sp/>0;</highlight></codeline>
+<codeline lineno="45"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">double</highlight><highlight class="normal"><sp/>alpha0<sp/>=<sp/>0;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="46"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>rows<sp/>of<sp/>each<sp/>pass:<sp/>nepochs<sp/>=<sp/>2.3<sp/>gives<sp/>{n,<sp/>0.3<sp/>n,<sp/>n};<sp/>below<sp/>1<sp/>pass,</highlight></codeline>
+<codeline lineno="47"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>{nepochs<sp/>*<sp/>n}</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="48" refid="structfaiss_1_1EmeansRecipe_1a179828d510f7f7eed833b89b54b5beb4" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;size_t&gt;<sp/><ref refid="structfaiss_1_1EmeansRecipe_1a179828d510f7f7eed833b89b54b5beb4" kindref="member">epoch_rows</ref>;</highlight></codeline>
+<codeline lineno="49"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>total_steps<sp/>=<sp/>0;</highlight></codeline>
+<codeline lineno="50"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="51"><highlight class="normal"></highlight></codeline>
+<codeline lineno="52" refid="namespacefaiss_1_1detail" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal"><ref refid="namespacefaiss_1_1detail" kindref="compound">detail</ref><sp/>{</highlight></codeline>
+<codeline lineno="53"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal"><ref refid="structfaiss_1_1detail_1_1EmeansRowSource" kindref="compound">EmeansRowSource</ref>;</highlight></codeline>
+<codeline lineno="54"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>detail</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="55"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="56"><highlight class="comment">///<sp/>Results,<sp/>training<sp/>state<sp/>and<sp/>steps<sp/>shared<sp/>by<sp/>the<sp/>e-means<sp/>classes;<sp/>it<sp/>holds</highlight></codeline>
+<codeline lineno="57"><highlight class="comment">///<sp/>no<sp/>settings,<sp/>so<sp/>the<sp/>steps<sp/>take<sp/>them<sp/>as<sp/>arguments.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="58" refid="structfaiss_1_1EmeansBase" refkind="compound"><highlight class="normal"></highlight><highlight class="keyword">struct<sp/></highlight><highlight class="normal">EmeansBase<sp/>{</highlight></codeline>
+<codeline lineno="59" refid="structfaiss_1_1EmeansBase_1a3039b407dfefa0cb4e9ccdfa57014bce" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a3039b407dfefa0cb4e9ccdfa57014bce" kindref="member">d</ref>;<sp/></highlight><highlight class="comment">///&lt;<sp/>dimension<sp/>of<sp/>the<sp/>vectors</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="60" refid="structfaiss_1_1EmeansBase_1a4aa9ec3c97e0f6cae73b2deab24ab30f" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a4aa9ec3c97e0f6cae73b2deab24ab30f" kindref="member">k</ref>;<sp/></highlight><highlight class="comment">///&lt;<sp/>number<sp/>of<sp/>centroids</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="61"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="62"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>final<sp/>centroids<sp/>(k<sp/>*<sp/>d),<sp/>set<sp/>by<sp/>finalize()</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="63" refid="structfaiss_1_1EmeansBase_1affb1a880b91d04b3d25f7d55477e2058" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;float&gt;<sp/><ref refid="structfaiss_1_1EmeansBase_1affb1a880b91d04b3d25f7d55477e2058" kindref="member">centroids</ref>;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="64"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>labels<sp/>of<sp/>train()<sp/>(n,<sp/>-1<sp/>for<sp/>rows<sp/>it<sp/>skipped),<sp/>if<sp/>capture_assignments</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="65" refid="structfaiss_1_1EmeansBase_1ab94dbc2f09e8934704594075c93a07e0" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;int64_t&gt;<sp/><ref refid="structfaiss_1_1EmeansBase_1ab94dbc2f09e8934704594075c93a07e0" kindref="member">assignments</ref>;</highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="66"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>one<sp/>entry<sp/>per<sp/>pass;<sp/>time_search<sp/>stays<sp/>0</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="67" refid="structfaiss_1_1EmeansBase_1a3c2b68166c1cd66b0db4f8b04216f49c" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;ClusteringIterationStats&gt;<sp/><ref refid="structfaiss_1_1EmeansBase_1a3c2b68166c1cd66b0db4f8b04216f49c" kindref="member">iteration_stats</ref>;</highlight></codeline>
+<codeline lineno="68" refid="structfaiss_1_1EmeansBase_1a935b9476f6ccabf2448740859722fa84" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a935b9476f6ccabf2448740859722fa84" kindref="member">n_splits</ref><sp/>=<sp/>0;<sp/></highlight><highlight class="comment">///&lt;<sp/>number<sp/>of<sp/>revived<sp/>centroids</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="69"><highlight class="normal"></highlight></codeline>
+<codeline lineno="70"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="comment">//<sp/>Training<sp/>state,<sp/>between<sp/>begin()<sp/>and<sp/>finalize().</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="71" refid="structfaiss_1_1EmeansBase_1ab39493e3c5f4732e980b15aa93e65f19" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;float&gt;<sp/><ref refid="structfaiss_1_1EmeansBase_1ab39493e3c5f4732e980b15aa93e65f19" kindref="member">positions</ref>;<sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>EMA<sp/>centroids<sp/>(k<sp/>*<sp/>d)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="72" refid="structfaiss_1_1EmeansBase_1a3c7556a2f701fd7a644f40a5eae6e1d1" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;float&gt;<sp/><ref refid="structfaiss_1_1EmeansBase_1a3c7556a2f701fd7a644f40a5eae6e1d1" kindref="member">usage</ref>;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>EMA<sp/>masses<sp/>(k)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="73" refid="structfaiss_1_1EmeansBase_1a4b34a0e7f36c3c088d4e25c7c912c15e" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/>std::vector&lt;double&gt;<sp/><ref refid="structfaiss_1_1EmeansBase_1a4b34a0e7f36c3c088d4e25c7c912c15e" kindref="member">pass_counts</ref>;<sp/></highlight><highlight class="comment">///&lt;<sp/>counts<sp/>of<sp/>the<sp/>current<sp/>pass<sp/>(k)</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="74" refid="structfaiss_1_1EmeansBase_1aef51cef9ddee9dace989bd27dfb24412" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">double</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1aef51cef9ddee9dace989bd27dfb24412" kindref="member">objective</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>error<sp/>of<sp/>the<sp/>current<sp/>pass</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="75" refid="structfaiss_1_1EmeansBase_1ab0816b92efcbff83db2e59348f15e66c" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1ab0816b92efcbff83db2e59348f15e66c" kindref="member">step</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>updates<sp/>so<sp/>far</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="76" refid="structfaiss_1_1EmeansBase_1a0f1ce412ebdc0cc23fef9047b4e08612" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a0f1ce412ebdc0cc23fef9047b4e08612" kindref="member">epoch</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>current<sp/>pass</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="77" refid="structfaiss_1_1EmeansBase_1a93e6383ed708e09718f1ce1b111f59c1" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a93e6383ed708e09718f1ce1b111f59c1" kindref="member">splits_before</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>n_splits<sp/>at<sp/>the<sp/>start<sp/>of<sp/>the<sp/>pass</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="78" refid="structfaiss_1_1EmeansBase_1a919fb6f16da8ff4a42668a990dd03faa" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">double</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a919fb6f16da8ff4a42668a990dd03faa" kindref="member">t0</ref><sp/>=<sp/>0;<sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>begin()<sp/>time,<sp/>in<sp/>ms</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="79" refid="structfaiss_1_1EmeansBase_1acd64d9ef3f694d28247aee43e7cc8bee" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1RandomGenerator" kindref="compound">RandomGenerator</ref><sp/><ref refid="structfaiss_1_1EmeansBase_1acd64d9ef3f694d28247aee43e7cc8bee" kindref="member">split_rng</ref>;<sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="comment">///&lt;<sp/>draws<sp/>of<sp/>the<sp/>mass-based<sp/>revival</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="80"><highlight class="normal"></highlight></codeline>
+<codeline lineno="81"><highlight class="normal"><sp/><sp/><sp/><sp/>EmeansBase(</highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a3039b407dfefa0cb4e9ccdfa57014bce" kindref="member">d</ref>,<sp/></highlight><highlight class="keywordtype">int</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a4aa9ec3c97e0f6cae73b2deab24ab30f" kindref="member">k</ref>);</highlight></codeline>
+<codeline lineno="82"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/>~EmeansBase()<sp/>=<sp/></highlight><highlight class="keywordflow">default</highlight><highlight class="normal">;</highlight></codeline>
+<codeline lineno="83"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="84"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>train()<sp/>on<sp/>all<sp/>n<sp/>rows;<sp/>labels<sp/>gets<sp/>one<sp/>label<sp/>per<sp/>row<sp/>if</highlight></codeline>
+<codeline lineno="85"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>capture_assignments,<sp/>else<sp/>is<sp/>left<sp/>empty</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="86" refid="structfaiss_1_1EmeansBase_1a750e4596ee0b578514f8a9ad0abf1822" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">virtual</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a750e4596ee0b578514f8a9ad0abf1822" kindref="member">train_rows</ref>(</highlight></codeline>
+<codeline lineno="87"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>n,</highlight></codeline>
+<codeline lineno="88"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1detail_1_1EmeansRowSource" kindref="compound">detail::EmeansRowSource</ref>&amp;<sp/>rows,</highlight></codeline>
+<codeline lineno="89"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>init_centroids,</highlight></codeline>
+<codeline lineno="90"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>std::vector&lt;int64_t&gt;&amp;<sp/>labels)<sp/>=<sp/>0;</highlight></codeline>
+<codeline lineno="91"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="92"><highlight class="comment"><sp/><sp/><sp/><sp/>/**<sp/>Body<sp/>of<sp/>train(),<sp/>train_ex()<sp/>and<sp/>train_encoded():<sp/>the<sp/>checks<sp/>of<sp/>the</highlight></codeline>
+<codeline lineno="93"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>input,<sp/>the<sp/>max_points_per_centroid<sp/>sampling<sp/>and<sp/>the<sp/>draw<sp/>of<sp/>the<sp/>initial</highlight></codeline>
+<codeline lineno="94"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>centroids<sp/>around<sp/>train_rows().<sp/>x<sp/>holds<sp/>n<sp/>rows<sp/>of<sp/>numeric_type<sp/>(Float32</highlight></codeline>
+<codeline lineno="95"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>or<sp/>Float16),<sp/>or<sp/>of<sp/>codec-&gt;sa_code_size()<sp/>bytes<sp/>if<sp/>codec<sp/>is<sp/>not<sp/>null.</highlight></codeline>
+<codeline lineno="96"><highlight class="comment"><sp/><sp/><sp/><sp/><sp/>*<sp/>Without<sp/>export_assignments,<sp/>assignments<sp/>is<sp/>left<sp/>empty.<sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="97" refid="structfaiss_1_1EmeansBase_1a5548e22c08c2a2cca4a08f1912ea8210" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a5548e22c08c2a2cca4a08f1912ea8210" kindref="member">train_sampled</ref>(</highlight></codeline>
+<codeline lineno="98"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansCommonParameters" kindref="compound">EmeansCommonParameters</ref>&amp;<sp/>p,</highlight></codeline>
+<codeline lineno="99"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>n,</highlight></codeline>
+<codeline lineno="100"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint8_t*<sp/>x,</highlight></codeline>
+<codeline lineno="101"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>NumericType<sp/>numeric_type,</highlight></codeline>
+<codeline lineno="102"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>codec,</highlight></codeline>
+<codeline lineno="103"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>init_centroids,</highlight></codeline>
+<codeline lineno="104"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">bool</highlight><highlight class="normal"><sp/>export_assignments<sp/>=<sp/></highlight><highlight class="keyword">true</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="105"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="106"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Shared<sp/>part<sp/>of<sp/>begin()</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="107" refid="structfaiss_1_1EmeansBase_1ac481fe599e74eb4b06198766345e88e2" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1ac481fe599e74eb4b06198766345e88e2" kindref="member">start_training</ref>(int64_t<sp/>seed,<sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keywordtype">float</highlight><highlight class="normal">*<sp/>init_centroids);</highlight></codeline>
+<codeline lineno="108"><highlight class="normal"></highlight></codeline>
+<codeline lineno="109"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>start_pass();</highlight></codeline>
+<codeline lineno="110"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="111"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Move<sp/>min(nreceivers,<sp/>donors.size())<sp/>donors,<sp/>drawn<sp/>without<sp/>replacement</highlight></codeline>
+<codeline lineno="112"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>in<sp/>proportion<sp/>to<sp/>usage,<sp/>to<sp/>the<sp/>front<sp/>of<sp/>donors;<sp/>returns<sp/>their<sp/>number.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="113" refid="structfaiss_1_1EmeansBase_1a7c4f4172b06351d3b2b325dcf2069bde" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1EmeansBase_1a7c4f4172b06351d3b2b325dcf2069bde" kindref="member">draw_donors</ref>(std::vector&lt;int64_t&gt;&amp;<sp/>donors,<sp/></highlight><highlight class="keywordtype">size_t</highlight><highlight class="normal"><sp/>nreceivers);</highlight></codeline>
+<codeline lineno="114"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="115"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>Append<sp/>the<sp/>stats<sp/>of<sp/>the<sp/>pass<sp/>that<sp/>ends,<sp/>over<sp/>rows<sp/>rows,<sp/>and<sp/>move<sp/>to</highlight></codeline>
+<codeline lineno="116"><highlight class="comment"><sp/><sp/><sp/><sp/>///<sp/>the<sp/>next<sp/>pass.</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="117" refid="structfaiss_1_1EmeansBase_1a5dd6e6efad797135636848d352cf5528" refkind="member"><highlight class="normal"><sp/><sp/><sp/><sp/><ref refid="structfaiss_1_1ClusteringIterationStats" kindref="compound">ClusteringIterationStats</ref><sp/><ref refid="structfaiss_1_1EmeansBase_1a5dd6e6efad797135636848d352cf5528" kindref="member">end_pass</ref>(</highlight><highlight class="keywordtype">double</highlight><highlight class="normal"><sp/>rows);</highlight></codeline>
+<codeline lineno="118"><highlight class="normal"></highlight></codeline>
+<codeline lineno="119"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>free_training_state();</highlight></codeline>
+<codeline lineno="120"><highlight class="normal">};</highlight></codeline>
+<codeline lineno="121"><highlight class="normal"></highlight></codeline>
+<codeline lineno="122"><highlight class="normal"></highlight><highlight class="preprocessor">#ifndef<sp/>SWIG</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="123"><highlight class="normal"></highlight><highlight class="keyword">namespace<sp/></highlight><highlight class="normal">emeans_detail<sp/>{</highlight></codeline>
+<codeline lineno="124"><highlight class="normal"></highlight><highlight class="comment"></highlight></codeline>
+<codeline lineno="125"><highlight class="comment">/**<sp/>Train<sp/>e-means<sp/>centroids<sp/>without<sp/>exporting<sp/>the<sp/>full-input<sp/>assignments<sp/>vector.</highlight></codeline>
+<codeline lineno="126"><highlight class="comment"><sp/>*</highlight></codeline>
+<codeline lineno="127"><highlight class="comment"><sp/>*<sp/>Used<sp/>by<sp/>IndexIVF,<sp/>which<sp/>only<sp/>consumes<sp/>em.centroids:<sp/>closing<sp/>handover<sp/>still</highlight></codeline>
+<codeline lineno="128"><highlight class="comment"><sp/>*<sp/>runs<sp/>on<sp/>the<sp/>sampled<sp/>subset<sp/>when<sp/>em.capture_assignments<sp/>is<sp/>true,<sp/>producing</highlight></codeline>
+<codeline lineno="129"><highlight class="comment"><sp/>*<sp/>bit-identical<sp/>centroids<sp/>to<sp/>train_ex()<sp/>/<sp/>train_encoded()<sp/>while<sp/>avoiding<sp/>the</highlight></codeline>
+<codeline lineno="130"><highlight class="comment"><sp/>*<sp/>O(n)<sp/>em.assignments<sp/>allocation.<sp/>Leaves<sp/>em.assignments<sp/>empty.</highlight></codeline>
+<codeline lineno="131"><highlight class="comment"><sp/>*/</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="132"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;</highlight><highlight class="keyword">class</highlight><highlight class="normal"><sp/>Em&gt;</highlight></codeline>
+<codeline lineno="133"><highlight class="normal"></highlight><highlight class="keywordtype">void</highlight><highlight class="normal"><sp/>train_emeans_centroids(</highlight></codeline>
+<codeline lineno="134"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>Em&amp;<sp/>em,</highlight></codeline>
+<codeline lineno="135"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><ref refid="namespacefaiss_1ae351b99e9274fe00cb83a01f958b460e" kindref="member">idx_t</ref><sp/>n,</highlight></codeline>
+<codeline lineno="136"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/>uint8_t*<sp/>x,</highlight></codeline>
+<codeline lineno="137"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>NumericType<sp/>numeric_type,</highlight></codeline>
+<codeline lineno="138"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/><ref refid="structfaiss_1_1Index" kindref="compound">Index</ref>*<sp/>codec)<sp/>{</highlight></codeline>
+<codeline lineno="139"><highlight class="normal"><sp/><sp/><sp/><sp/>em.train_sampled(em,<sp/>n,<sp/>x,<sp/>numeric_type,<sp/>codec,<sp/></highlight><highlight class="keyword">nullptr</highlight><highlight class="normal">,<sp/></highlight><highlight class="keyword">false</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="140"><highlight class="normal">}</highlight></codeline>
+<codeline lineno="141"><highlight class="normal"></highlight></codeline>
+<codeline lineno="142"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>emeans_detail</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="143"><highlight class="normal"></highlight><highlight class="preprocessor">#endif</highlight><highlight class="normal"></highlight></codeline>
+<codeline lineno="144"><highlight class="normal"></highlight></codeline>
+<codeline lineno="145"><highlight class="normal">}<sp/></highlight><highlight class="comment">//<sp/>namespace<sp/>faiss</highlight><highlight class="normal"></highlight></codeline>
+    </programlisting>
+    <location file="faiss/EmeansBase.h"/>
+  </compounddef>
+</doxygen>

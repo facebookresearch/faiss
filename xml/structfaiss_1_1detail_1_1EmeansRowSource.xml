@@ -1,0 +1,215 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="compound.xsd" version="1.15.0" xml:lang="en-US">
+  <compounddef id="structfaiss_1_1detail_1_1EmeansRowSource" kind="struct" language="C++" prot="public">
+    <compoundname>faiss::detail::EmeansRowSource</compoundname>
+    <includes refid="EmeansHelpers_8h" local="no">EmeansHelpers.h</includes>
+    <sectiondef kind="public-attrib">
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1EmeansRowSource_1a47f1b78b7bdc2ca460e0da23f7b24152" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::detail::EmeansRowSource::d</definition>
+        <argsstring></argsstring>
+        <name>d</name>
+        <qualifiedname>faiss::detail::EmeansRowSource::d</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/EmeansHelpers.h" line="43" column="12" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="43" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1EmeansRowSource_1ab11cde26956db9645f70022f5503e09a" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::detail::EmeansRowSource::line_size</definition>
+        <argsstring></argsstring>
+        <name>line_size</name>
+        <qualifiedname>faiss::detail::EmeansRowSource::line_size</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/EmeansHelpers.h" line="44" column="12" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="44" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1EmeansRowSource_1a9e5661dea3d9ab237cd5d438ac41a288" prot="public" static="no" mutable="no">
+        <type>const uint8_t *</type>
+        <definition>const uint8_t* faiss::detail::EmeansRowSource::base</definition>
+        <argsstring></argsstring>
+        <name>base</name>
+        <qualifiedname>faiss::detail::EmeansRowSource::base</qualifiedname>
+        <initializer>= nullptr</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/EmeansHelpers.h" line="45" column="19" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="45" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1EmeansRowSource_1a8072f317d33da537782edc539367973e" prot="public" static="no" mutable="no">
+        <type>bool</type>
+        <definition>bool faiss::detail::EmeansRowSource::fp16</definition>
+        <argsstring></argsstring>
+        <name>fp16</name>
+        <qualifiedname>faiss::detail::EmeansRowSource::fp16</qualifiedname>
+        <initializer>= false</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/EmeansHelpers.h" line="46" column="10" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="46" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1EmeansRowSource_1ab01be6de5eb52dba182eb617ed5f2006" prot="public" static="no" mutable="no">
+        <type>const <ref refid="structfaiss_1_1Index" kindref="compound">Index</ref> *</type>
+        <definition>const Index* faiss::detail::EmeansRowSource::codec</definition>
+        <argsstring></argsstring>
+        <name>codec</name>
+        <qualifiedname>faiss::detail::EmeansRowSource::codec</qualifiedname>
+        <initializer>= nullptr</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/EmeansHelpers.h" line="47" column="17" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="47" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1EmeansRowSource_1a5a1d97301cb6b18df20d631ddf86bdc0" prot="public" static="no" mutable="no">
+        <type>const int *</type>
+        <definition>const int* faiss::detail::EmeansRowSource::subset</definition>
+        <argsstring></argsstring>
+        <name>subset</name>
+        <qualifiedname>faiss::detail::EmeansRowSource::subset</qualifiedname>
+        <initializer>= nullptr</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/EmeansHelpers.h" line="48" column="15" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="48" bodyend="-1"/>
+      </memberdef>
+      <memberdef kind="variable" id="structfaiss_1_1detail_1_1EmeansRowSource_1a6d1bb6edffdb9e05ceb71928d92a9b79" prot="public" static="no" mutable="no">
+        <type>size_t</type>
+        <definition>size_t faiss::detail::EmeansRowSource::decode_block_size</definition>
+        <argsstring></argsstring>
+        <name>decode_block_size</name>
+        <qualifiedname>faiss::detail::EmeansRowSource::decode_block_size</qualifiedname>
+        <initializer>= 0</initializer>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/EmeansHelpers.h" line="49" column="12" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="49" bodyend="-1"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1EmeansRowSource_1aeb0f2ca651a9bed72b18339bfefabb74" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>size_t</type>
+        <definition>size_t faiss::detail::EmeansRowSource::physical_row</definition>
+        <argsstring>(int64_t i) const</argsstring>
+        <name>physical_row</name>
+        <qualifiedname>faiss::detail::EmeansRowSource::physical_row</qualifiedname>
+        <param>
+          <type>int64_t</type>
+          <declname>i</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/EmeansHelpers.h" line="51" column="12" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="51" bodyend="53"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1EmeansRowSource_1a2bce9a980ff123e045c920154046e809" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <type>const float *</type>
+        <definition>const float * faiss::detail::EmeansRowSource::raw_f32</definition>
+        <argsstring>() const</argsstring>
+        <name>raw_f32</name>
+        <qualifiedname>faiss::detail::EmeansRowSource::raw_f32</qualifiedname>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/EmeansHelpers.h" line="55" column="17" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="55" bodyend="58"/>
+      </memberdef>
+      <memberdef kind="function" id="structfaiss_1_1detail_1_1EmeansRowSource_1ad102b88a40f50720635e2215555a374a" prot="public" static="no" const="yes" explicit="no" inline="yes" virt="non-virtual">
+        <templateparamlist>
+          <param>
+            <type>class Id</type>
+          </param>
+        </templateparamlist>
+        <type>void</type>
+        <definition>void faiss::detail::EmeansRowSource::gather</definition>
+        <argsstring>(const Id *ids, size_t m, float *out, std::vector&lt; uint8_t &gt; &amp;code_scratch) const</argsstring>
+        <name>gather</name>
+        <qualifiedname>faiss::detail::EmeansRowSource::gather</qualifiedname>
+        <param>
+          <type>const Id *</type>
+          <declname>ids</declname>
+        </param>
+        <param>
+          <type>size_t</type>
+          <declname>m</declname>
+        </param>
+        <param>
+          <type>float *</type>
+          <declname>out</declname>
+        </param>
+        <param>
+          <type>std::vector&lt; uint8_t &gt; &amp;</type>
+          <declname>code_scratch</declname>
+        </param>
+        <briefdescription>
+        </briefdescription>
+        <detaileddescription>
+<para>rows ids[0:m], as floats; the copies run in parallel, as serial random reads cost about a fifth of the training time </para>
+        </detaileddescription>
+        <inbodydescription>
+        </inbodydescription>
+        <location file="faiss/impl/EmeansHelpers.h" line="63" column="10" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="63" bodyend="103"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription>
+<para>Training rows: Float32, Float16 or codec-encoded, optionally a subset. </para>
+    </briefdescription>
+    <detaileddescription>
+    </detaileddescription>
+    <collaborationgraph>
+      <node id="2">
+        <label>faiss::Index</label>
+        <link refid="structfaiss_1_1Index"/>
+      </node>
+      <node id="1">
+        <label>faiss::detail::EmeansRowSource</label>
+        <link refid="structfaiss_1_1detail_1_1EmeansRowSource"/>
+        <childnode refid="2" relation="usage">
+          <edgelabel>codec</edgelabel>
+        </childnode>
+      </node>
+    </collaborationgraph>
+    <location file="faiss/impl/EmeansHelpers.h" line="42" column="1" bodyfile="faiss/impl/EmeansHelpers.h" bodystart="42" bodyend="104"/>
+    <listofallmembers>
+      <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a9e5661dea3d9ab237cd5d438ac41a288" prot="public" virt="non-virtual"><scope>faiss::detail::EmeansRowSource</scope><name>base</name></member>
+      <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1ab01be6de5eb52dba182eb617ed5f2006" prot="public" virt="non-virtual"><scope>faiss::detail::EmeansRowSource</scope><name>codec</name></member>
+      <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a47f1b78b7bdc2ca460e0da23f7b24152" prot="public" virt="non-virtual"><scope>faiss::detail::EmeansRowSource</scope><name>d</name></member>
+      <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a6d1bb6edffdb9e05ceb71928d92a9b79" prot="public" virt="non-virtual"><scope>faiss::detail::EmeansRowSource</scope><name>decode_block_size</name></member>
+      <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a8072f317d33da537782edc539367973e" prot="public" virt="non-virtual"><scope>faiss::detail::EmeansRowSource</scope><name>fp16</name></member>
+      <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1ad102b88a40f50720635e2215555a374a" prot="public" virt="non-virtual"><scope>faiss::detail::EmeansRowSource</scope><name>gather</name></member>
+      <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1ab11cde26956db9645f70022f5503e09a" prot="public" virt="non-virtual"><scope>faiss::detail::EmeansRowSource</scope><name>line_size</name></member>
+      <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1aeb0f2ca651a9bed72b18339bfefabb74" prot="public" virt="non-virtual"><scope>faiss::detail::EmeansRowSource</scope><name>physical_row</name></member>
+      <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a2bce9a980ff123e045c920154046e809" prot="public" virt="non-virtual"><scope>faiss::detail::EmeansRowSource</scope><name>raw_f32</name></member>
+      <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a5a1d97301cb6b18df20d631ddf86bdc0" prot="public" virt="non-virtual"><scope>faiss::detail::EmeansRowSource</scope><name>subset</name></member>
+    </listofallmembers>
+  </compounddef>
+</doxygen>

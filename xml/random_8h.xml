@@ -4,7 +4,7 @@
     <compoundname>random.h</compoundname>
     <includes local="no">stdint.h</includes>
     <includes local="no">random</includes>
-    <includedby refid="Emeans_8h" local="no">faiss/Emeans.h</includedby>
+    <includedby refid="EmeansBase_8h" local="no">faiss/EmeansBase.h</includedby>
     <includedby refid="HNSW_8h" local="no">faiss/impl/HNSW.h</includedby>
     <includedby refid="NSG_8h" local="no">faiss/impl/NSG.h</includedby>
     <includedby refid="quantizers_8h" local="no">faiss/impl/scalar_quantizer/quantizers.h</includedby>
@@ -25,69 +25,81 @@
       </node>
     </incdepgraph>
     <invincdepgraph>
-      <node id="2">
+      <node id="3">
         <label>faiss/Emeans.h</label>
         <link refid="Emeans_8h_source"/>
       </node>
-      <node id="4">
-        <label>faiss/IndexBinaryHNSW.h</label>
-        <link refid="IndexBinaryHNSW_8h_source"/>
-        <childnode refid="5" relation="include">
+      <node id="2">
+        <label>faiss/EmeansBase.h</label>
+        <link refid="EmeansBase_8h_source"/>
+        <childnode refid="3" relation="include">
+        </childnode>
+        <childnode refid="4" relation="include">
         </childnode>
       </node>
       <node id="6">
-        <label>faiss/IndexHNSW.h</label>
-        <link refid="IndexHNSW_8h_source"/>
-      </node>
-      <node id="9">
-        <label>faiss/IndexNSG.h</label>
-        <link refid="IndexNSG_8h_source"/>
-      </node>
-      <node id="5">
-        <label>faiss/gpu/GpuIndexBinaryCagra.h</label>
-        <link refid="GpuIndexBinaryCagra_8h_source"/>
-      </node>
-      <node id="7">
-        <label>faiss/impl/GraphSinkRepair.h</label>
-        <link refid="GraphSinkRepair_8h_source"/>
-      </node>
-      <node id="3">
-        <label>faiss/impl/HNSW.h</label>
-        <link refid="HNSW_8h_source"/>
-        <childnode refid="4" relation="include">
-        </childnode>
-        <childnode refid="6" relation="include">
-        </childnode>
+        <label>faiss/IndexBinaryHNSW.h</label>
+        <link refid="IndexBinaryHNSW_8h_source"/>
         <childnode refid="7" relation="include">
         </childnode>
       </node>
       <node id="8">
-        <label>faiss/impl/NSG.h</label>
-        <link refid="NSG_8h_source"/>
+        <label>faiss/IndexHNSW.h</label>
+        <link refid="IndexHNSW_8h_source"/>
+      </node>
+      <node id="11">
+        <label>faiss/IndexNSG.h</label>
+        <link refid="IndexNSG_8h_source"/>
+      </node>
+      <node id="7">
+        <label>faiss/gpu/GpuIndexBinaryCagra.h</label>
+        <link refid="GpuIndexBinaryCagra_8h_source"/>
+      </node>
+      <node id="4">
+        <label>faiss/impl/EmeansHelpers.h</label>
+        <link refid="EmeansHelpers_8h_source"/>
+      </node>
+      <node id="9">
+        <label>faiss/impl/GraphSinkRepair.h</label>
+        <link refid="GraphSinkRepair_8h_source"/>
+      </node>
+      <node id="5">
+        <label>faiss/impl/HNSW.h</label>
+        <link refid="HNSW_8h_source"/>
+        <childnode refid="6" relation="include">
+        </childnode>
+        <childnode refid="8" relation="include">
+        </childnode>
         <childnode refid="9" relation="include">
         </childnode>
       </node>
       <node id="10">
-        <label>faiss/impl/scalar_quantizer/quantizers.h</label>
-        <link refid="quantizers_8h_source"/>
+        <label>faiss/impl/NSG.h</label>
+        <link refid="NSG_8h_source"/>
         <childnode refid="11" relation="include">
         </childnode>
+      </node>
+      <node id="12">
+        <label>faiss/impl/scalar_quantizer/quantizers.h</label>
+        <link refid="quantizers_8h_source"/>
         <childnode refid="13" relation="include">
         </childnode>
-        <childnode refid="12" relation="include">
+        <childnode refid="15" relation="include">
         </childnode>
-      </node>
-      <node id="11">
-        <label>faiss/impl/scalar_quantizer/scanners.h</label>
-        <link refid="scanners_8h_source"/>
-        <childnode refid="12" relation="include">
+        <childnode refid="14" relation="include">
         </childnode>
       </node>
       <node id="13">
+        <label>faiss/impl/scalar_quantizer/scanners.h</label>
+        <link refid="scanners_8h_source"/>
+        <childnode refid="14" relation="include">
+        </childnode>
+      </node>
+      <node id="15">
         <label>faiss/impl/scalar_quantizer/sq-avx512-impl.h</label>
         <link refid="sq-avx512-impl_8h_source"/>
       </node>
-      <node id="12">
+      <node id="14">
         <label>faiss/impl/scalar_quantizer/sq-dispatch.h</label>
         <link refid="sq-dispatch_8h_source"/>
       </node>
@@ -96,11 +108,11 @@
         <link refid="random_8h"/>
         <childnode refid="2" relation="include">
         </childnode>
-        <childnode refid="3" relation="include">
-        </childnode>
-        <childnode refid="8" relation="include">
+        <childnode refid="5" relation="include">
         </childnode>
         <childnode refid="10" relation="include">
+        </childnode>
+        <childnode refid="12" relation="include">
         </childnode>
       </node>
     </invincdepgraph>

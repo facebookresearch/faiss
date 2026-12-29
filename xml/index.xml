@@ -1232,46 +1232,46 @@
     <member refid="structfaiss_1_1nn_1_1Embedding_1a197b1ba7942fd8084ae8a7750d39337a" kind="function"><name>data</name></member>
   </compound>
   <compound refid="structfaiss_1_1Emeans" kind="struct"><name>faiss::Emeans</name>
-    <member refid="structfaiss_1_1Emeans_1a2ec983a94111ddc4e845553f0fd4ce36" kind="variable"><name>d</name></member>
-    <member refid="structfaiss_1_1Emeans_1aa589e14b51bc199da11db75a63945ec3" kind="variable"><name>k</name></member>
-    <member refid="structfaiss_1_1Emeans_1a4ecefa12c794ab75fbef4210a5946dc0" kind="variable"><name>centroids</name></member>
-    <member refid="structfaiss_1_1Emeans_1a2fcc367312ee8ef1231406efec7b70ab" kind="variable"><name>assignments</name></member>
-    <member refid="structfaiss_1_1Emeans_1a50edabdc0961b04024f7f3341f7602d3" kind="variable"><name>iteration_stats</name></member>
     <member refid="structfaiss_1_1Emeans_1a31b44bfe78436f41f0e1257a007f9043" kind="variable"><name>recipe</name></member>
-    <member refid="structfaiss_1_1Emeans_1a520422ea66a63fcbed5a600866d48e90" kind="variable"><name>n_splits</name></member>
     <member refid="structfaiss_1_1Emeans_1af3c9315145f89d8c48375f966ce067a0" kind="variable"><name>n</name></member>
-    <member refid="structfaiss_1_1Emeans_1a0e2ea35caa64265d6c5b630e8c12fcef" kind="variable"><name>positions</name></member>
-    <member refid="structfaiss_1_1Emeans_1a07d2a43aa25254b8471463c0b2e359c4" kind="variable"><name>usage</name></member>
     <member refid="structfaiss_1_1Emeans_1aa1732a7a9a946c75ca5f3eba000c1534" kind="variable"><name>unit_positions</name></member>
     <member refid="structfaiss_1_1Emeans_1a0d2355c7e1fdca41bb4f182ae1d16ba5" kind="variable"><name>batch_stats</name></member>
     <member refid="structfaiss_1_1Emeans_1a5f323107015e7e2321cd15e7d61920a4" kind="variable"><name>wide_stats</name></member>
     <member refid="structfaiss_1_1Emeans_1afb4853bf08de3303d263e5418c0ad267" kind="variable"><name>batch_objective</name></member>
     <member refid="structfaiss_1_1Emeans_1a94cfe3f1bf27ac7d2cbd1d5d641f2fb0" kind="variable"><name>pending_rows</name></member>
-    <member refid="structfaiss_1_1Emeans_1ae17af5514ec29bb0f85c733015b6ad99" kind="variable"><name>pass_counts</name></member>
     <member refid="structfaiss_1_1Emeans_1a2edcf9ddd4da7a8b221576cfe81e848f" kind="variable"><name>pass_sums</name></member>
-    <member refid="structfaiss_1_1Emeans_1ac50a3119296612952cb6d9dcedf7103b" kind="variable"><name>objective</name></member>
-    <member refid="structfaiss_1_1Emeans_1a16abd328f3be9e5cdae58918752d4f49" kind="variable"><name>step</name></member>
-    <member refid="structfaiss_1_1Emeans_1a761b46a9ea8f951221729b766cf3ed74" kind="variable"><name>epoch</name></member>
     <member refid="structfaiss_1_1Emeans_1a4c0e924a9d9d66d367c13ea1de59e80d" kind="variable"><name>epoch_rows_done</name></member>
-    <member refid="structfaiss_1_1Emeans_1a29591544ad4aba910a4c49e4b71b38aa" kind="variable"><name>splits_before</name></member>
-    <member refid="structfaiss_1_1Emeans_1aa494788b0cf84ef021149a7688443814" kind="variable"><name>t0</name></member>
     <member refid="structfaiss_1_1Emeans_1a368e07f13381c3c28061d8278119fb9e" kind="variable"><name>removal_stats</name></member>
     <member refid="structfaiss_1_1Emeans_1a7121f906c8533af9a0ebad0cd70c137d" kind="variable"><name>batch_removal</name></member>
     <member refid="structfaiss_1_1Emeans_1a70df168ea4767d9e550e87587445e6de" kind="variable"><name>axes</name></member>
-    <member refid="structfaiss_1_1Emeans_1a7c30bf926b89da7a0f954eea345b9793" kind="variable"><name>split_rng</name></member>
     <member refid="structfaiss_1_1Emeans_1a5d43e189518e7a0f3b264743f369eed4" kind="variable"><name>moved_at</name></member>
     <member refid="structfaiss_1_1Emeans_1a5562e1bad6b5273b829615aa5303c0a9" kind="variable"><name>split_events</name></member>
     <member refid="structfaiss_1_1EmeansParameters_1a1ceb67a8c631c18a1d6025473cd6f8d7" kind="variable"><name>nepochs</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1ab6090dec62ee050948eb6ca27e2cb2a4" kind="variable"><name>batch_law</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1ae7cea7937f2e7f4183e34525262eb0d8" kind="variable"><name>batch_size</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1ab066b449c60246e3afaa3413ca5e1803" kind="variable"><name>alpha0</name></member>
     <member refid="structfaiss_1_1EmeansParameters_1a28afcf1a78030dabe794bc2cc9c75739" kind="variable"><name>unused_threshold</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1a1666347598b418144f3782dc272e9036" kind="variable"><name>max_points_per_centroid</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1ad5d9cac560111f5cb4b68f43c3259f6b" kind="variable"><name>seed</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1a00f48d6061f4a85b1d40475db0b8cf2e" kind="variable"><name>verbose</name></member>
     <member refid="structfaiss_1_1EmeansParameters_1ad7779330e9b453bae83d17860fc3b909" kind="variable"><name>spherical</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1a946256011941b5e59b454f3c9c71e1a2" kind="variable"><name>capture_assignments</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1a4557cfc21e92f7b24e7180cc9d8b980f" kind="variable"><name>decode_block_size</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1ab2d4858323162043ae39d01dfe04d453" kind="variable"><name>batch_law</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1ae1f22c9c50ac47584b275b63cf8cbe5c" kind="variable"><name>batch_size</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a3ddffb215f5a6e763d09e78201feadaa" kind="variable"><name>alpha0</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1aac2bf6615f13d85d55d7af6d3aa46fd0" kind="variable"><name>max_points_per_centroid</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a01ab03d135ff860cb94427003b5f65b0" kind="variable"><name>seed</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a91d7caf068645ac149f62a017aecbcbb" kind="variable"><name>verbose</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a0cf2eb3b9ca20cdac76769c63b595cc1" kind="variable"><name>capture_assignments</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1af7ae68052070a6e4889d1a95628d0eb7" kind="variable"><name>decode_block_size</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a3039b407dfefa0cb4e9ccdfa57014bce" kind="variable"><name>d</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a4aa9ec3c97e0f6cae73b2deab24ab30f" kind="variable"><name>k</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1affb1a880b91d04b3d25f7d55477e2058" kind="variable"><name>centroids</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1ab94dbc2f09e8934704594075c93a07e0" kind="variable"><name>assignments</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a3c2b68166c1cd66b0db4f8b04216f49c" kind="variable"><name>iteration_stats</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a935b9476f6ccabf2448740859722fa84" kind="variable"><name>n_splits</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1ab39493e3c5f4732e980b15aa93e65f19" kind="variable"><name>positions</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a3c7556a2f701fd7a644f40a5eae6e1d1" kind="variable"><name>usage</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a4b34a0e7f36c3c088d4e25c7c912c15e" kind="variable"><name>pass_counts</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1aef51cef9ddee9dace989bd27dfb24412" kind="variable"><name>objective</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1ab0816b92efcbff83db2e59348f15e66c" kind="variable"><name>step</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a0f1ce412ebdc0cc23fef9047b4e08612" kind="variable"><name>epoch</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a93e6383ed708e09718f1ce1b111f59c1" kind="variable"><name>splits_before</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a919fb6f16da8ff4a42668a990dd03faa" kind="variable"><name>t0</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1acd64d9ef3f694d28247aee43e7cc8bee" kind="variable"><name>split_rng</name></member>
     <member refid="structfaiss_1_1Emeans_1a52d79b98e863fc80f866b33a1dc15f3c" kind="function"><name>Emeans</name></member>
     <member refid="structfaiss_1_1Emeans_1a895f072bdeebee0985029f1257808d2f" kind="function"><name>train</name></member>
     <member refid="structfaiss_1_1Emeans_1ae0982a8021660525adddfc18ecfa24fb" kind="function"><name>train_ex</name></member>
@@ -1282,25 +1282,80 @@
     <member refid="structfaiss_1_1Emeans_1a978f5af37eddc8355d588baf4782f5bc" kind="function"><name>end_epoch</name></member>
     <member refid="structfaiss_1_1Emeans_1ae54645441b81114e7005c2617a852b43" kind="function"><name>finalize</name></member>
     <member refid="structfaiss_1_1Emeans_1a9670d567d27b6f72edd17771fdcb0963" kind="function"><name>assign</name></member>
+    <member refid="structfaiss_1_1Emeans_1a182847af30e3836cbacbda6e0f87358f" kind="function"><name>train_rows</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a5548e22c08c2a2cca4a08f1912ea8210" kind="function"><name>train_sampled</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1ac481fe599e74eb4b06198766345e88e2" kind="function"><name>start_training</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a5ed05904f18f13cf173c6c1b1512f803" kind="function"><name>start_pass</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a7c4f4172b06351d3b2b325dcf2069bde" kind="function"><name>draw_donors</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a5dd6e6efad797135636848d352cf5528" kind="function"><name>end_pass</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a2712e2764957b98b54c830fd607c52e9" kind="function"><name>free_training_state</name></member>
+  </compound>
+  <compound refid="structfaiss_1_1EmeansBase" kind="struct"><name>faiss::EmeansBase</name>
+    <member refid="structfaiss_1_1EmeansBase_1a3039b407dfefa0cb4e9ccdfa57014bce" kind="variable"><name>d</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a4aa9ec3c97e0f6cae73b2deab24ab30f" kind="variable"><name>k</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1affb1a880b91d04b3d25f7d55477e2058" kind="variable"><name>centroids</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1ab94dbc2f09e8934704594075c93a07e0" kind="variable"><name>assignments</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a3c2b68166c1cd66b0db4f8b04216f49c" kind="variable"><name>iteration_stats</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a935b9476f6ccabf2448740859722fa84" kind="variable"><name>n_splits</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1ab39493e3c5f4732e980b15aa93e65f19" kind="variable"><name>positions</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a3c7556a2f701fd7a644f40a5eae6e1d1" kind="variable"><name>usage</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a4b34a0e7f36c3c088d4e25c7c912c15e" kind="variable"><name>pass_counts</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1aef51cef9ddee9dace989bd27dfb24412" kind="variable"><name>objective</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1ab0816b92efcbff83db2e59348f15e66c" kind="variable"><name>step</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a0f1ce412ebdc0cc23fef9047b4e08612" kind="variable"><name>epoch</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a93e6383ed708e09718f1ce1b111f59c1" kind="variable"><name>splits_before</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a919fb6f16da8ff4a42668a990dd03faa" kind="variable"><name>t0</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1acd64d9ef3f694d28247aee43e7cc8bee" kind="variable"><name>split_rng</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1abed58830be2d361498aca7da3231767e" kind="function"><name>EmeansBase</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1ae57f0b9aef880d4c9ed080a6c00cdea9" kind="function"><name>~EmeansBase</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a750e4596ee0b578514f8a9ad0abf1822" kind="function"><name>train_rows</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a5548e22c08c2a2cca4a08f1912ea8210" kind="function"><name>train_sampled</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1ac481fe599e74eb4b06198766345e88e2" kind="function"><name>start_training</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a5ed05904f18f13cf173c6c1b1512f803" kind="function"><name>start_pass</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a7c4f4172b06351d3b2b325dcf2069bde" kind="function"><name>draw_donors</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a5dd6e6efad797135636848d352cf5528" kind="function"><name>end_pass</name></member>
+    <member refid="structfaiss_1_1EmeansBase_1a2712e2764957b98b54c830fd607c52e9" kind="function"><name>free_training_state</name></member>
+  </compound>
+  <compound refid="structfaiss_1_1EmeansCommonParameters" kind="struct"><name>faiss::EmeansCommonParameters</name>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1ab2d4858323162043ae39d01dfe04d453" kind="variable"><name>batch_law</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1ae1f22c9c50ac47584b275b63cf8cbe5c" kind="variable"><name>batch_size</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a3ddffb215f5a6e763d09e78201feadaa" kind="variable"><name>alpha0</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1aac2bf6615f13d85d55d7af6d3aa46fd0" kind="variable"><name>max_points_per_centroid</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a01ab03d135ff860cb94427003b5f65b0" kind="variable"><name>seed</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a91d7caf068645ac149f62a017aecbcbb" kind="variable"><name>verbose</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a0cf2eb3b9ca20cdac76769c63b595cc1" kind="variable"><name>capture_assignments</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1af7ae68052070a6e4889d1a95628d0eb7" kind="variable"><name>decode_block_size</name></member>
   </compound>
   <compound refid="structfaiss_1_1EmeansParameters" kind="struct"><name>faiss::EmeansParameters</name>
     <member refid="structfaiss_1_1EmeansParameters_1a1ceb67a8c631c18a1d6025473cd6f8d7" kind="variable"><name>nepochs</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1ab6090dec62ee050948eb6ca27e2cb2a4" kind="variable"><name>batch_law</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1ae7cea7937f2e7f4183e34525262eb0d8" kind="variable"><name>batch_size</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1ab066b449c60246e3afaa3413ca5e1803" kind="variable"><name>alpha0</name></member>
     <member refid="structfaiss_1_1EmeansParameters_1a28afcf1a78030dabe794bc2cc9c75739" kind="variable"><name>unused_threshold</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1a1666347598b418144f3782dc272e9036" kind="variable"><name>max_points_per_centroid</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1ad5d9cac560111f5cb4b68f43c3259f6b" kind="variable"><name>seed</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1a00f48d6061f4a85b1d40475db0b8cf2e" kind="variable"><name>verbose</name></member>
     <member refid="structfaiss_1_1EmeansParameters_1ad7779330e9b453bae83d17860fc3b909" kind="variable"><name>spherical</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1a946256011941b5e59b454f3c9c71e1a2" kind="variable"><name>capture_assignments</name></member>
-    <member refid="structfaiss_1_1EmeansParameters_1a4557cfc21e92f7b24e7180cc9d8b980f" kind="variable"><name>decode_block_size</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1ab2d4858323162043ae39d01dfe04d453" kind="variable"><name>batch_law</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1ae1f22c9c50ac47584b275b63cf8cbe5c" kind="variable"><name>batch_size</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a3ddffb215f5a6e763d09e78201feadaa" kind="variable"><name>alpha0</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1aac2bf6615f13d85d55d7af6d3aa46fd0" kind="variable"><name>max_points_per_centroid</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a01ab03d135ff860cb94427003b5f65b0" kind="variable"><name>seed</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a91d7caf068645ac149f62a017aecbcbb" kind="variable"><name>verbose</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1a0cf2eb3b9ca20cdac76769c63b595cc1" kind="variable"><name>capture_assignments</name></member>
+    <member refid="structfaiss_1_1EmeansCommonParameters_1af7ae68052070a6e4889d1a95628d0eb7" kind="variable"><name>decode_block_size</name></member>
   </compound>
   <compound refid="structfaiss_1_1EmeansRecipe" kind="struct"><name>faiss::EmeansRecipe</name>
     <member refid="structfaiss_1_1EmeansRecipe_1ad250b3f96e3532fc7641d57771b7533f" kind="variable"><name>batch_size</name></member>
     <member refid="structfaiss_1_1EmeansRecipe_1abf7954d881418ebb4524534cbdc41365" kind="variable"><name>alpha0</name></member>
     <member refid="structfaiss_1_1EmeansRecipe_1a179828d510f7f7eed833b89b54b5beb4" kind="variable"><name>epoch_rows</name></member>
     <member refid="structfaiss_1_1EmeansRecipe_1a813b3af297b69c20157542d546ec0407" kind="variable"><name>total_steps</name></member>
+  </compound>
+  <compound refid="structfaiss_1_1detail_1_1EmeansRowSource" kind="struct"><name>faiss::detail::EmeansRowSource</name>
+    <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a47f1b78b7bdc2ca460e0da23f7b24152" kind="variable"><name>d</name></member>
+    <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1ab11cde26956db9645f70022f5503e09a" kind="variable"><name>line_size</name></member>
+    <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a9e5661dea3d9ab237cd5d438ac41a288" kind="variable"><name>base</name></member>
+    <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a8072f317d33da537782edc539367973e" kind="variable"><name>fp16</name></member>
+    <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1ab01be6de5eb52dba182eb617ed5f2006" kind="variable"><name>codec</name></member>
+    <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a5a1d97301cb6b18df20d631ddf86bdc0" kind="variable"><name>subset</name></member>
+    <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a6d1bb6edffdb9e05ceb71928d92a9b79" kind="variable"><name>decode_block_size</name></member>
+    <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1aeb0f2ca651a9bed72b18339bfefabb74" kind="function"><name>physical_row</name></member>
+    <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1a2bce9a980ff123e045c920154046e809" kind="function"><name>raw_f32</name></member>
+    <member refid="structfaiss_1_1detail_1_1EmeansRowSource_1ad102b88a40f50720635e2215555a374a" kind="function"><name>gather</name></member>
   </compound>
   <compound refid="structfaiss_1_1EnumeratedVectors" kind="struct"><name>faiss::EnumeratedVectors</name>
     <member refid="structfaiss_1_1EnumeratedVectors_1ad6da4ac4aeb407f84c2471a38a876878" kind="variable"><name>nv</name></member>
@@ -16381,6 +16436,9 @@
   <compound refid="namespacefaiss_1_1cppcontrib_1_1detail_1_1_0d240233223350043312341233131223236050107175354050" kind="namespace"><name>faiss::cppcontrib::detail::@240233223350043312341233131223236050107175354050</name>
   </compound>
   <compound refid="namespacefaiss_1_1detail" kind="namespace"><name>faiss::detail</name>
+    <member refid="namespacefaiss_1_1detail_1a16d7e215722870dd993fcc22ba3c85b5" kind="variable"><name>kEmeansCheckUnusedEvery</name></member>
+    <member refid="namespacefaiss_1_1detail_1af71f27b111b620abecb9f98c217eba9a" kind="variable"><name>kEmeansChunkSize</name></member>
+    <member refid="namespacefaiss_1_1detail_1a2212587f5b5057c71e29c21cc707a91a" kind="variable"><name>kEmeansFloat32CountLimit</name></member>
     <member refid="namespacefaiss_1_1detail_1ae421488f3076210b6be968f677008d0c" kind="variable"><name>kSinkDistanceTolerance</name></member>
     <member refid="namespacefaiss_1_1detail_1a6a3900a7ac8759844eb4cc149772b9a3" kind="variable"><name>kSinkChunk</name></member>
     <member refid="namespacefaiss_1_1detail_1a84acaa8966ac6161b02386b195120848" kind="function"><name>normal_quantile</name></member>
@@ -16393,6 +16451,10 @@
     <member refid="namespacefaiss_1_1detail_1a5ec796f219afd678d9fb2690df78ce62" kind="function"><name>compute_centroids_fp16</name></member>
     <member refid="namespacefaiss_1_1detail_1ac58e8d519c974622189c8ea1aebd342a" kind="function"><name>fp16_all_finite</name></member>
     <member refid="namespacefaiss_1_1detail_1abafebf68b413f497c0fc8e44a180cfb7" kind="function"><name>split_clusters</name></member>
+    <member refid="namespacefaiss_1_1detail_1a5b925d7dd815f5fcba9bf6337b5a5e18" kind="function"><name>emeans_recipe</name></member>
+    <member refid="namespacefaiss_1_1detail_1a1ad2e8637bacfecf0e071bdfffd0ba66" kind="function"><name>cosine_decay</name></member>
+    <member refid="namespacefaiss_1_1detail_1a629f1c3988275443713eded5c2377b47" kind="function"><name>mass_threshold</name></member>
+    <member refid="namespacefaiss_1_1detail_1ad674485693b5ad6309ca7e4c19afeff5" kind="function"><name>check_found</name></member>
     <member refid="namespacefaiss_1_1detail_1aba2cbd4802017ce49f4a968ab1d6a844" kind="function"><name>is_better</name></member>
     <member refid="namespacefaiss_1_1detail_1aa351e7c230e810c9964cbd049037f08d" kind="function"><name>find_sinks</name></member>
     <member refid="namespacefaiss_1_1detail_1a10b68d653c4730c6451d3bfdf22181fd" kind="function"><name>link_sink</name></member>
@@ -16454,7 +16516,7 @@
     <member refid="EDENQuantizer_8h_1a84deae6a82170a2478ed0e9b48262333" kind="function"><name>get_distance_computer</name></member>
   </compound>
   <compound refid="namespacefaiss_1_1emeans__detail" kind="namespace"><name>faiss::emeans_detail</name>
-    <member refid="Emeans_8h_1ab4657e846239468b8658d81f7d14754c" kind="function"><name>train_emeans_centroids</name></member>
+    <member refid="EmeansBase_8h_1ac22d904c0ea6800e9708027fc18b6516" kind="function"><name>train_emeans_centroids</name></member>
   </compound>
   <compound refid="namespacefaiss_1_1gpu" kind="namespace"><name>faiss::gpu</name>
     <member refid="namespacefaiss_1_1gpu_1a7cc8419f31f2cacf1db6f3fb4977eda6" kind="enum"><name>BBQCodeLayout</name></member>
@@ -16968,6 +17030,8 @@
   </compound>
   <compound refid="Emeans_8h" kind="file"><name>Emeans.h</name>
   </compound>
+  <compound refid="EmeansBase_8h" kind="file"><name>EmeansBase.h</name>
+  </compound>
   <compound refid="factory__tools_8h" kind="file"><name>factory_tools.h</name>
   </compound>
   <compound refid="Dataset_8h" kind="file"><name>Dataset.h</name>
@@ -17256,6 +17320,8 @@
   <compound refid="DistanceComputer_8h" kind="file"><name>DistanceComputer.h</name>
   </compound>
   <compound refid="EDENQuantizer_8h" kind="file"><name>EDENQuantizer.h</name>
+  </compound>
+  <compound refid="EmeansHelpers_8h" kind="file"><name>EmeansHelpers.h</name>
   </compound>
   <compound refid="expanded__scanners_8h" kind="file"><name>expanded_scanners.h</name>
   </compound>
