@@ -727,8 +727,14 @@ void IndexIVF::search_preassigned(
                         key,
                         nlist);
 
-                // don't waste time on empty lists
-                if (invlists->is_empty(key, inverted_list_context)) {
+                std::unique_ptr<InvertedListsIterator> iterator;
+                if (invlists->use_iterator) {
+                    iterator.reset(invlists->get_iterator_for_scan(
+                            key, inverted_list_context));
+                    if (!iterator) {
+                        return (size_t)0;
+                    }
+                } else if (invlists->is_empty(key, inverted_list_context)) {
                     return (size_t)0;
                 }
 
@@ -736,11 +742,8 @@ void IndexIVF::search_preassigned(
                 if (invlists->use_iterator) {
                     scanner->set_list(key, coarse_dis_i);
                     size_t list_size = 0;
-                    std::unique_ptr<InvertedListsIterator> it(
-                            invlists->get_iterator(key, inverted_list_context));
-
                     nheap += scanner->iterate_codes(
-                            it.get(), simi, idxi, k, list_size);
+                            iterator.get(), simi, idxi, k, list_size);
 
                     return list_size;
                 } else {
@@ -1051,7 +1054,14 @@ void IndexIVF::range_search_preassigned(
                         ik,
                         nlist);
 
-                if (invlists->is_empty(key, inverted_list_context)) {
+                std::unique_ptr<InvertedListsIterator> iterator;
+                if (invlists->use_iterator) {
+                    iterator.reset(invlists->get_iterator_for_scan(
+                            key, inverted_list_context));
+                    if (!iterator) {
+                        return;
+                    }
+                } else if (invlists->is_empty(key, inverted_list_context)) {
                     return;
                 }
 
@@ -1059,11 +1069,8 @@ void IndexIVF::range_search_preassigned(
                 const size_t scan_cnt0 = qres.stats.scan_cnt;
                 if (invlists->use_iterator) {
                     size_t list_size = 0;
-                    std::unique_ptr<InvertedListsIterator> it(
-                            invlists->get_iterator(key, inverted_list_context));
-
                     scanner->iterate_codes_range(
-                            it.get(), radius, qres, list_size);
+                            iterator.get(), radius, qres, list_size);
                     qres.stats.scan_cnt += list_size;
                 } else {
                     InvertedLists::ScopedCodes scodes(invlists, key);

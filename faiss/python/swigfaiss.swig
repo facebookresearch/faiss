@@ -631,6 +631,7 @@ void gpu_sync_all_devices()
 %include  <faiss/IndexAdditiveQuantizer.h>
 %include  <faiss/impl/io.h>
 
+%ignore faiss::InvertedLists::get_iterator_for_scan;
 %include  <faiss/invlists/InvertedLists.h>
 %include  <faiss/invlists/InvertedListsIOHook.h>
 %ignore BlockInvertedListsIOHook;
