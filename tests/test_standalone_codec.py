@@ -83,6 +83,17 @@ class TestEncodeDecode(unittest.TestCase):
     def test_LSH(self):
         self.do_encode_twice("LSHrt")
 
+    def test_LSH_truncated(self):
+        # dimensions beyond nbits are not encoded: they are decoded to 0
+        d, nbits = 32, 16
+        x = get_dataset_2(d, 0, 100, 0)[1]
+        codec = faiss.index_factory(d, f"LSH{nbits}")
+        recons = np.full(x.shape, np.nan, dtype="float32")
+        codec.sa_decode(codec.sa_encode(x), recons)
+        signs = np.where(x[:, :nbits] >= 0, 1, -1)
+        np.testing.assert_array_equal(recons[:, :nbits], signs)
+        np.testing.assert_array_equal(recons[:, nbits:], 0)
+
     def test_RQ6x8(self):
         self.do_encode_twice("RQ6x8")
 
