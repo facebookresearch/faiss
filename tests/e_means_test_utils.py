@@ -4,6 +4,7 @@
 # LICENSE file in the root directory of this source tree.
 
 """Shared NumPy/unquantized-Torch reference contracts; no optional imports at load."""
+import faiss
 import numpy as np
 from contextlib import contextmanager
 
@@ -672,3 +673,71 @@ class EmeansReferenceContracts:
                 before = as_numpy(result).copy()
                 del model
                 np.testing.assert_array_equal(as_numpy(result), before)
+
+
+def randn(n, d):
+    return faiss.randn((n, d), 123)
+
+
+def rand_perm(n, seed):
+    perm = np.empty(n, dtype="int32")
+    faiss.rand_perm(faiss.swig_ptr(perm), n, seed)
+    return perm
+
+
+class CppDraws:
+    """pass shuffles and donor draws of the C++ train() for the NumPy models"""
+
+    def begin(self, n, init_centroids):
+        super().begin(n, init_centroids)
+        self._cpp_rng = faiss.RandomGenerator(self.seed + 15486557)
+        self._split_rng = self  # donor uniforms from random_sample()
+
+    def random_sample(self, n):
+        draws = [self._cpp_rng.rand_int() for _ in range(n)]
+        return (np.array(draws) + 0.5) / 2**31
+
+    def _begin_resident_epoch(self, x, epoch, rows, state):
+        super()._begin_resident_epoch(x, epoch, rows, state)
+        return rand_perm(len(x), self.seed + 1 + epoch)
+
+
+def assert_same_run(em, py, x, init):
+    """em (C++) and py (NumPy, with CppDraws) train the same way on x"""
+    centroids, labels = em.train(x, init)
+    py_centroids, py_labels = py.train(x, init)
+    np.testing.assert_array_equal(labels, py_labels)
+    np.testing.assert_allclose(
+        centroids, py_centroids, rtol=1e-5,
+        atol=1e-6 * np.abs(py_centroids).max())
+    np.testing.assert_equal(em.n_splits, py.n_splits)
+    for i, stat in enumerate(py.iteration_stats):
+        np.testing.assert_allclose(
+            em.iteration_stats.at(i).obj, stat["obj"], rtol=5e-7)
+        np.testing.assert_allclose(
+            em.iteration_stats.at(i).imbalance_factor,
+            stat["imbalance_factor"], rtol=0, atol=5e-7)
+
+
+def check_caller_driven_run(cls, x, run_pass, batch_size):
+    """run_pass(em, rows) runs the batches of the one pass"""
+    kwargs = {"nepochs": 1, "batch_size": batch_size, "seed": 7}
+    expected, expected_labels = cls(x.shape[1], 16, **kwargs).train(x, x[:16])
+    em = cls(x.shape[1], 16, **kwargs)
+    em.begin(len(x), x[:16])
+    order = rand_perm(len(x), em.seed + 1)  # the shuffle of pass 0
+    labels = run_pass(em, x[order])
+    em.end_epoch()
+    em.finalize()
+    np.testing.assert_array_equal(
+        faiss.vector_to_array(em.centroids), expected.ravel())
+    np.testing.assert_array_equal(labels, expected_labels[order])
+
+
+def ivf_centroids(x, key, metric, clustering_index=None, **cp):
+    index = faiss.index_factory(x.shape[1], key, metric)
+    index.clustering_index = clustering_index
+    for name, value in cp.items():
+        setattr(index.cp, name, value)
+    index.train(x)
+    return index.quantizer.reconstruct_n(0, index.nlist)

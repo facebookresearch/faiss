@@ -602,6 +602,7 @@ void gpu_sync_all_devices()
 %include  <faiss/IndexFlat.h>
 %include  <faiss/impl/ClusteringInitialization.h>
 %include  <faiss/Clustering.h>
+%include  <faiss/EmeansBase.h>
 %include  <faiss/Emeans.h>
 %include  <faiss/SuperKMeans.h>
 %include  <faiss/impl/AdSampling.h>
