@@ -409,8 +409,9 @@ float VectorDistance<METRIC_Jaccard, SL>::operator()(
         const float* y) const {
     float accu_num = 0, accu_den = 0;
     for (size_t i = 0; i < this->d; i++) {
-        accu_num += fmin(x[i], y[i]);
-        accu_den += fmax(x[i], y[i]);
+        // not fmin and fmax, which can be library calls
+        accu_num += x[i] < y[i] ? x[i] : y[i];
+        accu_den += x[i] < y[i] ? y[i] : x[i];
     }
     return accu_num / accu_den;
 }

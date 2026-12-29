@@ -220,7 +220,6 @@ set(FAISS_SRC
   impl/residual_quantizer_encode_steps.cpp
   impl/zerocopy_io.cpp
   impl/DeterministicNNDescent.cpp
-  impl/NNDescent.cpp
   impl/Panorama.cpp
   impl/PanoramaStats.cpp
   impl/PdxLayout.cpp
@@ -354,7 +353,6 @@ set(FAISS_HEADERS
   impl/fast_scan/FastScanDistancePostProcessing.h
   impl/maybe_owned_vector.h
   impl/DeterministicNNDescent.h
-  impl/NNDescent.h
   impl/NSG.h
   impl/pipnn/BuildBackend.h
   impl/pipnn/HashPrune.h
