@@ -65,8 +65,26 @@ def get_code_size(d, indexkey):
         return d * 2
     elif indexkey == "SQbf16":
         return d * 2
+    elif indexkey == "SQ0":
+        return 0
 
-    mo = re.match("PCAR?(\\d+),(.*)$", indexkey)
+    mo = re.match(r"RaBitQ([1-9])?$", indexkey)
+    if mo:
+        # RaBitQuantizer::compute_code_size: sign bits + factors, plus
+        # extra-bit codes + factors when nb_bits > 1
+        nb_bits = int(mo.group(1)) if mo.group(1) else 1
+        ex_bits = nb_bits - 1
+        code_size = (d + 7) // 8 + (8 if ex_bits == 0 else 12)
+        if ex_bits > 0:
+            code_size += (d * ex_bits + 7) // 8 + 8
+        return code_size
+
+    mo = re.match(r"LSH(\d*)(r?)(t?)$", indexkey)
+    if mo:
+        nbits = int(mo.group(1)) if mo.group(1) else d
+        return (nbits + 7) // 8
+
+    mo = re.match("PCAW?R?(\\d+),(.*)$", indexkey)
     if mo:
         return get_code_size(int(mo.group(1)), mo.group(2))
     mo = re.match("OPQ\\d+_(\\d+),(.*)$", indexkey)
@@ -75,9 +93,21 @@ def get_code_size(d, indexkey):
     mo = re.match("OPQ\\d+,(.*)$", indexkey)
     if mo:
         return get_code_size(d, mo.group(1))
-    mo = re.match("RR(\\d+),(.*)$", indexkey)
+    mo = re.match("RR(\\d+)?,(.*)$", indexkey)
     if mo:
-        return get_code_size(int(mo.group(1)), mo.group(2))
+        d_out = int(mo.group(1)) if mo.group(1) else d
+        return get_code_size(d_out, mo.group(2))
+    mo = re.match("ITQ(\\d+)?,(.*)$", indexkey)
+    if mo:
+        d_out = int(mo.group(1)) if mo.group(1) else d
+        return get_code_size(d_out, mo.group(2))
+    mo = re.match("L2[nN]orm,(.*)$", indexkey)
+    if mo:
+        return get_code_size(d, mo.group(1))
+    mo = re.match("Pad(\\d+),(.*)$", indexkey)
+    if mo:
+        # RemapDimensionsTransform pads to at least the input dimension
+        return get_code_size(max(int(mo.group(1)), d), mo.group(2))
     raise RuntimeError("cannot parse " + indexkey)
 
 

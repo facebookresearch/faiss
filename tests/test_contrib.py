@@ -995,3 +995,38 @@ class TestFactoryTools(unittest.TestCase):
                 factory_tools.reverse_index_factory(ivf_index),
                 f"IVF8,{expected}",
             )
+
+    def test_get_code_size_rabitq_lsh_sq0_and_transforms(self):
+        # get_code_size must parse the factory strings that index_factory
+        # accepts and reverse_index_factory emits for these index types.
+        d = 128
+        cases = {
+            "RaBitQ": 24,
+            "RaBitQ2": 52,
+            "RaBitQ4": 84,
+            "IVF10,RaBitQ": 24,
+            "LSH": 16,
+            "LSH64rt": 8,
+            "SQ0": 0,
+            "IVF10,SQ0": 0,
+            "ITQ32,Flat": 32 * 4,
+            "ITQ,Flat": d * 4,
+            "L2norm,Flat": d * 4,
+            "Pad256,Flat": 256 * 4,
+            "Pad64,Flat": d * 4,
+            "PCAW32,Flat": 32 * 4,
+            "RR,Flat": d * 4,
+        }
+        for factory_str, expected in cases.items():
+            self.assertEqual(
+                factory_tools.get_code_size(d, factory_str),
+                expected,
+                factory_str,
+            )
+        # Cross-check against the real per-vector code size where the
+        # index exposes one.
+        for factory_str in ["RaBitQ", "RaBitQ4", "LSH64rt", "SQ0"]:
+            index = faiss.index_factory(d, factory_str)
+            self.assertEqual(
+                factory_tools.get_code_size(d, factory_str), index.code_size
+            )
