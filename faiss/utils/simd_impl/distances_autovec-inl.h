@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/platform_macros.h>
@@ -359,62 +361,151 @@ float VectorDistance<METRIC_Lp, SL>::operator()(const float* x, const float* y)
     return accu;
 }
 
+namespace {
+
+// Defined outside FAISS_PRAGMA_IMPRECISE_FUNCTION_BEGIN so Clang's
+// float_control(precise, off) keeps exact IEEE division instead of lowering
+// a / b to rcpps + Newton-Raphson (which turns subnormal and >2^126 divisors
+// into NaN/0).
+FAISS_ALWAYS_INLINE float exact_div(float a, float b) {
+    return a / b;
+}
+
+} // namespace
+
+FAISS_PRAGMA_IMPRECISE_FUNCTION_BEGIN
+namespace {
+
+FAISS_ALWAYS_INLINE uint32_t f32_to_u32(float x) {
+    uint32_t u;
+    std::memcpy(&u, &x, sizeof(u));
+    return u;
+}
+
+FAISS_ALWAYS_INLINE float u32_to_f32(uint32_t u) {
+    float x;
+    std::memcpy(&x, &u, sizeof(x));
+    return x;
+}
+
+FAISS_ALWAYS_INLINE float select_f32(uint32_t mask, float a, float b) {
+    return u32_to_f32((f32_to_u32(a) & mask) | (f32_to_u32(b) & ~mask));
+}
+
+// Natural logarithm for positive normal binary32 inputs (in Jensen-Shannon,
+// mi / xi >= 0.5 whenever xi > 0 and yi > 0). Splits r = 2^e * m around
+// sqrt(1/2) (0x3f3504f3) so m in [sqrt(1/2), sqrt(2)), evaluates the 5-term
+// odd atanh series ln(m) = 2s * (1 + s^2/3 + s^4/5 + s^6/7 + s^8/9) with
+// s = (m - 1) / (m + 1), and reconstructs e * ln(2) + poly with a split
+// ln(2). For |s| <= 0.1716, the series tail is bounded by
+// 2 * |s|^11 / (11 * (1 - s^2)) < 7.2e-10 before floating-point rounding.
+FAISS_ALWAYS_INLINE float fast_logf_pos(float r) {
+    uint32_t u = f32_to_u32(r);
+    constexpr uint32_t kSqrtHalfBits = 0x3f3504f3u;
+    uint32_t v = u - kSqrtHalfBits;
+    int32_t e = static_cast<int32_t>(v) >> 23;
+    uint32_t m_bits = (v & 0x007fffffu) + kSqrtHalfBits;
+    float m = u32_to_f32(m_bits);
+    float s = exact_div(m - 1.0f, m + 1.0f);
+    float s2 = s * s;
+    float p = 1.0f / 9.0f;
+    p = p * s2 + (1.0f / 7.0f);
+    p = p * s2 + (1.0f / 5.0f);
+    p = p * s2 + (1.0f / 3.0f);
+    float poly = 2.0f * s * (1.0f + s2 * p);
+    constexpr float kLn2Hi = 0.693145751953125f;
+    constexpr float kLn2Lo = 1.428606765330187e-6f;
+    float ef = static_cast<float>(e);
+    float res = (ef * kLn2Lo + poly) + ef * kLn2Hi;
+    uint32_t is_nonfinite =
+            -static_cast<uint32_t>((u & 0x7f800000u) == 0x7f800000u);
+    return select_f32(is_nonfinite, r, res);
+}
+
+} // namespace
+
 template <>
 float VectorDistance<METRIC_Canberra, SL>::operator()(
         const float* x,
         const float* y) const {
-    float accu = 0;
+    float accu = 0.0f;
+    FAISS_PRAGMA_IMPRECISE_LOOP
     for (size_t i = 0; i < this->d; i++) {
         float xi = x[i], yi = y[i];
-        float denominator = fabs(xi) + fabs(yi);
-        if (denominator != 0.0f) {
-            accu += fabs(xi - yi) / denominator;
-        }
+        float denominator = fabsf(xi) + fabsf(yi);
+        float safe_den = denominator != 0.0f ? denominator : 1.0f;
+        accu += exact_div(fabsf(xi - yi), safe_den);
     }
     return accu;
 }
+FAISS_PRAGMA_IMPRECISE_FUNCTION_END
 
+FAISS_PRAGMA_IMPRECISE_FUNCTION_BEGIN
 template <>
 float VectorDistance<METRIC_BrayCurtis, SL>::operator()(
         const float* x,
         const float* y) const {
-    float accu_num = 0, accu_den = 0;
+    float accu_num = 0.0f, accu_den = 0.0f;
+    FAISS_PRAGMA_IMPRECISE_LOOP
     for (size_t i = 0; i < this->d; i++) {
         float xi = x[i], yi = y[i];
-        accu_num += fabs(xi - yi);
-        accu_den += fabs(xi + yi);
+        accu_num += fabsf(xi - yi);
+        accu_den += fabsf(xi + yi);
     }
-    return accu_num / accu_den;
+    return exact_div(accu_num, accu_den);
 }
+FAISS_PRAGMA_IMPRECISE_FUNCTION_END
 
+FAISS_PRAGMA_IMPRECISE_FUNCTION_BEGIN
 template <>
 float VectorDistance<METRIC_JensenShannon, SL>::operator()(
         const float* x,
         const float* y) const {
     constexpr float kLn2 = 0.6931471805599453f;
-    float accu = 0;
+    float accu = 0.0f;
+    FAISS_PRAGMA_IMPRECISE_LOOP
     for (size_t i = 0; i < this->d; i++) {
         float xi = x[i], yi = y[i];
-        float mi = 0.5 * (xi + yi);
-        float kl1 = xi > 0 ? (yi == 0 ? xi * kLn2 : -xi * log(mi / xi)) : 0.0f;
-        float kl2 = yi > 0 ? (xi == 0 ? yi * kLn2 : -yi * log(mi / yi)) : 0.0f;
+        float mi = 0.5f * (xi + yi);
+        uint32_t ux = f32_to_u32(xi);
+        uint32_t uy = f32_to_u32(yi);
+        // Bit-level predicates keep exact IEEE-754 zero/NaN/Inf semantics
+        // under relaxed FP pragmas (e.g. float_control(precise, off)).
+        uint32_t mx = -static_cast<uint32_t>((ux - 1u) < 0x7f800000u);
+        uint32_t my = -static_cast<uint32_t>((uy - 1u) < 0x7f800000u);
+        uint32_t xz = -static_cast<uint32_t>((ux & 0x7fffffffu) == 0u);
+        uint32_t yz = -static_cast<uint32_t>((uy & 0x7fffffffu) == 0u);
+        uint32_t m1 = mx & ~yz;
+        uint32_t m2 = my & ~xz;
+        float r1 =
+                exact_div(select_f32(m1, mi, 1.0f), select_f32(m1, xi, 1.0f));
+        float r2 =
+                exact_div(select_f32(m2, mi, 1.0f), select_f32(m2, yi, 1.0f));
+        float nl1 = select_f32(yz, kLn2, -fast_logf_pos(r1));
+        float nl2 = select_f32(xz, kLn2, -fast_logf_pos(r2));
+        float kl1 = select_f32(mx, xi * nl1, 0.0f);
+        float kl2 = select_f32(my, yi * nl2, 0.0f);
         accu += kl1 + kl2;
     }
-    return 0.5 * accu;
+    return 0.5f * accu;
 }
+FAISS_PRAGMA_IMPRECISE_FUNCTION_END
 
+FAISS_PRAGMA_IMPRECISE_FUNCTION_BEGIN
 template <>
 float VectorDistance<METRIC_Jaccard, SL>::operator()(
         const float* x,
         const float* y) const {
-    float accu_num = 0, accu_den = 0;
+    float accu_num = 0.0f, accu_den = 0.0f;
+    FAISS_PRAGMA_IMPRECISE_LOOP
     for (size_t i = 0; i < this->d; i++) {
         // not fmin and fmax, which can be library calls
         accu_num += x[i] < y[i] ? x[i] : y[i];
         accu_den += x[i] < y[i] ? y[i] : x[i];
     }
-    return accu_num / accu_den;
+    return exact_div(accu_num, accu_den);
 }
+FAISS_PRAGMA_IMPRECISE_FUNCTION_END
 
 template <>
 float VectorDistance<METRIC_NaNEuclidean, SL>::operator()(

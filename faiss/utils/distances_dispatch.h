@@ -245,7 +245,9 @@ auto with_VectorDistance(
         };
 
         constexpr bool has_simd = mt == METRIC_INNER_PRODUCT ||
-                mt == METRIC_L2 || mt == METRIC_L1 || mt == METRIC_Linf;
+                mt == METRIC_L2 || mt == METRIC_L1 || mt == METRIC_Linf ||
+                mt == METRIC_Canberra || mt == METRIC_BrayCurtis ||
+                mt == METRIC_JensenShannon || mt == METRIC_Jaccard;
         if constexpr (!has_simd) {
             return call.template operator()<SIMDLevel::NONE>();
         } else {
