@@ -80,6 +80,24 @@ class TestRange(unittest.TestCase):
         self.assertTrue(nfound[-1] == Lref[-1])
         self.assertTrue(np.all(nfound[1:] >= nfound[:-1]))
 
+    def test_nflip_out_of_range(self):
+        # nflip > b visits every bucket, like nflip == b; nflip < 0 visits
+        # only the query bucket, like nflip == 0.
+        d, b = 64, 6
+        (_, xb, xq) = make_binary_dataset(d, 0, 500, 10)
+        for index in (
+            faiss.IndexBinaryHash(d, b),
+            faiss.IndexBinaryMultiHash(d, 2, b),
+        ):
+            index.add(xb)
+            for nflip, ref_nflip in (b + 2, b), (-1, 0):
+                index.nflip = ref_nflip
+                Lref, Dref, Iref = index.range_search(xq, 20)
+                index.nflip = nflip
+                Lnew, Dnew, Inew = index.range_search(xq, 20)
+                np.testing.assert_array_equal(Lnew, Lref)
+                np.testing.assert_array_equal(Inew, Iref)
+
     def test_multihash(self):
         d = 128
         nq = 100
