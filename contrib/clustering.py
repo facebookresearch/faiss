@@ -120,7 +120,8 @@ def train_ivf_index_with_2level(index, xt, **args):
     assert index.metric_type == faiss.METRIC_L2
     # now do 2-level clustering
     nc1 = int(np.sqrt(index.nlist))
-    print("REBALANCE=", args)
+    log = print if args.get("verbose", False) else print_nop
+    log("REBALANCE=", args)
 
     centroids, _ = two_level_clustering(xt, nc1, index.nlist, **args)
     index.quantizer.train(centroids)
@@ -460,7 +461,7 @@ def kmeans(
     )
 
     rs = np.random.RandomState(seed)
-    print("preproc...")
+    log("preproc...")
     t0 = time.time()
     # initialization
     perm = rs.choice(n, size=k, replace=False)
