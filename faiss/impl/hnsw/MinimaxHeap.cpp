@@ -11,16 +11,11 @@
 
 namespace faiss {
 
-// Runtime-dispatched pop_min (NONE + AVX2 + AVX512 only).
-constexpr int MINIMAX_HEAP_SIMD_LEVELS = (1 << int(SIMDLevel::NONE)) |
-        (1 << int(SIMDLevel::AVX2)) | (1 << int(SIMDLevel::AVX512));
-
 template <class HC_>
 int MinimaxHeapT<HC_>::pop_min(float* vmin_out) {
-    return with_selected_simd_levels<MINIMAX_HEAP_SIMD_LEVELS>(
-            [&]<SIMDLevel SL>() {
-                return pop_min_tpl<HC_, SL>(this, vmin_out);
-            });
+    return with_simd_level([&]<SIMDLevel SL, auto* = &pop_min_tpl<HC_, SL>>() {
+        return pop_min_tpl<HC_, SL>(this, vmin_out);
+    });
 }
 
 // Primary-template scalar implementation. Used directly when SL==NONE

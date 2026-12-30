@@ -305,7 +305,7 @@ void EnumeratedVectors::find_nn(
     }
 
     std::vector<float> c(dim);
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_inner_product<SL>>() {
         for (size_t i = 0; i < nc; i++) {
             uint64_t code = codes[nc];
             decode(code, c.data());
@@ -366,7 +366,7 @@ float ZnSphereSearch::search(
     // find best
     int ibest = -1;
     float dpbest = -100;
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_inner_product<SL>>() {
         for (int i = 0; i < natom; i++) {
             float dp = fvec_inner_product<SL>(voc.data() + i * dim, xperm, dim);
             if (dp > dpbest) {

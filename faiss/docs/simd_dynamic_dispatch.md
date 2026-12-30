@@ -70,11 +70,11 @@ SIMD-specific data types like `__m256` or `float32x4_t`.
 Functions are tagged with a `SIMDLevel` template parameter (e.g.,
 `fvec_L2sqr<SIMDLevel::AVX2>`). A non-templated wrapper dispatches at runtime
 based on `SIMDConfig::level`. To avoid per-call dispatch overhead in tight
-loops, [`with_simd_level`](https://github.com/facebookresearch/faiss/blob/645a742b5/faiss/impl/simd_dispatch.h#L135)
-dispatches once for an entire code block:
+loops, `with_simd_level` (in `impl/simd_dispatch.h`) dispatches once for an
+entire code block, at the highest level that has `fvec_L2sqr`:
 
 ```cpp
-with_simd_level([&]<SIMDLevel SL>() {
+with_simd_level([&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
     for (size_t i = 0; i < n; i++) {
         distances[i] = fvec_L2sqr<SL>(query, vectors + i * d, d);
     }
@@ -110,12 +110,18 @@ simdlib coverage below.
 // functions.h
 #include <faiss/utils/simd_levels.h>
 
-template <SIMDLevel SL>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<SL, SIMDLevel::AVX2, SIMDLevel::ARM_NEON>>
 void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c);
 
 // Non-template public API (dispatches at runtime in DD mode)
 void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c);
 ```
+
+`SIMDLevelIn` lists the levels that have an implementation. NONE is always one
+of them. A header with several kernels at the same levels can give the list a
+name, such as `FvecSIMDLevel` in `utils/distances.h`.
 
 In the monolithic model, this was a single function with an
 `#ifdef __AVX2__` block around the AVX2 implementation and the scalar loop in
@@ -154,7 +160,7 @@ void fvec_madd<SIMDLevel::NONE>(
 }
 
 void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c) {
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_madd<SL>>() {
         fvec_madd<SL>(n, a, bf, b, c);
     });
 }
@@ -179,56 +185,111 @@ void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c) {
 
 ### Step 3: Wire up dispatch
 
-Use `with_simd_level` at
-the **dispatch boundary** — the point where a hot kernel or factory function is
-first called. Dispatch happens once, outside inner loops.
-
-For factory functions that return objects (distance computers, scanners), the `SIMDLevel` is passed as a template parameter into the object at construction time:
+Dispatch at the **dispatch boundary**, the point where common code first reaches
+a kernel, with `with_simd_level`. It runs a lambda at the highest level that has
+the kernel. The lambda names the one kernel that it uses:
 
 ```cpp
+with_simd_level([&]<SIMDLevel SL, auto* = &my_kernel<SL>>() {
+    my_kernel<SL>(x, n);
+});
+```
+
+Put a loop into the lambda, not around `with_simd_level`. The lambda is compiled
+once per level, so the calls in it are direct, and there is one dispatch for the
+loop. With one dispatch per vector, the loops in `utils/distances.cpp` were up to
+1.4 times slower.
+
+Do not keep a pointer to a kernel that is selected at run time, also not in a
+struct. The compiler cannot inline a call through such a pointer. With ThinLTO,
+which inlines kernels across files, such pointers made `fvec_norms_L2sqr` up to
+1.8 times slower.
+
+The lambda names a class template with `class = MyKernel<SL>`, and a function
+with overloads with the call: `class = decltype(fvec_add<SL>(d, a, b, c))`. In a
+header that a `.cu` file can include, it names the kernel with
+`class = decltype(&my_kernel<SL>)`, because nvcc does not accept `auto* = &...`.
+
+An object that calls several kernels, such as a distance computer, is a template
+on the level. `dispatch_with_fallback<L>` selects each kernel at compile time,
+from level `L` down. The factory names `AnySIMDLevel`, because no single kernel
+decides the level:
+
+```cpp
+template <SIMDLevel L>
+struct MyDistanceComputer : FlatCodesDistanceComputer {
+    static constexpr auto l2sqr = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_L2sqr<SL>>() {
+                return kernel;
+            });
+    static constexpr auto l2sqr_batch_4 = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_L2sqr_batch_4<SL>>() {
+                return kernel;
+            });
+
+    float distance_to_code(const uint8_t* code) final {
+        return l2sqr(q, reinterpret_cast<const float*>(code), d);
+    }
+    // ...
+};
+
 FlatCodesDistanceComputer* get_distance_computer() {
-    return with_simd_level([&]<SIMDLevel SL>() -> FlatCodesDistanceComputer* {
-        FlatCodesDistanceComputer * dc = new MyDistanceComputer<SL>();
-        // ... configure ...
-        return dc;
+    return with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>()
+                                   -> FlatCodesDistanceComputer* {
+        return new MyDistanceComputer<L>();
     });
 }
 ```
 
-**Dispatch masks:** `with_simd_level` assumes NONE + AVX2 + AVX512 +
-ARM_NEON + RISCV_RVV implementations exist. If your function has another subset
-of available implementations, it can be passed with
-`with_selected_simd_levels<mask>` with a bitmask of available levels. Missing
-levels in the mask cause the dispatch to **fall through** to the next lower
-level in the same architecture family (x86: AVX512_SPR → AVX512_VPOPCNT →
-AVX512 → AVX2 → NONE; ARM: ARM_SVE_BF16 → ARM_SVE → ARM_NEON → NONE; RISC-V:
-RISCV_RVV → NONE — architecture chains are independent):
+**Which level runs:** the selection starts at the current level and tries each
+lower level of the same architecture until one has the kernel (x86: AVX512_SPR →
+AVX512_VPOPCNT → AVX512 → AVX2 → NONE; ARM: ARM_SVE_BF16 → ARM_SVE → ARM_NEON →
+NONE; RISC-V: RISCV_RVV → NONE). Each kernel gets its own level. The callers have
+no list of levels: when a kernel gets a new level, add the level to the
+`SIMDLevelIn` list of the kernel, and every caller uses it.
+
+The compiler, the linker and a test keep this correct:
+
+| Mistake | Result |
+|---------|--------|
+| `my_kernel<L>` is defined, but L is not in the list | The per-level file does not compile |
+| L is in the list, but `my_kernel<L>` is not defined | Link error |
+| `my_kernel` has no `SIMDLevelIn` list | The dispatch does not compile |
+| A `with_simd_level` lambda uses a kernel that it does not name | `tests/test_simd_registry.py` fails |
+| Code at `AnySIMDLevel` uses `my_kernel<L>` without `dispatch_with_fallback` | A build that has a level that is not in the list does not compile |
+
+A function template that wraps one kernel has the levels of that kernel. Take
+them from the kernel, not from a second list:
 
 ```cpp
-// Only NONE, AVX2, and ARM_SVE implementations exist.
-// AVX512 will fall through to AVX2; ARM_NEON will fall through to NONE.
-constexpr int MY_LEVELS = (1 << int(SIMDLevel::NONE))
-                        | (1 << int(SIMDLevel::AVX2))
-                        | (1 << int(SIMDLevel::ARM_SVE));
+template <SIMDLevel SL, class = decltype(&my_kernel<SL>)>
+float my_wrapper(const float* x, size_t n) {
+    return std::max(0.0f, my_kernel<SL>(x, n));
+}
+```
 
-with_selected_simd_levels<MY_LEVELS>([&]<SIMDLevel SL>() {
-    my_kernel<SL>(...);
+If there is no NONE kernel, test the level in the lambda:
+
+```cpp
+with_simd_level([&]<SIMDLevel SL, auto* = &my_kernel<SL>>() {
+    if constexpr (SL == SIMDLevel::NONE) {
+        call_blas(x, n);
+    } else {
+        my_kernel<SL>(x, n);
+    }
 });
 ```
 
-Predefined convenience masks in `simd_dispatch.h` (you can always construct
-your own with `(1 << int(SIMDLevel::X)) | ...`):
+A caller that must not use one level of a kernel excludes it, with the reason in
+a comment (see `compute_inner_prod_table` in `impl/ProductQuantizer.cpp`):
 
-| Mask | Levels | Use for |
-|------|--------|---------|
-| `AVAILABLE_SIMD_LEVELS_NONE` | NONE only | Scalar-only functions |
-| `AVAILABLE_SIMD_LEVELS_AVX2_NEON` | NONE, AVX2, ARM_NEON | 256-bit `simdlib` ops (`with_simd_level_256bit`) |
-| `AVAILABLE_SIMD_LEVELS_BASE` | NONE, AVX2, AVX512, ARM_NEON, RISCV_RVV | Default (`with_simd_level`). ARM_NEON is part of BASE: NEON is mandatory on aarch64, SVE is optional |
-| `AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT` | BASE + AVX512_VPOPCNT | Kernels needing only VPOPCNTDQ (`with_simd_level_with_vpopcnt`) |
-| `AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR` | BASE + AVX512_SPR | Kernels needing the whole SPR feature set |
-| `AVAILABLE_SIMD_LEVELS_BASE_WITH_SPR_SVE_BF16` | BASE + AVX512_SPR + ARM_SVE_BF16 | Scalar quantizer distance computers and scanners, which have BF16 versions at both levels |
-| `AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE` | BASE + ARM_SVE | Functions with dedicated SVE implementations (`with_simd_level_with_sve`) |
-| `AVAILABLE_SIMD_LEVELS_ALL` | All levels | Identity / diagnostic functions |
+```cpp
+with_simd_level([&]<SIMDLevel SL,
+                    auto* = &my_kernel<SL>,
+                    class = std::enable_if_t<SL != SIMDLevel::ARM_SVE>>() {
+    my_kernel<SL>(x, n);
+});
+```
 
 ### Step 4: Register in build system
 
@@ -404,7 +465,7 @@ Two kinds of macros select SIMD code, and `utils/simd_levels.h` combines them:
 
 | Macro | Defined by | Meaning | Defined in |
 |---|---|---|---|
-| `COMPILE_SIMD_<L>` (`COMPILE_SIMD_AVX2`, `COMPILE_SIMD_ARM_NEON`, ...) | Faiss build files | The library contains code for level L. | Every file of the `faiss` target. Not in code outside Faiss. |
+| `COMPILE_SIMD_<L>` (`COMPILE_SIMD_AVX2`, `COMPILE_SIMD_ARM_NEON`, ...) | Faiss build files | The library contains code for level L. | Every file of the `faiss` target and its C++ tests. Not in user code. |
 | `__AVX2__`, `__AVX512F__`, `__F16C__`, `__aarch64__`, `__ARM_FEATURE_SVE`, ... | The compiler | The current file can use these instructions. | Only files with the matching flags. |
 | `FAISS_SIMD_TU(L)` | `utils/simd_levels.h` | Both of the above are true. | Any file that includes `simd_levels.h`. |
 
@@ -428,20 +489,17 @@ Rules:
    true. The compiler flags of a level must not exceed what the runtime
    detection checks.
 2. **Common code** uses `COMPILE_SIMD_<L>` only to declare, reference or dispatch
-   to per-level code, never around intrinsics. Declare every per-level
-   specialization in its header under `COMPILE_SIMD_<L>`. Example:
-   `fp16_kernels.h` declares `fp16_madd<SIMDLevel::AVX512>` only under
-   `COMPILE_SIMD_AVX512`. Without the guard, a build without
-   `fp16_kernels_avx512.cpp` does not link. With `__AVX512F__`, common files
-   never see the declaration, so dispatch never uses the AVX512 kernel. Only
-   the common files in `COMPILE_SIMD_FILES` in `tests/test_simd_registry.py`
-   test `COMPILE_SIMD_<L>`. Add a file there only after review.
-3. **Fallback** is the dispatch mask only. To make AVX512 machines use the AVX2
-   version, leave AVX512 out of the mask (for example
-   `AVAILABLE_SIMD_LEVELS_BASE_NO_AVX512`). Do not write forwarding
-   specializations. Common code reaches per-level code only through
-   `with_simd_level` and `with_selected_simd_levels`, not through
-   `foo<SINGLE_SIMD_LEVEL>`.
+   to per-level code, never around intrinsics. A kernel template has no generic
+   body: its header declares it with a `SIMDLevelIn` list, and the scalar code is
+   the `NONE` specialization. A generic body would run without a warning at a
+   level whose specialization is missing. Only the common files in
+   `COMPILE_SIMD_FILES` in `tests/test_simd_registry.py` test
+   `COMPILE_SIMD_<L>`. Add a file there only after review.
+3. **Fallback** is the `SIMDLevelIn` list of the kernel only. To make AVX512
+   machines use the AVX2 version, do not list AVX512 in `SIMDLevelIn` (for
+   example `FvecAddSIMDLevel`). Do not write forwarding specializations. Common
+   code reaches per-level code only through `with_simd_level` and
+   `dispatch_with_fallback`, not through `foo<SINGLE_SIMD_LEVEL>`.
 4. **Level code in a header that common files include** uses
    `#if FAISS_SIMD_TU(L)`, for example `#if FAISS_SIMD_TU(AVX512)` in
    `kernels_simd512.h`. Raw compiler macros for SIMD features are allowed only in
@@ -460,9 +518,9 @@ Rules:
    - A standard container in per-level code has an element or hash type that
      differs per level, for example `ReservoirHandler::Reservoir`.
    - Per-level code must not call inline runtime dispatchers
-     (`with_simd_level*`, `with_selected_simd_levels`, or the `*_dispatch`
-     wrappers in `utils/distances_dispatch.h`): call the out-of-line public
-     wrapper (e.g. `fvec_L2sqr`) or the `<SL>` specialization directly.
+     (`with_simd_level*` or the `*_dispatch` wrappers in
+     `utils/distances_dispatch.h`): call the out-of-line public wrapper (e.g.
+     `fvec_L2sqr`) or the `<SL>` specialization directly.
 6. **Architecture code** that is not a SIMD level (prefetch, CPU detection) uses
    `__x86_64__`/`_M_X64` or `__aarch64__`. Keep a branch only if its code is
    different from the other branches. `__aarch64__` around code without
@@ -472,9 +530,10 @@ Rules:
    ARM_NEON. The build files do this. Users only select `FAISS_OPT_LEVEL` or the
    Buck dynamic dispatch setting.
 
-`tests/test_simd_registry.py` checks rules 1, 2 and 4, that per-level files do
-not reach inline runtime dispatch headers (rule 5), and that CMake and Buck
-list the same per-level files.
+`tests/test_simd_registry.py` checks rules 1, 2 and 4, that `with_simd_level`
+lambdas name the kernel that they use, that per-level files do not reach inline
+runtime dispatch headers (rule 5), and that CMake and Buck list the same
+per-level files.
 
 ## Key Principles
 
@@ -489,15 +548,14 @@ list the same per-level files.
    dispatch guards, and `FAISS_SIMD_TU(L)` for level code in shared headers.
    See [SIMD guard rules](#simd-guard-rules).
 
-4. **Dispatch once, outside the loop.** Call `with_simd_level` at the
-   factory/constructor boundary. The constructed object carries its
-   `SIMDLevel` as a compile-time template parameter.
+4. **Dispatch once, outside the loop.** Call `with_simd_level` around the loop or
+   in the factory. The loop or the object is compiled once per level, so its
+   calls are direct.
 
 5. **Variable-width SIMD is not fixed-width simdlib.** SVE and RVV are
    variable-width architectures. Do not route them through fixed-width helpers
-   such as `with_simd_level_256bit`, `with_simd_level_512bit`, or
-   `simd8float32_tpl` unless an explicit selector maps them to a supported
-   fixed-width fallback.
+   such as `simd8float32_tpl` unless an explicit selector maps them to a
+   supported fixed-width fallback.
 
 6. **Private dispatch machinery.** `simd_dispatch.h` is internal — do not
    include in public headers. The public API is `SIMDConfig` and `SIMDLevel`
@@ -514,7 +572,7 @@ list the same per-level files.
 that equals the compiled-in SIMD level in the monolithic modes, or `NONE` in
 DD mode on x86 / `ARM_NEON` on ARM. It lets code written before dynamic
 dispatch compile unchanged in DD mode, where it runs at the baseline level. Do
-not use it in new code: use `with_simd_level` dispatch instead of relying on a
+not use it in new code: use `with_simd_level` instead of relying on a
 default template parameter, and convert such code to dispatch when you
 optimize it.
 

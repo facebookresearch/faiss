@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <string>
+#include <type_traits>
 
 #include <faiss/impl/platform_macros.h>
 
@@ -41,6 +42,31 @@ enum class SIMDLevel {
 
     COUNT
 };
+
+#ifndef SWIG // it cannot parse the definition, but accepts its uses
+/// Valid only if SL is NONE or one of Levels. Declare each per-level kernel
+/// with the levels that implement it:
+///
+///   template <
+///           SIMDLevel SL,
+///           class Enable =
+///                   SIMDLevelIn<SL, SIMDLevel::AVX2, SIMDLevel::ARM_NEON>>
+///   void my_kernel(const float* x, size_t n);
+///
+/// with_simd_level (impl/simd_dispatch.h) then selects the highest level that
+/// has the kernel. The list cannot differ from the implementations: a
+/// specialization for a level that is not in the list does not compile, and a
+/// level in the list without a specialization does not link.
+///
+/// Write `class Enable = SIMDLevelIn<...>`. SWIG 4.0 does not accept the
+/// parameter without a name. As a value parameter (`SIMDLevelIn<...> = 0`),
+/// the list crashes the CUDA front end before CUDA 13.1, and Clang 21 puts it
+/// into the symbol names, which then differ from those of GCC. This is not a
+/// concept, because C++17 code can include the public headers.
+template <SIMDLevel SL, SIMDLevel... Levels>
+using SIMDLevelIn =
+        std::enable_if_t<SL == SIMDLevel::NONE || ((SL == Levels) || ...)>;
+#endif
 
 /***************************************************************
  * FAISS_SIMD_TU(L): 1 if the library contains SIMD level L

@@ -586,21 +586,19 @@ struct IVFPQScanner : IVFPQScannerT<idx_t, METRIC_TYPE, PQCodeDist>,
     }
 };
 
-template <SIMDLevel SL>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::ARM_NEON,
+                SIMDLevel::RISCV_RVV>>
 InvertedListScanner* make_IVFPQInvertedListScanner(
         const IndexIVFPQ& ivfpq,
         bool store_pairs,
         const IDSelector* sel,
         IndexIVFPQ::ScannerMode mode);
-
-template <SIMDLevel SL>
-inline InvertedListScanner* make_IVFPQInvertedListScanner(
-        const IndexIVFPQ& ivfpq,
-        bool store_pairs,
-        const IDSelector* sel) {
-    return make_IVFPQInvertedListScanner<SL>(
-            ivfpq, store_pairs, sel, IndexIVFPQ::ScannerMode::Precomputed);
-}
 
 // NOLINTNEXTLINE(facebook-hte-MisplacedTemplateSpecialization)
 template <>

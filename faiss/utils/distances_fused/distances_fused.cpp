@@ -37,8 +37,8 @@ bool exhaustive_L2sqr_fused_cmax(
         return true;
     }
 
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE>(
-            [&]<SIMDLevel SL>() {
+    return with_simd_level(
+            [&]<SIMDLevel SL, auto* = &exhaustive_L2sqr_fused_cmax<SL>>() {
                 return exhaustive_L2sqr_fused_cmax<SL>(
                         x, y, d, nx, ny, res, y_norms);
             });

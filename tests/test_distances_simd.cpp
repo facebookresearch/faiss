@@ -307,11 +307,11 @@ TEST(TestFvecMaskedSum, masked_sum) {
             }
         }
 
-        const float actual = faiss::with_simd_level([&]<faiss::SIMDLevel SL>() {
-            return faiss::fvec_masked_sum<
-                    faiss::simd512_level_selector<SL>::value>(
-                    x.data(), bits.data(), d);
-        });
+        const float actual = faiss::with_simd_level(
+                [&]<faiss::SIMDLevel SL,
+                    auto* = &faiss::fvec_masked_sum<SL>>() {
+                    return faiss::fvec_masked_sum<SL>(x.data(), bits.data(), d);
+                });
         ASSERT_EQ(actual, expected) << "d = " << d;
     }
 }

@@ -21,7 +21,7 @@
 
 namespace faiss {
 
-template <size_t M, size_t NK, SIMDLevel SL>
+template <size_t M, size_t NK, SIMDLevel SL, class>
 void accum_and_store_tab(
         const size_t m_offset,
         const float* const __restrict codebook_cross_norms,
@@ -67,7 +67,7 @@ void accum_and_store_tab(
     }
 }
 
-template <size_t M, size_t NK, SIMDLevel SL>
+template <size_t M, size_t NK, SIMDLevel SL, class>
 void accum_and_add_tab(
         const size_t m_offset,
         const float* const __restrict codebook_cross_norms,
@@ -115,7 +115,7 @@ void accum_and_add_tab(
     }
 }
 
-template <size_t M, size_t NK, SIMDLevel SL>
+template <size_t M, size_t NK, SIMDLevel SL, class>
 void accum_and_finalize_tab(
         const float* const __restrict codebook_cross_norms,
         const uint64_t* const __restrict codebook_offsets,

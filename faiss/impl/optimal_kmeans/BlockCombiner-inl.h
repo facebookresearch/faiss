@@ -41,7 +41,7 @@ namespace optimal_kmeans {
 
 /// engine for one SIMD level; specialized in OptimalKMeans.cpp (NONE) and
 /// BlockCombiner-avx512.cpp (AVX512)
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = SIMDLevelIn<SL, SIMDLevel::AVX512>>
 OptimalKMeansBlockCombiner* make_block_combiner(
         int n,
         int L,

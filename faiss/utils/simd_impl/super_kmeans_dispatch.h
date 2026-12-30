@@ -19,8 +19,10 @@ namespace faiss {
 namespace detail {
 
 inline float block_l2_dispatch(const float* x, const float* y, int n) {
-    return with_simd_level_with_sve(
-            [&]<SIMDLevel SL>() { return block_l2<SL>(x, y, n); });
+    return with_simd_level(
+            [&]<SIMDLevel SL, class = decltype(&block_l2<SL>)>() {
+                return block_l2<SL>(x, y, n);
+            });
 }
 
 } // namespace detail

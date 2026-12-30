@@ -13,7 +13,7 @@
  *
  * This is a PRIVATE header. Do not include in public APIs or user code.
  *
- * These wrappers call with_simd_level to route to the correct SIMD
+ * These wrappers use with_simd_level to route to the correct SIMD
  * implementation. They are plain inline functions with a _dispatch suffix
  * (e.g. fvec_L2sqr_dispatch). Internal callers that want inlining include
  * this header and call the _dispatch variants directly.
@@ -29,31 +29,40 @@
 namespace faiss {
 
 inline float fvec_L1_dispatch(const float* x, const float* y, size_t d) {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() { return fvec_L1<SL>(x, y, d); });
+    return with_simd_level([&]<SIMDLevel SL, class = decltype(&fvec_L1<SL>)>() {
+        return fvec_L1<SL>(x, y, d);
+    });
 }
 
 inline float fvec_Linf_dispatch(const float* x, const float* y, size_t d) {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() { return fvec_Linf<SL>(x, y, d); });
+    return with_simd_level(
+            [&]<SIMDLevel SL, class = decltype(&fvec_Linf<SL>)>() {
+                return fvec_Linf<SL>(x, y, d);
+            });
 }
 
 inline float fvec_norm_L2sqr_dispatch(const float* x, size_t d) {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() { return fvec_norm_L2sqr<SL>(x, d); });
+    return with_simd_level(
+            [&]<SIMDLevel SL, class = decltype(&fvec_norm_L2sqr<SL>)>() {
+                return fvec_norm_L2sqr<SL>(x, d);
+            });
 }
 
 inline float fvec_L2sqr_dispatch(const float* x, const float* y, size_t d) {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() { return fvec_L2sqr<SL>(x, y, d); });
+    return with_simd_level(
+            [&]<SIMDLevel SL, class = decltype(&fvec_L2sqr<SL>)>() {
+                return fvec_L2sqr<SL>(x, y, d);
+            });
 }
 
 inline float fvec_inner_product_dispatch(
         const float* x,
         const float* y,
         size_t d) {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() { return fvec_inner_product<SL>(x, y, d); });
+    return with_simd_level(
+            [&]<SIMDLevel SL, class = decltype(&fvec_inner_product<SL>)>() {
+                return fvec_inner_product<SL>(x, y, d);
+            });
 }
 
 inline void fvec_inner_product_batch_4_dispatch(
@@ -67,11 +76,11 @@ inline void fvec_inner_product_batch_4_dispatch(
         float& dis1,
         float& dis2,
         float& dis3) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() {
-                fvec_inner_product_batch_4<SL>(
-                        x, y0, y1, y2, y3, d, dis0, dis1, dis2, dis3);
-            });
+    with_simd_level([&]<SIMDLevel SL,
+                        class = decltype(&fvec_inner_product_batch_4<SL>)>() {
+        fvec_inner_product_batch_4<SL>(
+                x, y0, y1, y2, y3, d, dis0, dis1, dis2, dis3);
+    });
 }
 
 inline void fvec_L2sqr_batch_4_dispatch(
@@ -85,8 +94,8 @@ inline void fvec_L2sqr_batch_4_dispatch(
         float& dis1,
         float& dis2,
         float& dis3) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() {
+    with_simd_level(
+            [&]<SIMDLevel SL, class = decltype(&fvec_L2sqr_batch_4<SL>)>() {
                 fvec_L2sqr_batch_4<SL>(
                         x, y0, y1, y2, y3, d, dis0, dis1, dis2, dis3);
             });
@@ -100,11 +109,10 @@ inline void fvec_L2sqr_ny_transposed_dispatch(
         size_t d,
         size_t d_offset,
         size_t ny) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() {
-                fvec_L2sqr_ny_transposed<SL>(
-                        dis, x, y, y_sqlen, d, d_offset, ny);
-            });
+    with_simd_level([&]<SIMDLevel SL,
+                        class = decltype(&fvec_L2sqr_ny_transposed<SL>)>() {
+        fvec_L2sqr_ny_transposed<SL>(dis, x, y, y_sqlen, d, d_offset, ny);
+    });
 }
 
 inline void fvec_inner_products_ny_dispatch(
@@ -113,8 +121,8 @@ inline void fvec_inner_products_ny_dispatch(
         const float* y,
         size_t d,
         size_t ny) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() {
+    with_simd_level(
+            [&]<SIMDLevel SL, class = decltype(&fvec_inner_products_ny<SL>)>() {
                 fvec_inner_products_ny<SL>(ip, x, y, d, ny);
             });
 }
@@ -125,8 +133,9 @@ inline void fvec_L2sqr_ny_dispatch(
         const float* y,
         size_t d,
         size_t ny) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() { fvec_L2sqr_ny<SL>(dis, x, y, d, ny); });
+    with_simd_level([&]<SIMDLevel SL, class = decltype(&fvec_L2sqr_ny<SL>)>() {
+        fvec_L2sqr_ny<SL>(dis, x, y, d, ny);
+    });
 }
 
 inline size_t fvec_L2sqr_ny_nearest_dispatch(
@@ -135,8 +144,8 @@ inline size_t fvec_L2sqr_ny_nearest_dispatch(
         const float* y,
         size_t d,
         size_t ny) {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() {
+    return with_simd_level(
+            [&]<SIMDLevel SL, class = decltype(&fvec_L2sqr_ny_nearest<SL>)>() {
                 return fvec_L2sqr_ny_nearest<SL>(
                         distances_tmp_buffer, x, y, d, ny);
             });
@@ -150,8 +159,9 @@ inline size_t fvec_L2sqr_ny_nearest_y_transposed_dispatch(
         size_t d,
         size_t d_offset,
         size_t ny) {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() {
+    return with_simd_level(
+            [&]<SIMDLevel SL,
+                class = decltype(&fvec_L2sqr_ny_nearest_y_transposed<SL>)>() {
                 return fvec_L2sqr_ny_nearest_y_transposed<SL>(
                         distances_tmp_buffer, x, y, y_sqlen, d, d_offset, ny);
             });
@@ -163,8 +173,9 @@ inline void fvec_madd_dispatch(
         float bf,
         const float* b,
         float* c) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() { fvec_madd<SL>(n, a, bf, b, c); });
+    with_simd_level([&]<SIMDLevel SL, class = decltype(&fvec_madd<SL>)>() {
+        fvec_madd<SL>(n, a, bf, b, c);
+    });
 }
 
 inline int fvec_madd_and_argmin_dispatch(
@@ -173,8 +184,8 @@ inline int fvec_madd_and_argmin_dispatch(
         float bf,
         const float* b,
         float* c) {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() {
+    return with_simd_level(
+            [&]<SIMDLevel SL, class = decltype(&fvec_madd_and_argmin<SL>)>() {
                 return fvec_madd_and_argmin<SL>(n, a, bf, b, c);
             });
 }
@@ -184,8 +195,9 @@ inline void fvec_sub_dispatch(
         const float* a,
         const float* b,
         float* c) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_NO_AVX512>(
-            [&]<SIMDLevel level>() { fvec_sub<level>(d, a, b, c); });
+    with_simd_level([&]<SIMDLevel SL, class = decltype(&fvec_sub<SL>)>() {
+        fvec_sub<SL>(d, a, b, c);
+    });
 }
 
 inline void fvec_add_dispatch(
@@ -193,8 +205,10 @@ inline void fvec_add_dispatch(
         const float* a,
         const float* b,
         float* c) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_NO_AVX512>(
-            [&]<SIMDLevel level>() { fvec_add<level>(d, a, b, c); });
+    with_simd_level([&]<SIMDLevel level,
+                        class = decltype(fvec_add<level>(d, a, b, c))>() {
+        fvec_add<level>(d, a, b, c);
+    });
 }
 
 inline void fvec_add_scalar_dispatch(
@@ -202,8 +216,10 @@ inline void fvec_add_scalar_dispatch(
         const float* a,
         float b,
         float* c) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_NO_AVX512>(
-            [&]<SIMDLevel level>() { fvec_add<level>(d, a, b, c); });
+    with_simd_level([&]<SIMDLevel level,
+                        class = decltype(fvec_add<level>(d, a, b, c))>() {
+        fvec_add<level>(d, a, b, c);
+    });
 }
 
 inline void compute_PQ_dis_tables_dsub2_dispatch(
@@ -214,10 +230,9 @@ inline void compute_PQ_dis_tables_dsub2_dispatch(
         const float* x,
         bool is_inner_product,
         float* dis_tables) {
-    constexpr int dsub2_mask =
-            AVAILABLE_SIMD_LEVELS_AVX2_NEON | (1 << int(SIMDLevel::RISCV_RVV));
-    with_selected_simd_levels<dsub2_mask>([&]<SIMDLevel level>() {
-        compute_PQ_dis_tables_dsub2<level>(
+    with_simd_level([&]<SIMDLevel SL,
+                        class = decltype(&compute_PQ_dis_tables_dsub2<SL>)>() {
+        compute_PQ_dis_tables_dsub2<SL>(
                 d, ksub, centroids, nx, x, is_inner_product, dis_tables);
     });
 }
@@ -239,17 +254,18 @@ auto with_VectorDistance(
         float metric_arg,
         LambdaType&& action) {
     auto dispatch_metric = [&]<MetricType mt>() {
-        auto call = [&]<SIMDLevel level>() {
-            VectorDistance<mt, level> vd = {d, metric_arg};
-            return action(vd);
-        };
+        auto call =
+                [&]<SIMDLevel level, class VD = VectorDistance<mt, level>>() {
+                    VD vd = {d, metric_arg};
+                    return action(vd);
+                };
 
         constexpr bool has_simd = mt == METRIC_INNER_PRODUCT ||
                 mt == METRIC_L2 || mt == METRIC_L1 || mt == METRIC_Linf;
         if constexpr (!has_simd) {
             return call.template operator()<SIMDLevel::NONE>();
         } else {
-            return with_simd_level_with_sve(call);
+            return with_simd_level(call);
         }
     };
     return with_metric_type(metric, dispatch_metric);

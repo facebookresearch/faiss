@@ -206,12 +206,9 @@ OptimalKMeansBlockCombiner* optimal_kmeans_block_combiner(
             s_hi < (uint64_t(1) << (n - L)),
             "s_hi = %zd out of range",
             size_t(s_hi));
-    // kernels of the SIMD level of the library; AVX512_SPR uses AVX512,
-    // AVX2 uses NONE
-    constexpr int levels =
-            (1 << int(SIMDLevel::NONE)) | (1 << int(SIMDLevel::AVX512));
-    return with_selected_simd_levels<levels>(
-            [&]<SIMDLevel SL>() -> OptimalKMeansBlockCombiner* {
+    return with_simd_level(
+            [&]<SIMDLevel SL,
+                auto* = &optimal_kmeans::make_block_combiner<SL>>() {
                 return optimal_kmeans::make_block_combiner<SL>(
                         n, L, s_hi, A, B, sym, acc_cost, acc_split, params);
             });

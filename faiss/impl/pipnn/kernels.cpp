@@ -209,7 +209,7 @@ void stripe_assign(
             b[j] = len > 0 ? -1 / len : 0;
         }
     }
-    with_selected_simd_levels<kSimdLevels>([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &stripe_assign<SL>>() {
         stripe_assign<SL>(
                 points,
                 S,
@@ -313,7 +313,7 @@ void leaf_knn(
     FAISS_THROW_IF_NOT_MSG(
             metric == METRIC_INNER_PRODUCT || norms,
             "leaf_knn: norms is required for METRIC_L2");
-    with_selected_simd_levels<kSimdLevels>([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &leaf_knn<SL>>() {
         leaf_knn<SL>(
                 X, norms, s, d, metric == METRIC_L2, k, gram, nn_idx, nn_dist);
     });
@@ -364,8 +364,10 @@ void row_pointers(
     rows.resize(k);
     // At NONE the rows go to BLAS, which may round differently on a table
     // that is not 64-byte aligned.
-    const bool in_place = with_selected_simd_levels<kSimdLevels>(
-            []<SIMDLevel SL>() { return SL != SIMDLevel::NONE; });
+    const bool in_place =
+            with_simd_level([]<SIMDLevel SL, auto* = &leaf_knn<SL>>() {
+                return SL != SIMDLevel::NONE;
+            });
     const float* base = in_place ? flat_rows(storage) : nullptr;
     if (!base) {
         ensure_size(buf, k * d);

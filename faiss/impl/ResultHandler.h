@@ -242,7 +242,7 @@ struct Top1BlockResultHandler : TopkBlockResultHandler<C, use_sel> {
 
     /// add results for query i0..i1 and j0..j1
     /// Implemented in result_handler.cpp; dispatches via
-    /// with_selected_simd_levels to top1_add_results_tpl<C, use_sel, SL>.
+    /// with_simd_level to top1_add_results_tpl<C, use_sel, SL>.
     void add_results(size_t j0, size_t j1, const T* dis_tab_2) final;
 
     void add_result(const size_t i, const T dis, const TI idx) {
@@ -358,7 +358,7 @@ struct Top2BlockResultHandler : TopkBlockResultHandler<C, use_sel> {
 
     /// add results for query i0..i1 and j0..j1
     /// Implemented in result_handler.cpp; dispatches via
-    /// with_selected_simd_levels to top2_add_results_tpl<C, use_sel, SL>.
+    /// with_simd_level to top2_add_results_tpl<C, use_sel, SL>.
     void add_results(size_t j0, size_t j1, const T* dis_tab_2) final;
 };
 
@@ -653,7 +653,7 @@ struct ReservoirBlockResultHandler : TopkBlockResultHandler<C, use_sel> {
 
     /// add results for query i0..i1 and j0..j1
     /// Implemented in result_handler.cpp; dispatches via
-    /// with_selected_simd_levels to reservoir_add_results_tpl<C, use_sel, SL>.
+    /// with_simd_level to reservoir_add_results_tpl<C, use_sel, SL>.
     void add_results(size_t j0, size_t j1, const T* dis_in);
 
     /// series of results for queries i0..i1 is done
@@ -894,21 +894,35 @@ typename Consumer::T dispatch_range_ResultHandler(
 // SIMD-dispatch entry points for Top1 and Reservoir add_results.
 // ------------------------------------------------------------------
 
-template <class C, bool use_sel, SIMDLevel SL>
+template <
+        class C,
+        bool use_sel,
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<SL, SIMDLevel::AVX2, SIMDLevel::AVX512>>
 void top1_add_results_tpl(
         Top1BlockResultHandler<C, use_sel>* self,
         size_t j0,
         size_t j1,
         const typename C::T* dis_tab);
 
-template <class C, bool use_sel, SIMDLevel SL>
+template <
+        class C,
+        bool use_sel,
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<SL, SIMDLevel::AVX2>>
 void top2_add_results_tpl(
         Top2BlockResultHandler<C, use_sel>* self,
         size_t j0,
         size_t j1,
         const typename C::T* dis_tab);
 
-template <class C, bool use_sel, SIMDLevel SL>
+/// Needs an instruction that packs the selected lanes, which AVX2 does not
+/// have.
+template <
+        class C,
+        bool use_sel,
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<SL, SIMDLevel::AVX512>>
 void reservoir_add_results_tpl(
         ReservoirBlockResultHandler<C, use_sel>* self,
         size_t j0,

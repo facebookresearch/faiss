@@ -407,7 +407,7 @@ void IndexIVFAdditiveQuantizerFastScan::compute_LUT(
         // bias = coef * <q, c>
         // NOTE: q^2 is not added to `biases`
         biases.resize(n * cq_nprobe);
-        with_simd_level([&]<SIMDLevel SL>() {
+        with_simd_level([&]<SIMDLevel SL, auto* = &fvec_inner_product<SL>>() {
 #pragma omp parallel
             {
                 std::vector<float> centroid(d);

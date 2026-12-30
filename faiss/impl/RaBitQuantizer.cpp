@@ -234,7 +234,7 @@ void RaBitQuantizer::decode_core(
     }
 }
 
-template <SIMDLevel SL>
+template <SIMDLevel L>
 float symmetric_dis_1bit(const RaBitQDistanceComputer& dc, idx_t i, idx_t j) {
     FAISS_THROW_IF_NOT_MSG(
             dc.metric_type == MetricType::METRIC_L2,
@@ -250,8 +250,11 @@ float symmetric_dis_1bit(const RaBitQDistanceComputer& dc, idx_t i, idx_t j) {
     const auto* factors_j =
             reinterpret_cast<const SignBitFactors*>(code_j + sign_bytes);
 
-    const uint64_t xor_popcount =
-            rabitq::bitwise_xor_dot_product<SL>(code_i, code_j, sign_bytes, 1);
+    const uint64_t xor_popcount = dispatch_with_fallback<L>(
+            [&]<SIMDLevel SL, auto* = &rabitq::bitwise_xor_dot_product<SL>>() {
+                return rabitq::bitwise_xor_dot_product<SL>(
+                        code_i, code_j, sign_bytes, 1);
+            });
     const float sign_dot =
             static_cast<float>(dc.d) - 2.0f * static_cast<float>(xor_popcount);
 
@@ -286,8 +289,19 @@ namespace {
 // get_distance_computer, so virtual calls through the base class go
 // directly to the SIMD-specialized code.
 
-template <SIMDLevel SL>
+template <SIMDLevel L>
 struct RaBitQDistanceComputerNotQ final : RaBitQDistanceComputer {
+    static constexpr auto masked_sum = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_masked_sum<SL>>() {
+                return kernel;
+            });
+    static constexpr auto full_multibit_distance = dispatch_with_fallback<L>(
+            []<SIMDLevel SL,
+               auto* kernel =
+                       &rabitq_utils::compute_full_multibit_distance<SL>>() {
+                return kernel;
+            });
+
     // the rotated query (qr - c)
     std::vector<float> rotated_q;
     // some additional numbers for the query
@@ -296,15 +310,14 @@ struct RaBitQDistanceComputerNotQ final : RaBitQDistanceComputer {
     RaBitQDistanceComputerNotQ() = default;
 
     float symmetric_dis(idx_t i, idx_t j) final {
-        return symmetric_dis_1bit<SL>(*this, i, j);
+        return symmetric_dis_1bit<L>(*this, i, j);
     }
 
     // Compute distance using only 1-bit codes (fast)
     float distance_to_code_1bit_impl(
             const uint8_t* binary_data,
             const SignBitFactors* base_fac) const {
-        const float dot_qo = fvec_masked_sum<simd512_level_selector<SL>::value>(
-                rotated_q.data(), binary_data, d);
+        const float dot_qo = masked_sum(rotated_q.data(), binary_data, d);
 
         float final_dot = query_fac.c1 * dot_qo - query_fac.c34;
 
@@ -365,7 +378,7 @@ struct RaBitQDistanceComputerNotQ final : RaBitQDistanceComputer {
         float qr_base = (metric_type == MetricType::METRIC_INNER_PRODUCT)
                 ? query_fac.q_dot_c
                 : query_fac.qr_to_c_L2sqr;
-        return rabitq_utils::compute_full_multibit_distance<SL>(
+        return full_multibit_distance(
                 binary_data,
                 ex_code,
                 *ex_fac,
@@ -478,8 +491,40 @@ struct RaBitQDistanceComputerNotQ final : RaBitQDistanceComputer {
     }
 };
 
-template <SIMDLevel SL>
+template <SIMDLevel L>
 struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
+    static constexpr auto xor_dot_product = dispatch_with_fallback<L>(
+            []<SIMDLevel SL,
+               auto* kernel = &rabitq::bitwise_xor_dot_product<SL>>() {
+                return kernel;
+            });
+    static constexpr auto and_dot_product = dispatch_with_fallback<L>(
+            []<SIMDLevel SL,
+               auto* kernel =
+                       &rabitq::bitwise_and_dot_product_with_popcount<SL>>() {
+                return kernel;
+            });
+    static constexpr auto q4_batch_4 = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &rabitq::bitwise_q4_batch_4<SL>>() {
+                return kernel;
+            });
+    static constexpr auto xor_batch_4 = dispatch_with_fallback<L>(
+            []<SIMDLevel SL,
+               auto* kernel = &rabitq::bitwise_xor_batch_4<SL>>() {
+                return kernel;
+            });
+    static constexpr auto full_multibit_distance = dispatch_with_fallback<L>(
+            []<SIMDLevel SL,
+               auto* kernel =
+                       &rabitq_utils::compute_full_multibit_distance<SL>>() {
+                return kernel;
+            });
+    /// the level of xor_batch_4
+    static constexpr SIMDLevel xor_batch_level = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* = &rabitq::bitwise_xor_batch_4<SL>>() {
+                return SL;
+            });
+
     // the rotated and quantized query (qr - c)
     std::vector<float> rotated_q;
     // the rotated and quantized query (qr - c) for fast 1-bit computation
@@ -499,7 +544,7 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
     RaBitQDistanceComputerQ() = default;
 
     float symmetric_dis(idx_t i, idx_t j) final {
-        return symmetric_dis_1bit<SL>(*this, i, j);
+        return symmetric_dis_1bit<L>(*this, i, j);
     }
 
     // Compute distance using only 1-bit codes (fast)
@@ -510,19 +555,11 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
         // this is ||or - c||^2 - (IP ? ||or||^2 : 0)
         float final_dot = 0;
         if (centered) {
-            final_dot += centered_1bit_dot(
-                    rabitq::bitwise_xor_dot_product<SL>(
-                            rearranged_rotated_qq.data(),
-                            binary_data,
-                            size,
-                            qb));
+            final_dot += centered_1bit_dot(xor_dot_product(
+                    rearranged_rotated_qq.data(), binary_data, size, qb));
         } else {
-            auto bitwise_result =
-                    rabitq::bitwise_and_dot_product_with_popcount<SL>(
-                            rearranged_rotated_qq.data(),
-                            binary_data,
-                            size,
-                            qb);
+            auto bitwise_result = and_dot_product(
+                    rearranged_rotated_qq.data(), binary_data, size, qb);
             // dot-product itself
             final_dot += query_fac.c1 * bitwise_result.dot_product;
             // normalizer coefficients
@@ -589,8 +626,7 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
             }
         }
         rabitq::BitwiseAndDotProductResult results[4];
-        rabitq::bitwise_q4_batch_4<SL>(
-                rearranged_rotated_qq.data(), codes_in, size, results);
+        q4_batch_4(rearranged_rotated_qq.data(), codes_in, size, results);
         for (int i = 0; i < 4; ++i) {
             const auto* factors =
                     reinterpret_cast<const SignBitFactors*>(codes_in[i] + size);
@@ -633,7 +669,7 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
         float qr_base = (metric_type == MetricType::METRIC_INNER_PRODUCT)
                 ? query_fac.q_dot_c
                 : query_fac.qr_to_c_L2sqr;
-        return rabitq_utils::compute_full_multibit_distance<SL>(
+        return full_multibit_distance(
                 binary_data,
                 ex_code,
                 *ex_fac,
@@ -676,12 +712,14 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
         size_t offset = (d + 7) / 8;
 
         rearranged_rotated_qq.resize(offset * qb);
-        with_selected_simd_levels<
-                AVAILABLE_SIMD_LEVELS_NONE | (1 << int(SIMDLevel::AVX2)) |
-                (1 << int(SIMDLevel::AVX512))>([&]<SIMDLevel RSL>() {
-            rabitq::rearrange_bit_planes<RSL>(
-                    rotated_qq.data(), d, qb, rearranged_rotated_qq.data());
-        });
+        with_simd_level(
+                [&]<SIMDLevel SL, auto* = &rabitq::rearrange_bit_planes<SL>>() {
+                    rabitq::rearrange_bit_planes<SL>(
+                            rotated_qq.data(),
+                            d,
+                            qb,
+                            rearranged_rotated_qq.data());
+                });
     }
 
     size_t scan_codes_multibit(
@@ -731,7 +769,7 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
             // Only the VPOPCNT kernel is fast enough to pay for the batching
             // and prefetch traffic; other levels keep the per-code loop below,
             // as does qb > 4, which has no batched kernel.
-            if constexpr (SL == SIMDLevel::AVX512_VPOPCNT) {
+            if constexpr (xor_batch_level == SIMDLevel::AVX512_VPOPCNT) {
                 if (centered && sel == nullptr && qb <= 4) {
                     // The 1-bit estimates do not depend on the heap threshold,
                     // so computing four at a time leaves the results unchanged.
@@ -757,7 +795,7 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
                             }
                         }
                         uint64_t xor_dots[4];
-                        rabitq::bitwise_xor_batch_4<SL>(
+                        xor_batch_4(
                                 rearranged_rotated_qq.data(),
                                 batch_codes,
                                 code_size_base,
@@ -812,16 +850,12 @@ FlatCodesDistanceComputer* RaBitQuantizer::get_distance_computer(
         bool centered) const {
     // Dispatch on SIMDLevel once here so the distance computer methods
     // call the SIMD-specialized rabitq functions directly (no per-call
-    // with_simd_level overhead).
-    //
-    // VPOPCNT rather than SPR: Ice Lake and Zen 4 have VPOPCNTDQ without the
-    // rest of the SPR feature set. Below it, dispatch falls through to
-    // rabitq_avx512.cpp.
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT>(
-            [&]<SIMDLevel SL>() -> FlatCodesDistanceComputer* {
+    // dispatch overhead).
+    return with_simd_level(
+            [&]<SIMDLevel L, class = AnySIMDLevel<L>>()
+                    -> FlatCodesDistanceComputer* {
                 if (qb == 0) {
-                    auto dc =
-                            std::make_unique<RaBitQDistanceComputerNotQ<SL>>();
+                    auto dc = std::make_unique<RaBitQDistanceComputerNotQ<L>>();
                     dc->metric_type = metric_type;
                     dc->d = d;
                     dc->centroid = centroid_in;
@@ -829,7 +863,7 @@ FlatCodesDistanceComputer* RaBitQuantizer::get_distance_computer(
 
                     return dc.release();
                 } else {
-                    auto dc = std::make_unique<RaBitQDistanceComputerQ<SL>>();
+                    auto dc = std::make_unique<RaBitQDistanceComputerQ<L>>();
                     dc->metric_type = metric_type;
                     dc->d = d;
                     dc->centroid = centroid_in;

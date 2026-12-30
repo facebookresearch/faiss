@@ -268,7 +268,7 @@ nn::Int32Tensor2D QINCoStep::encode(
         res = residuals->data();
     }
 
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
         for (size_t i = 0; i < n; i++) {
             const float* q = x.data() + i * d;
             const float* db = zqs_r.data() + i * K * d;

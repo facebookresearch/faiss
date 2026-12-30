@@ -15,10 +15,17 @@ namespace faiss {
 namespace detail {
 
 // Squared L2 over `n` dimensions; n in [1, pdx_block_size].
-// Primary template is the scalar fallback; SIMDLevels without a dedicated
-// specialization (ARM_NEON, NONE, ...) use it directly.
-template <SIMDLevel Level>
-inline float block_l2(const float* x, const float* y, int n) {
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::ARM_SVE>>
+float block_l2(const float* x, const float* y, int n);
+
+template <>
+inline float block_l2<SIMDLevel::NONE>(const float* x, const float* y, int n) {
     float s = 0.0f;
     for (int m = 0; m < n; ++m) {
         const float d = x[m] - y[m];

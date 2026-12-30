@@ -82,9 +82,13 @@ void IndexPQ::train(idx_t n, const float* x) {
 }
 
 FlatCodesDistanceComputer* IndexPQ::get_FlatCodesDistanceComputer() const {
-    return with_simd_level([&]<SIMDLevel SL>() {
-        return pq_code_distance::get_PQFlatCodesDistanceComputer<SL>(*this);
-    });
+    return with_simd_level(
+            [&]<SIMDLevel SL,
+                auto* = &pq_code_distance::get_PQFlatCodesDistanceComputer<
+                        SL>>() {
+                return pq_code_distance::get_PQFlatCodesDistanceComputer<SL>(
+                        *this);
+            });
 }
 
 /*****************************************
@@ -259,17 +263,19 @@ void IndexPQ::search_core_polysemous(
         maxheap_heapify(k, heap_dis, heap_ids);
 
         if (!generalized_hamming) {
-            n_pass += with_simd_level([&]<SIMDLevel SL>() {
-                return polysemous_inner_loop_fixSL<SL>(
-                        pq.code_size,
-                        this,
-                        dis_table_qi,
-                        q_code,
-                        k,
-                        heap_dis,
-                        heap_ids,
-                        param_polysemous_ht);
-            });
+            n_pass += with_simd_level(
+                    [&]<SIMDLevel SL,
+                        auto* = &polysemous_inner_loop_fixSL<SL>>() {
+                        return polysemous_inner_loop_fixSL<SL>(
+                                pq.code_size,
+                                this,
+                                dis_table_qi,
+                                q_code,
+                                k,
+                                heap_dis,
+                                heap_ids,
+                                param_polysemous_ht);
+                    });
 
         } else { // generalized hamming
             switch (pq.code_size) {

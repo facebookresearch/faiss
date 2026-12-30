@@ -28,6 +28,9 @@
 
 namespace faiss {
 
+template <SIMDLevel SL>
+using AccumTabSIMDLevel = SIMDLevelIn<SL, SIMDLevel::AVX2, SIMDLevel::ARM_NEON>;
+
 /// Accumulate cross-norms for M codebooks and store the result.
 ///
 /// Loads M codebook rows (selected by codes_i) and sums them using
@@ -45,7 +48,11 @@ namespace faiss {
 /// @param ldc                   leading dimension of cross-norm table (≥ K)
 /// @param K                     number of centroids in the current codebook
 /// @param output                output buffer, size K (overwritten)
-template <size_t M, size_t NK, SIMDLevel SL>
+template <
+        size_t M,
+        size_t NK,
+        SIMDLevel SL,
+        class Enable = AccumTabSIMDLevel<SL>>
 void accum_and_store_tab(
         size_t m_offset,
         const float* __restrict codebook_cross_norms,
@@ -73,7 +80,11 @@ void accum_and_store_tab(
 /// @param ldc                   leading dimension of cross-norm table
 /// @param K                     number of centroids
 /// @param output                output buffer, size K (accumulated into)
-template <size_t M, size_t NK, SIMDLevel SL>
+template <
+        size_t M,
+        size_t NK,
+        SIMDLevel SL,
+        class Enable = AccumTabSIMDLevel<SL>>
 void accum_and_add_tab(
         size_t m_offset,
         const float* __restrict codebook_cross_norms,
@@ -102,7 +113,11 @@ void accum_and_add_tab(
 /// @param distances_i           per-beam input distances, size beam_size
 /// @param cd_common             common distance term, size K
 /// @param output                output centroid distances (b*K offset)
-template <size_t M, size_t NK, SIMDLevel SL>
+template <
+        size_t M,
+        size_t NK,
+        SIMDLevel SL,
+        class Enable = AccumTabSIMDLevel<SL>>
 void accum_and_finalize_tab(
         const float* __restrict codebook_cross_norms,
         const uint64_t* __restrict codebook_offsets,

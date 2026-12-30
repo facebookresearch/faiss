@@ -33,28 +33,44 @@ struct IDSelector;
  * Optimized distance/norm/inner prod computations
  *********************************************************/
 
+template <SIMDLevel SL>
+using FvecSIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::AVX512,
+        SIMDLevel::ARM_NEON,
+        SIMDLevel::ARM_SVE,
+        SIMDLevel::RISCV_RVV>;
+
+template <SIMDLevel SL>
+using FvecAddSIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::ARM_NEON,
+        SIMDLevel::RISCV_RVV>;
+
 /// Squared L2 distance between two vectors
 float fvec_L2sqr(const float* x, const float* y, size_t d);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 float fvec_L2sqr(const float* x, const float* y, size_t d);
 
 /// inner product
 float fvec_inner_product(const float* x, const float* y, size_t d);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 float fvec_inner_product(const float* x, const float* y, size_t d);
 
 /// L1 distance
 float fvec_L1(const float* x, const float* y, size_t d);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 float fvec_L1(const float* x, const float* y, size_t d);
 
 /// infinity distance
 float fvec_Linf(const float* x, const float* y, size_t d);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 float fvec_Linf(const float* x, const float* y, size_t d);
 
 /// Special version of inner product that computes 4 distances
@@ -71,7 +87,7 @@ void fvec_inner_product_batch_4(
         float& dis2,
         float& dis3);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 void fvec_inner_product_batch_4(
         const float* x,
         const float* y0,
@@ -98,7 +114,7 @@ void fvec_L2sqr_batch_4(
         float& dis2,
         float& dis3);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 void fvec_L2sqr_batch_4(
         const float* x,
         const float* y0,
@@ -140,7 +156,7 @@ void fvec_inner_products_ny(
         size_t d,
         size_t ny);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 void fvec_inner_products_ny(
         float* ip, /* output inner product */
         const float* x,
@@ -156,7 +172,7 @@ void fvec_L2sqr_ny(
         size_t d,
         size_t ny);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 void fvec_L2sqr_ny(
         float* dis,
         const float* x,
@@ -175,7 +191,7 @@ void fvec_L2sqr_ny_transposed(
         size_t d_offset,
         size_t ny);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 void fvec_L2sqr_ny_transposed(
         float* dis,
         const float* x,
@@ -186,7 +202,7 @@ void fvec_L2sqr_ny_transposed(
         size_t ny);
 
 /* true if fvec_L2sqr_ny_transposed is preferred to fvec_L2sqr_ny */
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 bool fvec_L2sqr_ny_transposed_preferred(size_t d);
 
 /* compute ny square L2 distance between x and a set of contiguous y vectors
@@ -199,7 +215,7 @@ size_t fvec_L2sqr_ny_nearest(
         size_t d,
         size_t ny);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 size_t fvec_L2sqr_ny_nearest(
         float* distances_tmp_buffer,
         const float* x,
@@ -220,7 +236,7 @@ size_t fvec_L2sqr_ny_nearest_y_transposed(
         size_t d_offset,
         size_t ny);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 size_t fvec_L2sqr_ny_nearest_y_transposed(
         float* distances_tmp_buffer,
         const float* x,
@@ -233,7 +249,7 @@ size_t fvec_L2sqr_ny_nearest_y_transposed(
 /** squared norm of a vector */
 float fvec_norm_L2sqr(const float* x, size_t d);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 float fvec_norm_L2sqr(const float* x, size_t d);
 
 /** compute the L2 norms for a set of vectors
@@ -273,7 +289,7 @@ void inner_product_to_L2sqr(
  */
 void fvec_add(size_t d, const float* a, const float* b, float* c);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecAddSIMDLevel<SL>>
 void fvec_add(size_t d, const float* a, const float* b, float* c);
 
 /** compute c := a + b for a, c vectors and b a scalar
@@ -285,7 +301,7 @@ void fvec_add(size_t d, const float* a, const float* b, float* c);
  */
 void fvec_add(size_t d, const float* a, float b, float* c);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecAddSIMDLevel<SL>>
 void fvec_add(size_t d, const float* a, float b, float* c);
 
 /** compute c := a - b for vectors
@@ -298,7 +314,7 @@ void fvec_add(size_t d, const float* a, float b, float* c);
  */
 void fvec_sub(size_t d, const float* a, const float* b, float* c);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecAddSIMDLevel<SL>>
 void fvec_sub(size_t d, const float* a, const float* b, float* c);
 
 /***************************************************************************
@@ -626,7 +642,13 @@ void compute_PQ_dis_tables_dsub2(
         bool is_inner_product,
         float* dis_tables);
 
-template <SIMDLevel>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::ARM_NEON,
+                SIMDLevel::RISCV_RVV>>
 void compute_PQ_dis_tables_dsub2(
         size_t d,
         size_t ksub,
@@ -756,7 +778,7 @@ void update_removal_axes(
 void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c);
 
 /* same statically */
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 void fvec_madd(size_t n, const float* a, float bf, const float* b, float* c);
 
 /** same as fvec_madd, also return index of the min of the result table
@@ -769,7 +791,7 @@ int fvec_madd_and_argmin(
         const float* b,
         float* c);
 
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = FvecSIMDLevel<SL>>
 int fvec_madd_and_argmin(
         size_t n,
         const float* a,
@@ -778,7 +800,13 @@ int fvec_madd_and_argmin(
         float* c);
 
 /// sum of x[j] for every j < d whose bit is set in bits (LSB-first per byte)
-template <SIMDLevel>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::ARM_NEON>>
 float fvec_masked_sum(const float* x, const uint8_t* bits, size_t d);
 
 } // namespace faiss

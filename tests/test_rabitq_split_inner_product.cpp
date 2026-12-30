@@ -55,19 +55,11 @@ std::vector<SIMDLevel> available_levels() {
     return levels;
 }
 
-// Dispatched the way multibit::compute_inner_product is.
-template <typename Action>
-float dispatch(Action&& action) {
-    return faiss::with_selected_simd_levels<
-            faiss::AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT>(
-            std::forward<Action>(action));
-}
-
 float sign_ip(const uint8_t* sign_bits, const float* rotated_q, size_t d) {
-    return faiss::with_simd_level([&]<SIMDLevel SL>() {
-        return faiss::fvec_masked_sum<faiss::simd512_level_selector<SL>::value>(
-                rotated_q, sign_bits, d);
-    });
+    return faiss::with_simd_level(
+            [&]<SIMDLevel SL, auto* = &faiss::fvec_masked_sum<SL>>() {
+                return faiss::fvec_masked_sum<SL>(rotated_q, sign_bits, d);
+            });
 }
 
 float split_ip(
@@ -78,12 +70,20 @@ float split_ip(
         float cb,
         float sign_ip_value,
         float q_sum) {
-    return faiss::with_selected_simd_levels<
-            faiss::rabitq::multibit::
-                    RABITQ_SPLIT_IP_SIMD_LEVELS>([&]<SIMDLevel SL>() {
-        return faiss::rabitq::multibit::compute_inner_product_with_sign_ip<SL>(
-                ex_code, rotated_q, d, ex_bits, cb, sign_ip_value, q_sum);
-    });
+    return faiss::with_simd_level(
+            [&]<SIMDLevel SL,
+                auto* = &faiss::rabitq::multibit::
+                                compute_inner_product_with_sign_ip<SL>>() {
+                return faiss::rabitq::multibit::
+                        compute_inner_product_with_sign_ip<SL>(
+                                ex_code,
+                                rotated_q,
+                                d,
+                                ex_bits,
+                                cb,
+                                sign_ip_value,
+                                q_sum);
+            });
 }
 
 float fused_ip(
@@ -93,10 +93,12 @@ float fused_ip(
         size_t d,
         size_t ex_bits,
         float cb) {
-    return dispatch([&]<SIMDLevel SL>() {
-        return faiss::rabitq::multibit::compute_inner_product<SL>(
-                sign_bits, ex_code, rotated_q, d, ex_bits, cb);
-    });
+    return faiss::with_simd_level(
+            [&]<SIMDLevel SL,
+                auto* = &faiss::rabitq::multibit::compute_inner_product<SL>>() {
+                return faiss::rabitq::multibit::compute_inner_product<SL>(
+                        sign_bits, ex_code, rotated_q, d, ex_bits, cb);
+            });
 }
 
 // Dimensions on either side of the 8-, 16- and 32-dim steps of the kernels.

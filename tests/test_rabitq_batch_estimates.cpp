@@ -165,9 +165,10 @@ TEST(RaBitQBatchEstimates, RBQ9ByteCodesMatchIndependentReference) {
         }
         for (auto level : available_levels()) {
             faiss::SIMDConfig::set_level(level);
-            const float actual = faiss::with_selected_simd_levels<
-                    faiss::AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT>(
-                    [&]<faiss::SIMDLevel SL>() {
+            const float actual = faiss::with_simd_level(
+                    [&]<faiss::SIMDLevel SL,
+                        auto* = &faiss::rabitq::multibit::compute_inner_product<
+                                SL>>() {
                         return faiss::rabitq::multibit::compute_inner_product<
                                 SL>(
                                 signs.data() + 1,
@@ -203,9 +204,9 @@ TEST(RaBitQBatchEstimates, Q4KernelUnalignedTailsMatchByteReference) {
         for (auto level : available_levels()) {
             faiss::SIMDConfig::set_level(level);
             faiss::rabitq::BitwiseAndDotProductResult results[4];
-            faiss::with_selected_simd_levels<
-                    faiss::AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT>(
-                    [&]<faiss::SIMDLevel SL>() {
+            faiss::with_simd_level(
+                    [&]<faiss::SIMDLevel SL,
+                        auto* = &faiss::rabitq::bitwise_q4_batch_4<SL>>() {
                         faiss::rabitq::bitwise_q4_batch_4<SL>(
                                 query.data() + 1, codes, size, results);
                     });
@@ -249,9 +250,9 @@ TEST(RaBitQBatchEstimates, XorKernelMatchesByteReference) {
             for (auto level : available_levels()) {
                 faiss::SIMDConfig::set_level(level);
                 uint64_t results[4];
-                faiss::with_selected_simd_levels<
-                        faiss::AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT>(
-                        [&]<faiss::SIMDLevel SL>() {
+                faiss::with_simd_level(
+                        [&]<faiss::SIMDLevel SL,
+                            auto* = &faiss::rabitq::bitwise_xor_batch_4<SL>>() {
                             faiss::rabitq::bitwise_xor_batch_4<SL>(
                                     query.data() + 1, codes, size, qb, results);
                         });
@@ -305,9 +306,10 @@ TEST(RaBitQBatchEstimates, MultiBitKernelsMatchIndependentReference) {
             }
             for (auto level : available_levels()) {
                 faiss::SIMDConfig::set_level(level);
-                const float actual = faiss::with_selected_simd_levels<
-                        faiss::AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT>(
-                        [&]<faiss::SIMDLevel SL>() {
+                const float actual = faiss::with_simd_level(
+                        [&]<faiss::SIMDLevel SL,
+                            auto* = &faiss::rabitq::multibit::
+                                            compute_inner_product<SL>>() {
                             return faiss::rabitq::multibit::
                                     compute_inner_product<SL>(
                                             signs.data() + 1,

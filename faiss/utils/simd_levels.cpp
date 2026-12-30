@@ -178,7 +178,7 @@ void detect_x86_uarch_flags() {}
 
 } // namespace
 
-/// Must mirror the case labels in with_selected_simd_levels. A static build
+/// Must mirror the case labels in with_simd_level. A static build
 /// defines a COMPILE_SIMD_* macro for every level whose sources it compiles,
 /// not only for SINGLE_SIMD_LEVEL, so this reports a correct set in both
 /// modes and the result is not a single level.
@@ -408,18 +408,13 @@ SIMDLevel SIMDConfig::auto_detect_simd_level() {
     return detected_level;
 }
 
-namespace {
-
-template <SIMDLevel Level>
-SIMDLevel get_dispatched_level_impl() {
-    return Level;
-}
-
-} // namespace
-
 SIMDLevel SIMDConfig::get_dispatched_level() {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_ALL>(
-            [&]<SIMDLevel SL>() { return get_dispatched_level_impl<SL>(); });
+    // The constraint selects every level.
+    return with_simd_level(
+            []<SIMDLevel SL,
+               class = std::enable_if_t<SL != SIMDLevel::COUNT>>() {
+                return SL;
+            });
 }
 
 #else // Static mode

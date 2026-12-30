@@ -61,6 +61,16 @@ namespace pq_code_distance {
  *   4. Add the .cpp to the build (CMakeLists.txt, xplat.bzl)
  *********************************************************************/
 
+/// Levels of the 8-bit kernels
+template <SIMDLevel SL>
+using PQCodeDistanceSIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::AVX512,
+        SIMDLevel::ARM_NEON,
+        SIMDLevel::ARM_SVE,
+        SIMDLevel::RISCV_RVV>;
+
 /// Scalar PQ code distance implementation.
 /// Used directly by non-PQDecoder8 decoders (PQDecoder16,
 /// PQDecoderGeneric) and as fallback for PQDecoder8 at NONE/NEON.
@@ -255,13 +265,13 @@ struct PQCodeDistanceScalar8Dist {
  * (NONE, ARM_NEON). Same pattern as fvec_L2sqr et al. in distances.h.
  *********************************************************************/
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = PQCodeDistanceSIMDLevel<SL>>
 float pq_code_distance_8bit_single_impl(
         size_t M,
         const float* sim_table,
         const uint8_t* code);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = PQCodeDistanceSIMDLevel<SL>>
 void pq_code_distance_8bit_four_impl(
         size_t M,
         const float* sim_table,
@@ -381,7 +391,7 @@ FAISS_API void pq_code_distance_8bit_four(
  * pq_code_distance-generic.cpp (dispatch wrapper).
  *********************************************************************/
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = PQCodeDistanceSIMDLevel<SL>>
 void pq_scan_8bit_impl(
         size_t M,
         const float* dis_table,

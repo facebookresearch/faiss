@@ -16,16 +16,36 @@
 namespace faiss {
 namespace detail {
 
+template <SIMDLevel SL>
+using Fp16SIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::AVX512,
+        SIMDLevel::ARM_NEON>;
+
 // c[j] += fp32(x[j]) * w for j < d
-template <SIMDLevel Level>
-inline void fp16_madd(size_t d, const uint16_t* x, float w, float* c) {
+template <SIMDLevel SL, class Enable = Fp16SIMDLevel<SL>>
+void fp16_madd(size_t d, const uint16_t* x, float w, float* c);
+
+template <SIMDLevel SL, class Enable = Fp16SIMDLevel<SL>>
+void fp16_to_fp32_kernel(size_t n, const uint16_t* x, float* out);
+
+template <>
+inline void fp16_madd<SIMDLevel::NONE>(
+        size_t d,
+        const uint16_t* x,
+        float w,
+        float* c) {
     for (size_t j = 0; j < d; ++j) {
         c[j] += decode_fp16(x[j]) * w;
     }
 }
 
-template <SIMDLevel Level>
-inline void fp16_to_fp32_kernel(size_t n, const uint16_t* x, float* out) {
+template <>
+inline void fp16_to_fp32_kernel<SIMDLevel::NONE>(
+        size_t n,
+        const uint16_t* x,
+        float* out) {
     for (size_t j = 0; j < n; ++j) {
         out[j] = decode_fp16(x[j]);
     }

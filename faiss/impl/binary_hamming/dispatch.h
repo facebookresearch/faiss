@@ -29,9 +29,26 @@ using IVFSearchParameters = SearchParametersIVF;
 struct RangeQueryResult;
 using idx_t = int64_t;
 
+template <SIMDLevel SL>
+using BinaryHammingSIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::AVX512,
+        SIMDLevel::ARM_NEON,
+        SIMDLevel::RISCV_RVV>;
+
+template <SIMDLevel SL>
+using BinaryIVFSIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::AVX512,
+        SIMDLevel::AVX512_VPOPCNT,
+        SIMDLevel::ARM_NEON,
+        SIMDLevel::RISCV_RVV>;
+
 /** @name IndexBinaryHNSW dispatch
  * @{ */
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = BinaryHammingSIMDLevel<SL>>
 DistanceComputer* make_binary_hnsw_distance_computer_fixSL(
         int code_size,
         IndexBinaryFlat* flat_storage);
@@ -39,12 +56,12 @@ DistanceComputer* make_binary_hnsw_distance_computer_fixSL(
 
 /** @name IndexBinaryIVF dispatch
  * @{ */
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = BinaryIVFSIMDLevel<SL>>
 BinaryInvertedListScanner* make_binary_ivf_scanner_fixSL(
         size_t code_size,
         bool store_pairs);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = BinaryIVFSIMDLevel<SL>>
 void search_knn_hamming_per_invlist_fixSL(
         int code_size,
         const IndexBinaryIVF* ivf,
@@ -58,7 +75,7 @@ void search_knn_hamming_per_invlist_fixSL(
         bool store_pairs,
         const IVFSearchParameters* params);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = BinaryIVFSIMDLevel<SL>>
 void search_knn_hamming_count_fixSL(
         int code_size,
         bool store_pairs,
@@ -74,7 +91,7 @@ void search_knn_hamming_count_fixSL(
 
 /** @name IndexBinaryHash dispatch
  * @{ */
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = BinaryHammingSIMDLevel<SL>>
 void binary_hash_knn_search_fixSL(
         const IndexBinaryHash& index,
         const uint8_t* q,
@@ -85,7 +102,7 @@ void binary_hash_knn_search_fixSL(
         size_t& nlist,
         size_t& ndis);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = BinaryHammingSIMDLevel<SL>>
 void binary_hash_range_search_fixSL(
         const IndexBinaryHash& index,
         const uint8_t* q,
@@ -95,7 +112,7 @@ void binary_hash_range_search_fixSL(
         size_t& nlist,
         size_t& ndis);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = BinaryHammingSIMDLevel<SL>>
 void binary_multihash_knn_search_fixSL(
         const IndexBinaryMultiHash& index,
         const uint8_t* q,
@@ -106,7 +123,7 @@ void binary_multihash_knn_search_fixSL(
         size_t& nlist,
         size_t& ndis);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = BinaryHammingSIMDLevel<SL>>
 void binary_multihash_range_search_fixSL(
         const IndexBinaryMultiHash& index,
         const uint8_t* q,
@@ -119,7 +136,7 @@ void binary_multihash_range_search_fixSL(
 
 /** @name IndexIVFSpectralHash dispatch
  * @{ */
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = BinaryHammingSIMDLevel<SL>>
 InvertedListScanner* make_spectral_hash_scanner_fixSL(
         int code_size,
         const IndexIVFSpectralHash* index,
@@ -128,7 +145,7 @@ InvertedListScanner* make_spectral_hash_scanner_fixSL(
 
 /** @name IndexPQ polysemous dispatch
  * @{ */
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = BinaryHammingSIMDLevel<SL>>
 size_t polysemous_inner_loop_fixSL(
         int code_size,
         const IndexPQ* index,

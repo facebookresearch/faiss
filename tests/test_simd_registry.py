@@ -5,9 +5,10 @@
 
 """Checks the SIMD guard rules in faiss/docs/simd_dynamic_dispatch.md:
 per-level files are registered in the build lists and have no whole-file
-guard, per-level files do not pull in inline runtime dispatchers, and only
-per-level code and a fixed list of headers use SIMD intrinsics or compiler
-macros for SIMD features."""
+guard, per-level files do not pull in inline runtime dispatchers, lambdas that
+run at a selected SIMDLevel name the kernel that they use, and only per-level
+code and a fixed list of headers use SIMD intrinsics or compiler macros for SIMD
+features."""
 
 import ast
 import os
@@ -101,8 +102,15 @@ DISPATCH_HEADERS = {
 }
 
 DISPATCH_CALL = re.compile(
-    r"\bwith_(?:selected_)?simd_level\w*\b|\bfvec_\w+_dispatch\s*\("
+    r"\bwith_simd_level\w*\b|\bfvec_\w+_dispatch\s*\("
 )
+
+# A lambda with a SIMDLevel template parameter.
+LEVEL_LAMBDA = re.compile(r"\[[^][]*\]\s*(?=<\s*(?:faiss::)?SIMDLevel\s+(\w+))")
+# Templates on SIMDLevel that a lambda can use without naming them, because they
+# are not kernels.
+LEVEL_HELPERS = {"use_scalar_8bit_kernel"}
+UNNAMED_LEVEL_LIST = re.compile(r"\bclass\s*=\s*(?!AnySIMDLevel)\w*SIMDLevel(?:In)?<")
 
 ISA_MACRO = re.compile(
     r"\b__(?:AVX\w*__|F16C__|FMA4?__|BMI2?__|LZCNT__|POPCNT__|PCLMUL__"
@@ -304,6 +312,53 @@ def file_includes(root, rel):
     return out
 
 
+def closing(text, start):
+    """Index of the bracket that closes the one at text[start]."""
+    pairs = {"<": ">", "{": "}"}
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == text[start]:
+            depth += 1
+        elif text[i] == pairs[text[start]] and text[i - 1] != "-":
+            depth -= 1
+            if depth == 0:
+                return i
+    raise ValueError(f"no closing bracket for {text[start:start + 80]!r}")
+
+
+def templates_at_level(code, level):
+    """Names of the templates in code that have level as an argument."""
+    names = set()
+    for m in re.finditer(r"(?<!std::)\b(\w+)<(?=\s*(?:\w|::))", code):
+        arguments = code[m.end() : closing(code, m.end() - 1)]
+        if re.search(rf"\b{level}\b", arguments):
+            names.add(m.group(1))
+    return names
+
+
+def level_lambda_errors(text):
+    """(line number, error) for each lambda over SIMDLevel that does not name
+    exactly the kernel that it uses. A lambda that names AnySIMDLevel needs no
+    check: a kernel without one of the levels does not compile in it."""
+    text = re.sub(r"//.*", "", text)
+    text = re.sub(
+        r"/\*.*?\*/", lambda m: "\n" * m.group().count("\n"), text, flags=re.S
+    )
+    for m in LEVEL_LAMBDA.finditer(text):
+        level = m.group(1)
+        end = closing(text, m.end())
+        named = templates_at_level(text[m.end() + 1 : end], level)
+        if named == {"AnySIMDLevel"}:
+            continue
+        body = text.index("{", end)
+        used = templates_at_level(text[body : closing(text, body)], level)
+        number = text.count("\n", 0, m.start()) + 1
+        if len(named) > 1:
+            yield number, f"names several kernels: {sorted(named)}"
+        for name in sorted(used - named - LEVEL_HELPERS):
+            yield number, f"uses {name}<{level}> but does not name it"
+
+
 class SIMDRegistryTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -441,6 +496,43 @@ class SIMDRegistryTest(unittest.TestCase):
                         seen.add(nxt)
                         stack.append((nxt, chain + [nxt]))
         self.assertEqual(errors, [], "\n".join(errors))
+
+    def test_level_lambdas_name_their_kernel(self):
+        # A lambda runs at a level of the kernel that it names. Another kernel
+        # in it would run at that level too, even if it has a higher one.
+        errors = []
+        for rel, path in library_files(self.root):
+            if rel in self.simd_files or PER_LEVEL_NAME.search(path.name):
+                continue
+            text = path.read_text(errors="replace")
+            if "with_simd_level" not in text or rel == "impl/simd_dispatch.h":
+                continue
+            for number, error in level_lambda_errors(text):
+                errors.append(f"{rel}:{number}: the lambda {error}")
+        self.assertEqual(errors, [], "\n".join(errors))
+
+    def test_level_lists_are_named(self):
+        # SWIG 4.0, which the GitHub CI uses, rejects `class = SIMDLevelIn<...>`
+        errors = [
+            f"{rel}: write `class Enable = ...`, not `{match.group()}`"
+            for rel, path in library_files(self.root)
+            for match in UNNAMED_LEVEL_LIST.finditer(path.read_text(errors="replace"))
+        ]
+        self.assertEqual(errors, [], "\n".join(errors))
+
+    def test_level_lambda_check_finds_errors(self):
+        for source, expected in (
+            ("[&]<SIMDLevel SL, auto* = &f<SL>>() { f<SL>(x); }", 0),
+            ("[&]<SIMDLevel SL, auto* = &f<SL>>() { g<C, SL>(x); }", 1),
+            ("[&]<SIMDLevel SL, auto* = &f<SL>>() { new D<SL>(x); }", 1),
+            ("[&]<SIMDLevel L, auto* = &f<L>, auto* = &g<L>>() { f<L>(); }", 1),
+            ("[&]<SIMDLevel SL, auto* = &f<SL>>() { g<\n  SL>(x); }", 1),
+            ("[&]<SIMDLevel SL, auto* = &f<SL>>() { /* g<SL> */ f<SL>(); }", 0),
+            ("[&]<SIMDLevel L, class = AnySIMDLevel<L>>() { new D<L>(x); }", 0),
+        ):
+            self.assertEqual(
+                len(list(level_lambda_errors(source))), expected, source
+            )
 
     def test_buck_and_cmake_list_the_same_files(self):
         if not (self.root / "xplat.bzl").is_file():

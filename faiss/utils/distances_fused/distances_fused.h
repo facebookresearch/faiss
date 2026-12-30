@@ -38,7 +38,14 @@ bool exhaustive_L2sqr_fused_cmax(
         const float* y_norms);
 
 // Per-SIMD-level implementation (defined in per-SIMD TUs).
-template <SIMDLevel>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::ARM_NEON,
+                SIMDLevel::RISCV_RVV>>
 bool exhaustive_L2sqr_fused_cmax(
         const float* x,
         const float* y,

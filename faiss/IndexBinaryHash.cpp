@@ -95,7 +95,8 @@ void IndexBinaryHash::range_search(
             RangeQueryResult& qres = pres.new_result(i);
             const uint8_t* q = x + i * code_size;
 
-            with_simd_level([&]<SIMDLevel SL>() {
+            with_simd_level([&]<SIMDLevel SL,
+                                auto* = &binary_hash_range_search_fixSL<SL>>() {
                 binary_hash_range_search_fixSL<SL>(
                         *this, q, radius, qres, n0, nlist, ndis);
             });
@@ -129,10 +130,11 @@ void IndexBinaryHash::search(
         heap_heapify<HeapForL2>(k, simi, idxi);
         const uint8_t* q = x + i * code_size;
 
-        with_simd_level([&]<SIMDLevel SL>() {
-            binary_hash_knn_search_fixSL<SL>(
-                    *this, q, k, simi, idxi, n0, nlist, ndis);
-        });
+        with_simd_level(
+                [&]<SIMDLevel SL, auto* = &binary_hash_knn_search_fixSL<SL>>() {
+                    binary_hash_knn_search_fixSL<SL>(
+                            *this, q, k, simi, idxi, n0, nlist, ndis);
+                });
 
         heap_reorder<HeapForL2>(k, simi, idxi);
     }
@@ -226,10 +228,12 @@ void IndexBinaryMultiHash::range_search(
             RangeQueryResult& qres = pres.new_result(i);
             const uint8_t* q = x + i * code_size;
 
-            with_simd_level([&]<SIMDLevel SL>() {
-                binary_multihash_range_search_fixSL<SL>(
-                        *this, q, radius, qres, n0, nlist, ndis);
-            });
+            with_simd_level(
+                    [&]<SIMDLevel SL,
+                        auto* = &binary_multihash_range_search_fixSL<SL>>() {
+                        binary_multihash_range_search_fixSL<SL>(
+                                *this, q, radius, qres, n0, nlist, ndis);
+                    });
         }
         pres.finalize();
     }
@@ -260,7 +264,8 @@ void IndexBinaryMultiHash::search(
         heap_heapify<HeapForL2>(k, simi, idxi);
         const uint8_t* q = x + i * code_size;
 
-        with_simd_level([&]<SIMDLevel SL>() {
+        with_simd_level([&]<SIMDLevel SL,
+                            auto* = &binary_multihash_knn_search_fixSL<SL>>() {
             binary_multihash_knn_search_fixSL<SL>(
                     *this, q, k, simi, idxi, n0, nlist, ndis);
         });

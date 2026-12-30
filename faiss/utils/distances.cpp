@@ -213,7 +213,7 @@ void fvec_norms_L2(
         const float* __restrict x,
         size_t d,
         size_t nx) {
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_norm_L2sqr<SL>>() {
 #pragma omp parallel for if (nx > 10000)
         for (int64_t i = 0; i < static_cast<int64_t>(nx); i++) {
             nr[i] = sqrtf(fvec_norm_L2sqr<SL>(x + i * d, d));
@@ -226,7 +226,7 @@ void fvec_norms_L2sqr(
         const float* __restrict x,
         size_t d,
         size_t nx) {
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_norm_L2sqr<SL>>() {
 #pragma omp parallel for if (nx > 10000)
         for (int64_t i = 0; i < static_cast<int64_t>(nx); i++) {
             nr[i] = fvec_norm_L2sqr<SL>(x + i * d, d);
@@ -246,7 +246,7 @@ void fvec_norms_L2sqr(
 // off to a codepath without omp.
 
 void fvec_renorm_L2_noomp(size_t d, size_t nx, float* __restrict x) {
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_norm_L2sqr<SL>>() {
         for (int64_t i = 0; i < static_cast<int64_t>(nx); i++) {
             float* __restrict xi = x + i * d;
             float nr = fvec_norm_L2sqr<SL>(xi, d);
@@ -261,7 +261,7 @@ void fvec_renorm_L2_noomp(size_t d, size_t nx, float* __restrict x) {
 }
 
 void fvec_renorm_L2_omp(size_t d, size_t nx, float* __restrict x) {
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_norm_L2sqr<SL>>() {
 #pragma omp parallel for if (nx > 10000)
         for (int64_t i = 0; i < static_cast<int64_t>(nx); i++) {
             float* __restrict xi = x + i * d;
@@ -311,7 +311,7 @@ void exhaustive_inner_product_seq(
 #pragma omp parallel num_threads(nt)
     {
         SingleResultHandler resi(res);
-        with_simd_level([&]<SIMDLevel SL>() {
+        with_simd_level([&]<SIMDLevel SL, auto* = &fvec_inner_product<SL>>() {
 #pragma omp for
             for (int64_t i = 0; i < static_cast<int64_t>(nx); i++) {
                 const float* x_i = x + i * d;
@@ -352,7 +352,7 @@ void exhaustive_L2sqr_seq(
 #pragma omp parallel num_threads(nt)
     {
         SingleResultHandler resi(res);
-        with_simd_level([&]<SIMDLevel SL>() {
+        with_simd_level([&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
 #pragma omp for
             for (int64_t i = 0; i < static_cast<int64_t>(nx); i++) {
                 const float* x_i = x + i * d;
@@ -595,19 +595,18 @@ void exhaustive_L2sqr_blas<Top1BlockResultHandler<CMax<float, int64_t>>>(
         return;
     }
 
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() {
-                if constexpr (
-                        SL == SIMDLevel::AVX2 || SL == SIMDLevel::AVX512 ||
-                        SL == SIMDLevel::ARM_NEON || SL == SIMDLevel::ARM_SVE) {
-                    exhaustive_L2sqr_blas_cmax<SL>(
-                            x, y, d, nx, ny, res, y_norms, bs_x, bs_y);
-                } else {
-                    exhaustive_L2sqr_blas_default_impl<
-                            Top1BlockResultHandler<CMax<float, int64_t>>>(
-                            x, y, d, nx, ny, res, y_norms, bs_x, bs_y);
-                }
-            });
+    with_simd_level([&]<SIMDLevel SL,
+                        class = decltype(exhaustive_L2sqr_blas_cmax<SL>(
+                                x, y, d, nx, ny, res, y_norms, bs_x, bs_y))>() {
+        if constexpr (SL != SIMDLevel::NONE) {
+            exhaustive_L2sqr_blas_cmax<SL>(
+                    x, y, d, nx, ny, res, y_norms, bs_x, bs_y);
+        } else {
+            exhaustive_L2sqr_blas_default_impl<
+                    Top1BlockResultHandler<CMax<float, int64_t>>>(
+                    x, y, d, nx, ny, res, y_norms, bs_x, bs_y);
+        }
+    });
 }
 
 /// exhaustive_L2sqr_blas for packed IEEE binary16 queries
@@ -633,11 +632,9 @@ void exhaustive_L2sqr_blas_fp16<Top1BlockResultHandler<CMax<float, int64_t>>>(
         size_t ny,
         Top1BlockResultHandler<CMax<float, int64_t>>& res,
         const float* y_norms) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_SVE>(
-            [&]<SIMDLevel SL>() {
-                if constexpr (
-                        SL == SIMDLevel::AVX2 || SL == SIMDLevel::AVX512 ||
-                        SL == SIMDLevel::ARM_NEON || SL == SIMDLevel::ARM_SVE) {
+    with_simd_level(
+            [&]<SIMDLevel SL, auto* = &exhaustive_L2sqr_blas_cmax_fp16<SL>>() {
+                if constexpr (SL != SIMDLevel::NONE) {
                     exhaustive_L2sqr_blas_cmax_fp16<SL>(
                             x, y, d, nx, ny, res, y_norms);
                 } else {
@@ -1390,7 +1387,7 @@ void fvec_inner_products_by_idx(
         size_t d,
         size_t nx,
         size_t ny) {
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_inner_product<SL>>() {
 #pragma omp parallel for
         for (int64_t j = 0; j < static_cast<int64_t>(nx); j++) {
             const int64_t* __restrict idsj = ids + j * ny;
@@ -1417,7 +1414,7 @@ void fvec_L2sqr_by_idx(
         size_t d,
         size_t nx,
         size_t ny) {
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
 #pragma omp parallel for
         for (int64_t j = 0; j < static_cast<int64_t>(nx); j++) {
             const int64_t* __restrict idsj = ids + j * ny;
@@ -1442,7 +1439,7 @@ void pairwise_indexed_L2sqr(
         const float* y,
         const int64_t* iy,
         float* dis) {
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
 #pragma omp parallel for if (n > 1)
         for (int64_t j = 0; j < static_cast<int64_t>(n); j++) {
             if (ix[j] >= 0 && iy[j] >= 0) {
@@ -1462,7 +1459,7 @@ void pairwise_indexed_inner_product(
         const float* y,
         const int64_t* iy,
         float* dis) {
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_inner_product<SL>>() {
 #pragma omp parallel for if (n > 1)
         for (int64_t j = 0; j < static_cast<int64_t>(n); j++) {
             if (ix[j] >= 0 && iy[j] >= 0) {
@@ -1493,7 +1490,7 @@ void knn_inner_products_by_idx(
         ld_ids = ny;
     }
 
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_inner_product<SL>>() {
 #pragma omp parallel for if (nx > 100)
         for (int64_t i = 0; i < static_cast<int64_t>(nx); i++) {
             const float* x_ = x + i * d;
@@ -1533,7 +1530,7 @@ void knn_L2sqr_by_idx(
     if (ld_ids < 0) {
         ld_ids = ny;
     }
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
 #pragma omp parallel for if (nx > 100)
         for (int64_t i = 0; i < static_cast<int64_t>(nx); i++) {
             const float* x_ = x + i * d;
@@ -1582,7 +1579,7 @@ void pairwise_L2sqr(
     // store in beginning of distance matrix to avoid malloc
     float* b_norms = dis;
 
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_norm_L2sqr<SL>>() {
 #pragma omp parallel for if (nb > 1)
         for (int64_t i = 0; i < nb; i++) {
             b_norms[i] = fvec_norm_L2sqr<SL>(xb + i * ldb, d);

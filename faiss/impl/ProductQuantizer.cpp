@@ -233,8 +233,18 @@ void ProductQuantizer::train(size_t n, const float* x) {
 
 namespace {
 
-template <class PQEncoder, SIMDLevel SL>
+template <class PQEncoder, SIMDLevel L>
 void compute_1_code(const ProductQuantizer& pq, const float* x, uint8_t* code) {
+    constexpr auto nearest = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_L2sqr_ny_nearest<SL>>() {
+                return kernel;
+            });
+    constexpr auto nearest_y_transposed = dispatch_with_fallback<L>(
+            []<SIMDLevel SL,
+               auto* kernel = &fvec_L2sqr_ny_nearest_y_transposed<SL>>() {
+                return kernel;
+            });
+
     std::vector<float> distances(pq.ksub);
 
     // It seems to be meaningless to allocate std::vector<float> distances.
@@ -280,15 +290,15 @@ void compute_1_code(const ProductQuantizer& pq, const float* x, uint8_t* code) {
         uint64_t idxm = 0;
         if (pq.transposed_centroids.empty()) {
             // the regular version
-            idxm = fvec_L2sqr_ny_nearest<SL>(
-                    distances.data(),
-                    xsub,
-                    pq.get_centroids(m, 0),
-                    pq.dsub,
-                    pq.ksub);
+            idxm =
+                    nearest(distances.data(),
+                            xsub,
+                            pq.get_centroids(m, 0),
+                            pq.dsub,
+                            pq.ksub);
         } else {
             // transposed centroids are available, use'em
-            idxm = fvec_L2sqr_ny_nearest_y_transposed<SL>(
+            idxm = nearest_y_transposed(
                     distances.data(),
                     xsub,
                     pq.transposed_centroids.data() + m * pq.ksub,
@@ -305,21 +315,21 @@ void compute_1_code(const ProductQuantizer& pq, const float* x, uint8_t* code) {
 } // namespace
 
 void ProductQuantizer::compute_code(const float* x, uint8_t* code) const {
-    with_simd_level_with_sve([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
         switch (nbits) {
             case 8:
-                compute_1_code<PQEncoder8, SL>(*this, x, code);
+                compute_1_code<PQEncoder8, L>(*this, x, code);
                 break;
 
             case 16:
-                compute_1_code<PQEncoder16, SL>(*this, x, code);
+                compute_1_code<PQEncoder16, L>(*this, x, code);
                 break;
 
             default:
-                compute_1_code<PQEncoderGeneric, SL>(*this, x, code);
+                compute_1_code<PQEncoderGeneric, L>(*this, x, code);
                 break;
         }
-    }); // with_simd_level_with_sve
+    });
 }
 
 template <class PQDecoder>
@@ -478,12 +488,26 @@ void ProductQuantizer::compute_codes(const float* x, uint8_t* codes, size_t n)
 
 void ProductQuantizer::compute_distance_table(const float* x, float* dis_table)
         const {
-    with_simd_level_with_sve([&]<SIMDLevel SL>() {
-        if (transposed_centroids.empty() ||
-            !fvec_L2sqr_ny_transposed_preferred<SL>(dsub)) {
+    with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
+        constexpr auto transposed_preferred = dispatch_with_fallback<L>(
+                []<SIMDLevel SL,
+                   auto* kernel = &fvec_L2sqr_ny_transposed_preferred<SL>>() {
+                    return kernel;
+                });
+        constexpr auto l2sqr_ny = dispatch_with_fallback<L>(
+                []<SIMDLevel SL, auto* kernel = &fvec_L2sqr_ny<SL>>() {
+                    return kernel;
+                });
+        constexpr auto l2sqr_ny_transposed = dispatch_with_fallback<L>(
+                []<SIMDLevel SL,
+                   auto* kernel = &fvec_L2sqr_ny_transposed<SL>>() {
+                    return kernel;
+                });
+
+        if (transposed_centroids.empty() || !transposed_preferred(dsub)) {
             // use regular version
             for (size_t m = 0; m < M; m++) {
-                fvec_L2sqr_ny<SL>(
+                l2sqr_ny(
                         dis_table + m * ksub,
                         x + m * dsub,
                         get_centroids(m, 0),
@@ -493,7 +517,7 @@ void ProductQuantizer::compute_distance_table(const float* x, float* dis_table)
         } else {
             // transposed centroids are available, use'em
             for (size_t m = 0; m < M; m++) {
-                fvec_L2sqr_ny_transposed<SL>(
+                l2sqr_ny_transposed(
                         dis_table + m * ksub,
                         x + m * dsub,
                         transposed_centroids.data() + m * ksub,
@@ -509,7 +533,11 @@ void ProductQuantizer::compute_distance_table(const float* x, float* dis_table)
 void ProductQuantizer::compute_inner_prod_table(
         const float* x,
         float* dis_table) const {
-    with_simd_level([&]<SIMDLevel SL>() {
+    // Not ARM_SVE: with 128-bit vectors (Neoverse V2), its kernel is 5x slower
+    // than the ARM_NEON one at dsub = 4 and 3.6x slower at dsub = 8.
+    with_simd_level([&]<SIMDLevel SL,
+                        auto* = &fvec_inner_products_ny<SL>,
+                        class = std::enable_if_t<SL != SIMDLevel::ARM_SVE>>() {
         for (size_t m = 0; m < M; m++) {
             fvec_inner_products_ny<SL>(
                     dis_table + m * ksub,
@@ -866,7 +894,7 @@ void ProductQuantizer::compute_sdc_table() {
     sdc_table.resize(M * ksub * ksub);
 
     if (dsub < 4) {
-        with_simd_level_with_sve([&]<SIMDLevel SL>() {
+        with_simd_level([&]<SIMDLevel SL, auto* = &fvec_L2sqr_ny<SL>>() {
 #pragma omp parallel for
             for (int64_t mk = 0; mk < static_cast<int64_t>(M * ksub); mk++) {
                 // allow omp to schedule in a more fine-grained way

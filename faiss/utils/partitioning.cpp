@@ -237,10 +237,9 @@ typename C::T partition_fuzzy(
     constexpr bool is_uint16 = std::is_same_v<typename C::T, uint16_t>;
     if constexpr (is_uint16) {
         if (is_aligned_pointer(vals)) {
-            constexpr int levels = AVAILABLE_SIMD_LEVELS_AVX2_NEON |
-                    (1 << int(SIMDLevel::AVX512_SPR));
-            return with_selected_simd_levels<levels>(
-                    [&]<SIMDLevel SL>() -> typename C::T {
+            return with_simd_level(
+                    [&]<SIMDLevel SL, auto* = &partition_fuzzy_simd<SL, C>>() ->
+                    typename C::T {
                         if constexpr (SL == SIMDLevel::NONE) {
                             return partitioning::partition_fuzzy_median3<C>(
                                     vals, ids, n, q_min, q_max, q_out);
@@ -372,7 +371,7 @@ void simd_histogram_8(
         uint16_t min,
         int shift,
         int* hist) {
-    with_simd_level_256bit([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &faiss::simd_histogram_8<SL>>() {
         if constexpr (SL == SIMDLevel::NONE) {
             simd_histogram_8_scalar(data, n, min, shift, hist);
         } else {
@@ -391,7 +390,7 @@ void simd_histogram_16(
 #if defined(__GNUC__) && !defined(__clang__) && __GNUC__ == 12
     simd_histogram_16_scalar(data, n, min, shift, hist);
 #else
-    with_simd_level_256bit([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &faiss::simd_histogram_16<SL>>() {
         if constexpr (SL == SIMDLevel::NONE) {
             simd_histogram_16_scalar(data, n, min, shift, hist);
         } else {
