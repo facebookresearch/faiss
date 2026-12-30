@@ -509,6 +509,11 @@ void NSG::add_reverse_links(
                 for (size_t t = 0; t < result.size(); t++) {
                     graph.at(des, t) = result[t];
                 }
+                // pruning can keep fewer than R neighbors: clear the old
+                // tail, otherwise kept neighbors appear twice
+                for (int t = static_cast<int>(result.size()); t < R; t++) {
+                    graph.at(des, t).id = EMPTY_ID;
+                }
             }
 
         } else {
