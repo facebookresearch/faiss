@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <cstring>
 #include <functional>
 #include <optional>
 #include <queue>
@@ -171,6 +172,9 @@ struct HNSW {
 
     // See impl/VisitedTable.h.
     std::optional<bool> use_visited_hashset;
+
+    /// Level 0 uses only its valid prefix. Upper levels retain fixed sizes.
+    bool compact_l0 = false;
 
     // methods that initialize the tree sizes
 
@@ -396,6 +400,29 @@ FAISS_API extern HNSWStats hnsw_stats;
 /// are exposed here only so that unit tests (and a few cross-TU callers such as
 /// the Panorama search variant) can reach them.
 namespace hnsw_detail {
+
+#ifndef SWIG
+// Keep the occupied level-0 prefix and every upper-level slot. The destination
+// may start at or before the source, so both moves can overlap.
+inline size_t compact_level0_row(
+        HNSW::storage_idx_t* dst,
+        const HNSW::storage_idx_t* src,
+        size_t width,
+        size_t capacity) {
+    size_t used = 0;
+    while (used < capacity && src[used] >= 0) {
+        ++used;
+    }
+    if (dst != src) {
+        std::memmove(dst, src, used * sizeof(*src));
+    }
+    const size_t tail = width - capacity;
+    if (tail) {
+        std::memmove(dst + used, src + capacity, tail * sizeof(*src));
+    }
+    return used + tail;
+}
+#endif
 
 int search_from_candidates(
         const HNSW& hnsw,

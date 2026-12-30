@@ -98,6 +98,14 @@ struct IndexHNSW : Index {
 
     void reset() override;
 
+    /** Remove unused level-0 neighbor slots after building or loading.
+     * Supported for standard IndexHNSWFlat and IndexHNSWSQ (SQ8).
+     * Requires exclusive access and owned graph storage. Save the index
+     * before compacting it. Use the compacted graph for search only.
+     * Call reset() to clear the index before adding vectors again.
+     */
+    void compact_level0();
+
     void shrink_level_0_neighbors(int size);
 
     /** Perform search only on level 0, given the starting points for

@@ -30,6 +30,29 @@ def make_binary_data(n, d, seed):
 
 
 class TestMmap(unittest.TestCase):
+
+    @unittest.skipUnless(MMAP_IFC_SUPPORTED, "Requires mmap support")
+    def test_mmap_hnsw_compact_level0(self):
+        index = faiss.IndexHNSWFlat(32, 8)
+        index.add(make_data(1000, 32, 123))
+        flags = faiss.IO_FLAG_HNSW_COMPACT_L0
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = os.path.join(tmpdir, "hnsw.faiss")
+            faiss.write_index(index, path)
+            normal = faiss.read_index(path, flags)
+            mapped = faiss.read_index(path, flags | faiss.IO_FLAG_MMAP_IFC)
+            self.assertTrue(mapped.hnsw.compact_l0)
+            self.assertFalse(mapped.hnsw.levels.is_owned)
+            storage = faiss.downcast_index(mapped.storage)
+            self.assertFalse(storage.codes.is_owned)
+            self.assertTrue(mapped.hnsw.offsets.is_owned)
+            self.assertTrue(mapped.hnsw.neighbors.is_owned)
+            xq = make_data(10, 32, 456)
+            D, I = normal.search(xq, 10)
+            Dm, Im = mapped.search(xq, 10)
+            np.testing.assert_array_equal(Im, I)
+            np.testing.assert_array_equal(Dm, D)
+
     def test_mmap_flatcodes(self):
         if not MMAP_IFC_SUPPORTED:
             self.skipTest("Skipping test on unsupported platform.")

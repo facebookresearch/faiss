@@ -66,6 +66,7 @@ IO_FLAG_PQ_SKIP_SDC_TABLE: (
 )
 IO_FLAG_MMAP: int  # try to memmap data (useful to load as OnDiskInvertedLists)
 IO_FLAG_MMAP_IFC: int  # mmap for IndexFlatCodes-derived indices and HNSW
+IO_FLAG_HNSW_COMPACT_L0: int  # load HNSW with compact level-0 neighbors
 
 # EDEN scale type enum
 EDENScaleType_UNBIASED: Literal[1]
@@ -2035,6 +2036,7 @@ class HNSW:
     SM_DEFAULT: int
     SM_PANORAMA: int
     SM_RABITQ: int
+    compact_l0: bool
     max_level: int
     entry_point: int
     efConstruction: int
@@ -2062,6 +2064,7 @@ class IndexHNSW(Index):
     def __init__(
         self, d: int, M: int, metric: MetricType = METRIC_L2
     ) -> None: ...
+    def compact_level0(self) -> None: ...
     def add_level_0_links_from_sample(
         self,
         x: npt.NDArray[np.float32] | npt.NDArray[np.float16],

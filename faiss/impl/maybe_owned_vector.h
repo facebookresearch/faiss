@@ -266,6 +266,15 @@ struct MaybeOwnedVector {
         c_size = owned_data.size();
     }
 
+    void shrink_to_fit() {
+        FAISS_THROW_IF_NOT_MSG(
+                is_owned,
+                "This operation cannot be performed on a viewed vector");
+
+        owned_data.shrink_to_fit();
+        c_ptr = owned_data.data();
+    }
+
     void resize(const size_t new_size) {
         FAISS_THROW_IF_NOT_MSG(
                 is_owned,

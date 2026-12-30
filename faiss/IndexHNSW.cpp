@@ -560,6 +560,7 @@ void IndexHNSW::search1(
 }
 
 void IndexHNSW::add(idx_t n, const float* x) {
+    FAISS_THROW_IF_MSG(hnsw.compact_l0, "cannot add to a compacted HNSW index");
     FAISS_THROW_IF_NOT_MSG(
             storage,
             "Please use IndexHNSWFlat (or variants) instead of IndexHNSW directly");
@@ -583,6 +584,45 @@ void IndexHNSW::add(idx_t n, const float* x) {
             [this, x, n0](DistanceComputer& dc, HNSW::storage_idx_t pt_id) {
                 dc.set_query(x + (pt_id - n0) * d);
             });
+}
+
+void IndexHNSW::compact_level0() {
+    auto& neighbors = hnsw.neighbors;
+    auto& offsets = hnsw.offsets;
+    const auto& levels = hnsw.levels;
+    FAISS_THROW_IF_MSG(hnsw.compact_l0, "level 0 is already compact");
+    FAISS_THROW_IF_NOT_MSG(
+            neighbors.is_owned && offsets.is_owned,
+            "in-place compaction requires owned neighbors and offsets");
+    const size_t n = levels.size();
+    FAISS_THROW_IF_NOT(offsets.size() == n + 1 && offsets[0] == 0);
+    FAISS_THROW_IF_NOT(offsets[n] == neighbors.size());
+    const int capacity = hnsw.nb_neighbors(0);
+    FAISS_THROW_IF_NOT(capacity > 0);
+
+    // Validate the entire layout before changing any offsets.
+    for (size_t i = 0; i < n; ++i) {
+        FAISS_THROW_IF_NOT(
+                levels[i] > 0 &&
+                size_t(levels[i]) < hnsw.cum_nneighbor_per_level.size());
+        const int width = hnsw.cum_nb_neighbors(levels[i]);
+        FAISS_THROW_IF_NOT(
+                width >= capacity && offsets[i + 1] >= offsets[i] &&
+                offsets[i + 1] - offsets[i] == size_t(width));
+    }
+
+    auto* ids = neighbors.data();
+    size_t dst = 0;
+    for (size_t i = 0; i < n; ++i) {
+        const size_t src = offsets[i];
+        offsets[i] = dst;
+        dst += hnsw_detail::compact_level0_row(
+                ids + dst, ids + src, offsets[i + 1] - src, capacity);
+    }
+    offsets[n] = dst;
+    neighbors.resize(dst);
+    hnsw.compact_l0 = true;
+    neighbors.shrink_to_fit();
 }
 
 void IndexHNSW::reset() {
