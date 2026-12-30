@@ -10,6 +10,7 @@ import unittest
 import numpy as np
 
 import faiss
+from faiss.contrib.datasets import SyntheticDataset
 
 faiss.omp_set_num_threads(4)
 
@@ -223,6 +224,171 @@ class TestHNSWTest(unittest.TestCase):
         self.assertEqual(hnsw.nb_neighbors(2), 4)
         with self.assertRaises(RuntimeError):
             hnsw.nb_neighbors(100)
+
+
+class TestHNSWTwoHopFiltering(unittest.TestCase):
+    """SearchParametersHNSW.two_hop_filtering"""
+
+    @classmethod
+    def setUpClass(cls):
+        ds = SyntheticDataset(32, 1000, 10000, 100)
+        cls.xt = ds.get_train()
+        cls.xb = ds.get_database()
+        cls.xq = ds.get_queries()
+
+    def setUp(self):
+        self.addCleanup(
+            faiss.set_search_stats_enabled, faiss.get_search_stats_enabled()
+        )
+        faiss.set_search_stats_enabled(True)
+
+    def make_index(self, index):
+        index.train(self.xt)
+        index.add(self.xb)
+        return index
+
+    def random_ids(self, n):
+        rs = np.random.RandomState(123)
+        return rs.choice(len(self.xb), n, replace=False)
+
+    def search(self, index, ids, **kwargs):
+        """returns the labels and the number of distances"""
+        params = faiss.SearchParametersHNSW(
+            sel=faiss.IDSelectorBatch(ids), **kwargs
+        )
+        faiss.cvar.hnsw_stats.reset()
+        _, I = index.search(self.xq, 10, params=params)
+        return I, faiss.cvar.hnsw_stats.ndis
+
+    def recall(self, I, ids, metric=faiss.METRIC_L2):
+        self.assertTrue(np.all(np.isin(I, np.append(ids, -1))))
+        exact = faiss.IndexFlat(self.xb.shape[1], metric)
+        exact.add(self.xb)
+        Iref, _ = self.search(exact, ids)
+        return faiss.eval_intersection(I, Iref) / Iref.size
+
+    def check_better(self, index, ids):
+        """higher recall with fewer distances than the default search"""
+        self.make_index(index)
+        I0, ndis0 = self.search(index, ids, efSearch=80)
+        I1, ndis1 = self.search(
+            index, ids, efSearch=20, two_hop_filtering=True
+        )
+        recall0 = self.recall(I0, ids, index.metric_type)
+        recall1 = self.recall(I1, ids, index.metric_type)
+        self.assertGreater(recall1, 0.9)
+        self.assertGreater(recall1, recall0)
+        self.assertLess(ndis1, ndis0)
+
+    def test_l2(self):
+        self.check_better(faiss.IndexHNSWFlat(32, 16), self.random_ids(500))
+
+    def test_1_percent(self):
+        self.check_better(faiss.IndexHNSWFlat(32, 16), self.random_ids(100))
+
+    def test_far_from_queries(self):
+        dis = ((self.xb - self.xq.mean(axis=0)) ** 2).sum(axis=1)
+        self.check_better(
+            faiss.IndexHNSWFlat(32, 16), np.argsort(dis)[-500:]
+        )
+
+    def test_inner_product(self):
+        self.check_better(
+            faiss.IndexHNSWFlat(32, 16, faiss.METRIC_INNER_PRODUCT),
+            self.random_ids(500),
+        )
+
+    def test_rabitq(self):
+        self.check_better(
+            faiss.IndexHNSWRaBitQ(32, 16, 8, faiss.METRIC_L2),
+            self.random_ids(500),
+        )
+
+    def test_panorama(self):
+        index = self.make_index(faiss.IndexHNSWFlatPanorama(32, 16, 4))
+        ids = self.random_ids(500)
+        I, _ = self.search(index, ids, efSearch=20, two_hop_filtering=True)
+        self.assertGreater(self.recall(I, ids), 0.9)
+
+    def test_base_level_only(self):
+        index = faiss.IndexHNSWCagra(32, 16)
+        index.add(self.xb)
+        index.base_level_only = True
+        index.num_base_level_search_entrypoints = 32
+        ids = self.random_ids(500)
+        I, _ = self.search(index, ids, efSearch=20, two_hop_filtering=True)
+        self.assertGreater(self.recall(I, ids), 0.9)
+
+    def test_range_search(self):
+        index = self.make_index(faiss.IndexHNSWFlat(32, 16))
+        sel = faiss.IDSelectorBatch(self.random_ids(500))
+        exact = faiss.IndexFlatL2(32)
+        exact.add(self.xb)
+        params = faiss.SearchParameters(sel=sel)
+        D, _ = exact.search(self.xq, 10, params=params)
+        radius = float(np.median(D[:, -1]))
+        lims_ref, _, Iref = exact.range_search(self.xq, radius, params=params)
+
+        lims, _, I = index.range_search(
+            self.xq,
+            radius,
+            params=faiss.SearchParametersHNSW(
+                sel=sel, efSearch=40, two_hop_filtering=True
+            ),
+        )
+        n_found = 0
+        for q in range(len(self.xq)):
+            res = I[lims[q] : lims[q + 1]]
+            ref = Iref[lims_ref[q] : lims_ref[q + 1]]
+            self.assertTrue(np.all(np.isin(res, ref)))
+            n_found += len(res)
+        self.assertGreater(n_found, 0.95 * len(Iref))
+
+    def test_binary(self):
+        rs = np.random.RandomState(123)
+        xb = rs.randint(256, size=(5000, 4), dtype="uint8")
+        xq = rs.randint(256, size=(100, 4), dtype="uint8")
+        ids = np.arange(250)
+        index = faiss.IndexBinaryHNSW(32, 16)
+        index.add(xb)
+        exact = faiss.IndexBinaryFlat(32)
+        exact.add(xb)
+        sel = faiss.IDSelectorBatch(ids)
+        Dref, _ = exact.search(xq, 10, params=faiss.SearchParameters(sel=sel))
+        D, I = index.search(
+            xq,
+            10,
+            params=faiss.SearchParametersHNSW(
+                sel=sel, efSearch=40, two_hop_filtering=True
+            ),
+        )
+        self.assertTrue(np.all(np.isin(I, ids)))
+        self.assertGreater(np.mean(D == Dref), 0.9)
+
+    def test_few_accepted(self):
+        """the cost is limited when there are not k accepted vectors"""
+        index = self.make_index(faiss.IndexHNSWFlat(32, 16))
+        for n in 0, 3:
+            with self.subTest(n=n):
+                ids = self.random_ids(n)
+                I, ndis = self.search(
+                    index, ids, efSearch=20, two_hop_filtering=True
+                )
+                self.assertTrue(np.all(np.isin(I, np.append(ids, -1))))
+                # at most 2 * M neighbors for each of the efSearch steps
+                # through rejected nodes, and the upper levels
+                self.assertLess(ndis / len(self.xq), 1.2 * 20 * 32)
+
+    def test_no_selector(self):
+        index = self.make_index(faiss.IndexHNSWFlat(32, 16))
+        D0, I0 = index.search(self.xq, 10)
+        D1, I1 = index.search(
+            self.xq,
+            10,
+            params=faiss.SearchParametersHNSW(two_hop_filtering=True),
+        )
+        np.testing.assert_array_equal(I0, I1)
+        np.testing.assert_array_equal(D0, D1)
 
 
 class TestVisitedTableReuse(unittest.TestCase):

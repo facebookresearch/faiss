@@ -51,3 +51,6 @@ DEFINE_SETTER(SearchParametersHNSW, int, check_relative_distance)
 
 DEFINE_GETTER(SearchParametersHNSW, int, bounded_queue)
 DEFINE_SETTER(SearchParametersHNSW, int, bounded_queue)
+
+DEFINE_GETTER(SearchParametersHNSW, int, two_hop_filtering)
+DEFINE_SETTER(SearchParametersHNSW, int, two_hop_filtering)
