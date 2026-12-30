@@ -1,6 +1,6 @@
 // @lint-ignore-every LICENSELINT
 /**
- * Copyright (c) Meta Platforms, Inc. and its affiliates.
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
@@ -25,7 +25,7 @@ MetalIndex::MetalIndex(
     FAISS_THROW_IF_NOT_MSG(
             config_.device >= 0 && config_.device < 1,
             "Metal backend supports only device 0 (single GPU).");
-    FAISS_THROW_IF_NOT(resources_ != nullptr);
+    FAISS_THROW_IF_NOT(resources_);
     FAISS_THROW_IF_NOT(resources_->isAvailable());
 }
 

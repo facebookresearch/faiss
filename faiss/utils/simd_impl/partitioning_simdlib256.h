@@ -26,7 +26,7 @@
 #error "Define THE_SIMD_LEVEL before including this header"
 #endif
 
-#include <faiss/utils/partitioning.h>
+#include <faiss/utils/simd_impl/partitioning_bisect.h>
 
 #include <cassert>
 #include <cinttypes>
@@ -65,6 +65,21 @@ using simd8float32 = simd8float32_tpl<THE_SL_256>;
 /******************************************************************
  * SIMD routines when vals is an aligned array of uint16_t
  ******************************************************************/
+
+// Forward declarations of histogram functions defined below, outside
+// simd_partitioning
+void local_simd_histogram_8(
+        const uint16_t* data,
+        int n,
+        uint16_t min,
+        int shift,
+        int* hist);
+void local_simd_histogram_16(
+        const uint16_t* data,
+        int n,
+        uint16_t min,
+        int shift,
+        int* hist);
 
 namespace simd_partitioning {
 
@@ -112,7 +127,7 @@ simd16uint16 max_func(simd16uint16 v, simd16uint16 thr16) {
 template <class C>
 void count_lt_and_eq(
         const uint16_t* vals,
-        int n,
+        size_t n,
         uint16_t thresh,
         size_t& n_lt,
         size_t& n_eq) {
@@ -134,7 +149,7 @@ void count_lt_and_eq(
         n_lt += 16 - i_ge;
     }
 
-    for (int i = n1 * 16; i < n; i++) {
+    for (size_t i = n1 * 16; i < n; i++) {
         uint16_t v = *vals++;
         if (C::cmp(thresh, v)) {
             n_lt++;
@@ -147,16 +162,16 @@ void count_lt_and_eq(
 /* compress separated values and ids table, keeping all values < thresh and at
  * most n_eq equal values */
 template <class C>
-int simd_compress_array(
+size_t simd_compress_array(
         uint16_t* vals,
         typename C::TI* ids,
         size_t n,
         uint16_t thresh,
-        int n_eq) {
+        size_t n_eq) {
     simd16uint16 thr16(thresh);
     simd16uint16 mixmask(0xff00);
 
-    int wp = 0;
+    size_t wp = 0;
     size_t i0;
 
     // loop while there are eqs to collect
@@ -228,148 +243,7 @@ int simd_compress_array(
     return wp;
 }
 
-// #define MICRO_BENCHMARK
-
-static uint64_t get_cy() {
-#ifdef MICRO_BENCHMARK
-    uint32_t high, low;
-    asm volatile("rdtsc \n\t" : "=a"(low), "=d"(high));
-    return ((uint64_t)high << 32) | (low);
-#else
-    return 0;
-#endif
-}
-
 #define IFV if (false)
-
-template <class C>
-uint16_t simd_partition_fuzzy_with_bounds(
-        uint16_t* vals,
-        typename C::TI* ids,
-        size_t n,
-        size_t q_min,
-        size_t q_max,
-        size_t* q_out,
-        uint16_t s0i,
-        uint16_t s1i) {
-    if (q_min == 0) {
-        if (q_out) {
-            *q_out = 0;
-        }
-        return 0;
-    }
-    if (q_max >= n) {
-        if (q_out) {
-            *q_out = q_max;
-        }
-        return 0xffff;
-    }
-    if (s0i == s1i) {
-        if (q_out) {
-            *q_out = q_min;
-        }
-        return s0i;
-    }
-    uint64_t t0 = get_cy();
-
-    // lower bound inclusive, upper exclusive
-    size_t s0 = s0i, s1 = s1i + 1;
-
-    IFV printf("bounds: %zu %zu\n", s0, s1 - 1);
-
-    int thresh;
-    size_t n_eq = 0, n_lt = 0;
-    size_t q = 0;
-
-    for (int it = 0; it < 200; it++) {
-        // while(s0 + 1 < s1) {
-        thresh = (s0 + s1) / 2;
-        count_lt_and_eq<C>(vals, n, thresh, n_lt, n_eq);
-
-        IFV printf(
-                "   [%zu %zu] thresh=%d n_lt=%zu n_eq=%zu, q=%zu:%zu/%zu\n",
-                s0,
-                s1,
-                thresh,
-                n_lt,
-                n_eq,
-                q_min,
-                q_max,
-                n);
-        if (n_lt <= q_min) {
-            if (n_lt + n_eq >= q_min) {
-                q = q_min;
-                break;
-            } else {
-                if (C::is_max) {
-                    s0 = thresh;
-                } else {
-                    s1 = thresh;
-                }
-            }
-        } else if (n_lt <= q_max) {
-            q = n_lt;
-            break;
-        } else {
-            if (C::is_max) {
-                s1 = thresh;
-            } else {
-                s0 = thresh;
-            }
-        }
-    }
-
-    uint64_t t1 = get_cy();
-
-    // number of equal values to keep
-    int64_t n_eq_1 = q - n_lt;
-
-    IFV printf(
-            "shrink: thresh=%d q=%zu n_eq_1=%" PRId64 "\n", thresh, q, n_eq_1);
-    if (n_eq_1 < 0) { // happens when > q elements are at lower bound
-        assert(s0 + 1 == s1);
-        q = q_min;
-        if (C::is_max) {
-            thresh--;
-        } else {
-            thresh++;
-        }
-        n_eq_1 = q;
-        IFV printf(
-                "  override: thresh=%d n_eq_1=%" PRId64 "\n", thresh, n_eq_1);
-    } else {
-        assert(n_eq_1 <= n_eq);
-    }
-
-    size_t wp = simd_compress_array<C>(vals, ids, n, thresh, n_eq_1);
-
-    IFV printf("wp=%zu\n", wp);
-    assert(wp == q);
-    if (q_out) {
-        *q_out = q;
-    }
-
-    uint64_t t2 = get_cy();
-
-    partition_stats.bisect_cycles += t1 - t0;
-    partition_stats.compress_cycles += t2 - t1;
-
-    return thresh;
-}
-
-// Forward declarations of histogram functions defined below
-void local_simd_histogram_8(
-        const uint16_t* data,
-        int n,
-        uint16_t min,
-        int shift,
-        int* hist);
-void local_simd_histogram_16(
-        const uint16_t* data,
-        int n,
-        uint16_t min,
-        int shift,
-        int* hist);
 
 template <class C>
 uint16_t simd_partition_fuzzy_with_bounds_histogram(
@@ -558,7 +432,10 @@ uint16_t simd_partition_fuzzy(
     find_minimax(vals, n, s0i, s1i);
     // QSelect_stats.t0 += get_cy() - t0;
 
-    return simd_partition_fuzzy_with_bounds<C>(
+    return simd_partition_fuzzy_with_bounds<
+            C,
+            count_lt_and_eq<C>,
+            simd_compress_array<C>>(
             vals, ids, n, q_min, q_max, q_out, s0i, s1i);
 }
 

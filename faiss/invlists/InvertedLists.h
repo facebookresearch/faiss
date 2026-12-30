@@ -119,6 +119,13 @@ struct InvertedLists {
             size_t list_no,
             void* inverted_list_context = nullptr) const;
 
+    /// Open a list for IVF search. Return nullptr if the list should be
+    /// skipped, otherwise return an iterator owned by the caller. Override
+    /// this if checking iterator availability is not a suitable empty check.
+    virtual InvertedListsIterator* get_iterator_for_scan(
+            size_t list_no,
+            void* inverted_list_context) const;
+
     /*************************
      * writing functions     */
 

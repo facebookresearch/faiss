@@ -35,6 +35,7 @@ IndexIVFIndependentQuantizer::IndexIVFIndependentQuantizer(
     if (index_ivf->is_trained && vt) {
         FAISS_THROW_IF_NOT(vt->is_trained);
     }
+    metric_arg = index_ivf->metric_arg;
     ntotal = index_ivf->ntotal;
     is_trained =
             (quantizer->is_trained &&
@@ -90,7 +91,7 @@ void IndexIVFIndependentQuantizer::search(
         float* distances,
         idx_t* labels,
         const SearchParameters* params) const {
-    FAISS_THROW_IF_NOT_MSG(!params, "search parameters not supported");
+    FAISS_THROW_IF_MSG(params, "search parameters not supported");
     size_t nprobe = index_ivf->nprobe;
     std::vector<float> D(n * nprobe);
     std::vector<idx_t> I(n * nprobe);

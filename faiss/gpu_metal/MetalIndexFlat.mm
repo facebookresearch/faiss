@@ -1,6 +1,6 @@
 // @lint-ignore-every LICENSELINT
 /**
- * Copyright (c) Meta Platforms, Inc. and its affiliates.
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
@@ -167,7 +167,7 @@ void MetalIndexFlat::search(
 }
 
 void MetalIndexFlat::copyTo(faiss::IndexFlat* index) const {
-    FAISS_THROW_IF_NOT(index != nullptr);
+    FAISS_THROW_IF_NOT(index);
     FAISS_THROW_IF_NOT(index->d == d);
     FAISS_THROW_IF_NOT(index->metric_type == metric_type);
     if (ntotal == 0 || vectorsBuffer_ == nil) {

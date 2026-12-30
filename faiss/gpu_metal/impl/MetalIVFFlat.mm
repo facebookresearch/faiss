@@ -1,6 +1,6 @@
 // @lint-ignore-every LICENSELINT
 /**
- * Copyright (c) Meta Platforms, Inc. and its affiliates.
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
@@ -156,7 +156,7 @@ void MetalIVFFlatImpl::appendVectors(
     if (n == 0) {
         return;
     }
-    FAISS_THROW_IF_NOT(list_nos != nullptr);
+    FAISS_THROW_IF_NOT(list_nos);
 
     // Count how many vectors go to each list.
     std::vector<size_t> addPerList(nlist_, 0);

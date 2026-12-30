@@ -12,7 +12,7 @@
 // Types without custom AVX512 code inherit from the NONE specializations
 // in hamming_computer-generic.h. HammingComputer64 and
 // HammingComputerDefault use scalar popcount here; the VPOPCNTDQ fast
-// path lives in hamming_computer-avx512_spr.h (AVX512_SPR level).
+// path lives in hamming_computer-avx512_vpopcnt.h (AVX512_VPOPCNT level).
 // GenHammingComputer classes leverage SSE/AVX2 intrinsics.
 
 #include <cassert>
@@ -31,10 +31,11 @@ namespace faiss {
  * every SIMDLevel has a concrete specialization.
  ***************************************************************************/
 
-#define FAISS_INHERIT_HAMMING(Class)                                       \
-    template <>                                                            \
-    struct Class##_tpl<SIMDLevel::AVX512> : Class##_tpl<SIMDLevel::NONE> { \
-        using Class##_tpl<SIMDLevel::NONE>::Class##_tpl;                   \
+#define FAISS_INHERIT_HAMMING(Class)                                     \
+    template <>                                                          \
+    struct Class##_tpl<SIMDLevel::AVX512>                                \
+            : detail::Class##_scalar<SIMDLevel::AVX512> {                \
+        using detail::Class##_scalar<SIMDLevel::AVX512>::Class##_scalar; \
     }
 
 FAISS_INHERIT_HAMMING(HammingComputer16);
@@ -103,12 +104,40 @@ struct HammingComputerDefault_tpl<SIMDLevel::AVX512> {
         remainder8 = code_size % 8;
     }
 
+    /// No VPOPCNTDQ at this level: count the bits of each nibble with a
+    /// 16-entry table (vpshufb), then sum the bytes per 64-bit lane (vpsadbw).
+    /// The partial last block is a masked load, so no byte past the code is
+    /// read.
     int hamming(const uint8_t* b8) const {
-        const uint64_t* a64 = reinterpret_cast<const uint64_t*>(a8);
-        const uint64_t* b64 = reinterpret_cast<const uint64_t*>(b8);
-
-        return hamming_popcount_tail(
-                a64, b64, 0, quotient8, a8, b8, remainder8);
+        const int code_size = quotient8 * 8 + remainder8;
+        const __m512i lut = _mm512_broadcast_i32x4(
+                _mm_setr_epi8(0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4));
+        const __m512i low4 = _mm512_set1_epi8(0x0f);
+        const auto count = [&](__m512i x) {
+            const __m512i lo = _mm512_and_si512(x, low4);
+            const __m512i hi = _mm512_and_si512(_mm512_srli_epi16(x, 4), low4);
+            const __m512i c = _mm512_add_epi8(
+                    _mm512_shuffle_epi8(lut, lo), _mm512_shuffle_epi8(lut, hi));
+            return _mm512_sad_epu8(c, _mm512_setzero_si512());
+        };
+        __m512i accu = _mm512_setzero_si512();
+        int i = 0;
+        for (; i + 64 <= code_size; i += 64) {
+            accu = _mm512_add_epi64(
+                    accu,
+                    count(_mm512_xor_si512(
+                            _mm512_loadu_si512(a8 + i),
+                            _mm512_loadu_si512(b8 + i))));
+        }
+        if (i < code_size) {
+            const __mmask64 mask = _bzhi_u64(~uint64_t(0), code_size - i);
+            accu = _mm512_add_epi64(
+                    accu,
+                    count(_mm512_xor_si512(
+                            _mm512_maskz_loadu_epi8(mask, a8 + i),
+                            _mm512_maskz_loadu_epi8(mask, b8 + i))));
+        }
+        return static_cast<int>(_mm512_reduce_add_epi64(accu));
     }
 
     inline int get_code_size() const {
@@ -116,13 +145,15 @@ struct HammingComputerDefault_tpl<SIMDLevel::AVX512> {
     }
 };
 
+namespace detail {
+
 // I'm not sure whether this version is faster of slower, tbh
 // todo: test on different CPUs
-template <>
-struct GenHammingComputer16_tpl<SIMDLevel::AVX512> {
+template <SIMDLevel SL>
+struct GenHammingComputer16_x86 {
     __m128i a;
 
-    GenHammingComputer16_tpl(
+    GenHammingComputer16_x86(
             const uint8_t* a8,
             FAISS_MAYBE_UNUSED int code_size) {
         assert(code_size == 16);
@@ -141,11 +172,11 @@ struct GenHammingComputer16_tpl<SIMDLevel::AVX512> {
     }
 };
 
-template <>
-struct GenHammingComputer32_tpl<SIMDLevel::AVX512> {
+template <SIMDLevel SL>
+struct GenHammingComputer32_x86 {
     __m256i a;
 
-    GenHammingComputer32_tpl(
+    GenHammingComputer32_x86(
             const uint8_t* a8,
             FAISS_MAYBE_UNUSED int code_size) {
         assert(code_size == 32);
@@ -170,12 +201,12 @@ struct GenHammingComputer32_tpl<SIMDLevel::AVX512> {
 // sum (using _mm256_sad_epu8, maybe, in blocks of no larger
 // than 256 * 32 bytes).
 
-template <>
-struct GenHammingComputerM8_tpl<SIMDLevel::AVX512> {
+template <SIMDLevel SL>
+struct GenHammingComputerM8_x86 {
     const uint64_t* a;
     int n;
 
-    GenHammingComputerM8_tpl(const uint8_t* a8, int code_size) {
+    GenHammingComputerM8_x86(const uint8_t* a8, int code_size) {
         assert(code_size % 8 == 0);
         a = (uint64_t*)a8;
         n = code_size / 8;
@@ -203,6 +234,29 @@ struct GenHammingComputerM8_tpl<SIMDLevel::AVX512> {
     inline int get_code_size() const {
         return n * 8;
     }
+};
+
+} // namespace detail
+
+template <>
+struct GenHammingComputer16_tpl<SIMDLevel::AVX512>
+        : detail::GenHammingComputer16_x86<SIMDLevel::AVX512> {
+    using detail::GenHammingComputer16_x86<
+            SIMDLevel::AVX512>::GenHammingComputer16_x86;
+};
+
+template <>
+struct GenHammingComputer32_tpl<SIMDLevel::AVX512>
+        : detail::GenHammingComputer32_x86<SIMDLevel::AVX512> {
+    using detail::GenHammingComputer32_x86<
+            SIMDLevel::AVX512>::GenHammingComputer32_x86;
+};
+
+template <>
+struct GenHammingComputerM8_tpl<SIMDLevel::AVX512>
+        : detail::GenHammingComputerM8_x86<SIMDLevel::AVX512> {
+    using detail::GenHammingComputerM8_x86<
+            SIMDLevel::AVX512>::GenHammingComputerM8_x86;
 };
 
 } // namespace faiss
