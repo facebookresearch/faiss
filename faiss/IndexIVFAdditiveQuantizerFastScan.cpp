@@ -8,6 +8,7 @@
 #include <faiss/IndexIVFAdditiveQuantizerFastScan.h>
 
 #include <cinttypes>
+#include <cmath>
 #include <cstdio>
 
 #include <memory>
@@ -417,6 +418,12 @@ void IndexIVFAdditiveQuantizerFastScan::compute_LUT(
                 for (idx_t ij = 0; ij < static_cast<idx_t>(n * cq_nprobe);
                      ij++) {
                     idx_t i = ij / cq_nprobe;
+                    if (cq.ids[ij] < 0) {
+                        // missing list, use NaN so that it is ignored during
+                        // LUT quantization
+                        biases[ij] = NAN;
+                        continue;
+                    }
                     quantizer->reconstruct(cq.ids[ij], c);
                     biases[ij] = coef * fvec_inner_product<SL>(c, x + i * d, d);
                 }
