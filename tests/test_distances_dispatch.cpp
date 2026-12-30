@@ -17,8 +17,11 @@
 #include <utility>
 #include <vector>
 
+#include <faiss/IndexFlat.h>
+#include <faiss/IndexIVFFlat.h>
 #include <faiss/impl/ClusteringHelpers.h>
 #include <faiss/utils/distances.h>
+#include <faiss/utils/extra_distances.h>
 #include <faiss/utils/fp16.h>
 #include <faiss/utils/simd_levels.h>
 #include <faiss/utils/utils.h>
@@ -742,4 +745,365 @@ TEST(DistancesDispatch, Top1BlasNeon_BlockSizesLargerThanMatrices) {
     EXPECT_EQ(
             neon_top1_of_vector_0(y, top1_norms(y), size_t{1} << 32),
             std::make_pair(0.0f, int64_t{0}));
+}
+
+namespace {
+
+double ref_extra_distance_f64(
+        MetricType metric,
+        const float* x,
+        const float* y,
+        size_t d) {
+    switch (metric) {
+        case METRIC_Canberra: {
+            double acc = 0.0;
+            for (size_t i = 0; i < d; ++i) {
+                double xi = x[i], yi = y[i];
+                double den = std::fabs(xi) + std::fabs(yi);
+                if (den != 0.0) {
+                    acc += std::fabs(xi - yi) / den;
+                }
+            }
+            return acc;
+        }
+        case METRIC_BrayCurtis: {
+            double num = 0.0, den = 0.0;
+            for (size_t i = 0; i < d; ++i) {
+                double xi = x[i], yi = y[i];
+                num += std::fabs(xi - yi);
+                den += std::fabs(xi + yi);
+            }
+            return num / den;
+        }
+        case METRIC_JensenShannon: {
+            constexpr double kLn2 = 0.693147180559945309417232121458176568;
+            double acc = 0.0;
+            for (size_t i = 0; i < d; ++i) {
+                double xi = x[i], yi = y[i];
+                double mi = 0.5 * (xi + yi);
+                double kl1 = xi > 0.0
+                        ? (yi == 0.0 ? xi * kLn2 : -xi * std::log(mi / xi))
+                        : 0.0;
+                double kl2 = yi > 0.0
+                        ? (xi == 0.0 ? yi * kLn2 : -yi * std::log(mi / yi))
+                        : 0.0;
+                acc += kl1 + kl2;
+            }
+            return 0.5 * acc;
+        }
+        case METRIC_Jaccard: {
+            double num = 0.0, den = 0.0;
+            for (size_t i = 0; i < d; ++i) {
+                double xi = x[i], yi = y[i];
+                num += std::fmin(xi, yi);
+                den += std::fmax(xi, yi);
+            }
+            return num / den;
+        }
+        default:
+            return 0.0;
+    }
+}
+
+std::vector<float> rand_nonneg_vec(size_t n, uint32_t seed, bool sparse) {
+    std::mt19937 rng(seed);
+    std::uniform_real_distribution<float> u(0.0f, 2.0f);
+    std::uniform_real_distribution<float> z(0.0f, 1.0f);
+    std::vector<float> v(n);
+    for (auto& x : v) {
+        x = (sparse && z(rng) < 0.35f) ? 0.0f : u(rng);
+    }
+    return v;
+}
+
+} // namespace
+
+TEST(DistancesDispatch, ExtraDistances_AllLevels) {
+    SIMDLevelGuard guard;
+    auto levels = available_levels();
+    constexpr MetricType kMetrics[] = {
+            METRIC_Canberra,
+            METRIC_BrayCurtis,
+            METRIC_JensenShannon,
+            METRIC_Jaccard,
+    };
+    constexpr size_t nq = 3;
+    constexpr size_t nb = 5;
+
+    for (MetricType mt : kMetrics) {
+        const bool nonneg =
+                (mt == METRIC_JensenShannon || mt == METRIC_Jaccard);
+        for (size_t d : kDims) {
+            for (bool sparse : {false, true}) {
+                auto xq = nonneg
+                        ? rand_nonneg_vec(nq * d, 100u + d + sparse, sparse)
+                        : rand_vec(nq * d, 100u + d + sparse);
+                auto xb = nonneg
+                        ? rand_nonneg_vec(nb * d, 200u + d + sparse, sparse)
+                        : rand_vec(nb * d, 200u + d + sparse);
+                if (sparse) {
+                    if (!nonneg) {
+                        for (size_t i = 0; i < xq.size(); i += 3) {
+                            xq[i] = 0.0f;
+                        }
+                        for (size_t i = 0; i < xb.size(); i += 5) {
+                            xb[i] = 0.0f;
+                        }
+                    }
+                    if (mt == METRIC_BrayCurtis || mt == METRIC_Jaccard) {
+                        for (size_t i = 0; i < nq; ++i) {
+                            xq[i * d] = std::max(xq[i * d], 0.5f);
+                        }
+                        for (size_t j = 0; j < nb; ++j) {
+                            xb[j * d] = std::max(xb[j * d], 0.25f);
+                        }
+                    }
+                }
+
+                std::vector<float> ref64(nq * nb);
+                for (size_t i = 0; i < nq; ++i) {
+                    for (size_t j = 0; j < nb; ++j) {
+                        ref64[i * nb + j] =
+                                static_cast<float>(ref_extra_distance_f64(
+                                        mt,
+                                        xq.data() + i * d,
+                                        xb.data() + j * d,
+                                        d));
+                    }
+                }
+
+                const float tol = std::max(1e-5f, tol_for_d(d) * 2.0f);
+                for (auto lv : levels) {
+                    SIMDConfig::set_level(lv);
+                    std::vector<float> dis(nq * nb, 0.0f);
+                    pairwise_extra_distances(
+                            d,
+                            nq,
+                            xq.data(),
+                            nb,
+                            xb.data(),
+                            mt,
+                            0.0f,
+                            dis.data());
+                    for (size_t k = 0; k < dis.size(); ++k) {
+                        EXPECT_NEAR(ref64[k], dis[k], tol)
+                                << "metric=" << static_cast<int>(mt)
+                                << " level=" << static_cast<int>(lv)
+                                << " d=" << d << " sparse=" << sparse
+                                << " idx=" << k;
+                    }
+                }
+
+                if (levels.size() > 1) {
+                    check_floats_at_levels(
+                            [&]() {
+                                std::vector<float> dis(nq * nb, 0.0f);
+                                pairwise_extra_distances(
+                                        d,
+                                        nq,
+                                        xq.data(),
+                                        nb,
+                                        xb.data(),
+                                        mt,
+                                        0.0f,
+                                        dis.data());
+                                return dis;
+                            },
+                            levels,
+                            tol);
+                }
+            }
+        }
+    }
+}
+
+TEST(DistancesDispatch, ExtraDistancesEdgeCases_AllLevels) {
+    SIMDLevelGuard guard;
+    const float tiny = std::nextafter(0.0f, 1.0f);
+    const float qnan = std::numeric_limits<float>::quiet_NaN();
+    const float pinf = std::numeric_limits<float>::infinity();
+
+    for (auto lv : available_levels()) {
+        SIMDConfig::set_level(lv);
+        SCOPED_TRACE(testing::Message() << "level=" << static_cast<int>(lv));
+
+        // Canberra shared-zero denominator and subnormal divisor across SIMD
+        // vector + tail lanes.
+        {
+            std::vector<float> x(19, 0.0f);
+            std::vector<float> y(19, 0.0f);
+            x[1] = -0.0f;
+            y[1] = -0.0f;
+            x[2] = tiny;
+            x[5] = 1.0f;
+            y[17] = 2.0f;
+            float dis = -1.0f;
+            pairwise_extra_distances(
+                    x.size(),
+                    1,
+                    x.data(),
+                    1,
+                    y.data(),
+                    METRIC_Canberra,
+                    0.0f,
+                    &dis);
+            EXPECT_TRUE(std::isfinite(dis));
+            EXPECT_FLOAT_EQ(3.0f, dis);
+        }
+
+        // Jensen-Shannon zero coordinates, subnormals, self-distance, NaN/Inf.
+        {
+            std::vector<float> x(19, 0.0f);
+            std::vector<float> y(19, 0.0f);
+            x[0] = tiny;
+            x[1] = 1.0f;
+            y[1] = 1.0f;
+            x[9] = 0.25f;
+            y[9] = 0.75f;
+            x[18] = 0.5f;
+            float dis = -1.0f;
+            pairwise_extra_distances(
+                    x.size(),
+                    1,
+                    x.data(),
+                    1,
+                    y.data(),
+                    METRIC_JensenShannon,
+                    0.0f,
+                    &dis);
+            EXPECT_TRUE(std::isfinite(dis));
+            double expected = ref_extra_distance_f64(
+                    METRIC_JensenShannon, x.data(), y.data(), x.size());
+            EXPECT_NEAR(static_cast<float>(expected), dis, 1e-6f);
+
+            float self_dis = -1.0f;
+            pairwise_extra_distances(
+                    x.size(),
+                    1,
+                    x.data(),
+                    1,
+                    x.data(),
+                    METRIC_JensenShannon,
+                    0.0f,
+                    &self_dis);
+            EXPECT_FLOAT_EQ(0.0f, self_dis);
+
+            float a_nan = qnan, b_pos = 1.0f, b_zero = 0.0f, a_inf = pinf;
+            float d_nan_pos = 0.0f, d_pos_nan = 0.0f;
+            float d_nan_zero = -1.0f, d_zero_nan = -1.0f;
+            float d_inf_pos = 0.0f, d_inf_zero = 0.0f;
+            pairwise_extra_distances(
+                    1,
+                    1,
+                    &a_nan,
+                    1,
+                    &b_pos,
+                    METRIC_JensenShannon,
+                    0.0f,
+                    &d_nan_pos);
+            pairwise_extra_distances(
+                    1,
+                    1,
+                    &b_pos,
+                    1,
+                    &a_nan,
+                    METRIC_JensenShannon,
+                    0.0f,
+                    &d_pos_nan);
+            pairwise_extra_distances(
+                    1,
+                    1,
+                    &a_nan,
+                    1,
+                    &b_zero,
+                    METRIC_JensenShannon,
+                    0.0f,
+                    &d_nan_zero);
+            pairwise_extra_distances(
+                    1,
+                    1,
+                    &b_zero,
+                    1,
+                    &a_nan,
+                    METRIC_JensenShannon,
+                    0.0f,
+                    &d_zero_nan);
+            pairwise_extra_distances(
+                    1,
+                    1,
+                    &a_inf,
+                    1,
+                    &b_pos,
+                    METRIC_JensenShannon,
+                    0.0f,
+                    &d_inf_pos);
+            pairwise_extra_distances(
+                    1,
+                    1,
+                    &a_inf,
+                    1,
+                    &b_zero,
+                    METRIC_JensenShannon,
+                    0.0f,
+                    &d_inf_zero);
+            EXPECT_TRUE(std::isnan(d_nan_pos));
+            EXPECT_TRUE(std::isnan(d_pos_nan));
+            EXPECT_FLOAT_EQ(0.0f, d_nan_zero);
+            EXPECT_FLOAT_EQ(0.0f, d_zero_nan);
+            EXPECT_TRUE(std::isnan(d_inf_pos));
+            EXPECT_TRUE(std::isinf(d_inf_zero) && d_inf_zero > 0.0f);
+        }
+    }
+}
+
+TEST(DistancesDispatch, ExtraDistancesIndexSearch_AllLevels) {
+    SIMDLevelGuard guard;
+    auto levels = available_levels();
+    SKIP_IF_SINGLE_LEVEL(levels);
+
+    constexpr size_t d = 33;
+    constexpr size_t nb = 48;
+    constexpr size_t nq = 4;
+    constexpr size_t k = 5;
+    auto xb = rand_nonneg_vec(nb * d, 701, false);
+    auto xq = rand_nonneg_vec(nq * d, 702, false);
+    for (float& v : xb) {
+        v += 0.1f;
+    }
+    for (float& v : xq) {
+        v += 0.1f;
+    }
+
+    for (MetricType mt :
+         {METRIC_Canberra,
+          METRIC_BrayCurtis,
+          METRIC_JensenShannon,
+          METRIC_Jaccard}) {
+        IndexFlat flat(d, mt);
+        flat.add(nb, xb.data());
+        check_floats_at_levels(
+                [&]() {
+                    std::vector<float> D(nq * k);
+                    std::vector<idx_t> I(nq * k);
+                    flat.search(nq, xq.data(), k, D.data(), I.data());
+                    return D;
+                },
+                levels,
+                1e-4f);
+
+        IndexFlat quantizer(d, METRIC_L2);
+        IndexIVFFlat ivf(&quantizer, d, 4, mt);
+        ivf.train(nb, xb.data());
+        ivf.add(nb, xb.data());
+        ivf.nprobe = 4;
+        check_floats_at_levels(
+                [&]() {
+                    std::vector<float> D(nq * k);
+                    std::vector<idx_t> I(nq * k);
+                    ivf.search(nq, xq.data(), k, D.data(), I.data());
+                    return D;
+                },
+                levels,
+                1e-4f);
+    }
 }
