@@ -862,10 +862,21 @@ void ProductQuantizer::search_ip(
             init_finalize_heap);
 }
 
-void ProductQuantizer::compute_sdc_table() {
+void ProductQuantizer::compute_sdc_table(MetricType metric) {
     sdc_table.resize(M * ksub * ksub);
 
-    if (dsub < 4) {
+    if (metric == METRIC_INNER_PRODUCT) {
+        with_simd_level([&]<SIMDLevel SL>() {
+#pragma omp parallel for
+            for (int64_t mk = 0; mk < static_cast<int64_t>(M * ksub); mk++) {
+                size_t m = mk / ksub;
+                const float* cents = centroids.data() + m * ksub * dsub;
+                const float* centi = centroids.data() + mk * dsub;
+                float* ip_tab = sdc_table.data() + mk * ksub;
+                fvec_inner_products_ny<SL>(ip_tab, centi, cents, dsub, ksub);
+            }
+        });
+    } else if (dsub < 4) {
         with_simd_level_with_sve([&]<SIMDLevel SL>() {
 #pragma omp parallel for
             for (int64_t mk = 0; mk < static_cast<int64_t>(M * ksub); mk++) {

@@ -613,7 +613,7 @@ IndexHNSW* parse_IndexHNSW(
     if (match("PQ([0-9]+)(x[0-9]+)?(np)?")) {
         int M = std::stoi(sm[1].str());
         int nbit = mres_to_int(sm[2], 8, 1);
-        IndexHNSWPQ* ipq = new IndexHNSWPQ(d, M, hnsw_M, nbit);
+        IndexHNSWPQ* ipq = new IndexHNSWPQ(d, M, hnsw_M, nbit, mt);
         dynamic_cast<IndexPQ*>(ipq->storage)->do_polysemous_training =
                 sm[3].str() != "np";
         return ipq;
@@ -671,7 +671,7 @@ IndexNSG* parse_IndexNSG(
     if (match("PQ([0-9]+)(x[0-9]+)?(np)?")) {
         int M = std::stoi(sm[1].str());
         int nbit = mres_to_int(sm[2], 8, 1);
-        IndexNSGPQ* ipq = new IndexNSGPQ(d, M, nsg_R, nbit);
+        IndexNSGPQ* ipq = new IndexNSGPQ(d, M, nsg_R, nbit, mt);
         dynamic_cast<IndexPQ*>(ipq->storage)->do_polysemous_training =
                 sm[3].str() != "np";
         return ipq;

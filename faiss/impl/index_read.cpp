@@ -2799,7 +2799,7 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
             FAISS_THROW_IF_NOT_MSG(
                     storage_pq,
                     "dynamic_cast to IndexPQ failed for HNSW storage");
-            storage_pq->pq.compute_sdc_table();
+            storage_pq->pq.compute_sdc_table(storage_pq->metric_type);
         }
         idx = std::move(idxhnsw);
     } else if (

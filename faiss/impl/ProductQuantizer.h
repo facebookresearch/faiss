@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <faiss/Clustering.h>
+#include <faiss/MetricType.h>
 #include <faiss/impl/Quantizer.h>
 #include <faiss/impl/platform_macros.h>
 #include <faiss/utils/Heap.h>
@@ -166,8 +167,10 @@ struct ProductQuantizer : Quantizer {
     /// Symmetric Distance Table
     std::vector<float> sdc_table;
 
-    // initialize the SDC table from the centroids
-    void compute_sdc_table();
+    /// Initialize the SDC table from the centroids. It contains inner products
+    /// for METRIC_INNER_PRODUCT and squared L2 distances otherwise. search_sdc
+    /// requires L2 distances.
+    void compute_sdc_table(MetricType metric = METRIC_L2);
 
     void search_sdc(
             const uint8_t* qcodes,

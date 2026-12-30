@@ -309,7 +309,7 @@ class TestHNSWSimilarity(unittest.TestCase):
         np.testing.assert_array_equal(D2, Dhnsw)
 
     # Agreement floors below are calibrated against measured values
-    # (Flat: 199, PQ: 26-30, SQ: 195, Cagra: 200 over nq=200) with a
+    # (Flat: 199, PQ: 118, SQ: 195, Cagra: 200 over nq=200) with a
     # small headroom for RNG noise.
 
     def test_hnsw_flat_IP(self):
@@ -325,8 +325,23 @@ class TestHNSWSimilarity(unittest.TestCase):
         d = self.xb.shape[1]
         self._check_quantized_IP(
             faiss.IndexHNSWPQ(d, 8, 16, 8, faiss.METRIC_INNER_PRODUCT),
-            min_agreement=20,
+            min_agreement=100,
         )
+
+    def test_pq_IP_finds_exhaustive_results(self):
+        """The graph search should find the results of the PQ storage."""
+        d = self.xb.shape[1]
+        for index in (
+            faiss.IndexHNSWPQ(d, 8, 16, 8, faiss.METRIC_INNER_PRODUCT),
+            faiss.IndexNSGPQ(d, 8, 32, 8, faiss.METRIC_INNER_PRODUCT),
+        ):
+            with self.subTest(index=type(index).__name__):
+                index.train(self.xt)
+                index.add(self.xb)
+                _, Iref = index.storage.search(self.xq, 10)
+                _, I = index.search(self.xq, 10)
+                recall = faiss.eval_intersection(I, Iref) / Iref.size
+                self.assertGreater(recall, 0.85)
 
     def test_hnsw_sq_IP(self):
         d = self.xb.shape[1]
