@@ -468,6 +468,37 @@ class TestAdd(unittest.TestCase):
         D, I = index.search(ds.get_queries(), 10)
         np.testing.assert_array_equal(I, -1)
 
+    def do_test_remove_then_add(self, bbs):
+        # add() ORs new nibbles into the packed block, so remove_ids() must
+        # clear the freed tail slots (issue #6195)
+        d = 32
+        ds = datasets.SyntheticDataset(d, 2000, 100, 10)
+        xb = ds.get_database()
+
+        index = faiss.IndexPQFastScan(d, d // 2, 4, faiss.METRIC_L2, bbs)
+        index.train(ds.get_train())
+        ref = faiss.clone_index(index)
+
+        index.add(xb)
+        self.assertEqual(index.remove_ids(np.arange(40, 100)), 60)
+        index.add(xb[:30])
+
+        ref.add(xb[:40])
+        ref.add(xb[:30])
+
+        np.testing.assert_array_equal(
+            index.reconstruct_n(0, 70), ref.reconstruct_n(0, 70))
+        Dnew, Inew = index.search(ds.get_queries(), 10)
+        Dref, Iref = ref.search(ds.get_queries(), 10)
+        np.testing.assert_array_equal(Dnew, Dref)
+        np.testing.assert_array_equal(Inew, Iref)
+
+    def test_remove_then_add(self):
+        self.do_test_remove_then_add(32)
+
+    def test_remove_then_add_bbs64(self):
+        self.do_test_remove_then_add(64)
+
 
 class TestAQFastScan(unittest.TestCase):
 
