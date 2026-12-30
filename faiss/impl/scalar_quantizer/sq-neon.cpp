@@ -23,6 +23,7 @@
 #include <faiss/impl/scalar_quantizer/scanners.h>
 #include <faiss/impl/scalar_quantizer/similarities.h>
 #include <faiss/impl/scalar_quantizer/sq8_coefficients.h>
+#include <faiss/utils/simd_impl/masked_sum-neon.h>
 
 namespace faiss {
 

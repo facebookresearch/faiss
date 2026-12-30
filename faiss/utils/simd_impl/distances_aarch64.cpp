@@ -6,6 +6,7 @@
  */
 
 #include <faiss/utils/distances.h>
+#include <faiss/utils/simd_impl/masked_sum-neon.h>
 #include <faiss/utils/simd_impl/masked_sum.h>
 
 #include <arm_neon.h>
