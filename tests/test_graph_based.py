@@ -454,6 +454,13 @@ class TestNSG(unittest.TestCase):
         count = index.nsg.dfs(vt, index.nsg.enterpoint, 0)
         self.assertEqual(count, nb)
 
+    def subtest_no_duplicate_neighbors(self, index):
+        graph = index.nsg.get_final_graph()
+        neighbors = faiss.rev_swig_ptr(graph.data, graph.N * graph.K)
+        for row in neighbors.reshape(graph.N, graph.K):
+            row = row[row >= 0]
+            self.assertEqual(len(np.unique(row)), len(row))
+
     def subtest_add(self, build_type, thresh, metric=faiss.METRIC_L2):
         d = self.xq.shape[1]
 
@@ -471,6 +478,7 @@ class TestNSG(unittest.TestCase):
         recalls = (Iref == Insg).sum()
         self.assertGreaterEqual(recalls, thresh)
         self.subtest_connectivity(index, self.xb.shape[0])
+        self.subtest_no_duplicate_neighbors(index)
         check_io_and_clone(index, self.xq, Dnsg, Insg)
 
     def subtest_build(self, knn_graph, thresh, metric=faiss.METRIC_L2):
@@ -489,6 +497,7 @@ class TestNSG(unittest.TestCase):
         recalls = (Iref == Insg).sum()
         self.assertGreaterEqual(recalls, thresh)
         self.subtest_connectivity(index, self.xb.shape[0])
+        self.subtest_no_duplicate_neighbors(index)
 
     def test_add_bruteforce_L2(self):
         self.subtest_add(0, 475, faiss.METRIC_L2)
