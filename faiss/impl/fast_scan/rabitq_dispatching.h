@@ -11,11 +11,11 @@
  * @file rabitq_dispatching.h
  * @brief Per-SIMD TU dispatch for RaBitQ flat scanner.
  *
- * Included after dispatching.h in each per-SIMD TU, so that
- * ScannerMixIn from dispatching.h is visible (same TU).
+ * Includes scanner_mixin.h directly so it can be compiled in a dedicated
+ * per-SIMD TU or alongside dispatching.h.
  *
- * Provides the rabitq_make_knn_scanner_impl<SL> specialization
- * that wraps RaBitQHeapHandler in ScannerMixIn.
+ * Provides the rabitq_make_knn_scanner_impl<SL> and
+ * rabitq_ivf_make_knn_scanner_impl<SL> specializations.
  */
 
 #ifndef THE_LEVEL_TO_DISPATCH
@@ -25,8 +25,7 @@
 #include <faiss/IndexIVFRaBitQFastScan.h>
 #include <faiss/IndexRaBitQFastScan.h>
 #include <faiss/impl/fast_scan/fast_scan.h>
-
-// ScannerMixIn is visible from dispatching.h (same TU)
+#include <faiss/impl/fast_scan/scanner_mixin.h>
 
 namespace faiss {
 

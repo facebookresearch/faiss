@@ -1,0 +1,11 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+#define THE_LEVEL_TO_DISPATCH SIMDLevel::NONE
+#define FAISS_FAST_SCAN_KNN_MIN_ONLY
+#define FAISS_FAST_SCAN_NO_RANGE
+#include <faiss/impl/fast_scan/dispatching.h> // IWYU pragma: keep

@@ -6,8 +6,8 @@
  */
 
 #define THE_LEVEL_TO_DISPATCH SIMDLevel::AVX512
-#include <faiss/impl/fast_scan/dispatching.h>        // IWYU pragma: keep
-#include <faiss/impl/fast_scan/rabitq_dispatching.h> // IWYU pragma: keep
+#define FAISS_FAST_SCAN_NO_RANGE
+#include <faiss/impl/fast_scan/dispatching.h> // IWYU pragma: keep
 
 #include <faiss/impl/fast_scan/decompose_qbs.h>
 #include <faiss/impl/fast_scan/kernels_simd512.h>
