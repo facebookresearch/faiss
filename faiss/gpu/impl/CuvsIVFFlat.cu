@@ -435,7 +435,14 @@ void CuvsIVFFlat::copyInvertedListsFrom(const InvertedLists* ivf) {
                 (uint32_t)0);
     }
 
-    // Update the pointers and the sizes
+    raft::update_device(
+            cuvs_index->list_sizes().data_handle(),
+            list_sizes_.data(),
+            nlist,
+            raft_handle.get_stream());
+
+    // Recompute accumulated list sizes after uploading the actual sizes.
+    // cuVS uses them to size the search workspace for large k.
     cuvs::neighbors::ivf_flat::helpers::recompute_internal_state(
             raft_handle, cuvs_index.get());
 
@@ -445,12 +452,6 @@ void CuvsIVFFlat::copyInvertedListsFrom(const InvertedLists* ivf) {
                 i, ivf->get_codes(i), ivf->get_ids(i), listSize);
     }
 
-    raft::update_device(
-            cuvs_index->list_sizes().data_handle(),
-            list_sizes_.data(),
-            nlist,
-            raft_handle.get_stream());
-
     // Precompute the centers vector norms for L2Expanded distance
     if (this->metric_ == faiss::METRIC_L2) {
         cuvs_index->allocate_center_norms(raft_handle);
@@ -459,20 +460,21 @@ void CuvsIVFFlat::copyInvertedListsFrom(const InvertedLists* ivf) {
                 cuvs_index->centers().data_handle(),
                 cuvs_index->dim(),
                 (uint32_t)nlist,
-                raft_handle.get_stream());
+                cuda::stream_ref{raft_handle.get_stream()}.get());
     }
 }
 
 size_t CuvsIVFFlat::getGpuVectorsEncodingSize_(idx_t numVecs) const {
     idx_t bits = 32 /* float */;
 
-    // bytes to encode a block of 32 vectors (single dimension)
-    idx_t bytesPerDimBlock = bits * 32 / 8; // = 128
+    // bytes to encode a block of kIndexGroupSize vectors (single dimension)
+    idx_t bytesPerDimBlock =
+            bits * cuvs::neighbors::ivf_flat::kIndexGroupSize / 8;
 
-    // bytes to fully encode 32 vectors
+    // bytes to fully encode kIndexGroupSize vectors
     idx_t bytesPerBlock = bytesPerDimBlock * dim_;
 
-    // number of blocks of 32 vectors we have
+    // number of blocks of kIndexGroupSize vectors we have
     idx_t numBlocks =
             utils::divUp(numVecs, cuvs::neighbors::ivf_flat::kIndexGroupSize);
 

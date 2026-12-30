@@ -148,7 +148,9 @@ def torch_replace_method(
 
 def handle_torch_Index(the_class):
     def torch_replacement_add(self, x, numeric_type=faiss.Float32):
-        if type(x) is np.ndarray:
+        if type(x) is np.ndarray or (
+            hasattr(faiss, "Dataset") and isinstance(x, faiss.Dataset)
+        ):
             # forward to faiss __init__.py base method
             return self.add_numpy(x)
 
@@ -243,7 +245,9 @@ def handle_torch_Index(the_class):
         return labels
 
     def torch_replacement_train(self, x, numeric_type=faiss.Float32):
-        if type(x) is np.ndarray:
+        if type(x) is np.ndarray or (
+            hasattr(faiss, "Dataset") and isinstance(x, faiss.Dataset)
+        ):
             # forward to faiss __init__.py base method
             return self.train_numpy(x)
 
@@ -655,11 +659,21 @@ for symbol in dir(faiss_module):
 
 
 # allows torch tensor usage with knn
-def torch_replacement_knn(xq, xb, k, metric=faiss.METRIC_L2, metric_arg=0):
+def torch_replacement_knn(
+    xq, xb, k, metric=faiss.METRIC_L2, metric_arg=0, *, column_bias=None
+):
+    """Direct KNN with an optional complete L2 column term; +inf masks.
+
+    L2 keeps its zero clamp; callers keep biased scores nonnegative.
+    Missing results use float32 max and ID -1, matching CPU search.
+    """
     if type(xb) is np.ndarray:
         # Forward to faiss __init__.py base method
-        return faiss.knn_numpy(xq, xb, k, metric=metric, metric_arg=metric_arg)
+        return faiss.knn_numpy(xq, xb, k, metric=metric, metric_arg=metric_arg,
+                               column_bias=column_bias)
 
+    if column_bias is not None and metric != faiss.METRIC_L2:
+        raise NotImplementedError("column_bias is supported only for METRIC_L2")
     nb, d = xb.size()
     assert xb.is_contiguous()
     assert xb.dtype == torch.float32
@@ -678,7 +692,27 @@ def torch_replacement_knn(xq, xb, k, metric=faiss.METRIC_L2, metric_arg=0):
     xb_ptr = swig_ptr_from_FloatTensor(xb)
     xq_ptr = swig_ptr_from_FloatTensor(xq)
 
-    if metric == faiss.METRIC_L2:
+    if column_bias is not None:
+        if not isinstance(column_bias, torch.Tensor):
+            raise TypeError("column_bias must be a tensor for tensor inputs")
+        if (
+            column_bias.shape != (nb,)
+            or column_bias.dtype != torch.float32
+            or column_bias.device != xb.device
+            or not column_bias.is_contiguous()
+        ):
+            raise ValueError(
+                "column_bias must be contiguous float32 "
+                "on the database device, "
+                "shape (nb,)"
+            )
+        faiss.knn_L2sqr_with_norms(
+            xq_ptr, xb_ptr, d, nq, nb, k, D_ptr, I_ptr,
+            swig_ptr_from_FloatTensor(column_bias),
+            faiss.cvar.distance_compute_blas_query_bs,
+            faiss.cvar.distance_compute_blas_database_bs,
+        )
+    elif metric == faiss.METRIC_L2:
         faiss.knn_L2sqr(xq_ptr, xb_ptr, d, nq, nb, k, D_ptr, I_ptr)
     elif metric == faiss.METRIC_INNER_PRODUCT:
         faiss.knn_inner_product(xq_ptr, xb_ptr, d, nq, nb, k, D_ptr, I_ptr)
@@ -704,11 +738,25 @@ def torch_replacement_knn_gpu(
     metric=faiss.METRIC_L2,
     device=-1,
     use_cuvs=False,
+    *,
+    column_bias=None,
 ):
+    """Direct KNN with an optional complete L2 column term; +inf masks.
+
+    L2 keeps its zero clamp; callers keep biased scores nonnegative.
+    Missing results use float32 max and ID -1, matching CPU search.
+    """
     if type(xb) is np.ndarray:
         # Forward to faiss __init__.py base method
-        return faiss.knn_gpu_numpy(res, xq, xb, k, D, I, metric, device)
+        return faiss.knn_gpu_numpy(res, xq, xb, k, D, I, metric, device,
+                                   use_cuvs=use_cuvs, column_bias=column_bias)
 
+    if column_bias is not None and metric != faiss.METRIC_L2:
+        raise NotImplementedError("column_bias is supported only for METRIC_L2")
+    if column_bias is not None and (use_cuvs or k <= 0):
+        raise NotImplementedError(
+            "column_bias requires native L2 top-k (use_cuvs=False, k>0)"
+        )
     nb, d = xb.size()
     if xb.is_contiguous():
         xb_row_major = True
@@ -783,6 +831,21 @@ def torch_replacement_knn_gpu(
     args.vectorsRowMajor = xb_row_major
     args.vectorType = xb_type
     args.numVectors = nb
+    if column_bias is not None:
+        if not isinstance(column_bias, torch.Tensor):
+            raise TypeError("column_bias must be a tensor for tensor inputs")
+        if (
+            column_bias.shape != (nb,)
+            or column_bias.dtype != torch.float32
+            or column_bias.device != xb.device
+            or not column_bias.is_contiguous()
+        ):
+            raise ValueError(
+                "column_bias must be contiguous float32 "
+                "on the database device, "
+                "shape (nb,)"
+            )
+        args.vectorNorms = swig_ptr_from_FloatTensor(column_bias)
     args.queries = xq_ptr
     args.queriesRowMajor = xq_row_major
     args.queryType = xq_type

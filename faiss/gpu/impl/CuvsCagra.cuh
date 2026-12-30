@@ -23,10 +23,12 @@
 
 #pragma once
 
+#include <faiss/gpu/Dataset.h>
 #include <faiss/gpu/GpuIndicesOptions.h>
 #include <faiss/gpu/GpuResources.h>
 #include <cstddef>
 #include <faiss/gpu/utils/Tensor.cuh>
+#include <memory>
 #include <optional>
 
 #include <faiss/MetricType.h>
@@ -34,6 +36,12 @@
 
 #include <cuvs/neighbors/cagra.hpp>
 #include <cuvs/neighbors/ivf_pq.hpp>
+#include <raft/core/device_mdarray.hpp>
+
+#ifdef USE_AMD_ROCM
+#include <raft/core/device_resources.hpp>
+#include <vector>
+#endif
 
 namespace faiss {
 
@@ -51,6 +59,48 @@ enum class cagra_hash_mode { HASH = 0, SMALL = 1, AUTO = 100 };
 
 namespace gpu {
 
+#ifdef USE_AMD_ROCM
+// hipVS has the older cuVS CAGRA API: cagra::index with a member
+// update_dataset, in place of device_padded_index.
+template <typename T>
+using CuvsCagraIndex = cuvs::neighbors::cagra::index<T, uint32_t>;
+
+/// hipVS builds only from dense rows. The caller attaches the vectors with
+/// updateDataset.
+template <typename T>
+std::shared_ptr<CuvsCagraIndex<T>> buildCagraGraph(
+        const raft::device_resources& res,
+        cuvs::neighbors::cagra::index_params params,
+        const Dataset& dataset) {
+    params.attach_dataset_on_build = false;
+    auto build = [&](auto view) {
+        return std::make_shared<CuvsCagraIndex<T>>(
+                cuvs::neighbors::cagra::build(res, params, view));
+    };
+    const auto n = dataset.getNumRows();
+    const auto dim = dataset.getDim();
+    const auto* data = static_cast<const T*>(dataset.getData());
+    if (dataset.getRowStride() == dim) {
+        return dataset.isDevice()
+                ? build(raft::make_device_matrix_view<const T, int64_t>(
+                          data, n, dim))
+                : build(raft::make_host_matrix_view<const T, int64_t>(
+                          data, n, dim));
+    }
+    std::vector<T> packed(static_cast<size_t>(n) * dim);
+    dataset.copyToHost(packed.data());
+    auto index =
+            build(raft::make_host_matrix_view<const T, int64_t>(
+                    packed.data(), n, dim));
+    // The packed rows are temporary; finish the build before releasing them.
+    res.sync_stream();
+    return index;
+}
+#else
+template <typename T>
+using CuvsCagraIndex = cuvs::neighbors::cagra::device_padded_index<T, uint32_t>;
+#endif
+
 template <typename data_t = float>
 class CuvsCagra {
    public:
@@ -61,7 +111,6 @@ class CuvsCagra {
             idx_t graph_degree,
             faiss::cagra_build_algo graph_build_algo,
             size_t nn_descent_niter,
-            bool store_dataset,
             faiss::MetricType metric,
             float metricArg,
             IndicesOptions indicesOptions,
@@ -77,7 +126,7 @@ class CuvsCagra {
             int dim,
             idx_t n,
             int graph_degree,
-            const data_t* dataset,
+            const Dataset* dataset,
             const idx_t* knn_graph,
             faiss::MetricType metric,
             float metricArg,
@@ -85,7 +134,11 @@ class CuvsCagra {
 
     ~CuvsCagra() = default;
 
-    void train(idx_t n, const data_t* x);
+    void train(const Dataset& dataset);
+
+    void updateDataset(const Dataset& dataset);
+
+    bool isSearchReady() const;
 
     void search(
             Tensor<data_t, 2, true>& queries,
@@ -113,25 +166,19 @@ class CuvsCagra {
 
     std::vector<idx_t> get_knngraph() const;
 
-    const data_t* get_training_dataset() const;
+    const Dataset& getDataset() const;
 
    private:
+    using CuvsIndex = CuvsCagraIndex<data_t>;
     /// Collection of GPU resources that we use
     GpuResources* resources_;
 
-    /// Training dataset
-    const data_t* storage_;
-    int n_;
+    /// Borrowed metadata only; the caller owns the backing allocation.
+    std::optional<Dataset> dataset_;
+    idx_t n_ = 0;
 
     /// Expected dimensionality of the vectors
     const int dim_;
-
-    /// Controls the underlying cuVS index if it should store the dataset in
-    /// device memory. Default set to true for enabling search capabilities on
-    /// the index.
-    /// NB: This is also required to be set to true for deserializing
-    /// an IndexHNSWCagra object.
-    bool store_dataset_ = true;
 
     /// Metric type of the index
     faiss::MetricType metric_;
@@ -155,8 +202,7 @@ class CuvsCagra {
     bool guarantee_connectivity_ = false;
 
     /// Instance of trained cuVS CAGRA index
-    std::shared_ptr<cuvs::neighbors::cagra::index<data_t, uint32_t>> cuvs_index{
-            nullptr};
+    std::shared_ptr<CuvsIndex> cuvs_index{nullptr};
 };
 } // namespace gpu
 } // namespace faiss

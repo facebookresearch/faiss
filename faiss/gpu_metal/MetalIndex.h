@@ -1,6 +1,6 @@
 // @lint-ignore-every LICENSELINT
 /**
- * Copyright (c) Meta Platforms, Inc. and its affiliates.
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
@@ -23,6 +23,10 @@ struct MetalIndexConfig {
     int device = 0;
 
     bool useFloat16CoarseQuantizer = false;
+
+    /// Build the IVF-PQ distance lookup tables in half precision. Halves LUT
+    /// bandwidth during the GPU scan at a small accuracy cost.
+    bool useFloat16 = false;
 
     faiss::gpu::IndicesOptions indicesOptions = faiss::gpu::INDICES_64_BIT;
 

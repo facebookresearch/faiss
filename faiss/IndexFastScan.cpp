@@ -55,7 +55,7 @@ IndexFastScan::IndexFastScan()
 
 void IndexFastScan::reset() {
     codes.resize(0);
-    ntotal = 0;
+    ntotal = ntotal2 = 0;
 }
 
 void IndexFastScan::add(idx_t n, const float* x) {
@@ -114,6 +114,13 @@ size_t IndexFastScan::get_block_stride() const {
 }
 
 size_t IndexFastScan::remove_ids(const IDSelector& sel) {
+    return remove_ids_impl(sel, nullptr, 0);
+}
+
+size_t IndexFastScan::remove_ids_impl(
+        const IDSelector& sel,
+        uint8_t* side_codes,
+        size_t side_code_size) {
     idx_t j = 0;
     std::vector<uint8_t> buffer(code_size);
     std::unique_ptr<CodePacker> packer(get_CodePacker());
@@ -124,6 +131,11 @@ size_t IndexFastScan::remove_ids(const IDSelector& sel) {
             if (i > j) {
                 packer->unpack_1(codes.data(), i, buffer.data());
                 packer->pack_1(buffer.data(), j, codes.data());
+                if (side_code_size > 0) {
+                    memcpy(side_codes + j * side_code_size,
+                           side_codes + i * side_code_size,
+                           side_code_size);
+                }
             }
             j++;
         }
@@ -132,6 +144,13 @@ size_t IndexFastScan::remove_ids(const IDSelector& sel) {
     if (nremove > 0) {
         ntotal = j;
         ntotal2 = roundup(ntotal, bbs);
+        if (size_t(ntotal) < ntotal2) {
+            // add() ORs new codes into these slots rather than replacing them.
+            std::fill(buffer.begin(), buffer.end(), 0);
+            for (size_t i = ntotal; i < ntotal2; i++) {
+                packer->pack_1(buffer.data(), i, codes.data());
+            }
+        }
         codes.resize(ntotal2 / bbs * get_block_stride());
     }
     return nremove;
@@ -154,7 +173,13 @@ void IndexFastScan::merge_from(Index& otherIndex, idx_t /*add_id*/) {
     check_compatible_for_merge(otherIndex);
     IndexFastScan* other = static_cast<IndexFastScan*>(&otherIndex);
     ntotal2 = roundup(ntotal + other->ntotal, bbs);
-    codes.resize(ntotal2 / bbs * get_block_stride());
+    const size_t old_size = codes.size();
+    const size_t new_size = ntotal2 / bbs * get_block_stride();
+    codes.resize(new_size);
+    if (new_size > old_size) {
+        // pack_1 preserves the neighboring nibble, and add() ORs into padding.
+        memset(codes.data() + old_size, 0, new_size - old_size);
+    }
     std::vector<uint8_t> buffer(code_size);
     std::unique_ptr<CodePacker> packer(get_CodePacker());
     std::unique_ptr<CodePacker> other_packer(other->get_CodePacker());
@@ -194,7 +219,7 @@ void estimators_from_tables_generic(
         }
 
         if (nscale) {
-            for (size_t m = 0; m < nscale; m++) {
+            for (int m = 0; m < nscale; m++) {
                 uint64_t c = bsr.read(static_cast<int>(index.nbits));
                 dis += dt[c] * context.pq2x4_scale;
                 dt += index.ksub;
@@ -267,15 +292,16 @@ void IndexFastScan::search(
         float* distances,
         idx_t* labels,
         const SearchParameters* params) const {
-    FAISS_THROW_IF_MSG(params, "search params not supported for this index");
     FAISS_THROW_IF_NOT(k > 0);
+    const IDSelector* sel = params ? params->sel : nullptr;
 
     FastScanDistancePostProcessing empty_context{};
     if (metric_type == METRIC_L2) {
-        search_dispatch_implem<true>(n, x, k, distances, labels, empty_context);
+        search_dispatch_implem<true>(
+                n, x, k, distances, labels, empty_context, sel);
     } else {
         search_dispatch_implem<false>(
-                n, x, k, distances, labels, empty_context);
+                n, x, k, distances, labels, empty_context, sel);
     }
 }
 
@@ -286,7 +312,8 @@ void IndexFastScan::search_dispatch_implem(
         idx_t k,
         float* distances,
         idx_t* labels,
-        const FastScanDistancePostProcessing& context) const {
+        const FastScanDistancePostProcessing& context,
+        const IDSelector* sel) const {
     using Cfloat = typename std::conditional<
             is_max,
             CMax<float, int64_t>,
@@ -317,6 +344,10 @@ void IndexFastScan::search_dispatch_implem(
         FAISS_THROW_MSG("not implemented");
     } else if (implem == 2 || implem == 3 || implem == 4) {
         FAISS_THROW_IF_NOT(orig_codes);
+        FAISS_THROW_IF_MSG(
+                sel,
+                "IDSelector is not supported by implem 2/3/4; leave implem at "
+                "0 so a selector-aware kernel is chosen");
         search_implem_234<Cfloat>(n, x, k, distances, labels, context);
     } else if (impl >= 12 && impl <= 15) {
         FAISS_THROW_IF_NOT(ntotal < INT_MAX);
@@ -328,9 +359,11 @@ void IndexFastScan::search_dispatch_implem(
         // - OpenMP disabled (omp_get_max_threads() = 1)
         if (nt < 2) {
             if (impl == 12 || impl == 13) {
-                search_implem_12<C>(n, x, k, distances, labels, impl, context);
+                search_implem_12<C>(
+                        n, x, k, distances, labels, impl, context, sel);
             } else {
-                search_implem_14<C>(n, x, k, distances, labels, impl, context);
+                search_implem_14<C>(
+                        n, x, k, distances, labels, impl, context, sel);
             }
         } else {
             // explicitly slice over threads
@@ -355,7 +388,8 @@ void IndexFastScan::search_dispatch_implem(
                             dis_i,
                             lab_i,
                             impl,
-                            thread_context);
+                            thread_context,
+                            sel);
                 } else {
                     search_implem_14<C>(
                             i1 - i0,
@@ -364,7 +398,8 @@ void IndexFastScan::search_dispatch_implem(
                             dis_i,
                             lab_i,
                             impl,
-                            thread_context);
+                            thread_context,
+                            sel);
                 }
             }
         }
@@ -440,7 +475,8 @@ void IndexFastScan::search_implem_12(
         float* distances,
         idx_t* labels,
         int impl,
-        const FastScanDistancePostProcessing& context) const {
+        const FastScanDistancePostProcessing& context,
+        const IDSelector* sel) const {
     FAISS_THROW_IF_NOT(bbs == 32);
 
     // handle qbs2 blocking by recursive call
@@ -460,7 +496,8 @@ void IndexFastScan::search_implem_12(
                     distances + i0 * k,
                     labels + i0 * k,
                     impl,
-                    sub_context);
+                    sub_context,
+                    sel);
         }
         return;
     }
@@ -492,7 +529,7 @@ void IndexFastScan::search_implem_12(
     FAISS_THROW_IF_NOT(LUT_nq == n);
 
     auto scanner = make_knn_scanner(
-            C::is_max, n, k, ntotal, distances, labels, nullptr, impl, context);
+            C::is_max, n, k, ntotal, distances, labels, sel, impl, context);
     auto* rh = scanner->handler();
     rh->normalizers = normalizers.get();
     // Note: skip & 2 previously set handler->disable (run kernel,
@@ -525,7 +562,8 @@ void IndexFastScan::search_implem_14(
         float* distances,
         idx_t* labels,
         int impl,
-        const FastScanDistancePostProcessing& context) const {
+        const FastScanDistancePostProcessing& context,
+        const IDSelector* sel) const {
     FAISS_THROW_IF_NOT(bbs % 32 == 0);
 
     // The accumulate loop dispatch table only instantiates certain
@@ -553,7 +591,8 @@ void IndexFastScan::search_implem_14(
                     distances + i0 * k,
                     labels + i0 * k,
                     impl,
-                    sub_context);
+                    sub_context,
+                    sel);
         }
         return;
     }
@@ -577,7 +616,7 @@ void IndexFastScan::search_implem_14(
             LUT.get());
 
     auto scanner = make_knn_scanner(
-            C::is_max, n, k, ntotal, distances, labels, nullptr, impl, context);
+            C::is_max, n, k, ntotal, distances, labels, sel, impl, context);
     auto* rh = scanner->handler();
     rh->normalizers = normalizers.get();
     // Note: skip & 2 previously set handler->disable (run kernel,
@@ -606,7 +645,8 @@ template void IndexFastScan::search_dispatch_implem<true>(
         idx_t k,
         float* distances,
         idx_t* labels,
-        const FastScanDistancePostProcessing& context) const;
+        const FastScanDistancePostProcessing& context,
+        const IDSelector* sel) const;
 
 template void IndexFastScan::search_dispatch_implem<false>(
         idx_t n,
@@ -614,7 +654,8 @@ template void IndexFastScan::search_dispatch_implem<false>(
         idx_t k,
         float* distances,
         idx_t* labels,
-        const FastScanDistancePostProcessing& context) const;
+        const FastScanDistancePostProcessing& context,
+        const IDSelector* sel) const;
 
 void IndexFastScan::reconstruct(idx_t key, float* recons) const {
     FAISS_THROW_IF_NOT_FMT(

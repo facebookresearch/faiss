@@ -32,6 +32,7 @@ void IVFINT_RUN(
         const int k,
         METRIC_TYPE metric,
         const bool useResidual,
+        const bool tieBreak,
         Tensor<float, 3, true>& residualBase,
         GpuScalarQuantizer* scalarQ,
         Tensor<float, 2, true>& outDistances,
@@ -49,6 +50,7 @@ void IVFINT_CODECS(
         const int k,
         METRIC_TYPE metric,
         const bool useResidual,
+        const bool tieBreak,
         Tensor<float, 3, true>& residualBase,
         GpuScalarQuantizer* scalarQ,
         Tensor<float, 2, true>& outDistances,
@@ -67,12 +69,38 @@ void IVFINT_CODECS(
              k,
              metric,
              useResidual,
+             tieBreak,
              residualBase,
              scalarQ,
              outDistances,
              outIndices,
              res);
     };
+
+    const auto run_codec = [&](auto codec) {
+        call_ivfint_run(
+                IVFINT_RUN<
+                        decltype(codec),
+                        METRIC_TYPE,
+                        THREADS,
+                        NUM_WARP_Q,
+                        NUM_THREAD_Q>,
+                codec);
+    };
+
+    // QT_8bit, QT_6bit and QT_4bit stage their per-dimension parameters in
+    // shared memory only for k <= 512. For k > 512 the k-selection buffers fill
+    // the default 48 KiB limit.
+    constexpr bool kAllowSmem = NUM_WARP_Q <= 512;
+    // The k-selection buffers use (THREADS / warp size) * NUM_WARP_Q entries
+    // of float and idx_t. A warp size of 32 gives the largest buffers.
+    static_assert(
+            !kAllowSmem ||
+                    kSQSmemMaxDim * 2 * sizeof(float) +
+                                    (THREADS / 32) * NUM_WARP_Q *
+                                            (sizeof(float) + sizeof(idx_t)) <=
+                            48 * 1024,
+            "kSQSmemMaxDim exceeds the default 48 KiB shared memory limit");
 
     if (!scalarQ) {
         using CodecT = CodecFloat;
@@ -87,22 +115,11 @@ void IVFINT_CODECS(
                 codec);
     } else {
         switch (scalarQ->qtype) {
-            case ScalarQuantizer::QuantizerType::QT_8bit: {
-                using CodecT =
-                        Codec<ScalarQuantizer::QuantizerType::QT_8bit, 1>;
-                CodecT codec(
-                        scalarQ->code_size,
-                        scalarQ->gpuTrained.data(),
-                        scalarQ->gpuTrained.data() + dim);
-                call_ivfint_run(
-                        IVFINT_RUN<
-                                CodecT,
-                                METRIC_TYPE,
-                                THREADS,
-                                NUM_WARP_Q,
-                                NUM_THREAD_Q>,
-                        codec);
-            } break;
+            case ScalarQuantizer::QuantizerType::QT_8bit:
+                callPerDimCodec<
+                        ScalarQuantizer::QuantizerType::QT_8bit,
+                        kAllowSmem>(scalarQ, dim, run_codec);
+                break;
             case ScalarQuantizer::QuantizerType::QT_8bit_uniform: {
                 using CodecT =
                         Codec<ScalarQuantizer::QuantizerType::QT_8bit_uniform,
@@ -148,38 +165,16 @@ void IVFINT_CODECS(
                                 NUM_THREAD_Q>,
                         codec);
             } break;
-            case ScalarQuantizer::QuantizerType::QT_6bit: {
-                using CodecT =
-                        Codec<ScalarQuantizer::QuantizerType::QT_6bit, 1>;
-                Codec<ScalarQuantizer::QuantizerType::QT_6bit, 1> codec(
-                        scalarQ->code_size,
-                        scalarQ->gpuTrained.data(),
-                        scalarQ->gpuTrained.data() + dim);
-                call_ivfint_run(
-                        IVFINT_RUN<
-                                CodecT,
-                                METRIC_TYPE,
-                                THREADS,
-                                NUM_WARP_Q,
-                                NUM_THREAD_Q>,
-                        codec);
-            } break;
-            case ScalarQuantizer::QuantizerType::QT_4bit: {
-                using CodecT =
-                        Codec<ScalarQuantizer::QuantizerType::QT_4bit, 1>;
-                Codec<ScalarQuantizer::QuantizerType::QT_4bit, 1> codec(
-                        scalarQ->code_size,
-                        scalarQ->gpuTrained.data(),
-                        scalarQ->gpuTrained.data() + dim);
-                call_ivfint_run(
-                        IVFINT_RUN<
-                                CodecT,
-                                METRIC_TYPE,
-                                THREADS,
-                                NUM_WARP_Q,
-                                NUM_THREAD_Q>,
-                        codec);
-            } break;
+            case ScalarQuantizer::QuantizerType::QT_6bit:
+                callPerDimCodec<
+                        ScalarQuantizer::QuantizerType::QT_6bit,
+                        kAllowSmem>(scalarQ, dim, run_codec);
+                break;
+            case ScalarQuantizer::QuantizerType::QT_4bit:
+                callPerDimCodec<
+                        ScalarQuantizer::QuantizerType::QT_4bit,
+                        kAllowSmem>(scalarQ, dim, run_codec);
+                break;
             case ScalarQuantizer::QuantizerType::QT_4bit_uniform: {
                 using CodecT =
                         Codec<ScalarQuantizer::QuantizerType::QT_4bit_uniform,
@@ -214,6 +209,7 @@ void ivfInterleavedScanImpl(
         const int k,
         faiss::MetricType metric_name,
         const bool useResidual,
+        const bool tieBreak,
         Tensor<float, 3, true>& residualBase,
         GpuScalarQuantizer* scalarQ,
         Tensor<float, 2, true>& outDistances,
@@ -231,6 +227,7 @@ void ivfInterleavedScanImpl(
              k,
              metric,
              useResidual,
+             tieBreak,
              residualBase,
              scalarQ,
              outDistances,

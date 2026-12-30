@@ -246,13 +246,10 @@ void runIVFFlatScanTile(
         HANDLE_METRICS;
     } else {
         switch (scalarQ->qtype) {
-            case ScalarQuantizer::QuantizerType::QT_8bit: {
-                Codec<ScalarQuantizer::QuantizerType::QT_8bit, 1> codec(
-                        scalarQ->code_size,
-                        scalarQ->gpuTrained.data(),
-                        scalarQ->gpuTrained.data() + dim);
-                HANDLE_METRICS;
-            } break;
+            case ScalarQuantizer::QuantizerType::QT_8bit:
+                callPerDimCodec<ScalarQuantizer::QuantizerType::QT_8bit>(
+                        scalarQ, dim, [&](auto codec) { HANDLE_METRICS; });
+                break;
             case ScalarQuantizer::QuantizerType::QT_8bit_uniform: {
                 Codec<ScalarQuantizer::QuantizerType::QT_8bit_uniform, 1> codec(
                         scalarQ->code_size,
@@ -270,13 +267,10 @@ void runIVFFlatScanTile(
                         scalarQ->code_size);
                 HANDLE_METRICS;
             } break;
-            case ScalarQuantizer::QuantizerType::QT_4bit: {
-                Codec<ScalarQuantizer::QuantizerType::QT_4bit, 1> codec(
-                        scalarQ->code_size,
-                        scalarQ->gpuTrained.data(),
-                        scalarQ->gpuTrained.data() + dim);
-                HANDLE_METRICS;
-            } break;
+            case ScalarQuantizer::QuantizerType::QT_4bit:
+                callPerDimCodec<ScalarQuantizer::QuantizerType::QT_4bit>(
+                        scalarQ, dim, [&](auto codec) { HANDLE_METRICS; });
+                break;
             case ScalarQuantizer::QuantizerType::QT_4bit_uniform: {
                 Codec<ScalarQuantizer::QuantizerType::QT_4bit_uniform, 1> codec(
                         scalarQ->code_size,

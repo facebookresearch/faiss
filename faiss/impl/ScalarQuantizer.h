@@ -32,6 +32,9 @@ struct ScalarQuantizer : Quantizer {
         QT_fp16,
         QT_8bit_direct, ///< fast indexing of uint8s
         QT_6bit,        ///< 6 bits per component
+        /// The AVX512_SPR (d % 16 == 0) and ARM_SVE_BF16 distance computers
+        /// round the query to bf16, so their distances differ slightly from
+        /// those of the other SIMD levels. FAISS_SIMD_LEVEL pins the level.
         QT_bf16,
         QT_8bit_direct_signed, ///< fast indexing of signed int8s ranging from
                                ///< [-128 to 127]
@@ -133,12 +136,7 @@ struct ScalarQuantizer : Quantizer {
                 float& dis0,
                 float& dis1,
                 float& dis2,
-                float& dis3) const {
-            dis0 = query_to_code(code_0);
-            dis1 = query_to_code(code_1);
-            dis2 = query_to_code(code_2);
-            dis3 = query_to_code(code_3);
-        }
+                float& dis3) const;
 
         float distance_to_code(const uint8_t* code) final {
             return query_to_code(code);

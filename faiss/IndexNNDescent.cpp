@@ -12,71 +12,34 @@
 #include <atomic>
 #include <cinttypes>
 #include <cstdio>
-#include <cstdlib>
-
-#ifdef __SSE__
-#endif
+#include <memory>
 
 #include <faiss/IndexFlat.h>
+#include <faiss/IndexPreTransform.h>
 #include <faiss/impl/AuxIndexStructures.h>
+#include <faiss/impl/DistanceComputer.h>
 #include <faiss/impl/FaissAssert.h>
+#include <faiss/impl/NSG.h>
 #include <faiss/impl/VisitedTable.h>
 
-extern "C" {
-
-/* declare BLAS functions, see http://www.netlib.org/clapack/cblas/ */
-
-int sgemm_(
-        const char* transa,
-        const char* transb,
-        FINTEGER* m,
-        FINTEGER* n,
-        FINTEGER* k,
-        const float* alpha,
-        const float* a,
-        FINTEGER* lda,
-        const float* b,
-        FINTEGER* ldb,
-        float* beta,
-        float* c,
-        FINTEGER* ldc);
-}
-
 namespace faiss {
-
-using storage_idx_t = NNDescent::storage_idx_t;
-
-/**************************************************************
- * add / search blocks of descriptors
- **************************************************************/
-
-namespace {
-
-DistanceComputer* storage_distance_computer(const Index* storage) {
-    if (is_similarity_metric(storage->metric_type)) {
-        return new NegativeDistanceComputer(storage->get_distance_computer());
-    } else {
-        return storage->get_distance_computer();
-    }
-}
-
-} // namespace
 
 /**************************************************************
  * IndexNNDescent implementation
  **************************************************************/
 
 IndexNNDescent::IndexNNDescent(int d_in, int K, MetricType metric)
-        : Index(d_in, metric),
-          nndescent(d_in, K),
-          own_fields(false),
-          storage(nullptr) {}
+        : Index(d_in, metric) {
+    nndescent.K = K;
+    nndescent.d = d_in;
+    nndescent.max_rounds = 10;
+    nndescent.seed = 2021;
+}
 
 IndexNNDescent::IndexNNDescent(Index* storage_in, int K)
-        : Index(storage_in->d, storage_in->metric_type),
-          nndescent(storage_in->d, K),
-          own_fields(false),
-          storage(storage_in) {}
+        : IndexNNDescent(storage_in->d, K, storage_in->metric_type) {
+    storage = storage_in;
+}
 
 IndexNNDescent::~IndexNNDescent() {
     if (own_fields) {
@@ -126,7 +89,7 @@ void IndexNNDescent::search(
             std::unique_ptr<VisitedTable> vt;
             try {
                 vt = VisitedTable::create(ntotal);
-                dis.reset(storage_distance_computer(storage));
+                dis.reset(nsg::storage_distance_computer(storage));
             } catch (...) {
                 omp_capture_exception(ex, [&] { interrupt = true; });
             }
@@ -152,7 +115,7 @@ void IndexNNDescent::search(
         InterruptCallback::check();
     }
 
-    if (metric_type == METRIC_INNER_PRODUCT) {
+    if (is_similarity_metric(metric_type)) {
         // we need to revert the negated distances
         for (idx_t i = 0; i < k * n; i++) {
             distances[i] = -distances[i];
@@ -173,11 +136,40 @@ void IndexNNDescent::add(idx_t n, const float* x) {
                 "multiple insertions would lead to re-building the index");
     }
 
+    // IndexPreTransform::reconstruct reverses the transform, but the distances
+    // are those of the transformed vectors
+    const Index* base = storage;
+    while (auto* pt = dynamic_cast<const IndexPreTransform*>(base)) {
+        base = pt->index;
+    }
+
+    // check everything before the storage changes
+    nndescent.check_params();
+    const idx_t new_ntotal = storage->ntotal + n;
+    FAISS_THROW_IF_NOT_FMT(
+            new_ntotal > nndescent.K,
+            "IndexNNDescent: need more than K = %d vectors",
+            nndescent.K);
+    // the search indexes the graph with int
+    FAISS_THROW_IF_NOT_MSG(
+            new_ntotal * nndescent.K < (idx_t(1) << 31),
+            "IndexNNDescent: ntotal * K must be < 2^31");
+
     storage->add(n, x);
     ntotal = storage->ntotal;
-
-    std::unique_ptr<DistanceComputer> dis(storage_distance_computer(storage));
-    nndescent.build(*dis, static_cast<int>(ntotal), verbose);
+    nndescent.reset();
+    DeterministicNNDescent builder = nndescent;
+    builder.verbose = verbose;
+    const bool exact = dynamic_cast<const IndexFlat*>(base) &&
+            (metric_type == METRIC_L2 || metric_type == METRIC_INNER_PRODUCT);
+    if (builder.R == 0 && !exact) {
+        // slower distances: fewer reverse neighbors give the same search recall
+        builder.R = builder.K;
+    }
+    builder.build(*base);
+    // the search needs only the ids
+    nndescent.ids = std::move(builder.ids);
+    nndescent.n = ntotal;
 }
 
 void IndexNNDescent::reset() {

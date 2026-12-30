@@ -16,8 +16,6 @@
 // hamming_computer-generic.h. SIMDLevel::ARM_NEON specializations for the
 // ISA-varying HammingComputer and GenHammingComputer structs live in this file.
 
-#ifdef __aarch64__
-
 #include <arm_neon.h>
 
 #include <cassert>
@@ -192,7 +190,7 @@ struct HammingComputerDefault_tpl<SIMDLevel::ARM_NEON> {
             accu += ::faiss::hamming<256>(a64 + i, b64 + i);
         }
 
-        accu += hamming_popcount_tail(
+        accu += hamming_popcount_tail<SIMDLevel::ARM_NEON>(
                 a64, b64, i, quotient8, a8, b8, remainder8);
         return accu;
     }
@@ -316,7 +314,5 @@ struct GenHammingComputerM8_tpl<SIMDLevel::ARM_NEON> {
 };
 
 } // namespace faiss
-
-#endif
 
 #endif
