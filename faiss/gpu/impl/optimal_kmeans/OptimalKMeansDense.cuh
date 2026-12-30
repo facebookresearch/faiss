@@ -41,7 +41,8 @@ constexpr int ROW4 = 9;                 // 8 data float4 + 1 pad: conflict-free
 constexpr int HALF4 = 32 * ROW4;        // 288 float4 per operand per Q
 constexpr int Q4 = 2 * HALF4;           // 576 float4 = 9216 B per Q
 constexpr int SNAP4 = 8 * THREADS;      // uint4 [8][256]
-constexpr int KEY_BYTES = CTX * NR * 8; // 62208
+constexpr int KEY_STRIDE = NR + 1;      // +1 pad avoids 16-way u64 store bank conflicts
+constexpr int KEY_BYTES = CTX * KEY_STRIDE * 8;
 
 __constant__ unsigned char recovery_order[128] = {
         0,  32, 64,  96,  1,   2,   4,   8,   16,  33,  34,  36,  40,
@@ -303,7 +304,7 @@ __device__ __forceinline__ void body(
     if (t < CTX) {
 #pragma unroll
         for (int s = 0; s < NR; ++s)
-            ckeys[t * NR + s] = pack_key(K::value(c[s]), ids[s * THREADS + t]);
+            ckeys[t * KEY_STRIDE + s] = pack_key(K::value(c[s]), ids[s * THREADS + t]);
     }
     __syncthreads();
 
@@ -318,7 +319,7 @@ __device__ __forceinline__ void body(
         Key best = ~Key(0);
         unsigned l = hi;
         while (true) {
-            best = min(best, ckeys[ternary_index(l, hi ^ l) * NR + lo]);
+            best = min(best, ckeys[ternary_index(l, hi ^ l) * KEY_STRIDE + lo]);
             if (!l)
                 break;
             l = (l - 1) & hi;
@@ -326,7 +327,7 @@ __device__ __forceinline__ void body(
         unsigned match = 0;
         l = hi;
         while (true) {
-            if (ckeys[ternary_index(l, hi ^ l) * NR + lo] == best)
+            if (ckeys[ternary_index(l, hi ^ l) * KEY_STRIDE + lo] == best)
                 match |= 1u << l;
             if (!l)
                 break;
