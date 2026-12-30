@@ -389,7 +389,10 @@ void NSG::sync_prune(
         pool.emplace_back(id, dist);
     }
 
-    std::sort(pool.begin(), pool.end());
+    // The selection below reads the first C candidates, and up to 2 if C < 2
+    size_t n_sorted =
+            std::min(pool.size(), static_cast<size_t>(std::max(C, 2)));
+    std::partial_sort(pool.begin(), pool.begin() + n_sorted, pool.end());
 
     std::vector<Node> result;
 
