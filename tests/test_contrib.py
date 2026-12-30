@@ -281,6 +281,24 @@ class TestRangeEval(unittest.TestCase):
         self.assertEqual(precision, 0.6)
         self.assertEqual(recall, 0.6)
 
+    def test_PR_inner_product(self):
+        index = faiss.IndexFlatIP(2)
+        index.add(np.array([[0, 1], [1, 0], [-1, 0], [0, -1]], "float32"))
+        xq = np.array([[1, 0], [0, 0]], "float32")
+        results = index.range_search(xq, -2.0)
+        lims, _, ids = index.range_search(xq, 0.0)
+        # Scores equal to the threshold must be excluded, including ties.
+        filtered = evaluation.filter_range_results(*results, 0.0, keep_max=True)
+        np.testing.assert_array_equal(filtered[0], lims)
+        np.testing.assert_array_equal(filtered[2], ids)
+
+        thresholds = [0.0, -1.0, 1.0]
+        prec, recall = evaluation.range_PR_multiple_thresholds(
+            lims, ids, *results, thresholds, keep_max=True
+        )
+        np.testing.assert_allclose(prec, [1, 1 / 7, 1])
+        np.testing.assert_allclose(recall, [1, 1, 0])
+
     def test_PR_multiple(self):
         metric = faiss.METRIC_L2
         ds = datasets.SyntheticDataset(32, 1000, 1000, 10)

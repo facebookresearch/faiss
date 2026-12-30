@@ -3,12 +3,14 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-import numpy as np
-import unittest
 import time
-import faiss
-
+import unittest
 from multiprocessing.pool import ThreadPool
+
+import numpy as np
+from faiss.contrib.exhaustive_search import threshold_radius
+
+import faiss
 
 ###############################################################
 # Simple functions to evaluate knn results
@@ -26,14 +28,9 @@ def knn_intersection_measure(I1, I2):
 # Range search results can be compared with Precision-Recall
 
 
-def filter_range_results(lims, D, I, thresh):
-    """select a set of results"""
-    nq = lims.size - 1
-    mask = D < thresh
-    new_lims = np.zeros_like(lims)
-    for i in range(nq):
-        new_lims[i + 1] = new_lims[i] + mask[lims[i] : lims[i + 1]].sum()
-    return new_lims, D[mask], I[mask]
+def filter_range_results(lims, D, I, thresh, keep_max=False):
+    """Keep distances < thresh, or similarities > thresh if keep_max."""
+    return threshold_radius(lims, D, I, thresh, keep_max=keep_max)
 
 
 def range_PR(lims_ref, Iref, lims_new, Inew, mode="overall"):
@@ -157,10 +154,14 @@ def range_PR_multiple_thresholds(
     thresholds,
     mode="overall",
     do_sort="ref,new",
+    keep_max=False,
 ):
     """compute precision-recall values for range search results
     for several thresholds on the "new" results.
-    This is to plot PR curves
+    By default keep distances below each threshold. For similarity
+    scores (e.g. inner product), set keep_max=True to keep scores strictly
+    above each threshold. If "new" is omitted from do_sort, scores must
+    be in ascending order within each query in either mode.
     """
     # ref should be sorted by ids
     if "ref" in do_sort:
@@ -193,9 +194,11 @@ def range_PR_multiple_thresholds(
             # the rest remains at 0
             return
 
-        # which offsets we are interested in
-        nres = np.searchsorted(res_dis, thresholds)
-        counts[q, :, 1] = nres
+        # Distances select a prefix, similarities a suffix. Exclude ties.
+        offsets = np.searchsorted(
+            res_dis, thresholds, side="right" if keep_max else "left"
+        )
+        counts[q, :, 1] = res_dis.size - offsets if keep_max else offsets
 
         if gt_ids.size == 0:
             return
@@ -207,7 +210,8 @@ def range_PR_multiple_thresholds(
 
         # focus on threshold points
         n_ok = np.hstack(([0], n_ok))
-        counts[q, :, 2] = n_ok[nres]
+        prefix = n_ok[offsets]
+        counts[q, :, 2] = n_ok[-1] - prefix if keep_max else prefix
 
     pool = ThreadPool(20)
     pool.map(compute_PR_for, range(nq))
