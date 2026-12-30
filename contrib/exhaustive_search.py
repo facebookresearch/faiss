@@ -223,12 +223,19 @@ def threshold_radius_nres(nres, dis, ids, thresh, keep_max=False):
         mask = dis > thresh
     else:
         mask = dis < thresh
+    nres = np.asarray(nres)
     new_nres = np.zeros_like(nres)
-    o = 0
-    for i, nr in enumerate(nres):
-        nr = int(nr)  # avoid issues with int64 + uint64
-        new_nres[i] = mask[o : o + nr].sum()
-        o += nr
+    # reduceat counts one item at repeated starts, so skip empty queries.
+    nonempty = nres > 0
+    sizes = nres[nonempty].astype(np.intp, copy=False)
+    if sizes.size:
+        ends = sizes.cumsum()
+        # reduceat casts the entire mask. Size the accumulator for the
+        # largest query instead of promoting every entry to int64.
+        dtype = np.min_scalar_type(sizes.max())
+        new_nres[nonempty] = np.add.reduceat(
+            mask[: ends[-1]], ends - sizes, dtype=dtype
+        )
     return new_nres, dis[mask], ids[mask]
 
 
