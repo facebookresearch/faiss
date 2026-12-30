@@ -5,9 +5,16 @@
 
 import subprocess
 import sys
+import unittest
 from pathlib import Path
 
-import pytest
+# Conda discovers this module with unittest in environments without pytest.
+try:
+    import pytest
+except ModuleNotFoundError as exc:
+    if exc.name != "pytest":
+        raise
+    raise unittest.SkipTest("The SWIG leak check requires pytest") from exc
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNNER = ROOT / ".github/actions/build_cmake/run_pytest.py"
