@@ -37,13 +37,10 @@ struct IndexNSG : Index {
 
     /// indicate how to build a knn graph
     /// - 0: build NSG with brute force search
-    /// - 1: build NSG with NNDescent
+    /// - 1: build NSG with NNDescent (default with storage)
     char build_type = 0;
 
-    /// parameters for nndescent
-    int nndescent_S = 10;
-    int nndescent_R = 100;
-    int nndescent_L; // set to GK + 50
+    /// maximum rounds of NNDescent
     int nndescent_iter = 10;
 
     explicit IndexNSG(int d = 0, int R = 32, MetricType metric = METRIC_L2);

@@ -7,7 +7,9 @@
 
 #include <faiss/IndexIVFPQFastScan.h>
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
 #include <cstdio>
 
 #include <memory>
@@ -17,7 +19,6 @@
 #include <faiss/impl/ResultHandler.h>
 #include <faiss/impl/simdlib/simdlib_dispatch.h>
 #include <faiss/utils/distances_dispatch.h>
-#include <faiss/utils/extra_distances.h>
 
 #include <faiss/invlists/BlockInvertedLists.h>
 
@@ -324,9 +325,15 @@ struct IVFPQFastScanScanner : InvertedListScanner {
     const IndexIVFPQFastScan& index;
     AlignedTable<uint8_t> dis_tables;
     AlignedTable<uint16_t> biases;
-    std::vector<float> residual;
     std::array<float, 2> normalizers{};
     const float* xi = nullptr;
+    // Except with L2 residuals, the tables do not depend on the list. Then
+    // set_list computes them for the first list of a query, and for the
+    // next lists only adds the coarse distance to the bias.
+    bool tables_valid = false;
+    float bias_without_list = 0;
+    // false when the uint16 sums of the FastScan kernel can wrap
+    bool sums_fit_uint16 = true;
 
     IVFPQFastScanScanner(
             const IndexIVFPQFastScan& index_in,
@@ -334,15 +341,15 @@ struct IVFPQFastScanScanner : InvertedListScanner {
             const IDSelector* sel_in)
             : InvertedListScanner(store_pairs_in, sel_in), index(index_in) {
         this->keep_max = is_similarity_metric(index_in.metric_type);
-        residual.resize(index_in.d);
+        this->code_size = index_in.code_size;
     }
 
     void set_query(const float* query) override {
         this->xi = query;
+        tables_valid = false;
     }
 
-    void set_list(idx_t list_no_in, float coarse_dis_in) override {
-        this->list_no = list_no_in;
+    void compute_tables(idx_t list_no_in, float coarse_dis_in) {
         IndexIVFFastScan::CoarseQuantized cq{
                 .nprobe = 1,           // 1 due to explicitly passing in list_no
                 .dis = &coarse_dis_in, // dis from query to list_no centroid.
@@ -351,40 +358,104 @@ struct IVFPQFastScanScanner : InvertedListScanner {
         FastScanDistancePostProcessing empty_context{};
         index.compute_LUT_uint8(
                 1, xi, cq, dis_tables, biases, &normalizers[0], empty_context);
-        // used in distance_to_code
-        index.quantizer->compute_residual(
-                this->xi, residual.data(), this->list_no);
+        // The scale of the tables keeps this bound below 2^16 only for
+        // M < 131070.
+        const uint8_t* lut = dis_tables.get();
+        uint32_t max_sum = 0;
+        for (size_t m = 0; m < index.M2; m++) {
+            max_sum += *std::max_element(lut + m * 16, lut + (m + 1) * 16);
+        }
+        sums_fit_uint16 = max_sum <= UINT16_MAX;
     }
 
+    void set_list(idx_t list_no_in, float coarse_dis_in) override {
+        this->list_no = list_no_in;
+        if (index.lookup_table_is_3d()) {
+            compute_tables(list_no_in, coarse_dis_in);
+            return;
+        }
+        // With a coarse distance of 0, the uint8 tables, the scale and the
+        // uint16 bias (0) are those of every list, and normalizers[1] is the
+        // sum that quantize_LUT_and_bias adds the coarse distance to.
+        if (!tables_valid) {
+            compute_tables(list_no_in, 0);
+            bias_without_list = normalizers[1];
+            tables_valid = true;
+        }
+        normalizers[1] = index.by_residual ? bias_without_list + coarse_dis_in
+                                           : bias_without_list;
+    }
+
+    // distance from the sum of the uint8 table entries of a code
+    float to_distance(uint32_t sum) const {
+        const float bias = biases.get() ? biases[0] : 0;
+        // as in the search result handlers: a scale of 0 means that all the
+        // tables are 0
+        const float one_a = normalizers[0] != 0 ? 1 / normalizers[0] : 0;
+        return normalizers[1] + (sum + bias) * one_a;
+    }
+
+    // A flat code, with the uint8 tables of search. The result is the
+    // distances_to_codes result for the code.
     float distance_to_code(const uint8_t* code) const override {
-        // directly use the PQ tables to compute the distance
-        const ProductQuantizer& pq = index.pq;
-        // when by_residual, codes are residuals so compare against query
-        // residual; otherwise codes are raw vectors so compare against raw
-        // query
-        const float* x = index.by_residual ? residual.data() : this->xi;
-        float accu = 0;
-        // implemented for all vector distances, although only L2 and IP are
-        // supported by FastScan
-        with_VectorDistance(pq.dsub, index.metric_type, 0.0, [&](auto vd) {
-            int m;
-            for (m = 0; m + 1 < pq.M; m += 2) {
-                const float* cent;
-                uint8_t c = *code++;
-                cent = pq.get_centroids(m, c & 15);
-                accu += vd(cent, x);
-                x += pq.dsub;
-                cent = pq.get_centroids(m + 1, c >> 4);
-                accu += vd(cent, x);
-                x += pq.dsub;
+        const uint8_t* lut = dis_tables.get();
+        uint32_t sum = 0;
+        // as the kernel, over the M2 = M rounded up to even tables
+        for (size_t m = 0; m < index.M2; m += 2, code++) {
+            sum += lut[m * 16 + (*code & 15)] +
+                    lut[(m + 1) * 16 + (*code >> 4)];
+        }
+        return to_distance(sum);
+    }
+
+    // n flat codes, packed in blocks of 32 for the FastScan kernel. The
+    // buffers belong to the call, so concurrent calls do not share them.
+    void distances_to_codes(size_t n, const uint8_t* codes, float* distances)
+            const override {
+        if (n == 0) {
+            return;
+        }
+        if (!sums_fit_uint16) {
+            for (size_t i = 0; i < n; i++) {
+                distances[i] = distance_to_code(codes + i * code_size);
             }
-            if (m < pq.M) { // leftover
-                uint8_t c = *code++;
-                const float* cent = pq.get_centroids(m, c & 15);
-                accu += vd(cent, x);
+            return;
+        }
+        constexpr size_t kStackBytes = 8192;
+        constexpr size_t kMaxChunk = 64;
+        alignas(64) uint8_t stack_codes[kStackBytes];
+        alignas(64) uint16_t accu[kMaxChunk];
+        const size_t block_bytes = 32 * index.M2 / 2;
+        size_t chunk = std::min(kMaxChunk, kStackBytes / block_bytes * 32);
+        uint8_t* packed_codes = stack_codes;
+        AlignedTable<uint8_t> heap_codes;
+        if (chunk == 0) {
+            chunk = 32;
+            heap_codes.resize(block_bytes);
+            packed_codes = heap_codes.get();
+        }
+        for (size_t i0 = 0; i0 < n; i0 += chunk) {
+            const size_t n1 = std::min(chunk, n - i0);
+            const size_t nb = roundup(n1, 32);
+            pq4_pack_codes(
+                    codes + i0 * code_size,
+                    n1,
+                    index.M,
+                    nb,
+                    32,
+                    index.M2,
+                    packed_codes);
+            accumulate_to_mem(
+                    1,
+                    nb,
+                    static_cast<int>(index.M2),
+                    packed_codes,
+                    dis_tables.get(),
+                    accu);
+            for (size_t i = 0; i < n1; i++) {
+                distances[i0 + i] = to_distance(accu[i]);
             }
-        });
-        return accu;
+        }
     }
 
     // Based on IVFFastScan search_implem_10, since it also deals with 1 query

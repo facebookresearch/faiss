@@ -155,7 +155,8 @@ struct IndexFastScan : Index {
             idx_t k,
             float* distances,
             idx_t* labels,
-            const FastScanDistancePostProcessing& context) const;
+            const FastScanDistancePostProcessing& context,
+            const IDSelector* sel = nullptr) const;
 
     template <class Cfloat>
     void search_implem_234(
@@ -174,7 +175,8 @@ struct IndexFastScan : Index {
             float* distances,
             idx_t* labels,
             int impl,
-            const FastScanDistancePostProcessing& context) const;
+            const FastScanDistancePostProcessing& context,
+            const IDSelector* sel = nullptr) const;
 
     template <class C>
     void search_implem_14(
@@ -184,7 +186,8 @@ struct IndexFastScan : Index {
             float* distances,
             idx_t* labels,
             int impl,
-            const FastScanDistancePostProcessing& context) const;
+            const FastScanDistancePostProcessing& context,
+            const IDSelector* sel = nullptr) const;
 
     /** Reconstruct a vector from its code
      *
@@ -248,6 +251,14 @@ struct IndexFastScan : Index {
      * Must be implemented by all derived classes.
      */
     virtual size_t fast_scan_code_size() const = 0;
+
+   protected:
+    // Move a fixed-size side code along with each packed code. Pass a size of
+    // zero if there are no side codes.
+    size_t remove_ids_impl(
+            const IDSelector& sel,
+            uint8_t* side_codes,
+            size_t side_code_size);
 };
 
 struct FastScanStats {

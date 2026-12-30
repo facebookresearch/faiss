@@ -5,17 +5,95 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#ifdef COMPILE_SIMD_ARM_NEON
-
 #define THE_LEVEL_TO_DISPATCH SIMDLevel::ARM_NEON
 #include <faiss/impl/fast_scan/dispatching.h>        // IWYU pragma: keep
 #include <faiss/impl/fast_scan/rabitq_dispatching.h> // IWYU pragma: keep
 
 #include <faiss/impl/fast_scan/decompose_qbs.h>
+#include <faiss/impl/fast_scan/kernels_simd256.h>
+
+#include <arm_neon.h>
+#include <cstdint>
 
 namespace faiss {
 
 using namespace simd_result_handlers;
+
+namespace {
+
+/* Transpose the 16x16 byte matrix r[0..15]: after the call, byte i of r[j] is
+ * byte j of r[i] on input. */
+inline void transpose_16x16_u8(uint8x16_t* r) {
+    uint8x16_t t[16];
+    for (int i = 0; i < 8; i++) {
+        t[2 * i] = vzip1q_u8(r[2 * i], r[2 * i + 1]);
+        t[2 * i + 1] = vzip2q_u8(r[2 * i], r[2 * i + 1]);
+    }
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 2; j++) {
+            const uint16x8_t a = vreinterpretq_u16_u8(t[4 * i + j]);
+            const uint16x8_t b = vreinterpretq_u16_u8(t[4 * i + j + 2]);
+            r[4 * i + 2 * j] = vreinterpretq_u8_u16(vzip1q_u16(a, b));
+            r[4 * i + 2 * j + 1] = vreinterpretq_u8_u16(vzip2q_u16(a, b));
+        }
+    }
+    for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 4; j++) {
+            const uint32x4_t a = vreinterpretq_u32_u8(r[8 * i + j]);
+            const uint32x4_t b = vreinterpretq_u32_u8(r[8 * i + j + 4]);
+            t[8 * i + 2 * j] = vreinterpretq_u8_u32(vzip1q_u32(a, b));
+            t[8 * i + 2 * j + 1] = vreinterpretq_u8_u32(vzip2q_u32(a, b));
+        }
+    }
+    for (int j = 0; j < 8; j++) {
+        const uint64x2_t a = vreinterpretq_u64_u8(t[j]);
+        const uint64x2_t b = vreinterpretq_u64_u8(t[j + 8]);
+        r[2 * j] = vreinterpretq_u8_u64(vzip1q_u64(a, b));
+        r[2 * j + 1] = vreinterpretq_u8_u64(vzip2q_u64(a, b));
+    }
+}
+
+} // namespace
+
+/* Same layout as the AVX2 version, with 16 columns at once. */
+template <>
+size_t pq4_pack_codes_columns<SIMDLevel::ARM_NEON>(
+        const uint8_t* codes,
+        size_t ntotal,
+        size_t nb,
+        size_t bbs,
+        size_t ncol,
+        size_t code_stride,
+        uint8_t* blocks) {
+    constexpr int perm0[16] = {
+            0, 8, 1, 9, 2, 10, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15};
+    const size_t ncol32 = ncol / 32 * 32;
+    const uint8x16_t lo = vdupq_n_u8(0x0f);
+    for (size_t row0 = 0; row0 < nb; row0 += 32) {
+        uint8_t* block = blocks + row0 / bbs * bbs * ncol + row0 % bbs;
+        for (size_t col = 0; col < ncol32; col += 16) {
+            // rows from ntotal on are 0
+            auto load_row = [&](size_t r) {
+                return r < ntotal ? vld1q_u8(codes + r * code_stride + col)
+                                  : vdupq_n_u8(0);
+            };
+            uint8x16_t L[16], H[16];
+            for (int p = 0; p < 16; p++) {
+                const uint8x16_t x = load_row(row0 + perm0[p]);
+                const uint8x16_t y = load_row(row0 + perm0[p] + 16);
+                L[p] = vbslq_u8(lo, x, vshlq_n_u8(y, 4));
+                H[p] = vbslq_u8(lo, vshrq_n_u8(x, 4), y);
+            }
+            transpose_16x16_u8(L);
+            transpose_16x16_u8(H);
+            for (int c = 0; c < 16; c++) {
+                vst1q_u8(block + (col + c) * bbs, L[c]);
+                vst1q_u8(block + (col + c) * bbs + 16, H[c]);
+            }
+        }
+    }
+    return ncol32;
+}
 
 template <>
 void accumulate_to_mem_impl<SIMDLevel::ARM_NEON>(
@@ -31,90 +109,16 @@ void accumulate_to_mem_impl<SIMDLevel::ARM_NEON>(
             nq, ntotal2, nsq, codes, LUT, handler, scaler, 32 * nsq / 2);
 }
 
-} // namespace faiss
-
-// ARM_SVE: forward to ARM_NEON implementation until a dedicated SVE
-// specialization is written (same pattern as scalar_quantizer/sq-neon.cpp).
-#ifdef COMPILE_SIMD_ARM_SVE
-
-namespace faiss {
-
 template <>
-std::unique_ptr<FastScanCodeScanner> make_fast_scan_scanner_impl<
-        SIMDLevel::ARM_SVE>(
-        bool is_max,
-        int impl,
-        size_t nq,
-        size_t ntotal,
-        int64_t k,
-        float* distances,
-        int64_t* ids,
-        const IDSelector* sel,
-        bool with_id_map) {
-    return make_fast_scan_scanner_impl<SIMDLevel::ARM_NEON>(
-            is_max, impl, nq, ntotal, k, distances, ids, sel, with_id_map);
-}
-
-template <>
-std::unique_ptr<FastScanCodeScanner> make_range_scanner_impl<
-        SIMDLevel::ARM_SVE>(
-        bool is_max,
-        RangeSearchResult& rres,
-        float radius,
-        size_t ntotal,
-        const IDSelector* sel) {
-    return make_range_scanner_impl<SIMDLevel::ARM_NEON>(
-            is_max, rres, radius, ntotal, sel);
-}
-
-template <>
-std::unique_ptr<FastScanCodeScanner> make_partial_range_scanner_impl<
-        SIMDLevel::ARM_SVE>(
-        bool is_max,
-        RangeSearchPartialResult& pres,
-        float radius,
-        size_t ntotal,
-        size_t q0,
-        size_t q1,
-        const IDSelector* sel) {
-    return make_partial_range_scanner_impl<SIMDLevel::ARM_NEON>(
-            is_max, pres, radius, ntotal, q0, q1, sel);
-}
-
-template <>
-std::unique_ptr<FastScanCodeScanner> rabitq_make_knn_scanner_impl<
-        SIMDLevel::ARM_SVE>(
-        const IndexRaBitQFastScan* index,
-        bool is_max,
-        size_t nq,
-        int64_t k,
-        float* distances,
-        int64_t* ids,
-        const IDSelector* sel,
-        const FastScanDistancePostProcessing& context,
-        bool is_multi_bit) {
-    return rabitq_make_knn_scanner_impl<SIMDLevel::ARM_NEON>(
-            index, is_max, nq, k, distances, ids, sel, context, is_multi_bit);
-}
-
-template <>
-std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_knn_scanner_impl<
-        SIMDLevel::ARM_SVE>(
-        bool is_max,
-        const IndexIVFRaBitQFastScan* index,
-        size_t nq,
-        size_t k,
-        float* distances,
-        int64_t* ids,
-        const IDSelector* sel,
-        const FastScanDistancePostProcessing* context,
-        bool multi_bit) {
-    return rabitq_ivf_make_knn_scanner_impl<SIMDLevel::ARM_NEON>(
-            is_max, index, nq, k, distances, ids, sel, context, multi_bit);
+void accumulate_hacc_impl<SIMDLevel::ARM_NEON>(
+        int nq,
+        size_t ntotal2,
+        int nsq,
+        const uint8_t* codes,
+        const uint8_t* LUT,
+        int32_t* accu) {
+    accumulate_hacc_simdlib<SIMDLevel::ARM_NEON>(
+            nq, ntotal2, nsq, codes, LUT, accu);
 }
 
 } // namespace faiss
-
-#endif // COMPILE_SIMD_ARM_SVE
-
-#endif // COMPILE_SIMD_ARM_NEON

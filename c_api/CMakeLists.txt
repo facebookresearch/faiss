@@ -29,6 +29,7 @@ set(FAISS_C_SRC
   MetaIndexes_c.cpp
   clone_index_c.cpp
   error_impl.cpp
+  factory_tools_c.cpp
   index_factory_c.cpp
   index_io_c.cpp
   impl/AuxIndexStructures_c.cpp
@@ -77,7 +78,7 @@ endif()
 if(NOT WIN32)
   # Architecture mode to support AVX512 extensions available since Intel(R) Sapphire Rapids.
   # Ref: https://networkbuilders.intel.com/solutionslibrary/intel-avx-512-fp16-instruction-set-for-intel-xeon-processor-based-products-technology-guide
-  target_compile_options(faiss_c_avx512_spr PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-mavx2 -mfma -mf16c -mavx512f -mavx512cd -mavx512vl -mavx512dq -mavx512bw -mavx512vpopcntdq -mpopcnt -mavx512fp16 -mavx512bf16>)
+  target_compile_options(faiss_c_avx512_spr PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-mavx2 -mfma -mf16c -mavx512f -mavx512cd -mavx512vl -mavx512dq -mavx512bw -mavx512vpopcntdq -mavx512bitalg -mpopcnt -mavx512fp16 -mavx512bf16>)
 else()
   target_compile_options(faiss_c_avx512_spr PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/arch:AVX512>)
 endif()
@@ -107,6 +108,13 @@ if(NOT WIN32)
     target_compile_options(faiss_c_sve PRIVATE $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CONFIG:RELEASE>>:-march=armv8-a+sve>)
   endif()
 endif()
+
+# Faiss headers (e.g. impl/FaissException.h) contain OpenMP pragmas, so the
+# C API sources must be compiled with the same OpenMP flags as libfaiss.
+find_package(OpenMP REQUIRED)
+foreach(t faiss_c faiss_c_avx2 faiss_c_avx512 faiss_c_avx512_spr faiss_c_sve)
+  target_link_libraries(${t} PRIVATE OpenMP::OpenMP_CXX)
+endforeach()
 
 function(faiss_install_headers headers p)
   foreach(h ${headers})

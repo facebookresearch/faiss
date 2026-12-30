@@ -204,13 +204,13 @@ typename C::T partition_fuzzy_median3(
         thresh = C::Crev::nextafter(thresh);
         n_eq_1 = q;
     } else {
-        assert(n_eq_1 <= n_eq);
+        assert(static_cast<size_t>(n_eq_1) <= n_eq);
     }
 
     [[maybe_unused]] const int wp =
             compress_array<C>(vals, ids, n, thresh, n_eq_1);
 
-    assert(wp == q);
+    assert(static_cast<size_t>(wp) == q);
     if (q_out) {
         *q_out = q;
     }
@@ -234,18 +234,21 @@ typename C::T partition_fuzzy(
         size_t q_min,
         size_t q_max,
         size_t* q_out) {
-    constexpr bool is_uint16 = std::is_same<typename C::T, uint16_t>::value;
+    constexpr bool is_uint16 = std::is_same_v<typename C::T, uint16_t>;
     if constexpr (is_uint16) {
         if (is_aligned_pointer(vals)) {
-            return with_simd_level_256bit([&]<SIMDLevel SL>() -> typename C::T {
-                if constexpr (SL == SIMDLevel::NONE) {
-                    return partitioning::partition_fuzzy_median3<C>(
-                            vals, ids, n, q_min, q_max, q_out);
-                } else {
-                    return partition_fuzzy_simd<SL, C>(
-                            (uint16_t*)vals, ids, n, q_min, q_max, q_out);
-                }
-            });
+            constexpr int levels = AVAILABLE_SIMD_LEVELS_AVX2_NEON |
+                    (1 << int(SIMDLevel::AVX512_SPR));
+            return with_selected_simd_levels<levels>(
+                    [&]<SIMDLevel SL>() -> typename C::T {
+                        if constexpr (SL == SIMDLevel::NONE) {
+                            return partitioning::partition_fuzzy_median3<C>(
+                                    vals, ids, n, q_min, q_max, q_out);
+                        } else {
+                            return partition_fuzzy_simd<SL, C>(
+                                    vals, ids, n, q_min, q_max, q_out);
+                        }
+                    });
         }
     }
     return partitioning::partition_fuzzy_median3<C>(

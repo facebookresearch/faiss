@@ -9,25 +9,19 @@
 
 #pragma once
 
-#include <vector>
-
 #include <faiss/IndexFlat.h>
-#include <faiss/impl/NNDescent.h>
-#include <faiss/utils/utils.h>
+#include <faiss/impl/DeterministicNNDescent.h>
 
 namespace faiss {
 
-/** The NNDescent index is a normal random-access index with an NNDescent
- * link structure built on top */
-
+/** A random-access index with an NNDescent graph for search.
+ * add() builds the graph. nndescent has the parameters of the build and of the
+ * search; of its graph, it keeps only n, d and ids. If R is 0, add() uses R = K
+ * for storage other than IndexFlat and metrics other than L2 and inner product.
+ */
 struct IndexNNDescent : Index {
-    // internal storage of vectors (32 bits)
-    using storage_idx_t = NNDescent::storage_idx_t;
-
-    /// Faiss results are 64-bit
-
     // the link structure
-    NNDescent nndescent;
+    DeterministicNNDescent nndescent;
 
     // the sequential storage
     bool own_fields = false;
