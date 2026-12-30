@@ -528,6 +528,19 @@ class TestPreassigned(unittest.TestCase):
 
 class TestRangeSearchMaxResults(unittest.TestCase):
 
+    def test_clip_with_empty_queries(self):
+        # The surviving query needs more than one byte for its count.
+        index = faiss.IndexFlatL2(1)
+        index.add(np.zeros((256, 1), dtype="float32"))
+        xq = np.array([[2], [0], [2], [1], [2]], dtype="float32")
+        radius, lims, dis, ids = range_search_max_results(
+            index, [xq], 2.0, min_results=256
+        )
+        self.assertEqual(radius, 1.0)
+        np.testing.assert_array_equal(lims, [0, 0, 256, 256, 256, 256])
+        np.testing.assert_array_equal(dis, 0)
+        np.testing.assert_array_equal(np.sort(ids), np.arange(256))
+
     def do_test(self, metric_type):
         ds = datasets.SyntheticDataset(32, 0, 1000, 200)
         index = faiss.IndexFlat(ds.d, metric_type)
