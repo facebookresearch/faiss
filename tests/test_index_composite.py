@@ -871,7 +871,10 @@ class TestIndependentQuantizer(unittest.TestCase):
         # to be honest, it is not clear which one is better...
         self.assertNotEqual(perf_ref, perf_new)
 
+        # ntotal is read from the IVF index, even if the header is stale
+        index.ntotal = 0
         index2 = faiss.deserialize_index(faiss.serialize_index(index))
+        self.assertEqual(index2.ntotal, ds.nb)
         D2, I2 = index2.search(ds.get_queries(), 10)
 
         np.testing.assert_array_equal(Dnew, D2)

@@ -2500,6 +2500,9 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         indep->index_ivf = dynamic_cast<IndexIVF*>(ivf_idx.get());
         FAISS_THROW_IF_NOT(indep->index_ivf);
         ivf_idx.release();
+        // the header's ntotal is stale if the index was written by a version
+        // where add() did not update it
+        indep->ntotal = indep->index_ivf->ntotal;
         if (indep->vt) {
             FAISS_THROW_IF_NOT_FMT(
                     indep->vt->d_in == indep->d,
