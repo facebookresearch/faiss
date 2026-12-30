@@ -10,6 +10,7 @@
 
 #include <faiss/impl/io_macros.h>
 
+#include <cerrno>
 #include <cinttypes>
 #include <cmath>
 #include <cstdio>
@@ -1327,8 +1328,8 @@ static void validate_HNSW(const HNSW& hnsw) {
 static void read_HNSW(HNSW& hnsw, IOReader* f) {
     READVECTOR(hnsw.assign_probas);
     READVECTOR(hnsw.cum_nneighbor_per_level);
-    READVECTOR(hnsw.levels);
-    READVECTOR(hnsw.offsets);
+    read_vector(hnsw.levels, f);
+    read_vector(hnsw.offsets, f);
     read_vector(hnsw.neighbors, f);
 
     READ1(hnsw.entry_point);
@@ -1448,42 +1449,54 @@ static void read_PiPNN(PiPNN& pipnn, idx_t index_ntotal, IOReader* f) {
             pipnn.next_copy.size() == size_t(pipnn.ntotal));
 }
 
-static void read_NNDescent(NNDescent& nnd, IOReader* f) {
-    READ1(nnd.ntotal);
-    READ1(nnd.d);
+/// see write_removed_nndescent_params()
+static void skip_removed_nndescent_params(IOReader* f) {
+    READ1_DUMMY(int) // S
+    READ1_DUMMY(int) // R
+    READ1_DUMMY(int) // L
+}
+
+static void read_NNDescent(DeterministicNNDescent& nnd, IOReader* f) {
+    int ntotal, d, random_seed;
+    bool has_built;
+    READ1(ntotal);
+    READ1(d);
     READ1(nnd.K);
-    READ1(nnd.S);
-    READ1(nnd.R);
-    READ1(nnd.L);
-    READ1(nnd.iter);
+    skip_removed_nndescent_params(f);
+    READ1(nnd.max_rounds);
     READ1(nnd.search_L);
-    READ1(nnd.random_seed);
-    READ1_BOOL(nnd.has_built);
+    READ1(random_seed);
+    READ1_BOOL(has_built);
 
-    FAISS_THROW_IF_NOT_FMT(
-            nnd.ntotal >= 0, "invalid NNDescent ntotal %d", nnd.ntotal);
+    FAISS_THROW_IF_NOT_FMT(ntotal >= 0, "invalid NNDescent ntotal %d", ntotal);
+    nnd.d = d;
+    nnd.seed = random_seed;
 
-    READVECTOR(nnd.final_graph);
+    READVECTOR(nnd.ids);
+    if (!has_built) {
+        nnd.reset();
+        return;
+    }
+    nnd.n = ntotal;
     // Validate neighbor IDs in the graph
-    if (nnd.has_built && nnd.K > 0 && nnd.ntotal > 0) {
-        const size_t expected_final_graph_size = mul_no_overflow(
-                (size_t)nnd.ntotal, (size_t)nnd.K, "NNDescent final_graph");
+    if (nnd.K > 0 && ntotal > 0) {
+        const size_t expected_size = mul_no_overflow(
+                (size_t)ntotal, (size_t)nnd.K, "NNDescent graph");
         FAISS_THROW_IF_NOT_FMT(
-                nnd.final_graph.size() == expected_final_graph_size,
+                nnd.ids.size() == expected_size,
                 "NNDescent final_graph size %zu != ntotal * K (%d * %d = %zu)",
-                nnd.final_graph.size(),
-                nnd.ntotal,
+                nnd.ids.size(),
+                ntotal,
                 nnd.K,
-                expected_final_graph_size);
-        for (size_t i = 0; i < nnd.final_graph.size(); i++) {
-            int id = nnd.final_graph[i];
+                expected_size);
+        for (size_t i = 0; i < nnd.ids.size(); i++) {
+            const int id = nnd.ids[i];
             FAISS_THROW_IF_NOT_FMT(
-                    id >= -1 && id < nnd.ntotal,
-                    "NNDescent final_graph[%zu] = %d out of range "
-                    "[-1, %d)",
+                    id >= -1 && id < ntotal,
+                    "NNDescent final_graph[%zu] = %d out of range [-1, %d)",
                     i,
                     id,
-                    nnd.ntotal);
+                    ntotal);
         }
     }
 }
@@ -1529,6 +1542,11 @@ static void read_RaBitQuantizer(
             "RaBitQuantizer dimension mismatch: rabitq.d=%zu vs index d=%d",
             rabitq.d,
             expected_d);
+
+    FAISS_THROW_IF_NOT_FMT(
+            rabitq.nb_bits >= 1 && rabitq.nb_bits <= 9,
+            "RaBitQuantizer nb_bits=%zu out of range [1, 9]",
+            rabitq.nb_bits);
 }
 
 static void read_EDENScalarQuantizer(
@@ -2577,7 +2595,7 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         idxmap->index = read_index(f, io_flags);
         FAISS_THROW_IF_NOT_MSG(idxmap->index, "IndexIDMap inner index is null");
         idxmap->own_fields = true;
-        READVECTOR(idxmap->id_map);
+        read_vector(idxmap->id_map, f);
         FAISS_THROW_IF_NOT_FMT(
                 idxmap->id_map.size() == static_cast<size_t>(idxmap->ntotal),
                 "IndexIDMap id_map size (%" PRId64
@@ -2799,9 +2817,7 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         read_index_header(*idxnsg, f);
         READ1(idxnsg->GK);
         READ1(idxnsg->build_type);
-        READ1(idxnsg->nndescent_S);
-        READ1(idxnsg->nndescent_R);
-        READ1(idxnsg->nndescent_L);
+        skip_removed_nndescent_params(f);
         READ1(idxnsg->nndescent_iter);
         read_NSG(idxnsg->nsg, f);
         // Cross-check NSG graph ntotal against index header ntotal
@@ -2833,11 +2849,11 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         read_index_header(*idxnnd, f);
         read_NNDescent(idxnnd->nndescent, f);
         // Cross-check NNDescent ntotal against index header ntotal
-        if (idxnnd->nndescent.has_built) {
+        if (idxnnd->nndescent.n > 0) {
             FAISS_THROW_IF_NOT_FMT(
-                    idxnnd->nndescent.ntotal == idxnnd->ntotal,
-                    "NNDescent ntotal %d != index ntotal %" PRId64,
-                    idxnnd->nndescent.ntotal,
+                    idxnnd->nndescent.n == idxnnd->ntotal,
+                    "NNDescent ntotal %" PRId64 " != index ntotal %" PRId64,
+                    idxnnd->nndescent.n,
                     idxnnd->ntotal);
         }
         idxnnd->storage = read_index(f, io_flags);
@@ -3134,8 +3150,25 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         auto idxq = std::make_unique<IndexRaBitQ>();
         read_index_header(*idxq, f);
         read_RaBitQuantizer(idxq->rabitq, f, idxq->d, false);
+        // Update rabitq to match nb_bits
+        idxq->rabitq.code_size =
+                idxq->rabitq.compute_code_size(idxq->d, idxq->rabitq.nb_bits);
         read_vector(idxq->codes, f);
         READVECTOR(idxq->center);
+        const size_t expected_codes_size = mul_no_overflow(
+                static_cast<size_t>(idxq->ntotal),
+                idxq->rabitq.code_size,
+                "IndexRaBitQ codes");
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->codes.size() == expected_codes_size,
+                "IndexRaBitQ codes size mismatch: got %zu, expected %zu",
+                idxq->codes.size(),
+                expected_codes_size);
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->center.size() == static_cast<size_t>(idxq->d),
+                "IndexRaBitQ center size mismatch: got %zu, expected %d",
+                idxq->center.size(),
+                idxq->d);
         READ1(idxq->qb);
         // qb=0: Not quantized - direct distance computation on given float32s.
         // qb>0 && qb<=8: Scalar-quantized with qb bits of precision.
@@ -3153,8 +3186,25 @@ std::unique_ptr<Index> read_index_up(IOReader* f, int io_flags) {
         read_index_header(*idxq, f);
         read_RaBitQuantizer(
                 idxq->rabitq, f, idxq->d, true); // Reads nb_bits from file
+        // Update rabitq to match nb_bits
+        idxq->rabitq.code_size =
+                idxq->rabitq.compute_code_size(idxq->d, idxq->rabitq.nb_bits);
         read_vector(idxq->codes, f);
         READVECTOR(idxq->center);
+        const size_t expected_codes_size = mul_no_overflow(
+                static_cast<size_t>(idxq->ntotal),
+                idxq->rabitq.code_size,
+                "IndexRaBitQ codes");
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->codes.size() == expected_codes_size,
+                "IndexRaBitQ codes size mismatch: got %zu, expected %zu",
+                idxq->codes.size(),
+                expected_codes_size);
+        FAISS_THROW_IF_NOT_FMT(
+                idxq->center.size() == static_cast<size_t>(idxq->d),
+                "IndexRaBitQ center size mismatch: got %zu, expected %d",
+                idxq->center.size(),
+                idxq->d);
         READ1(idxq->qb);
         // qb=0: Not quantized - direct distance computation on given float32s.
         // qb>0 && qb<=8: Scalar-quantized with qb bits of precision.
@@ -3685,6 +3735,10 @@ static void read_binary_multi_hash_map(
     int id_bits;
     size_t sz;
     READ1(id_bits);
+    FAISS_THROW_IF_NOT_FMT(
+            id_bits >= 0 && id_bits <= 64,
+            "multi hash map: invalid id_bits=%d (must be in [0, 64])",
+            id_bits);
     READ1(sz);
     FAISS_CHECK_DESERIALIZATION_LOOP_LIMIT(sz, "multi hash map sz");
     std::vector<uint8_t> buf;
@@ -3804,7 +3858,7 @@ std::unique_ptr<IndexBinary> read_index_binary_up(IOReader* f, int io_flags) {
         read_index_binary_header(*idxmap, f);
         idxmap->index = read_index_binary(f, io_flags);
         idxmap->own_fields = true;
-        READVECTOR(idxmap->id_map);
+        read_vector(idxmap->id_map, f);
         FAISS_THROW_IF_NOT_FMT(
                 idxmap->id_map.size() == static_cast<size_t>(idxmap->ntotal),
                 "IndexBinaryIDMap id_map size (%" PRId64

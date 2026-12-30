@@ -373,6 +373,65 @@ class TestTorchUtilsKnnGpu(unittest.TestCase):
                         self.assertTrue(torch.equal(I.cpu(), gt_I[6:8]))
                         self.assertLess((D.cpu() - gt_D[6:8]).abs().max(), 1e-4)
 
+        if not use_cuvs:
+            # A complete nonnegative column term can change the nearest vector.
+            query = np.array([[100]], dtype="float32")
+            database = np.array([[100], [200]], dtype="float32")
+            tail = np.full((131073, 1), 100, dtype="float32")
+            tail_bias = np.full(131073, np.inf, dtype="float32")
+            tail_bias[-1] = 40000
+            shifted = np.array([40000, 40008], dtype="float32")
+            cases = ((database, shifted, 1), (database, shifted, 2),
+                     (database, np.array([40000, np.inf], dtype="float32"), 1),
+                     (database, np.array([np.inf, 40008], dtype="float32"), 2),
+                     (database, np.full(2, np.inf, dtype="float32"), 2),
+                     (database, shifted, 2),  # restored after masking
+                     (tail, tail_bias, 2),
+                     (tail, np.full(131073, np.inf, dtype="float32"), 2),
+                     (tail, tail_bias, 2))
+            for vectors, bias, count in cases:
+                scores = np.maximum(
+                    query ** 2 + bias - 2 * query @ vectors.T, 0)
+                order = scores.argsort(axis=1)[:, :count]
+                masked = np.isposinf(bias[order])
+                expected = np.where(
+                    masked, np.finfo("float32").max,
+                    np.take_along_axis(scores, order, axis=1))
+                order = np.where(masked, -1, order)
+                actual = {
+                    "CPU NumPy": faiss.knn(
+                        query, vectors, count, column_bias=bias),
+                    "GPU NumPy": faiss.knn_gpu(
+                        res, query, vectors, count, column_bias=bias),
+                }
+                if len(vectors) == 2:
+                    actual["GPU host shard"] = faiss.knn_gpu_numpy(
+                        res, query, vectors, count, column_bias=bias,
+                        vectorsMemoryLimit=4)
+                qt, bt, ct = (
+                    torch.from_numpy(x) for x in (query, vectors, bias))
+                actual["CPU Torch"] = faiss.knn(qt, bt, count, column_bias=ct)
+                with torch.cuda.stream(s):
+                    distances, labels = faiss.knn_gpu(
+                        res, qt.cuda(), bt.cuda(), count, column_bias=ct.cuda())
+                    actual["GPU Torch"] = distances.cpu(), labels.cpu()
+                for name, (distances, labels) in actual.items():
+                    if isinstance(distances, torch.Tensor):
+                        distances, labels = distances.numpy(), labels.numpy()
+                    context = (
+                        f"{name}, nb={len(vectors)}, k={count}, "
+                        f"masked={masked.sum()}")
+                    np.testing.assert_array_equal(
+                        labels, order, err_msg=context)
+                    np.testing.assert_array_equal(
+                        distances, expected, err_msg=context)
+            with self.assertRaisesRegex(NotImplementedError, "column_bias"):
+                faiss.knn(query, database, 1, metric=faiss.METRIC_INNER_PRODUCT,
+                          column_bias=np.zeros(2, dtype="float32"))
+            with self.assertRaisesRegex(NotImplementedError, "column_bias"):
+                faiss.knn_gpu(res, query, database, 1, use_cuvs=True,
+                              column_bias=np.zeros(2, dtype="float32"))
+
     @unittest.skipUnless(
         "CUVS" in faiss.get_compile_options(), "only if CUVS is compiled in"
     )

@@ -7,6 +7,9 @@ file a public issue. -->
 # Platform
 
 <!-- if the question/problem is not platform-specific, please ignore this -->
+<!-- If available, run print(faiss.get_system_info()) in Python after importing
+faiss. Replace the fields below with the output, fill in the installation
+source and check the devices you used. -->
 
 OS: <!-- e.g. macOS 10.13.3 -->
 

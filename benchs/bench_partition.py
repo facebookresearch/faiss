@@ -18,7 +18,8 @@ def do_partition(n, qin, maxval=65536, seed=123, id_type="int64"):
     # print("seed=", seed)
     rs = np.random.RandomState(seed)
     vals = rs.randint(maxval, size=n).astype("uint16")
-    ids = (rs.permutation(n) + 12345).astype(id_type)
+    ids_orig = (rs.permutation(n) + 12345).astype(id_type)
+    ids = ids_orig.copy()
 
     sp = faiss.swig_ptr
 
@@ -33,6 +34,7 @@ def do_partition(n, qin, maxval=65536, seed=123, id_type="int64"):
     stats.reset()
     for _run in range(nrun):
         faiss.copy_array_to_AlignedTable(vals, tab_a)
+        ids[:] = ids_orig
         t0 = time.time()
         # print("tab a type", tab_a.get())
         if isinstance(qin, int):
@@ -42,7 +44,7 @@ def do_partition(n, qin, maxval=65536, seed=123, id_type="int64"):
             )
         else:
             q_min, q_max = qin
-            q = np.array([-1], dtype="uint64")
+            q = np.array([np.iinfo(np.uint64).max], dtype="uint64")
             faiss.CMax_uint16_partition_fuzzy(
                 tab_a.get(), sp(ids), n, q_min, q_max, sp(q)
             )
@@ -59,7 +61,7 @@ def do_partition(n, qin, maxval=65536, seed=123, id_type="int64"):
 
     print(
         f"times {times.mean():.3f} µs (± {times.std():.4f} µs) nerr={nerr} "
-        f"bisect {stats.bissect_cycles / 1e6:.3f} Mcy "
+        f"bisect {stats.bisect_cycles / 1e6:.3f} Mcy "
         f"compress {stats.compress_cycles / 1e6:.3f} Mcy"
     )
 

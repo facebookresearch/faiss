@@ -51,6 +51,18 @@ void get_matrix_column(
 
 } // anonymous namespace
 
+template <>
+size_t pq4_pack_codes_columns<SIMDLevel::NONE>(
+        const uint8_t*,
+        size_t,
+        size_t,
+        size_t,
+        size_t,
+        size_t,
+        uint8_t*) {
+    return 0;
+}
+
 void pq4_pack_codes(
         const uint8_t* codes,
         size_t ntotal,
@@ -78,7 +90,28 @@ void pq4_pack_codes(
     if (nb == 0) {
         return;
     }
-    memset(blocks, 0, nb * nsq / 2);
+    // The SIMD part packs the first columns, and the loop below packs the
+    // others. Together they write every byte of the output. The SIMD part
+    // uses the little-endian row order of perm0 only.
+    size_t col0 = 0;
+#ifndef FAISS_BIG_ENDIAN
+    constexpr int PQ4_PACK_CODES_SIMD_LEVELS = (1 << int(SIMDLevel::NONE)) |
+            (1 << int(SIMDLevel::AVX2)) | (1 << int(SIMDLevel::AVX512)) |
+            (1 << int(SIMDLevel::ARM_NEON));
+    if (nsq / 2 <= actual_stride) {
+        col0 = with_selected_simd_levels<PQ4_PACK_CODES_SIMD_LEVELS>(
+                [&]<SIMDLevel SL>() {
+                    return pq4_pack_codes_columns<SL>(
+                            codes,
+                            ntotal,
+                            nb,
+                            bbs,
+                            nsq / 2,
+                            actual_stride,
+                            blocks);
+                });
+    }
+#endif
 #ifdef FAISS_BIG_ENDIAN
     const uint8_t perm0[16] = {
             8, 0, 9, 1, 10, 2, 11, 3, 12, 4, 13, 5, 14, 6, 15, 7};
@@ -87,9 +120,9 @@ void pq4_pack_codes(
             0, 8, 1, 9, 2, 10, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15};
 #endif
 
-    uint8_t* codes2 = blocks;
     for (size_t i0 = 0; i0 < nb; i0 += bbs) {
-        for (size_t sq = 0; sq < nsq; sq += 2) {
+        uint8_t* codes2 = blocks + i0 * nsq / 2 + col0 * bbs;
+        for (size_t sq = 2 * col0; sq < nsq; sq += 2) {
             for (size_t i = 0; i < bbs; i += 32) {
                 std::array<uint8_t, 32> c, c0, c1;
                 get_matrix_column(
@@ -181,18 +214,17 @@ size_t get_vector_specific_address(
         size_t vector_id,
         size_t sq,
         bool& shift) {
-    // get the vector_id inside the block
-    vector_id = vector_id % bbs;
-    shift = vector_id > 15;
-    vector_id = vector_id & 15;
+    // Each pair of subquantizers stores one 32-byte group per 32 vectors.
+    vector_id %= bbs;
+    size_t address = vector_id / 32 * 32;
+    shift = (vector_id % 32) >= 16;
+    vector_id %= 16;
 
-    // get the address of the vector in sq
-    size_t address;
-    if (vector_id < 8) {
-        address = vector_id << 1;
-    } else {
-        address = ((vector_id - 8) << 1) + 1;
-    }
+    size_t lane = vector_id < 8 ? 2 * vector_id : 2 * (vector_id - 8) + 1;
+#ifdef FAISS_BIG_ENDIAN
+    lane ^= 1;
+#endif
+    address += lane;
     if (sq & 1) {
         address += 16;
     }
@@ -326,13 +358,12 @@ void pack_LUT_1_q_map(
         const uint8_t* src,
         uint8_t* dest) {
     for (int qi = 0; qi < nq; qi++) {
-        int q = q_map[qi];
+        // The LUTs of all queries and probes can exceed 2^31 bytes.
+        const uint8_t* src_q = src + static_cast<size_t>(q_map[qi]) * nsq * 16;
         for (int sq = 0; sq < nsq; sq += 2) {
-            memcpy(dest + (sq / 2 * nq + qi) * 32,
-                   src + (q * nsq + sq) * 16,
-                   16);
+            memcpy(dest + (sq / 2 * nq + qi) * 32, src_q + sq * 16, 16);
             memcpy(dest + (sq / 2 * nq + qi) * 32 + 16,
-                   src + (q * nsq + sq + 1) * 16,
+                   src_q + (sq + 1) * 16,
                    16);
         }
     }

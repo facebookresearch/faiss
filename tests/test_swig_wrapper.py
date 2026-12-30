@@ -3,12 +3,25 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+import platform
 import unittest
-import faiss
+
 import numpy as np
+
+import faiss
 
 
 class TestSWIGWrap(unittest.TestCase):
+
+    def test_system_info(self):
+        report = faiss.get_system_info()
+        self.assertIn(f"OS: {platform.platform()}", report)
+        self.assertIn(platform.python_version(), report)
+        self.assertIn(f"Faiss version: {faiss.__version__}", report)
+        options = faiss.get_compile_options().strip() or "unknown"
+        self.assertIn(f"Faiss compilation options: {options}", report)
+        self.assertIn("- [ ] CPU\n- [ ] GPU", report)
+        self.assertIn("- [x] Python", report)
 
     def test_id_map_at(self):
         # issue 1020
@@ -24,7 +37,37 @@ class TestSWIGWrap(unittest.TestCase):
         index = faiss.IndexIDMap2(index)
         index.add_with_ids(features, idx)
 
-        [index.id_map.at(int(i)) for i in range(index.ntotal)]
+        ids = [index.id_map.at(int(i)) for i in range(index.ntotal)]
+        self.assertEqual(ids, idx.tolist())
+
+    def test_maybe_owned_vector_matches_std_vector(self):
+        index = faiss.IndexHNSWFlat(8, 4)
+        index.add(np.random.random((50, 8)).astype(np.float32))
+        offsets = index.hnsw.offsets
+        levels = index.hnsw.levels
+        self.assertTrue(offsets.is_owned)
+        self.assertIsInstance(offsets.at(1), int)
+        self.assertGreater(offsets.at(1) - offsets.at(0), 0)
+        self.assertIsInstance(levels.at(0), int)
+        np.testing.assert_array_equal(
+            [levels.at(i) for i in range(levels.size())],
+            faiss.vector_to_array(levels),
+        )
+        with self.assertRaises(RuntimeError):
+            offsets.at(offsets.size())
+
+        a = faiss.MaybeOwnedVectorInt64()
+        b = faiss.MaybeOwnedVectorInt64()
+        a.push_back(7)
+        a.push_back(-3)
+        b.push_back(1)
+        a.swap(b)
+        self.assertEqual([a.at(i) for i in range(a.size())], [1])
+        self.assertEqual([b.at(i) for i in range(b.size())], [7, -3])
+        c = faiss.MaybeOwnedVectorInt64(a)
+        self.assertEqual([c.at(i) for i in range(c.size())], [1])
+        b.clear()
+        self.assertEqual(b.size(), 0)
 
     def test_downcast_Refine(self):
 

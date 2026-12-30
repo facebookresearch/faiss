@@ -18,10 +18,10 @@ NB = 5000
 K = 10
 
 
-def graph_recall(dnd, xb, metric, k=K):
+def graph_recall(ids, xb, metric, k=K):
     """recall of the first k neighbors against the exact KNN graph"""
     _, gt = faiss.knn(xb, xb, k + 1, metric)
-    I = faiss.vector_to_array(dnd.ids).reshape(len(xb), -1)[:, :k]
+    I = faiss.vector_to_array(ids).reshape(len(xb), -1)[:, :k]
     hits = 0
     for i in range(len(xb)):
         hits += len(set(I[i]) & (set(gt[i]) - {i}))
@@ -216,7 +216,7 @@ class TestDeterministicNNDescent(unittest.TestCase):
             for ntrees in 0, 2:
                 with self.subTest(metric=metric, ntrees=ntrees):
                     dnd, _ = build(xb, metric, ntrees=ntrees)
-                    self.assertGreater(graph_recall(dnd, xb, metric), 0.97)
+                    self.assertGreater(graph_recall(dnd.ids, xb, metric), 0.97)
 
     def test_deterministic(self):
         # with BLAS, some pairs get two distances (direct in init(), from the
@@ -293,6 +293,12 @@ class TestDeterministicNNDescent(unittest.TestCase):
         xb[1::2] = (1e20, -1e20, 1e20, 1e20)
         dnd, _ = build(xb, faiss.METRIC_INNER_PRODUCT, ntrees=0, max_rounds=3)
         self.assertFalse(np.isnan(faiss.vector_to_array(dnd.dis)).any())
+
+    def test_l2_norm_overflow(self):
+        # finite distances of vectors whose squared norms overflow
+        xb = np.array([[0], [2e19], [2.1e19]], dtype="float32")
+        dnd, _ = build(xb, K=1)
+        self.assertEqual(faiss.vector_to_array(dnd.ids)[1:].tolist(), [2, 1])
 
     def test_invalid_storage(self):
         dnd = faiss.DeterministicNNDescent()
@@ -409,7 +415,7 @@ class TestDeterministicNNDescent(unittest.TestCase):
         dnd = faiss.DeterministicNNDescent()
         dnd.K = 2 * K
         dnd.build(storage)
-        self.assertGreater(graph_recall(dnd, xb, faiss.METRIC_L2), 0.97)
+        self.assertGreater(graph_recall(dnd.ids, xb, faiss.METRIC_L2), 0.97)
         # a storage that cannot reconstruct raises in the calling thread
         ivf = faiss.IndexIVFFlat(faiss.IndexFlatL2(DIM), DIM, 16)
         ivf.train(xb)
@@ -431,23 +437,81 @@ class TestDeterministicNNDescent(unittest.TestCase):
         dnd = faiss.DeterministicNNDescent()
         dnd.K = 2 * K
         dnd.build(storage)
-        self.assertGreater(graph_recall(dnd, xb, faiss.METRIC_L2), 0.9)
+        self.assertGreater(graph_recall(dnd.ids, xb, faiss.METRIC_L2), 0.9)
 
     def test_index_nndescent(self):
-        # the index forwards its settings to DeterministicNNDescent
         _, xb, _ = get_dataset_2(DIM, 0, NB, 0)
         index = faiss.IndexNNDescentFlat(DIM, 2 * K)
-        index.nndescent.deterministic = True
-        index.nndescent.iter = 5
+        index.nndescent.max_rounds = 5
         index.add(xb)
         storage = faiss.IndexFlatL2(DIM)
         storage.add(xb)
         dnd = faiss.DeterministicNNDescent()
         dnd.K = 2 * K
-        dnd.max_rounds = index.nndescent.iter
-        dnd.seed = index.nndescent.random_seed
+        dnd.max_rounds = index.nndescent.max_rounds
+        dnd.seed = index.nndescent.seed
         dnd.build(storage)
         np.testing.assert_array_equal(
-            faiss.vector_to_array(index.nndescent.final_graph),
+            faiss.vector_to_array(index.nndescent.ids),
             faiss.vector_to_array(dnd.ids),
         )
+
+    def test_index_storage(self):
+        self.addCleanup(faiss.omp_set_num_threads, faiss.omp_get_max_threads())
+        _, xb, _ = get_dataset_2(DIM, 0, NB, 0)
+        for factory, metric, x, threshold in (
+            # without the symmetric distance table, which is for L2 only
+            ("PQ8x4np", faiss.METRIC_INNER_PRODUCT, xb, 0.9),
+            # decodes in a nested OpenMP region; many vectors have equal codes
+            ("RQ4x4", faiss.METRIC_L2, xb, None),
+            # computes the distances with the storage
+            ("Flat", faiss.METRIC_Jaccard, abs(xb), 0.97),
+        ):
+            with self.subTest(factory=factory):
+                storage = faiss.index_factory(DIM, factory, metric)
+                storage.train(x)
+                graphs = []
+                for nt in 1, 8:
+                    faiss.omp_set_num_threads(nt)
+                    storage.reset()
+                    index = faiss.IndexNNDescent(storage, 2 * K)
+                    index.add(x)
+                    graph = faiss.vector_to_array(index.nndescent.ids)
+                    graphs.append(graph.reshape(NB, -1))
+                np.testing.assert_array_equal(graphs[0], graphs[1])
+                if threshold is None:
+                    continue
+                recall = graph_recall(
+                    index.nndescent.ids,
+                    storage.reconstruct_n(0, NB),
+                    metric,
+                )
+                self.assertGreater(recall, threshold)
+
+    def test_index_pretransform(self):
+        """the graph is for the distances of the transformed vectors"""
+        _, xb, _ = get_dataset_2(DIM, 0, NB, 0)
+        metric = faiss.METRIC_INNER_PRODUCT  # changed by the centering
+        storage = faiss.index_factory(DIM, f"PCA{DIM},Flat", metric)
+        storage.train(xb + 1)
+        index = faiss.IndexNNDescent(storage, 2 * K)
+        index.add(xb + 1)
+        xt = faiss.downcast_index(storage.index).reconstruct_n(0, NB)
+        graph = index.nndescent.ids
+        self.assertGreater(graph_recall(graph, xt, metric), 0.97)
+
+    def test_jaccard_scores(self):
+        xb = np.random.default_rng(123).random((600, DIM), dtype="float32")
+        index = faiss.IndexNNDescentFlat(DIM, K, faiss.METRIC_Jaccard)
+        index.nndescent.search_L = len(xb)
+        index.add(xb)
+        expected, _ = index.storage.search(xb[::100], 5)
+        actual, _ = index.search(xb[::100], 5)
+        np.testing.assert_allclose(actual, expected, rtol=1e-6)
+
+    def test_far_from_origin(self):
+        """|x|^2 + |y|^2 - 2 <x, y> has no significant bits left here"""
+        xb = np.random.default_rng(1).random((NB, DIM), dtype="float32") + 1000
+        dnd, _ = build(xb)
+        recall = graph_recall(dnd.ids, xb - 1000, faiss.METRIC_L2)
+        self.assertGreater(recall, 0.97)

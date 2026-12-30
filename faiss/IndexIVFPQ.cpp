@@ -296,7 +296,7 @@ void IndexIVFPQ::add_core_o(
 
     double t2 = getmillisecs();
     size_t n_ignore = 0;
-    DirectMapAdd dm_adder(direct_map, n, xids);
+    DirectMapAdd dm_adder(direct_map, n, xids, ntotal);
 
 #pragma omp parallel reduction(+ : n_ignore)
     {

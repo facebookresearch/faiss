@@ -137,7 +137,14 @@ struct IndexIVFSQFastScan : IndexIVFFastScan {
             RangeSearchResult* result,
             const SearchParameters* params = nullptr) const override;
 
+    /// Reranked types require unique IDs. Use explicit new IDs if an implicit
+    /// ID would collide with a surviving ID after removal.
     void add_with_ids(idx_t n, const float* x, const idx_t* xids) override;
+
+    /// For reranked types, requires a Hashtable direct map and IDSelectorArray.
+    size_t remove_ids(const IDSelector& sel) override;
+
+    void update_vectors(int n, const idx_t* ids, const float* x) override;
 
     void reset() override;
 };

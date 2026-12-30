@@ -11,6 +11,7 @@ import numpy as np
 import faiss
 
 from .base import (
+    _wide_statistics,
     _EmeansBase,
     _INIT_USAGE,
     _UNUSED_THRESHOLD,
@@ -445,11 +446,7 @@ class NumpyEmeans(_EmeansBase):
         n = int(global_n)
         centroids = np.ascontiguousarray(init_centroids, dtype="float32")
         self._failed = True
-        self._centroids = centroids.copy()
-        if self.spherical:
-            from .e_means_spherical import normalize_into
-
-            normalize_into(self._centroids, self._centroids)
+        self._centroids = self._initial_centroid_state(centroids)
         self._usage = np.full(self.k, _INIT_USAGE, dtype="float32")
         self._batch_stats = np.empty((self.k, self.d + 1), dtype="float32")
         self._split_rng = np.random.RandomState(self.seed)
@@ -460,8 +457,7 @@ class NumpyEmeans(_EmeansBase):
             self._removal_stats = np.zeros((self.k, self.d + 1), dtype="float32")
             self._axis_scale = 1.0
             self._batch_removal = np.zeros((self.k, self.d + 1), dtype="float32")
-            axes = self._split_rng.standard_normal((self.k, self.d))
-            self._axes = (axes / np.linalg.norm(axes, axis=1, keepdims=True)).astype("float32")
+            self._axes = self._initial_removal_axes()
         self._resolve_run_recipe(n)
         if self.spherical:
             self.recipe.update(
@@ -473,20 +469,54 @@ class NumpyEmeans(_EmeansBase):
         self._step = self._epoch = 0
         self.iteration_stats = []
         self._start_epoch()
+        self._initialize_algorithm()
         self._start_time = time.perf_counter()
         self._failed = False
         self._header_due, self._quiet = True, False
+
+    def _initial_centroid_state(self, centroids):
+        state = centroids.copy()
+        if self.spherical:
+            from .e_means_spherical import normalize_into
+
+            normalize_into(state, state)
+        return state
+
+    def _initial_removal_axes(self):
+        axes = self._split_rng.standard_normal((self.k, self.d))
+        return (axes / np.linalg.norm(axes, axis=1, keepdims=True)).astype("float32")
 
     def _start_epoch(self):
         self._epoch_steps = self._epoch_rows = 0
         self._splits_before = self.n_splits
         self._pass_counts = np.zeros(self.k, dtype="float64")
         self._objective = np.float64(0)
+        self._start_algorithm_epoch()
         self._pass_sums = (
             np.zeros_like(self._centroids)
-            if self._epoch == len(self.recipe["epoch_rows"]) - 1
+            if self._needs_closing_sums() and self._epoch == len(self.recipe["epoch_rows"]) - 1
             else None
         )
+
+
+    def _needs_closing_sums(self):
+        return True
+
+    def _validate_batch_rows(self, rows):
+        if rows.ndim != 2 or rows.shape[1] != self.d:
+            raise ValueError("rows must have shape (batch_size, d)")
+
+    def _prepare_batch_rows(self, rows):
+        return np.ascontiguousarray(rows, dtype="float32")
+
+    def _execute_row_batch(self, rows):
+        labels = np.empty(len(rows), dtype="int64")
+        stats = self._accumulate(rows, labels_out=labels)
+        self.update(stats)
+        return labels
+
+    def _own_batch_labels(self, labels):
+        return labels.copy()
 
     def accumulate(self, x):
         """Accumulate rows against one fixed centroid snapshot.
@@ -535,7 +565,7 @@ class NumpyEmeans(_EmeansBase):
             0 if self._pending_stats is None else self._pending_stats["n"]
         )
         target = self._local_batch_size()
-        wide = n > 0 and target > 2**24
+        wide = n > 0 and _wide_statistics(self._logical_batch_size())
         if pending_n == 0:
             # Bound the whole contribution, not each supplied/assignment chunk.
             self._batch_stats.fill(0)
@@ -579,7 +609,7 @@ class NumpyEmeans(_EmeansBase):
                 faiss.accumulate_removal_stats(
                     self.d, len(rows), self.k, *map(faiss.swig_ptr, (
                         rows, labels, nearest, nearest if second is None else second,
-                        centroids, self._axes, self._batch_removal)))
+                        self._centroids, self._axes, self._batch_removal)))
             if captured_labels is not None:
                 captured_labels[begin:end] = labels
             if self.spherical:
@@ -596,8 +626,8 @@ class NumpyEmeans(_EmeansBase):
         self._batch_objective = objective
         total_n = pending_n + n
         if total_n == target and accumulation is not self._batch_stats:
-            np.copyto(self._batch_stats, accumulation, casting="unsafe")
-            sums, counts = self._batch_stats[:, :-1], self._batch_stats[:, -1]
+            accumulation = self._complete_statistics(accumulation)
+            sums, counts = accumulation[:, :-1], accumulation[:, -1]
         complete = total_n == target or total_n == 0
         stats = {
             "sums": sums if complete else None,
@@ -612,6 +642,8 @@ class NumpyEmeans(_EmeansBase):
         return stats
 
     def _prepare_statistics(self, stats, expected_n):
+        if "stat_schema" in stats:
+            raise ValueError("stat_schema is only supported by Tensor statistics")
         return None, stats["sums"], stats["counts"], stats["objective"]
 
     def _apply_statistics(
@@ -648,6 +680,8 @@ class NumpyEmeans(_EmeansBase):
                 scale = 1.0
             self._axis_scale = scale
             touched = np.flatnonzero(counts)
+            if ids is not None:
+                touched = ids[touched]
             faiss.update_removal_axes(
                 d, len(touched), faiss.swig_ptr(touched), alpha / scale, *map(faiss.swig_ptr, (
                     self._batch_removal, stats, self._axes)))
@@ -716,19 +750,10 @@ class NumpyEmeans(_EmeansBase):
         if self.centroids is not None:
             return self.centroids
         self._failed = True
-        nonempty = self._pass_counts > 0
-        centroids = (
-            self._centroids if self.spherical else self._centroids.copy()
-        )
         objectives = [stat["obj"] for stat in self.iteration_stats]
-        if self.spherical:
-            self.centroids = self._spherical_closing()
-        else:
-            centroids[nonempty] = self._pass_sums[nonempty] / self._pass_counts[
-                nonempty, None
-            ].astype("float32")
-            self.centroids = np.ascontiguousarray(centroids, dtype="float32")
+        self.centroids = self._final_centroid_values()
         self.obj = np.asarray(objectives, dtype="float64")
+        self._finish_algorithm()
         self._centroids = self._usage = self._batch_stats = None
         self._removal_stats = self._axes = self._batch_removal = None
         self._unit_centroids = self._unit_version = None
@@ -738,6 +763,16 @@ class NumpyEmeans(_EmeansBase):
         self._batch_centroids = None
         self._failed = False
         return self.centroids
+
+    def _final_centroid_values(self):
+        nonempty = self._pass_counts > 0
+        centroids = self._centroids if self.spherical else self._centroids.copy()
+        if self.spherical:
+            return self._spherical_closing()
+        centroids[nonempty] = self._pass_sums[nonempty] / self._pass_counts[
+            nonempty, None].astype("float32")
+        return np.ascontiguousarray(centroids, dtype="float32")
+
 
     def train(self, x, init_centroids=None):
         """Train on x, or on a random subset when max_points_per_centroid binds.
@@ -762,22 +797,31 @@ class NumpyEmeans(_EmeansBase):
         return self.centroids, self.assignments
 
     def _train_rows(self, x, init_centroids=None):
-        """Train an FP32 matrix, returning centroids and captured assignments."""
+        """Train FP32 rows using the shared resident epoch loop."""
         start, given_init = time.perf_counter(), init_centroids is not None
         x = np.ascontiguousarray(x, dtype="float32")
         n = len(x)
         if init_centroids is None:
-            init_centroids = (
-                x
-                if n == self.k
-                else x[
-                    np.random.RandomState(self.seed).permutation(n)[: self.k]
-                ]
-            )
+            init_centroids = (x if n == self.k else
+                              x[np.random.RandomState(self.seed).permutation(n)[:self.k]])
         self.begin(n, init_centroids)
         self._report_header_once()
         if self._reports():
             self._report_preprocessing(start, given_init, n)
+        state = self._prepare_resident(x)
+        try:
+            self._run_epochs(x, state)
+            self.finalize()
+        except BaseException:
+            self._failed = True
+            self.assignments = None
+            self._handover = None
+            raise
+        self.assignments = state["assignments"]
+        return self.centroids, self.assignments
+
+    def _prepare_resident(self, x):
+        n = len(x)
         assignments = second_labels = None
         if self.capture_assignments:
             assignments = np.full(n, -1, dtype="int64")
@@ -788,46 +832,39 @@ class NumpyEmeans(_EmeansBase):
                 second_labels = np.full(n, -1, dtype=_compact_label_dtype(self.k))
         self.recipe["closing_handover"] = (
             "second_nearest" if second_labels is not None else None)
-        try:
-            for epoch, rows in enumerate(self.recipe["epoch_rows"]):
-                if second_labels is not None and epoch == len(self.recipe["epoch_rows"]) - 1:
-                    self._handover_start(assignments, second_labels, x)
-                order = np.random.RandomState(
-                    _epoch_seed(self.seed, epoch)
-                ).permutation(n)
-                for begin in range(0, rows, self.recipe["batch_size"]):
-                    batch = order[
-                        begin : min(begin + self.recipe["batch_size"], rows)
-                    ]
-                    if (
-                        assignments is not None
-                        and epoch == len(self.recipe["epoch_rows"]) - 1
-                    ):
-                        chunk_size = self.recipe["assignment_chunk_size"]
-                        for offset in range(0, len(batch), chunk_size):
-                            chunk = batch[offset : offset + chunk_size]
-                            second = (None if second_labels is None
-                                      else np.empty(len(chunk), dtype=second_labels.dtype))
-                            stats = self._accumulate(x, chunk, None, second)
-                            assignments[chunk] = stats.pop("labels")
-                            if second is not None:
-                                second_labels[chunk] = second
-                        if self._handover is not None:
-                            self._handover["done"] += len(batch)
-                        self.update(stats)
-                    else:
-                        self.update(self._accumulate(x, batch))
-                self.end_epoch()
+        return dict(assignments=assignments, second_labels=second_labels)
+
+    def _begin_resident_epoch(self, x, epoch, rows, state):
+        state["last"] = epoch == len(self.recipe["epoch_rows"]) - 1
+        if state["second_labels"] is not None and state["last"]:
+            self._handover_start(state["assignments"], state["second_labels"], x)
+        return np.random.RandomState(_epoch_seed(self.seed, epoch)).permutation(len(x))
+
+    def _execute_resident_batch(self, x, batch, position, state):
+        assignments, second_labels = state["assignments"], state["second_labels"]
+        if (
+            assignments is not None
+            and state["last"]
+        ):
+            chunk_size = self.recipe["assignment_chunk_size"]
+            for offset in range(0, len(batch), chunk_size):
+                chunk = batch[offset : offset + chunk_size]
+                second = (None if second_labels is None
+                          else np.empty(len(chunk), dtype=second_labels.dtype))
+                stats = self._accumulate(x, chunk, None, second)
+                assignments[chunk] = stats.pop("labels")
+                if second is not None:
+                    second_labels[chunk] = second
             if self._handover is not None:
-                self._handover_finish(order, self.recipe["epoch_rows"][-1])
-            self.finalize()
-        except BaseException:
-            self._failed = True
-            self.assignments = None
-            self._handover = None
-            raise
-        self.assignments = assignments
-        return self.centroids, self.assignments
+                self._handover["done"] += len(batch)
+            self.update(stats)
+        else:
+            self.update(self._accumulate(x, batch))
+
+    def _finish_resident(self, x, order, rows, state):
+        if self._handover is not None:
+            self._handover_finish(order, rows)
+
 
     def assign(self, x):
         """Return squared L2 distances and nearest centroid IDs.

@@ -104,6 +104,8 @@ void IndexIDMapTemplate<IndexT>::train_dataset(const gpu::Dataset& dataset) {
 
 template <typename IndexT>
 void IndexIDMapTemplate<IndexT>::reset() {
+    FAISS_THROW_IF_NOT_MSG(
+            id_map.is_owned, "reset is not supported on a viewed id_map");
     index->reset();
     id_map.clear();
     this->ntotal = 0;
@@ -116,6 +118,9 @@ void IndexIDMapTemplate<IndexT>::add_with_ids_ex(
         const void* x,
         NumericType numeric_type,
         const idx_t* xids) {
+    FAISS_THROW_IF_NOT_MSG(
+            id_map.is_owned,
+            "add_with_ids is not supported on a viewed id_map");
     index->add_ex(n, x, numeric_type);
     for (idx_t i = 0; i < n; i++) {
         id_map.push_back(xids[i]);
@@ -139,6 +144,9 @@ template <typename IndexT>
 void IndexIDMapTemplate<IndexT>::add_with_ids(
         const gpu::Dataset& dataset,
         const idx_t* xids) {
+    FAISS_THROW_IF_NOT_MSG(
+            id_map.is_owned,
+            "add_with_ids is not supported on a viewed id_map");
     index->add_dataset(dataset);
     FAISS_THROW_IF_NOT(index->ntotal >= this->ntotal);
     // CAGRA may already have built the graph during train_dataset(dataset).
@@ -159,6 +167,9 @@ void IndexIDMapTemplate<IndexT>::add_sa_codes(
         idx_t n,
         const uint8_t* codes,
         const idx_t* xids) {
+    FAISS_THROW_IF_NOT_MSG(
+            id_map.is_owned,
+            "add_sa_codes is not supported on a viewed id_map");
     // don't pass the ids to the sub-index, they are kept in id_map
     index->add_sa_codes(n, codes, nullptr);
     for (idx_t i = 0; i < n; i++) {
@@ -219,7 +230,7 @@ void IndexIDMapTemplate<IndexT>::search_ex(
     index->search_ex(n, x, numeric_type, k, distances, labels, params);
     idx_t* li = labels;
     const idx_t id_map_size = static_cast<idx_t>(id_map.size());
-#pragma omp parallel for
+#pragma omp parallel for if (n * k > 10000)
     for (idx_t i = 0; i < n * k; i++) {
         li[i] = (li[i] < 0 || li[i] >= id_map_size) ? idx_t(-1) : id_map[li[i]];
     }
@@ -266,8 +277,9 @@ void IndexIDMapTemplate<IndexT>::range_search(
     index->range_search(n, x, radius, result, params);
 
     const idx_t id_map_size = static_cast<idx_t>(id_map.size());
-#pragma omp parallel for
-    for (idx_t i = 0; i < static_cast<idx_t>(result->lims[result->nq]); i++) {
+    const idx_t nres = static_cast<idx_t>(result->lims[result->nq]);
+#pragma omp parallel for if (nres > 10000)
+    for (idx_t i = 0; i < nres; i++) {
         const idx_t label = result->labels[i];
         result->labels[i] =
                 (label < 0 || label >= id_map_size) ? idx_t(-1) : id_map[label];
@@ -276,6 +288,8 @@ void IndexIDMapTemplate<IndexT>::range_search(
 
 template <typename IndexT>
 size_t IndexIDMapTemplate<IndexT>::remove_ids(const IDSelector& sel) {
+    FAISS_THROW_IF_NOT_MSG(
+            id_map.is_owned, "remove_ids is not supported on a viewed id_map");
     // remove in sub-index first
     IDSelectorTranslated sel2(id_map, &sel);
     size_t nremove = index->remove_ids(sel2);
@@ -330,6 +344,12 @@ IndexIDMapTemplate<IndexT>::~IndexIDMapTemplate() {
 template <typename IndexT>
 IndexIDMap2Template<IndexT>::IndexIDMap2Template(IndexT* index_)
         : IndexIDMapTemplate<IndexT>(index_) {}
+
+template <typename IndexT>
+void IndexIDMap2Template<IndexT>::reset() {
+    IndexIDMapTemplate<IndexT>::reset();
+    rev_map.clear();
+}
 
 template <typename IndexT>
 void IndexIDMap2Template<IndexT>::add_with_ids_ex(

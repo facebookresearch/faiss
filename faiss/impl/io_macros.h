@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <cerrno>
+
 #include <faiss/impl/maybe_owned_vector.h>
 
 /*************************************************************

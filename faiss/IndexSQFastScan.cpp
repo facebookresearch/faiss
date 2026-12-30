@@ -594,7 +594,10 @@ void IndexSQFastScan::range_search(
 // -----------------------------------------------------------------------
 
 size_t IndexSQFastScan::remove_ids(const IDSelector& sel) {
-    return IndexFastScan::remove_ids(sel);
+    const size_t lo_sz = sq_rerank_size(d, sq.qtype);
+    const size_t nremove = remove_ids_impl(sel, lo_codes.data(), lo_sz);
+    lo_codes.resize(ntotal * lo_sz);
+    return nremove;
 }
 
 // -----------------------------------------------------------------------

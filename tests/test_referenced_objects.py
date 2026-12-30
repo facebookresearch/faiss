@@ -82,14 +82,18 @@ class TestReferenced(unittest.TestCase):
         # Regression: assigning IDSelectorBatch to params.sel after
         # construction must not leak. Before the fix, the SWIG property
         # setter flipped IDSelectorBatch.thisown to 0 but
-        # SearchParameters never freed it -> ~80 MB orphaned per iter.
+        # SearchParameters never freed it, orphaning the selector.
         n_ids = 5_000_000
         n_iters = 10
 
         def body():
             params = faiss.SearchParameters()
-            params.sel = faiss.IDSelectorBatch(np.arange(n_ids))
-            del params
+            sel = faiss.IDSelectorBatch(np.arange(n_ids))
+            params.sel = sel
+            # The leak mechanism itself: Python must still own the
+            # selector, or nothing ever deletes it.
+            self.assertTrue(sel.thisown)
+            del params, sel
 
         body()  # warmup: prime allocator
         gc.collect()
@@ -98,10 +102,13 @@ class TestReferenced(unittest.TestCase):
             body()
             gc.collect()
         growth_mb = (faiss.get_mem_usage_kb() - start_kb) / 1024.0
-        # One leaked IDSelectorBatch is ~80 MB; 10 iters would leak
-        # ~800 MB. 200 MB cap leaves generous headroom for allocator
-        # noise but is well below the leak signal.
-        self.assertLess(growth_mb, 200)
+        # One leaked IDSelectorBatch of 5M ids is 150 MB or more (hash
+        # set nodes and buckets plus a 32 MB bloom filter), so 10 iters
+        # leak over 1.5 GB. Without a leak the allocator still keeps
+        # about one iteration's freed pages resident: up to 257 MB was
+        # seen on T1_MLN Cogwheel hosts (T300715314), so a 200 MB cap
+        # flaked. 600 MB is well clear of both.
+        self.assertLess(growth_mb, 600)
 
     def test_SearchParameters_reassignment_no_accumulation(self):
         # reassigning a field must release the previous selector
