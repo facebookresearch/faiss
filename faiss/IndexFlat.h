@@ -109,6 +109,8 @@ struct IndexFlatL2 : IndexFlat {
     void sync_l2norms();
     // clear L2 norms
     void clear_l2norms();
+
+    void permute_entries(const idx_t* perm) override;
 };
 
 struct IndexFlatPanorama : IndexFlat {
@@ -185,7 +187,7 @@ struct IndexFlatPanorama : IndexFlat {
     void add_sa_codes(idx_t n, const uint8_t* codes_in, const idx_t* xids)
             override;
 
-    void permute_entries(const idx_t* perm);
+    void permute_entries(const idx_t* perm) override;
 };
 
 struct IndexFlatL2Panorama : IndexFlatPanorama {
