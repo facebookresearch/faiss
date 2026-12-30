@@ -454,6 +454,13 @@ class TestNSG(unittest.TestCase):
         count = index.nsg.dfs(vt, index.nsg.enterpoint, 0)
         self.assertEqual(count, nb)
 
+        # no node may list the same neighbor twice
+        graph = index.nsg.get_final_graph()
+        links = faiss.rev_swig_ptr(graph.data, graph.N * graph.K)
+        for row in links.reshape(graph.N, graph.K):
+            row = row[row >= 0]
+            self.assertEqual(len(np.unique(row)), len(row))
+
     def subtest_add(self, build_type, thresh, metric=faiss.METRIC_L2):
         d = self.xq.shape[1]
 

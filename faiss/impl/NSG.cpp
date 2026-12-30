@@ -509,6 +509,10 @@ void NSG::add_reverse_links(
                 for (size_t t = 0; t < result.size(); t++) {
                     graph.at(des, t) = result[t];
                 }
+                // clear the old links left after the pruned list
+                for (int t = static_cast<int>(result.size()); t < R; t++) {
+                    graph.at(des, t).id = EMPTY_ID;
+                }
             }
 
         } else {
