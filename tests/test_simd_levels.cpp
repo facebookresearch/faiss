@@ -10,9 +10,12 @@
 // - test_simd_levels_x86_avx2.cpp (compiled with AVX2 flags)
 // - test_simd_levels_x86_avx512.cpp (compiled with AVX512 flags)
 
+#include <utility>
+
 #include <gtest/gtest.h>
 
 #include <faiss/impl/FaissException.h>
+#include <faiss/impl/simd_dispatch.h>
 #include <faiss/utils/simd_levels.h>
 #include <faiss/utils/utils.h>
 
@@ -85,6 +88,124 @@ TEST(SIMDConfig, get_dispatched_level_matches_get_level) {
             << "get_level() returned " << faiss::to_string(level)
             << " but get_dispatched_level() returned "
             << faiss::to_string(dispatched);
+}
+
+namespace {
+
+using faiss::SIMDLevel;
+
+template <
+        SIMDLevel SL,
+        class Enable = faiss::SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512_SPR,
+                SIMDLevel::ARM_NEON>>
+SIMDLevel avx2_spr_neon_kernel() {
+    return SL;
+}
+
+template <
+        SIMDLevel SL,
+        class Enable = faiss::
+                SIMDLevelIn<SL, SIMDLevel::AVX2, SIMDLevel::AVX512_VPOPCNT>>
+SIMDLevel avx2_vpopcnt_kernel() {
+    return SL;
+}
+
+template <SIMDLevel SL>
+SIMDLevel kernel_without_levels() {
+    return SL;
+}
+
+/// The levels of the two kernels on a machine of the given level, written out
+/// from their lists, not taken from the dispatch code.
+std::pair<SIMDLevel, SIMDLevel> expected_levels(SIMDLevel level) {
+    switch (level) {
+        case SIMDLevel::AVX512_SPR:
+            return {SIMDLevel::AVX512_SPR, SIMDLevel::AVX512_VPOPCNT};
+        case SIMDLevel::AVX512_VPOPCNT:
+            return {SIMDLevel::AVX2, SIMDLevel::AVX512_VPOPCNT};
+        case SIMDLevel::AVX512:
+        case SIMDLevel::AVX2:
+            return {SIMDLevel::AVX2, SIMDLevel::AVX2};
+        case SIMDLevel::ARM_SVE_BF16:
+        case SIMDLevel::ARM_SVE:
+        case SIMDLevel::ARM_NEON:
+            return {SIMDLevel::ARM_NEON, SIMDLevel::NONE};
+        default:
+            return {SIMDLevel::NONE, SIMDLevel::NONE};
+    }
+}
+
+/// The levels that dispatch_with_fallback() selects for the two kernels.
+template <SIMDLevel L>
+std::pair<SIMDLevel, SIMDLevel> selected_levels() {
+    constexpr auto kernel_1 = faiss::dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &avx2_spr_neon_kernel<SL>>() {
+                return kernel;
+            });
+    constexpr auto kernel_2 = faiss::dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &avx2_vpopcnt_kernel<SL>>() {
+                return kernel;
+            });
+    return {kernel_1(), kernel_2()};
+}
+
+} // namespace
+
+TEST(SIMDDispatch, dispatch_with_fallback_selects_the_highest_level) {
+    using L = SIMDLevel;
+    EXPECT_EQ(selected_levels<L::AVX512_SPR>(), expected_levels(L::AVX512_SPR));
+    EXPECT_EQ(
+            selected_levels<L::AVX512_VPOPCNT>(),
+            expected_levels(L::AVX512_VPOPCNT));
+    EXPECT_EQ(selected_levels<L::AVX512>(), expected_levels(L::AVX512));
+    EXPECT_EQ(selected_levels<L::AVX2>(), expected_levels(L::AVX2));
+    EXPECT_EQ(
+            selected_levels<L::ARM_SVE_BF16>(),
+            expected_levels(L::ARM_SVE_BF16));
+    EXPECT_EQ(selected_levels<L::ARM_SVE>(), expected_levels(L::ARM_SVE));
+    EXPECT_EQ(selected_levels<L::ARM_NEON>(), expected_levels(L::ARM_NEON));
+    EXPECT_EQ(selected_levels<L::RISCV_RVV>(), expected_levels(L::RISCV_RVV));
+    EXPECT_EQ(selected_levels<L::NONE>(), expected_levels(L::NONE));
+}
+
+// Needs the dispatch definitions of the library (FAISS_ENABLE_DD and
+// COMPILE_SIMD_*), because with_simd_level() is compiled into this file.
+TEST(SIMDDispatch, with_simd_level_selects_the_highest_level) {
+    const SIMDLevel original_level = faiss::SIMDConfig::level;
+    for (int i = 0; i < static_cast<int>(SIMDLevel::COUNT); ++i) {
+        const auto level = static_cast<SIMDLevel>(i);
+        if (is_dd_mode()) {
+            if (!(faiss::compiled_simd_levels() >> i & 1)) {
+                continue;
+            }
+            // Not set_level(): these kernels run on every CPU.
+            faiss::SIMDConfig::level = level;
+        } else if (level != original_level) {
+            continue;
+        }
+        const std::pair<SIMDLevel, SIMDLevel> selected = {
+                faiss::with_simd_level(
+                        []<SIMDLevel SL, auto* = &avx2_spr_neon_kernel<SL>>() {
+                            return avx2_spr_neon_kernel<SL>();
+                        }),
+                faiss::with_simd_level(
+                        []<SIMDLevel SL, auto* = &avx2_vpopcnt_kernel<SL>>() {
+                            return avx2_vpopcnt_kernel<SL>();
+                        })};
+        EXPECT_EQ(selected, expected_levels(level)) << faiss::to_string(level);
+    }
+    faiss::SIMDConfig::level = original_level;
+}
+
+TEST(SIMDDispatch, rejects_a_kernel_without_levels) {
+    // with_simd_level() and dispatch_with_fallback() assert that this is false.
+    auto action = []<SIMDLevel SL, auto* = &kernel_without_levels<SL>>() {};
+    EXPECT_TRUE((faiss::RunsAtSIMDLevel<decltype(action), SIMDLevel::COUNT>));
+    auto listed = []<SIMDLevel SL, auto* = &avx2_spr_neon_kernel<SL>>() {};
+    EXPECT_FALSE((faiss::RunsAtSIMDLevel<decltype(listed), SIMDLevel::COUNT>));
 }
 
 TEST(SIMDLevel, to_string_all_levels) {

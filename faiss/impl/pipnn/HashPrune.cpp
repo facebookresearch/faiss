@@ -151,7 +151,7 @@ void sketch_rows<SIMDLevel::NONE>(
 
 void Hyperplanes::sketch_rows(const float* const* X, size_t n, float* out)
         const {
-    with_selected_simd_levels<kSimdLevels>([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &pipnn::sketch_rows<SL>>() {
         pipnn::sketch_rows<SL>(X, n, d, ht.data(), out);
     });
 }

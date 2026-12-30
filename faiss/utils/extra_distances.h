@@ -15,6 +15,7 @@
 #include <faiss/MetricType.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/impl/IDSelector.h>
+#include <faiss/utils/distances.h>
 #include <faiss/utils/ordered_key_value.h>
 #include <faiss/utils/simd_levels.h>
 
@@ -107,7 +108,7 @@ inline auto with_metric_type(MetricType metric, LambdaType&& action) {
  * VectorDistance struct template - specializations for each metric type
  **************************************************************************/
 
-template <MetricType mt, SIMDLevel level>
+template <MetricType mt, SIMDLevel level, class Enable = FvecSIMDLevel<level>>
 struct VectorDistance {
     size_t d;
     float metric_arg;

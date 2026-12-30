@@ -294,6 +294,15 @@ void unpack_bitstrings(
  *  distinguishing them from the non-templated DD entry points above. */
 
 template <SIMDLevel SL>
+using HammingSIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::AVX512,
+        SIMDLevel::AVX512_VPOPCNT,
+        SIMDLevel::ARM_NEON,
+        SIMDLevel::RISCV_RVV>;
+
+template <SIMDLevel SL, class Enable = HammingSIMDLevel<SL>>
 void hammings_knn_hc_fixSL(
         int_maxheap_array_t* ha,
         const uint8_t* a,
@@ -304,7 +313,7 @@ void hammings_knn_hc_fixSL(
         ApproxTopK_mode_t approx_topk_mode,
         const IDSelector* sel);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = HammingSIMDLevel<SL>>
 void hammings_knn_mc_fixSL(
         const uint8_t* a,
         const uint8_t* b,
@@ -316,7 +325,7 @@ void hammings_knn_mc_fixSL(
         int64_t* labels,
         const IDSelector* sel);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = HammingSIMDLevel<SL>>
 void hamming_range_search_fixSL(
         const uint8_t* a,
         const uint8_t* b,
@@ -327,7 +336,7 @@ void hamming_range_search_fixSL(
         RangeSearchResult* result,
         const IDSelector* sel);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = HammingSIMDLevel<SL>>
 void hammings_ragged_fixSL(
         const uint8_t* a,
         const uint8_t* b,
@@ -336,7 +345,7 @@ void hammings_ragged_fixSL(
         size_t ncodes,
         hamdis_t* dis);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = HammingSIMDLevel<SL>>
 void hammings_fixSL(
         const uint8_t* a,
         const uint8_t* b,
@@ -345,7 +354,7 @@ void hammings_fixSL(
         size_t ncodes,
         hamdis_t* dis);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = HammingSIMDLevel<SL>>
 void generalized_hammings_knn_hc_fixSL(
         int_maxheap_array_t* ha,
         const uint8_t* a,
@@ -354,7 +363,7 @@ void generalized_hammings_knn_hc_fixSL(
         size_t code_size,
         int ordered);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = HammingSIMDLevel<SL>>
 void hamming_count_thres_fixSL(
         const uint8_t* bs1,
         const uint8_t* bs2,
@@ -364,7 +373,7 @@ void hamming_count_thres_fixSL(
         size_t ncodes,
         size_t* nptr);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = HammingSIMDLevel<SL>>
 void crosshamming_count_thres_fixSL(
         const uint8_t* dbs,
         size_t n,
@@ -372,7 +381,7 @@ void crosshamming_count_thres_fixSL(
         size_t ncodes,
         size_t* nptr);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = HammingSIMDLevel<SL>>
 size_t match_hamming_thres_fixSL(
         const uint8_t* bs1,
         const uint8_t* bs2,

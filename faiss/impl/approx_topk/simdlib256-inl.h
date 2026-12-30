@@ -33,8 +33,8 @@ inline simd8float32_tpl<SL> simd8float32_max(
     return max_val;
 }
 
-template <uint32_t NBUCKETS, uint32_t N, SIMDLevel SL>
-void HeapWithBucketsCMaxFloat<NBUCKETS, N, SL>::bs_addn(
+template <uint32_t NBUCKETS, uint32_t N, SIMDLevel SL, class E>
+void HeapWithBucketsCMaxFloat<NBUCKETS, N, SL, E>::bs_addn(
         const uint32_t beam_size,
         const uint32_t n_per_beam,
         const float* const __restrict distances,

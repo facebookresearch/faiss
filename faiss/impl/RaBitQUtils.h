@@ -404,10 +404,11 @@ float compute_full_multibit_distance(
         size_t ex_bits,
         MetricType metric_type);
 
-// SIMDLevel-templatized version — avoids per-call dynamic dispatch.
-// Inline so it can be used from templatized distance computers without
-// needing explicit instantiations in per-SIMD TUs.
-template <SIMDLevel SL>
+#ifndef SWIG // it cannot parse decltype(&...)
+// Per-level version: has the levels of the kernel that it calls.
+template <
+        SIMDLevel SL,
+        class = decltype(&rabitq::multibit::compute_inner_product<SL>)>
 inline float compute_full_multibit_distance(
         const uint8_t* sign_bits,
         const uint8_t* ex_code,
@@ -430,6 +431,7 @@ inline float compute_full_multibit_distance(
 
     return dist;
 }
+#endif // SWIG
 
 /** Compute pointer to a vector's auxiliary data within block layout. */
 template <typename T>

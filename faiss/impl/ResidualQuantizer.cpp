@@ -278,7 +278,7 @@ void ResidualQuantizer::train(size_t n, const float* x) {
     // find min and max norms
     std::vector<float> norms(n);
 
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
         for (size_t i = 0; i < n; i++) {
             norms[i] = fvec_L2sqr<SL>(
                     x + i * d, residuals.data() + i * cur_beam_size * d, d);
@@ -399,7 +399,7 @@ float ResidualQuantizer::retrain_AQ_codebook(size_t n, const float* x) {
     }
 
     float output_recons_error = 0;
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_norm_L2sqr<SL>>() {
         for (size_t j = 0; j < d; j++) {
             output_recons_error += fvec_norm_L2sqr<SL>(
                     xt.data() + total_codebook_size + n * j,

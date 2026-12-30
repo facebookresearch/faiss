@@ -15,16 +15,13 @@ struct ReproduceDistancesObjective;
 
 namespace polysemous_training {
 
-// Levels with a dedicated kernel: scalar (NONE) plus AVX-512. Any other runtime
-// level (AVX2, NEON, ...) falls back to NONE via with_selected_simd_levels /
-// get_simd_fallback, and AVX512_SPR reuses the AVX-512 kernel.
-constexpr int SIMD_LEVELS =
-        (1 << int(SIMDLevel::NONE)) | (1 << int(SIMDLevel::AVX512));
+template <SIMDLevel SL>
+using PolysemousSIMDLevel = SIMDLevelIn<SL, SIMDLevel::AVX512>;
 
 /// compute_cost for ReproduceWithHammingObjective.
 /// Parameters mirror the objective's fields to avoid exposing the
 /// anonymous-namespace struct.
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = PolysemousSIMDLevel<SL>>
 double hamming_compute_cost(
         int n,
         const int* perm,
@@ -32,7 +29,7 @@ double hamming_compute_cost(
         const double* weights);
 
 /// cost_update for ReproduceWithHammingObjective.
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = PolysemousSIMDLevel<SL>>
 double hamming_cost_update(
         int n,
         const int* perm,
@@ -42,13 +39,13 @@ double hamming_cost_update(
         const double* weights);
 
 /// compute_cost for ReproduceDistancesObjective.
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = PolysemousSIMDLevel<SL>>
 double distances_compute_cost(
         const ReproduceDistancesObjective& obj,
         const int* perm);
 
 /// cost_update for ReproduceDistancesObjective.
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = PolysemousSIMDLevel<SL>>
 double distances_cost_update(
         const ReproduceDistancesObjective& obj,
         const int* perm,

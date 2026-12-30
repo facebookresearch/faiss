@@ -65,10 +65,6 @@ if(FAISS_OPT_LEVEL STREQUAL "dd")
     test_simd_perf.cpp
   )
   if(CMAKE_SYSTEM_PROCESSOR MATCHES "(x86_64|amd64|AMD64)")
-    # Enable VPOPCNT dispatch for this test. The common
-    # target enables AVX2/AVX512 only.
-    set_source_files_properties(test_rabitq_batch_estimates.cpp
-      PROPERTIES COMPILE_DEFINITIONS COMPILE_SIMD_AVX512_VPOPCNT)
     list(APPEND FAISS_TEST_SRC
       test_rabitq_simd.cpp
       test_rabitq_simd_dd.cpp
@@ -135,6 +131,17 @@ endif()
 include(../cmake/link_to_faiss_lib.cmake)
 
 link_to_faiss_lib(faiss_test)
+
+# with_simd_level() is a template, so the tests compile their own copy of the
+# dispatch code. Give them the dispatch definitions of the library that they
+# link: without a definition, the copy skips that level without an error.
+if(FAISS_OPT_LEVEL MATCHES "^(avx2|avx512|avx512_spr|sve)$")
+  set(FAISS_TESTED_LIB faiss_${FAISS_OPT_LEVEL})
+else()
+  set(FAISS_TESTED_LIB faiss)
+endif()
+target_compile_definitions(faiss_test PRIVATE
+  "$<FILTER:$<TARGET_PROPERTY:${FAISS_TESTED_LIB},COMPILE_DEFINITIONS>,INCLUDE,^(FAISS_ENABLE_DD|COMPILE_SIMD_.*)$>")
 
 if (FAISS_ENABLE_PYTHON)
   add_dependencies(faiss_test faiss_example_external_module)

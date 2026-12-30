@@ -69,9 +69,17 @@ struct Fp16QueryTiles {
     const float* tile(size_t i0, size_t i1, float* x_norms);
 };
 
+template <SIMDLevel SL>
+using BlasCmaxSIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::AVX512,
+        SIMDLevel::ARM_NEON,
+        SIMDLevel::ARM_SVE>;
+
 /// BLAS-accelerated exhaustive L2 search for the k=1 (top-1) case.
 /// Specializations live in the per-SIMD translation units under simd_impl/.
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = BlasCmaxSIMDLevel<SL>>
 void exhaustive_L2sqr_blas_cmax(
         const float* x,
         const float* y,
@@ -82,7 +90,7 @@ void exhaustive_L2sqr_blas_cmax(
         const float* y_norms);
 
 /// Per-call block sizes; the original overload retains its global defaults.
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = BlasCmaxSIMDLevel<SL>>
 void exhaustive_L2sqr_blas_cmax(
         const float* x,
         const float* y,
@@ -95,7 +103,7 @@ void exhaustive_L2sqr_blas_cmax(
         size_t database_block_size);
 
 /// Same as exhaustive_L2sqr_blas_cmax for packed IEEE binary16 queries.
-template <SIMDLevel>
+template <SIMDLevel SL, class Enable = BlasCmaxSIMDLevel<SL>>
 void exhaustive_L2sqr_blas_cmax_fp16(
         const uint16_t* x,
         const float* y,

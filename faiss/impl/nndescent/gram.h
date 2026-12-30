@@ -21,10 +21,14 @@ namespace nndescent {
  * are the new members, so these are the pairs with at least one new member.
  * The vectors are read in place. The kernel also sets some entries with
  * j <= i. The sums have a fixed order, so the values do not depend on the
- * thread. Defined for AVX2, AVX512 and ARM_NEON. The dispatch uses AVX512 on
- * the higher AVX-512 levels and ARM_NEON on ARM_SVE, and the caller uses BLAS
- * for the other levels. */
-template <SIMDLevel SL>
+ * thread. There is no NONE version: the caller uses BLAS there. */
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::ARM_NEON>>
 void gram_upper_rows(
         const float* const* rows,
         size_t r,

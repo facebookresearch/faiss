@@ -294,14 +294,6 @@ size_t fvec_L2sqr_ny_nearest_x86(
             distances_tmp_buffer, x, y, d, ny);
 }
 
-template <SIMDLevel SIMD>
-inline size_t fvec_L2sqr_ny_nearest(
-        float* distances_tmp_buffer,
-        const float* x,
-        const float* y,
-        size_t d,
-        size_t ny);
-
 inline int fvec_madd_and_argmin_sse_ref(
         size_t n,
         const float* a,

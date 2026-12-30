@@ -654,7 +654,15 @@ struct QuantizerTurboQuantFull : ScalarQuantizer::SQuantizer {
  *******************************************************************/
 
 // declare for all levels
-template <SIMDLevel SL>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::AVX512_SPR,
+                SIMDLevel::ARM_NEON,
+                SIMDLevel::RISCV_RVV>>
 ScalarQuantizer::SQuantizer* sq_select_quantizer(
         QuantizerType qtype,
         size_t d,

@@ -555,8 +555,24 @@ void compute_code_dot_lut_batch_16_avx512(
         float dots[16]);
 #endif
 
-template <SIMDLevel SL>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::ARM_NEON,
+                SIMDLevel::RISCV_RVV>>
 EDENFlatCodesDistanceComputer* make_distance_computer_for_level(
+        MetricType metric_type,
+        size_t d,
+        size_t nb_bits,
+        const float* scalar_centroids,
+        const float* centroid);
+
+template <>
+EDENFlatCodesDistanceComputer* make_distance_computer_for_level<
+        SIMDLevel::NONE>(
         MetricType metric_type,
         size_t d,
         size_t nb_bits,
@@ -876,7 +892,9 @@ EDENFlatCodesDistanceComputer* get_distance_computer(
     FAISS_THROW_IF_NOT(sq.trained.size() >= centroid_count);
     const float* scalar_centroids = sq.trained.data();
     return with_simd_level(
-            [&]<SIMDLevel SL>() -> EDENFlatCodesDistanceComputer* {
+            [&]<SIMDLevel SL,
+                auto* = &eden_distance::make_distance_computer_for_level<
+                        SL>>() {
                 return eden_distance::make_distance_computer_for_level<SL>(
                         metric_type, sq.d, sq.bits, scalar_centroids, centroid);
             });

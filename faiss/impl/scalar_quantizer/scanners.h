@@ -198,7 +198,16 @@ struct IVFSQScannerL2 : InvertedListScanner {
  * Forward declaration of inverts list scanner
  *******************************************************************/
 
-template <SIMDLevel SL>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::AVX512_SPR,
+                SIMDLevel::ARM_NEON,
+                SIMDLevel::ARM_SVE_BF16,
+                SIMDLevel::RISCV_RVV>>
 InvertedListScanner* sq_select_InvertedListScanner(
         QuantizerType qtype,
         MetricType mt,

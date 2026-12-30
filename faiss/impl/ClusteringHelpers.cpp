@@ -229,7 +229,7 @@ void compute_centroids_fp16(
         const float* weights,
         float* hassign,
         float* centroids) {
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE>([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fp16_madd<SL>>() {
         compute_centroids_impl(
                 d,
                 k,

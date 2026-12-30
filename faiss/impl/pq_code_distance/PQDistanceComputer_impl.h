@@ -93,7 +93,14 @@ struct PQDistanceComputer final : FlatCodesDistanceComputer {
     }
 };
 
-template <SIMDLevel SL>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::ARM_NEON,
+                SIMDLevel::RISCV_RVV>>
 FlatCodesDistanceComputer* get_PQFlatCodesDistanceComputer(
         const IndexPQ& index);
 

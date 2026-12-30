@@ -71,17 +71,6 @@ void pq_scan_8bit_at_level(
 
 } // anonymous namespace
 
-template <SIMDLevel SL>
-void pq_scan_8bit_impl(
-        size_t M,
-        const float* dis_table,
-        const uint8_t* codes,
-        size_t ncodes,
-        size_t k,
-        float* heap_dis,
-        int64_t* heap_ids,
-        bool max_heap);
-
 // NOLINTNEXTLINE(facebook-hte-MisplacedTemplateSpecialization,facebook-modularize-issue-check)
 template <>
 void pq_scan_8bit_impl<THE_SIMD_LEVEL>(

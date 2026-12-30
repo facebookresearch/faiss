@@ -137,12 +137,29 @@ void IndexFlat::compute_distance_subset(
 
 namespace {
 
-template <SIMDLevel SL>
+template <SIMDLevel L>
 struct FlatL2Dis : FlatCodesDistanceComputer {
+    static constexpr auto l2sqr = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_L2sqr<SL>>() {
+                return kernel;
+            });
+    static constexpr auto inner_product = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_inner_product<SL>>() {
+                return kernel;
+            });
+    static constexpr auto l2sqr_batch_4 = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_L2sqr_batch_4<SL>>() {
+                return kernel;
+            });
+    static constexpr auto inner_product_batch_4 = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_inner_product_batch_4<SL>>() {
+                return kernel;
+            });
+
     size_t d;
 
     float distance_to_code(const uint8_t* code) final {
-        return fvec_L2sqr<SL>(q, (float*)code, d);
+        return l2sqr(q, (float*)code, d);
     }
 
     float partial_dot_product(
@@ -150,13 +167,12 @@ struct FlatL2Dis : FlatCodesDistanceComputer {
             const uint32_t offset,
             const uint32_t num_components) final override {
         const float* b = (const float*)this->codes;
-        return fvec_inner_product<SL>(
-                q + offset, b + i * d + offset, num_components);
+        return inner_product(q + offset, b + i * d + offset, num_components);
     }
 
     float symmetric_dis(idx_t i, idx_t j) override {
         const float* b = (const float*)this->codes;
-        return fvec_L2sqr<SL>(b + j * d, b + i * d, d);
+        return l2sqr(b + j * d, b + i * d, d);
     }
 
     explicit FlatL2Dis(const IndexFlat& storage)
@@ -193,7 +209,7 @@ struct FlatL2Dis : FlatCodesDistanceComputer {
         float dp1 = 0;
         float dp2 = 0;
         float dp3 = 0;
-        fvec_L2sqr_batch_4<SL>(q, y0, y1, y2, y3, d, dp0, dp1, dp2, dp3);
+        l2sqr_batch_4(q, y0, y1, y2, y3, d, dp0, dp1, dp2, dp3);
         dis0 = dp0;
         dis1 = dp1;
         dis2 = dp2;
@@ -225,7 +241,7 @@ struct FlatL2Dis : FlatCodesDistanceComputer {
         float dp1_ = 0;
         float dp2_ = 0;
         float dp3_ = 0;
-        fvec_inner_product_batch_4<SL>(
+        inner_product_batch_4(
                 q + offset,
                 y0 + offset,
                 y1 + offset,
@@ -243,17 +259,26 @@ struct FlatL2Dis : FlatCodesDistanceComputer {
     }
 };
 
-template <SIMDLevel SL>
+template <SIMDLevel L>
 struct FlatIPDis : FlatCodesDistanceComputer {
+    static constexpr auto inner_product = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_inner_product<SL>>() {
+                return kernel;
+            });
+    static constexpr auto inner_product_batch_4 = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_inner_product_batch_4<SL>>() {
+                return kernel;
+            });
+
     size_t d;
 
     float symmetric_dis(idx_t i, idx_t j) final override {
         const float* b = (const float*)this->codes;
-        return fvec_inner_product<SL>(b + j * d, b + i * d, d);
+        return inner_product(b + j * d, b + i * d, d);
     }
 
     float distance_to_code(const uint8_t* code) final override {
-        return fvec_inner_product<SL>(q, (const float*)code, d);
+        return inner_product(q, (const float*)code, d);
     }
 
     explicit FlatIPDis(const IndexFlat& storage)
@@ -290,8 +315,7 @@ struct FlatIPDis : FlatCodesDistanceComputer {
         float dp1 = 0;
         float dp2 = 0;
         float dp3 = 0;
-        fvec_inner_product_batch_4<SL>(
-                q, y0, y1, y2, y3, d, dp0, dp1, dp2, dp3);
+        inner_product_batch_4(q, y0, y1, y2, y3, d, dp0, dp1, dp2, dp3);
         dis0 = dp0;
         dis1 = dp1;
         dis2 = dp2;
@@ -304,11 +328,13 @@ struct FlatIPDis : FlatCodesDistanceComputer {
 FlatCodesDistanceComputer* IndexFlat::get_FlatCodesDistanceComputer() const {
     FlatCodesDistanceComputer* dc = nullptr;
     if (metric_type == METRIC_L2) {
-        with_simd_level_with_sve(
-                [&]<SIMDLevel SL>() { dc = new FlatL2Dis<SL>(*this); });
+        with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
+            dc = new FlatL2Dis<L>(*this);
+        });
     } else if (metric_type == METRIC_INNER_PRODUCT) {
-        with_simd_level_with_sve(
-                [&]<SIMDLevel SL>() { dc = new FlatIPDis<SL>(*this); });
+        with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
+            dc = new FlatIPDis<L>(*this);
+        });
     } else {
         dc = get_extra_distance_computer(d, metric_type, metric_arg, get_xb());
     }
@@ -337,15 +363,32 @@ void IndexFlat::sa_decode(idx_t n, const uint8_t* bytes, float* x) const {
  ***************************************************/
 
 namespace {
-template <SIMDLevel SL>
+template <SIMDLevel L>
 struct FlatL2WithNormsDis : FlatCodesDistanceComputer {
+    static constexpr auto l2sqr = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_L2sqr<SL>>() {
+                return kernel;
+            });
+    static constexpr auto inner_product = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_inner_product<SL>>() {
+                return kernel;
+            });
+    static constexpr auto norm_L2sqr = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_norm_L2sqr<SL>>() {
+                return kernel;
+            });
+    static constexpr auto inner_product_batch_4 = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_inner_product_batch_4<SL>>() {
+                return kernel;
+            });
+
     size_t d;
 
     const float* l2norms;
     float query_l2norm;
 
     float distance_to_code(const uint8_t* code) final override {
-        return fvec_L2sqr<SL>(q, (float*)code, d);
+        return l2sqr(q, (float*)code, d);
     }
 
     float operator()(const idx_t i) final override {
@@ -353,7 +396,7 @@ struct FlatL2WithNormsDis : FlatCodesDistanceComputer {
                 reinterpret_cast<const float*>(codes + i * code_size);
 
         prefetch_L2(l2norms + i);
-        const float dp0 = fvec_inner_product<SL>(q, y, d);
+        const float dp0 = inner_product(q, y, d);
         return query_l2norm + l2norms[i] - 2 * dp0;
     }
 
@@ -365,7 +408,7 @@ struct FlatL2WithNormsDis : FlatCodesDistanceComputer {
 
         prefetch_L2(l2norms + i);
         prefetch_L2(l2norms + j);
-        const float dp0 = fvec_inner_product<SL>(yi, yj, d);
+        const float dp0 = inner_product(yi, yj, d);
         return l2norms[i] + l2norms[j] - 2 * dp0;
     }
 
@@ -379,7 +422,7 @@ struct FlatL2WithNormsDis : FlatCodesDistanceComputer {
 
     void set_query(const float* x) override {
         q = x;
-        query_l2norm = fvec_norm_L2sqr<SL>(q, d);
+        query_l2norm = norm_L2sqr(q, d);
     }
 
     // compute four distances
@@ -411,8 +454,7 @@ struct FlatL2WithNormsDis : FlatCodesDistanceComputer {
         float dp1 = 0;
         float dp2 = 0;
         float dp3 = 0;
-        fvec_inner_product_batch_4<SL>(
-                q, y0, y1, y2, y3, d, dp0, dp1, dp2, dp3);
+        inner_product_batch_4(q, y0, y1, y2, y3, d, dp0, dp1, dp2, dp3);
         dis0 = query_l2norm + l2norms[idx0] - 2 * dp0;
         dis1 = query_l2norm + l2norms[idx1] - 2 * dp1;
         dis2 = query_l2norm + l2norms[idx2] - 2 * dp2;
@@ -440,8 +482,8 @@ FlatCodesDistanceComputer* IndexFlatL2::get_FlatCodesDistanceComputer() const {
     if (metric_type == METRIC_L2) {
         if (!cached_l2norms.empty()) {
             FlatCodesDistanceComputer* dc = nullptr;
-            with_simd_level_with_sve([&]<SIMDLevel SL>() {
-                dc = new FlatL2WithNormsDis<SL>(*this);
+            with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
+                dc = new FlatL2WithNormsDis<L>(*this);
             });
             return dc;
         }
@@ -854,7 +896,7 @@ void IndexFlatPanorama::search_subset(
         idx_t k,
         float* distances,
         idx_t* labels) const {
-    with_simd_level_with_sve([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_inner_product<SL>>() {
         with_metric_type(metric_type, [&]<MetricType M>() {
             constexpr bool is_sim = is_similarity_metric(M);
             using C = std::conditional_t<

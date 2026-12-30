@@ -43,8 +43,8 @@ engine with it. It follows the Faiss conventions for SIMD code:
   with the AVX-512 flags in the dynamic-dispatch build (`FAISS_OPT_LEVEL=dd`) and in the
   `avx512` builds, and not at all in the generic build;
 * `optimal_kmeans_block_combiner` creates the engine of the current level with
-  `with_selected_simd_levels` (levels NONE and AVX512); the AVX512 specialization is
-  declared under `COMPILE_SIMD_AVX512`;
+  `with_simd_level`; the AVX512 specialization is declared under
+  `COMPILE_SIMD_AVX512`;
 * the parts of the header compiled in both files are in an anonymous namespace, so that
   the linker cannot replace a generic copy of a function by its AVX-512 copy, which would
   crash on CPUs without AVX-512.

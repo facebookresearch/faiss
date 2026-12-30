@@ -106,9 +106,12 @@ struct HeapWithBuckets {
 };
 
 // Partial specialization for CMax<float, int> that dispatches
-// via with_simd_level_256bit.
+// via with_simd_level.
 template <uint32_t NBUCKETS, uint32_t N>
 struct HeapWithBuckets<CMax<float, int>, NBUCKETS, N> {
+    template <SIMDLevel SL>
+    using PerLevel = HeapWithBucketsCMaxFloat<NBUCKETS, N, SL>;
+
     static void addn(
             const uint32_t n,
             const float* const __restrict distances,
@@ -125,10 +128,16 @@ struct HeapWithBuckets<CMax<float, int>, NBUCKETS, N> {
             const uint32_t k,
             float* const __restrict bh_val,
             int32_t* const __restrict bh_ids) {
-        with_simd_level_256bit([&]<SIMDLevel SL>() {
-            HeapWithBucketsCMaxFloat<NBUCKETS, N, SL>::bs_addn(
-                    beam_size, n_per_beam, distances, k, bh_val, bh_ids);
-        });
+        with_simd_level(
+                [&]<SIMDLevel SL, class = decltype(&PerLevel<SL>::bs_addn)>() {
+                    PerLevel<SL>::bs_addn(
+                            beam_size,
+                            n_per_beam,
+                            distances,
+                            k,
+                            bh_val,
+                            bh_ids);
+                });
     }
 };
 
@@ -137,9 +146,8 @@ struct HeapWithBuckets<CMax<float, int>, NBUCKETS, N> {
 // used by residual_quantizer_encode_steps.cpp and other callers.
 // -----------------------------------------------------------------------
 
-// SL-parameterized version for callers that have already resolved the
-// SIMD level (e.g., inside a with_simd_level_256bit lambda).
-template <SIMDLevel SL>
+// Per-level version.
+template <SIMDLevel SL, class Enable = ApproxTopKSIMDLevel<SL>>
 inline void approx_topk_by_mode(
         ApproxTopK_mode_t mode,
         uint32_t beam_size,
@@ -178,7 +186,7 @@ inline void approx_topk_by_mode(
     }
 }
 
-// Non-SL wrapper that dispatches via with_simd_level_256bit.
+// Selects the level for a single call.
 inline void approx_topk_by_mode(
         ApproxTopK_mode_t mode,
         uint32_t beam_size,
@@ -187,7 +195,8 @@ inline void approx_topk_by_mode(
         uint32_t k,
         float* bh_val,
         int32_t* bh_ids) {
-    with_simd_level_256bit([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL,
+                        class = decltype(&approx_topk_by_mode<SL>)>() {
         approx_topk_by_mode<SL>(
                 mode, beam_size, n_per_beam, distances, k, bh_val, bh_ids);
     });

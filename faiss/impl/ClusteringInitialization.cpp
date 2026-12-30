@@ -52,33 +52,40 @@ struct FloatRows {
     }
 };
 
-template <SIMDLevel SL>
+/// L is the level of the distances.
+template <SIMDLevel L>
 struct Fp16Rows {
+    static constexpr auto to_fp32 = dispatch_with_fallback<L>(
+            []<SIMDLevel SL,
+               auto* kernel = &detail::fp16_to_fp32_kernel<SL>>() {
+                return kernel;
+            });
     static constexpr bool needs_scratch = true;
     static constexpr bool has_fixed_simd_level = true;
-    static constexpr SIMDLevel simd_level = SL;
+    static constexpr SIMDLevel simd_level = L;
 
     size_t d;
     const uint16_t* x;
 
     const float* row(size_t idx, float* scratch) const {
-        detail::fp16_to_fp32_kernel<SL>(d, x + idx * d, scratch);
+        copy_rows(idx, 1, scratch);
         return scratch;
     }
 
     void copy_row(size_t idx, float* out) const {
-        detail::fp16_to_fp32_kernel<SL>(d, x + idx * d, out);
+        copy_rows(idx, 1, out);
     }
 
     void copy_rows(size_t idx, size_t count, float* out) const {
-        detail::fp16_to_fp32_kernel<SL>(count * d, x + idx * d, out);
+        to_fp32(count * d, x + idx * d, out);
     }
 };
 
 template <typename Rows, typename Action>
 auto with_rows_simd_level(Action&& action) {
     if constexpr (Rows::has_fixed_simd_level) {
-        return action.template operator()<Rows::simd_level>();
+        return dispatch_with_fallback<Rows::simd_level>(
+                std::forward<Action>(action));
     } else {
         return with_simd_level(std::forward<Action>(action));
     }
@@ -107,7 +114,7 @@ float distance_to_nearest_centroid(
     const float* point = rows.row(idx, scratch);
     float min_dist = std::numeric_limits<float>::max();
 
-    auto check_centroids = [&]<SIMDLevel SL>() {
+    auto check_centroids = [&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
         for (size_t c = 0; c < n_centroids; c++) {
             float dist = fvec_L2sqr<SL>(point, centroids + c * rows.d, rows.d);
             min_dist = std::min(min_dist, dist);
@@ -166,13 +173,14 @@ InitDistancesResult init_distances_for_d2_sampling(
         first_selected_idx = uniform_dist(rng);
         rows.copy_row(first_selected_idx, centroids);
 
-        with_rows_simd_level<Rows>([&]<SIMDLevel SL>() {
-            for (size_t i = 0; i < n; i++) {
-                const float* point = rows.row(i, scratch.data());
-                distances[i] = fvec_L2sqr<SL>(point, centroids, rows.d);
-                sum_d2 += distances[i];
-            }
-        });
+        with_rows_simd_level<Rows>(
+                [&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
+                    for (size_t i = 0; i < n; i++) {
+                        const float* point = rows.row(i, scratch.data());
+                        distances[i] = fvec_L2sqr<SL>(point, centroids, rows.d);
+                        sum_d2 += distances[i];
+                    }
+                });
         return {1, sum_d2, first_selected_idx};
     }
 }
@@ -228,7 +236,7 @@ void init_kmeans_plus_plus_impl(
 
     std::vector<double> cumsum(n);
 
-    with_rows_simd_level<Rows>([&]<SIMDLevel SL>() {
+    with_rows_simd_level<Rows>([&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
         for (size_t c = result.first_new_centroid_idx; c < initializer.k; c++) {
             cumsum[0] = min_distances[0];
             for (size_t i = 1; i < n; i++) {
@@ -466,13 +474,13 @@ void init_centroids_fp16(
             n_existing_centroids,
             existing_centroids);
 
-    with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE>([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
         switch (initializer.method) {
             case ClusteringInitMethod::KMEANS_PLUS_PLUS:
                 init_kmeans_plus_plus_impl(
                         initializer,
                         n,
-                        Fp16Rows<SL>{initializer.d, x},
+                        Fp16Rows<L>{initializer.d, x},
                         centroids,
                         n_existing_centroids,
                         existing_centroids);
@@ -481,7 +489,7 @@ void init_centroids_fp16(
                 init_afkmc2_impl(
                         initializer,
                         n,
-                        Fp16Rows<SL>{initializer.d, x},
+                        Fp16Rows<L>{initializer.d, x},
                         centroids,
                         n_existing_centroids,
                         existing_centroids);

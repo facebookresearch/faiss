@@ -146,15 +146,18 @@ void hammings(
         size_t nb,
         size_t ncodes,
         hamdis_t* __restrict dis) {
-    with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() {
-        // Ragged sizes have their own kernel; keeping it out of
-        // hammings_fixSL() leaves the word-level paths untouched.
-        if (ncodes % 8 != 0) {
-            hammings_ragged_fixSL<SL>(a, b, na, nb, ncodes, dis);
-        } else {
+    // Ragged sizes have their own kernel; keeping it out of
+    // hammings_fixSL() leaves the word-level paths untouched.
+    if (ncodes % 8 != 0) {
+        with_simd_level(
+                [&]<SIMDLevel SL, auto* = &hammings_ragged_fixSL<SL>>() {
+                    hammings_ragged_fixSL<SL>(a, b, na, nb, ncodes, dis);
+                });
+    } else {
+        with_simd_level([&]<SIMDLevel SL, auto* = &hammings_fixSL<SL>>() {
             hammings_fixSL<SL>(a, b, na, nb, ncodes, dis);
-        }
-    });
+        });
+    }
 }
 
 void hammings_knn(
@@ -176,7 +179,7 @@ void hammings_knn_hc(
         int order,
         ApproxTopK_mode_t approx_topk_mode,
         const faiss::IDSelector* sel) {
-    with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &hammings_knn_hc_fixSL<SL>>() {
         hammings_knn_hc_fixSL<SL>(
                 ha, a, b, nb, ncodes, order, approx_topk_mode, sel);
     });
@@ -192,7 +195,7 @@ void hammings_knn_mc(
         int32_t* __restrict distances,
         int64_t* __restrict labels,
         const faiss::IDSelector* sel) {
-    with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &hammings_knn_mc_fixSL<SL>>() {
         hammings_knn_mc_fixSL<SL>(
                 a, b, na, nb, k, ncodes, distances, labels, sel);
     });
@@ -207,10 +210,11 @@ void hamming_range_search(
         size_t code_size,
         RangeSearchResult* result,
         const faiss::IDSelector* sel) {
-    with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() {
-        hamming_range_search_fixSL<SL>(
-                a, b, na, nb, radius, code_size, result, sel);
-    });
+    with_simd_level(
+            [&]<SIMDLevel SL, auto* = &hamming_range_search_fixSL<SL>>() {
+                hamming_range_search_fixSL<SL>(
+                        a, b, na, nb, radius, code_size, result, sel);
+            });
 }
 
 void hamming_count_thres(
@@ -221,9 +225,11 @@ void hamming_count_thres(
         hamdis_t ht,
         size_t ncodes,
         size_t* nptr) {
-    with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() {
-        hamming_count_thres_fixSL<SL>(bs1, bs2, n1, n2, ht, ncodes, nptr);
-    });
+    with_simd_level(
+            [&]<SIMDLevel SL, auto* = &hamming_count_thres_fixSL<SL>>() {
+                hamming_count_thres_fixSL<SL>(
+                        bs1, bs2, n1, n2, ht, ncodes, nptr);
+            });
 }
 
 void crosshamming_count_thres(
@@ -232,9 +238,10 @@ void crosshamming_count_thres(
         hamdis_t ht,
         size_t ncodes,
         size_t* nptr) {
-    with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() {
-        crosshamming_count_thres_fixSL<SL>(dbs, n, ht, ncodes, nptr);
-    });
+    with_simd_level(
+            [&]<SIMDLevel SL, auto* = &crosshamming_count_thres_fixSL<SL>>() {
+                crosshamming_count_thres_fixSL<SL>(dbs, n, ht, ncodes, nptr);
+            });
 }
 
 size_t match_hamming_thres(
@@ -246,10 +253,11 @@ size_t match_hamming_thres(
         size_t ncodes,
         int64_t* idx,
         hamdis_t* dis) {
-    return with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() -> size_t {
-        return match_hamming_thres_fixSL<SL>(
-                bs1, bs2, n1, n2, ht, ncodes, idx, dis);
-    });
+    return with_simd_level(
+            [&]<SIMDLevel SL, auto* = &match_hamming_thres_fixSL<SL>>() {
+                return match_hamming_thres_fixSL<SL>(
+                        bs1, bs2, n1, n2, ht, ncodes, idx, dis);
+            });
 }
 
 void generalized_hammings_knn_hc(
@@ -259,7 +267,8 @@ void generalized_hammings_knn_hc(
         size_t nb,
         size_t code_size,
         int ordered) {
-    with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL,
+                        auto* = &generalized_hammings_knn_hc_fixSL<SL>>() {
         generalized_hammings_knn_hc_fixSL<SL>(ha, a, b, nb, code_size, ordered);
     });
 }

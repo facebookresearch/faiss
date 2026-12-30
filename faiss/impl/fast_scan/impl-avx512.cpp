@@ -181,6 +181,9 @@ void accumulate_to_mem_impl<SIMDLevel::AVX512>(
             nq, ntotal2, nsq, codes, LUT, handler, scaler, 32 * nsq / 2);
 }
 
+// Not with MSVC: see FastScanHaccSIMDLevel.
+#ifndef _MSC_VER
+
 /* accumulate_hacc over one block of 32 codes. One 512-bit register holds 4
  * sub-quantizers, one per 128-bit lane. The sums of two lanes are added in
  * 16 bits before widening, so segments of 512 sub-quantizers keep them below
@@ -290,5 +293,7 @@ void accumulate_hacc_impl<SIMDLevel::AVX512>(
         }
     }
 }
+
+#endif // _MSC_VER
 
 } // namespace faiss

@@ -156,7 +156,16 @@ struct DistanceComputerByte<Similarity, SIMDLevel::NONE> : SQDistanceComputer {
  * Selection function
  *******************************************************************/
 
-template <SIMDLevel SL>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::AVX512_SPR,
+                SIMDLevel::ARM_NEON,
+                SIMDLevel::ARM_SVE_BF16,
+                SIMDLevel::RISCV_RVV>>
 SQDistanceComputer* sq_select_distance_computer(
         MetricType metric,
         ScalarQuantizer::QuantizerType qtype,

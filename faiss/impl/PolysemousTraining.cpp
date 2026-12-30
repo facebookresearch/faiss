@@ -177,7 +177,7 @@ static inline double sqr(double x) {
 // Scalar (NONE) kernels for the two objectives. The dispatch boundary lives in
 // the objective methods below, which route to these or to the AVX-512
 // specializations (in polysemous_training/avx512.cpp) via
-// with_selected_simd_levels.
+// with_simd_level.
 namespace polysemous_training {
 
 template <>
@@ -276,8 +276,9 @@ struct ReproduceWithHammingObjective : PermutationObjective {
 
     // cost = quadratic difference between actual distance and Hamming distance
     double compute_cost(const int* perm) const override {
-        return with_selected_simd_levels<polysemous_training::SIMD_LEVELS>(
-                [&]<SIMDLevel SL>() {
+        return with_simd_level(
+                [&]<SIMDLevel SL,
+                    auto* = &polysemous_training::hamming_compute_cost<SL>>() {
                     return polysemous_training::hamming_compute_cost<SL>(
                             n, perm, target_dis.data(), weights.data());
                 });
@@ -286,8 +287,9 @@ struct ReproduceWithHammingObjective : PermutationObjective {
     // what would the cost update be if iw and jw were swapped?
     // computed in O(n) instead of O(n^2) for the full re-computation
     double cost_update(const int* perm, int iw, int jw) const override {
-        return with_selected_simd_levels<polysemous_training::SIMD_LEVELS>(
-                [&]<SIMDLevel SL>() {
+        return with_simd_level(
+                [&]<SIMDLevel SL,
+                    auto* = &polysemous_training::hamming_cost_update<SL>>() {
                     return polysemous_training::hamming_cost_update<SL>(
                             n, perm, iw, jw, target_dis.data(), weights.data());
                 });
@@ -424,8 +426,9 @@ double distances_cost_update<SIMDLevel::NONE>(
 } // namespace polysemous_training
 
 double ReproduceDistancesObjective::compute_cost(const int* perm) const {
-    return with_selected_simd_levels<polysemous_training::SIMD_LEVELS>(
-            [&]<SIMDLevel SL>() {
+    return with_simd_level(
+            [&]<SIMDLevel SL,
+                auto* = &polysemous_training::distances_compute_cost<SL>>() {
                 return polysemous_training::distances_compute_cost<SL>(
                         *this, perm);
             });
@@ -433,8 +436,9 @@ double ReproduceDistancesObjective::compute_cost(const int* perm) const {
 
 double ReproduceDistancesObjective::cost_update(const int* perm, int iw, int jw)
         const {
-    return with_selected_simd_levels<polysemous_training::SIMD_LEVELS>(
-            [&]<SIMDLevel SL>() {
+    return with_simd_level(
+            [&]<SIMDLevel SL,
+                auto* = &polysemous_training::distances_cost_update<SL>>() {
                 return polysemous_training::distances_cost_update<SL>(
                         *this, perm, iw, jw);
             });
@@ -871,7 +875,7 @@ void PolysemousTraining::optimize_reproduce_distances(
 
         float* centroids = pq.get_centroids(m, 0);
 
-        auto compute_dis_table = [&]<SIMDLevel SL>() {
+        auto compute_dis_table = [&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
             for (int i = 0; i < n; i++) {
                 for (int j = 0; j < n; j++) {
                     dis_table.push_back(

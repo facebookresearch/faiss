@@ -196,44 +196,45 @@ QueryFactorsData compute_query_factors(
     rotated_qq.resize(d);
     uint8_t* rqq = rotated_qq.data();
 
-    // Select the SIMD implementation once for both range computation and
-    // quantization. This function runs once per query/probe pair.
-    with_selected_simd_levels<rabitq::RABITQ_QUANTIZATION_SIMD_LEVELS>(
-            [&]<SIMDLevel SL>() {
-                if (centered) {
-                    const float z_max = Z_MAX_BY_QB[qb - 1];
-                    const float v_radius =
-                            z_max * std::sqrt(query_factors.qr_to_c_L2sqr / d);
-                    v_min = -v_radius;
-                    v_max = v_radius;
-                } else {
-                    v_min = std::numeric_limits<float>::max();
-                    v_max = std::numeric_limits<float>::lowest();
+    if (centered) {
+        const float z_max = Z_MAX_BY_QB[qb - 1];
+        const float v_radius =
+                z_max * std::sqrt(query_factors.qr_to_c_L2sqr / d);
+        v_min = -v_radius;
+        v_max = v_radius;
+    } else {
+        v_min = std::numeric_limits<float>::max();
+        v_max = std::numeric_limits<float>::lowest();
+        with_simd_level(
+                [&]<SIMDLevel SL, auto* = &rabitq::minmax_values<SL>>() {
                     rabitq::minmax_values<SL>(rq, d, v_min, v_max);
-                }
+                });
+    }
 
-                delta = (v_max - v_min) / max_code;
-                // A constant (or zero-norm) query has delta == 0. Preserve the
-                // scalar path's centered correction terms while avoiding
-                // 0 * inf during quantization.
-                if (delta <= 0.0f) {
-                    memset(rqq, 0, d * sizeof(uint8_t));
-                    if (centered) {
-                        sum2_signed_odd_int = int64_t(d) * max_code * max_code;
-                    }
-                } else {
-                    rabitq::quantize_query_values<SL>(
-                            rq,
-                            d,
-                            v_min,
-                            1.0f / delta,
-                            max_code,
-                            centered,
-                            rqq,
-                            sum_qq,
-                            sum2_signed_odd_int);
-                }
-            });
+    delta = (v_max - v_min) / max_code;
+    // A constant (or zero-norm) query has delta == 0. Preserve the
+    // scalar path's centered correction terms while avoiding
+    // 0 * inf during quantization.
+    if (delta <= 0.0f) {
+        memset(rqq, 0, d * sizeof(uint8_t));
+        if (centered) {
+            sum2_signed_odd_int = int64_t(d) * max_code * max_code;
+        }
+    } else {
+        with_simd_level([&]<SIMDLevel SL,
+                            auto* = &rabitq::quantize_query_values<SL>>() {
+            rabitq::quantize_query_values<SL>(
+                    rq,
+                    d,
+                    v_min,
+                    1.0f / delta,
+                    max_code,
+                    centered,
+                    rqq,
+                    sum_qq,
+                    sum2_signed_odd_int);
+        });
+    }
 
     // Compute query factors
     query_factors.c1 = 2 * delta * inv_d_sqrt;
@@ -327,8 +328,8 @@ float compute_full_multibit_distance(
         size_t d,
         size_t ex_bits,
         MetricType metric_type) {
-    return with_selected_simd_levels<AVAILABLE_SIMD_LEVELS_BASE_WITH_VPOPCNT>(
-            [&]<SIMDLevel SL>() {
+    return with_simd_level(
+            [&]<SIMDLevel SL, auto* = &compute_full_multibit_distance<SL>>() {
                 return compute_full_multibit_distance<SL>(
                         sign_bits,
                         ex_code,

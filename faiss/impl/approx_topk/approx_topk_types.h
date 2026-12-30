@@ -51,10 +51,18 @@ enum ApproxTopK_mode_t : int {
 
 namespace faiss {
 
+template <SIMDLevel SL>
+using ApproxTopKSIMDLevel =
+        SIMDLevelIn<SL, SIMDLevel::AVX2, SIMDLevel::ARM_NEON>;
+
 // Primary template: declared, bs_addn NOT defined here.
 // The out-of-line definition lives in simdlib256-inl.h, which is only
 // included by the per-ISA .cpp files (avx2.cpp, neon.cpp).
-template <uint32_t NBUCKETS, uint32_t N, SIMDLevel SL>
+template <
+        uint32_t NBUCKETS,
+        uint32_t N,
+        SIMDLevel SL,
+        class Enable = ApproxTopKSIMDLevel<SL>>
 struct HeapWithBucketsCMaxFloat {
     static_assert(
             (NBUCKETS) > 0 && ((NBUCKETS % 8) == 0),
@@ -81,7 +89,7 @@ struct HeapWithBucketsCMaxFloat {
 
 // NONE specialization: delegates to the scalar generic implementation.
 template <uint32_t NBUCKETS, uint32_t N>
-struct HeapWithBucketsCMaxFloat<NBUCKETS, N, SIMDLevel::NONE> {
+struct HeapWithBucketsCMaxFloat<NBUCKETS, N, SIMDLevel::NONE, void> {
     static void addn(
             const uint32_t n,
             const float* const __restrict distances,

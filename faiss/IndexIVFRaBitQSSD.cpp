@@ -485,8 +485,26 @@ struct ListScanState {
 
 /// Per-thread search state. Each query is searched by
 /// search_one().
-template <SIMDLevel SL>
+template <SIMDLevel L>
 struct RaBitQSSDSearcher {
+    static constexpr auto accumulate_hacc = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &accumulate_hacc_impl<SL>>() {
+                return kernel;
+            });
+    static constexpr auto accumulate_to_mem = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &accumulate_to_mem_impl<SL>>() {
+                return kernel;
+            });
+    static constexpr auto masked_sum = dispatch_with_fallback<L>(
+            []<SIMDLevel SL, auto* kernel = &fvec_masked_sum<SL>>() {
+                return kernel;
+            });
+    static constexpr auto inner_product_with_sign_ip = dispatch_with_fallback<
+            L>([]<SIMDLevel SL,
+                  auto* kernel =
+                          &rabitq::multibit::compute_inner_product_with_sign_ip<
+                                  SL>>() { return kernel; });
+
     static constexpr size_t kMaxReadsInFlight =
             IndexIVFRaBitQSSD::kMaxReadsInFlight;
     static constexpr size_t kInitialPageSlots = kMaxReadsInFlight + 1;
@@ -775,40 +793,26 @@ struct RaBitQSSDSearcher {
     void estimate_batch(const uint8_t* batch, size_t probe_idx) {
         const size_t nsq = mem_dim / 4;
         if (use_hacc) {
-            // Reuse the search's SIMD level, with compile-time fallback.
-            dispatch_with_fallback<FAST_SCAN_HACC_SIMD_LEVELS, SL>(
-                    [&]<SIMDLevel AccSL>() {
-                        accumulate_hacc_impl<AccSL>(
-                                1,
-                                kBatchSize,
-                                nsq,
-                                batch,
-                                lut.table.data(),
-                                accu_arr);
-                    });
+            accumulate_hacc(
+                    1, kBatchSize, nsq, batch, lut.table.data(), accu_arr);
         } else {
             // a segment of D dimensions sums D / 4 entries of at most 255
             // into a uint16, so (D / 4) * 255 must stay below 2^16
             constexpr size_t kNoHaccSegmentSq = 256;
             std::fill(accu_arr, accu_arr + kBatchSize, 0);
-            dispatch_with_fallback<AVAILABLE_SIMD_LEVELS_BASE, SL>(
-                    [&]<SIMDLevel AccSL>() {
-                        for (size_t sq0 = 0; sq0 < nsq;
-                             sq0 += kNoHaccSegmentSq) {
-                            const size_t nsq_s =
-                                    std::min(kNoHaccSegmentSq, nsq - sq0);
-                            accumulate_to_mem_impl<AccSL>(
-                                    1,
-                                    kBatchSize,
-                                    int(nsq_s),
-                                    batch + 16 * sq0,
-                                    lut.table.data() + 16 * sq0,
-                                    accu16);
-                            for (size_t i = 0; i < kBatchSize; ++i) {
-                                accu_arr[i] += accu16[i];
-                            }
-                        }
-                    });
+            for (size_t sq0 = 0; sq0 < nsq; sq0 += kNoHaccSegmentSq) {
+                const size_t nsq_s = std::min(kNoHaccSegmentSq, nsq - sq0);
+                accumulate_to_mem(
+                        1,
+                        kBatchSize,
+                        int(nsq_s),
+                        batch + 16 * sq0,
+                        lut.table.data() + 16 * sq0,
+                        accu16);
+                for (size_t i = 0; i < kBatchSize; ++i) {
+                    accu_arr[i] += accu16[i];
+                }
+            }
         }
 
         const float* f_add = reinterpret_cast<const float*>(
@@ -911,21 +915,10 @@ struct RaBitQSSDSearcher {
 
             float sign_ip = cand.mem_ip_x0_qr;
             if (d > mem_dim) {
-                sign_ip += fvec_masked_sum<simd512_level_selector<SL>::value>(
-                        q + mem_dim, rec, d - mem_dim);
+                sign_ip += masked_sum(q + mem_dim, rec, d - mem_dim);
             }
-            const float ip = dispatch_with_fallback<
-                    rabitq::multibit::RABITQ_SPLIT_IP_SIMD_LEVELS,
-                    SL>([&]<SIMDLevel L>() {
-                return rabitq::multibit::compute_inner_product_with_sign_ip<L>(
-                        rec + suffix_bytes,
-                        q,
-                        d,
-                        ex_bits,
-                        cb,
-                        sign_ip,
-                        lut.q_sum);
-            });
+            const float ip = inner_product_with_sign_ip(
+                    rec + suffix_bytes, q, d, ex_bits, cb, sign_ip, lut.q_sum);
             rabitq_utils::ExtraBitsFactors ex_factors;
             memcpy(&ex_factors,
                    rec + suffix_bytes + d * ex_bits / 8,
@@ -1155,7 +1148,7 @@ SearchSettings get_search_settings(
 /** Search n queries. Without assign and centroid_dis, the thread that
  * searches a query first runs the coarse quantizer on it, so that the coarse
  * search of one query overlaps the reads of the others. */
-template <SIMDLevel SL>
+template <SIMDLevel L>
 void search_impl(
         const IndexIVFRaBitQSSD& index,
         const Lists& il,
@@ -1190,11 +1183,11 @@ void search_impl(
         reduction(+ : quantization_ms, search_ms)
     {
         // every thread must reach the omp for, even if its setup fails
-        std::unique_ptr<RaBitQSSDSearcher<SL>> searcher;
+        std::unique_ptr<RaBitQSSDSearcher<L>> searcher;
         std::vector<idx_t> q_assign;
         std::vector<float> q_dis;
         try {
-            searcher = std::make_unique<RaBitQSSDSearcher<SL>>(
+            searcher = std::make_unique<RaBitQSSDSearcher<L>>(
                     index,
                     il,
                     s.use_hacc,
@@ -1561,8 +1554,8 @@ void IndexIVFRaBitQSSD::search_preassigned(
     const bool do_parallel = omp_get_max_threads() >= 2 && n > 1 &&
             (parallel_mode & ~PARALLEL_MODE_NO_HEAP_INIT) != 0;
 
-    with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() {
-        search_impl<SL>(
+    with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
+        search_impl<L>(
                 *this,
                 *il,
                 n,
@@ -1601,8 +1594,8 @@ void IndexIVFRaBitQSSD::search(
     // thread runs it on its own query, while the other threads read.
     const bool do_parallel = omp_get_max_threads() >= 2 && n > 1;
 
-    with_simd_level_with_vpopcnt([&]<SIMDLevel SL>() {
-        search_impl<SL>(
+    with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
+        search_impl<L>(
                 *this,
                 *il,
                 n,

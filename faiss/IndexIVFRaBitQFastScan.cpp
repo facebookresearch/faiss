@@ -671,57 +671,64 @@ void IndexIVFRaBitQFastScan::compute_LUT_uint8(
             float glob_max_dis = -HUGE_VAL;
             float glob_b = HUGE_VAL;
             float a;
-            with_selected_simd_levels<rabitq::RABITQ_QUANTIZATION_SIMD_LEVELS>(
-                    [&]<SIMDLevel SL>() {
-                        for (size_t j2 = 0; j2 < cur_nprobe; j2++) {
-                            float b_j = 0;
-                            float span_j = 0;
-                            for (size_t m = 0; m < M; m++) {
-                                const float* tab =
-                                        lut_float.get() + j2 * dim12 + m * ksub;
-                                float mn, mx;
-                                rabitq::lut_minmax_16<SL>(tab, mn, mx);
-                                all_mins[j2 * M + m] = mn;
-                                float span = mx - mn;
-                                glob_max_span = std::max(glob_max_span, span);
-                                b_j += mn;
-                                span_j += span;
-                            }
-                            probe_b[j2] = b_j;
-                            probe_span[j2] = span_j;
-                            glob_b = std::min(glob_b, b_j);
-                        }
+            with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
+                constexpr auto lut_minmax = dispatch_with_fallback<L>(
+                        []<SIMDLevel SL,
+                           auto* kernel = &rabitq::lut_minmax_16<SL>>() {
+                            return kernel;
+                        });
+                constexpr auto lut_quantize = dispatch_with_fallback<L>(
+                        []<SIMDLevel SL,
+                           auto* kernel =
+                                   &rabitq::lut_quantize_16_to_uint8<SL>>() {
+                            return kernel;
+                        });
+                for (size_t j2 = 0; j2 < cur_nprobe; j2++) {
+                    float b_j = 0;
+                    float span_j = 0;
+                    for (size_t m = 0; m < M; m++) {
+                        const float* tab =
+                                lut_float.get() + j2 * dim12 + m * ksub;
+                        float mn, mx;
+                        lut_minmax(tab, mn, mx);
+                        all_mins[j2 * M + m] = mn;
+                        float span = mx - mn;
+                        glob_max_span = std::max(glob_max_span, span);
+                        b_j += mn;
+                        span_j += span;
+                    }
+                    probe_b[j2] = b_j;
+                    probe_span[j2] = span_j;
+                    glob_b = std::min(glob_b, b_j);
+                }
 
-                        for (size_t j2 = 0; j2 < cur_nprobe; j2++) {
-                            glob_max_dis = std::max(
-                                    glob_max_dis,
-                                    probe_span[j2] + probe_b[j2] - glob_b);
-                        }
+                for (size_t j2 = 0; j2 < cur_nprobe; j2++) {
+                    glob_max_dis = std::max(
+                            glob_max_dis,
+                            probe_span[j2] + probe_b[j2] - glob_b);
+                }
 
-                        a = quantize_lut::fastscan_lut_scale(
-                                glob_max_span, glob_max_dis, M + 1);
+                a = quantize_lut::fastscan_lut_scale(
+                        glob_max_span, glob_max_dis, M + 1);
 
-                        // Second pass: quantize LUT and compute biasq.
-                        uint8_t* out_base =
-                                dis_tables.get() + i * cur_nprobe * dim12_2;
-                        uint16_t* bq = biases.get() + i * cur_nprobe;
-                        for (size_t j2 = 0; j2 < cur_nprobe; j2++) {
-                            for (size_t m = 0; m < M; m++) {
-                                const float* tab =
-                                        lut_float.get() + j2 * dim12 + m * ksub;
-                                const float mn = all_mins[j2 * M + m];
-                                uint8_t* out =
-                                        out_base + j2 * dim12_2 + m * ksub;
-                                rabitq::lut_quantize_16_to_uint8<SL>(
-                                        tab, mn, a, out);
-                            }
-                            memset(out_base + j2 * dim12_2 + M * ksub,
-                                   0,
-                                   (M2 - M) * ksub);
-                            bq[j2] = round_nonnegative_to_uint16(
-                                    a * (probe_b[j2] - glob_b));
-                        }
-                    });
+                // Second pass: quantize LUT and compute biasq.
+                uint8_t* out_base = dis_tables.get() + i * cur_nprobe * dim12_2;
+                uint16_t* bq = biases.get() + i * cur_nprobe;
+                for (size_t j2 = 0; j2 < cur_nprobe; j2++) {
+                    for (size_t m = 0; m < M; m++) {
+                        const float* tab =
+                                lut_float.get() + j2 * dim12 + m * ksub;
+                        const float mn = all_mins[j2 * M + m];
+                        uint8_t* out = out_base + j2 * dim12_2 + m * ksub;
+                        lut_quantize(tab, mn, a, out);
+                    }
+                    memset(out_base + j2 * dim12_2 + M * ksub,
+                           0,
+                           (M2 - M) * ksub);
+                    bq[j2] = round_nonnegative_to_uint16(
+                            a * (probe_b[j2] - glob_b));
+                }
+            });
             normalizers[2 * i] = a;
             normalizers[2 * i + 1] = glob_b;
         }
@@ -959,26 +966,34 @@ struct IVFRaBitQFastScanScanner : InvertedListScanner {
 
         float a;
         uint8_t* out = dis_tables.get();
-        with_selected_simd_levels<rabitq::RABITQ_QUANTIZATION_SIMD_LEVELS>(
-                [&]<SIMDLevel SL>() {
-                    for (size_t m = 0; m < M; m++) {
-                        const float* tab = lut_float.get() + m * ksub;
-                        float mn, mx;
-                        rabitq::lut_minmax_16<SL>(tab, mn, mx);
-                        mins[m] = mn;
-                        float span = mx - mn;
-                        max_span = std::max(max_span, span);
-                        max_dis += span;
-                        b += mn;
-                    }
+        with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
+            constexpr auto lut_minmax = dispatch_with_fallback<L>(
+                    []<SIMDLevel SL,
+                       auto* kernel = &rabitq::lut_minmax_16<SL>>() {
+                        return kernel;
+                    });
+            constexpr auto lut_quantize = dispatch_with_fallback<L>(
+                    []<SIMDLevel SL,
+                       auto* kernel = &rabitq::lut_quantize_16_to_uint8<SL>>() {
+                        return kernel;
+                    });
+            for (size_t m = 0; m < M; m++) {
+                const float* tab = lut_float.get() + m * ksub;
+                float mn, mx;
+                lut_minmax(tab, mn, mx);
+                mins[m] = mn;
+                float span = mx - mn;
+                max_span = std::max(max_span, span);
+                max_dis += span;
+                b += mn;
+            }
 
-                    a = quantize_lut::fastscan_lut_scale(max_span, max_dis, M);
-                    for (size_t m = 0; m < M; m++) {
-                        const float* tab = lut_float.get() + m * ksub;
-                        rabitq::lut_quantize_16_to_uint8<SL>(
-                                tab, mins[m], a, out + m * ksub);
-                    }
-                });
+            a = quantize_lut::fastscan_lut_scale(max_span, max_dis, M);
+            for (size_t m = 0; m < M; m++) {
+                const float* tab = lut_float.get() + m * ksub;
+                lut_quantize(tab, mins[m], a, out + m * ksub);
+            }
+        });
         memset(out + M * ksub, 0, (M2 - M) * ksub);
         biases[0] = 0;
         normalizers[0] = a;

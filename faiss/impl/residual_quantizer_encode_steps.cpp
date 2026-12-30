@@ -94,7 +94,7 @@ void beam_search_encode_step(
     InterruptCallback::check();
 
     // Resolve SIMD level once, not per iteration of the n-parallel loop.
-    with_simd_level_256bit([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &approx_topk_by_mode<SL>>() {
 #pragma omp parallel for if (n > 100)
         for (int64_t i = 0; i < static_cast<int64_t>(n); i++) {
             const int32_t* codes_i = codes + i * m * beam_size;
@@ -189,12 +189,26 @@ void beam_search_encode_step(
 
 namespace {
 
+template <SIMDLevel SL, class Enable = AccumTabSIMDLevel<SL>>
+void compute_cent_distances(
+        size_t K,
+        size_t beam_size,
+        const float* codebook_cross_norms,
+        size_t ldc,
+        const uint64_t* codebook_offsets,
+        size_t m,
+        const int32_t* codes_i,
+        const float* distances_i,
+        const float* cd_common,
+        float* cent_distances);
+
 // Baseline (scalar) implementation for computing cent_distances.
 // Accumulates codebook cross-norms via fvec_add into a temporary buffer.
 // Its primary flaw is that it writes too much to the temporary buffer dp.
 // This code is kept because it is easy to understand what the optimized
-// SIMD version (compute_cent_distances_simd) optimizes exactly.
-void compute_cent_distances_baseline(
+// SIMD version (the generic template) optimizes exactly.
+template <>
+[[maybe_unused]] void compute_cent_distances<SIMDLevel::NONE>(
         size_t K,
         size_t beam_size,
         const float* codebook_cross_norms,
@@ -223,8 +237,8 @@ void compute_cent_distances_baseline(
 // SIMD-optimized implementation for computing cent_distances.
 // Uses accum_and_finalize_tab / accum_and_store_tab / accum_and_add_tab
 // to accumulate codebook cross-norms in SIMD registers.
-template <SIMDLevel SL>
-void compute_cent_distances_simd(
+template <SIMDLevel SL, class>
+void compute_cent_distances(
         size_t K,
         size_t beam_size,
         const float* codebook_cross_norms,
@@ -367,7 +381,15 @@ void beam_search_encode_step_tab(
     FAISS_THROW_IF_NOT(ldc >= K);
 
     // Resolve SIMD level once, not per iteration of the n-parallel loop.
-    with_simd_level_256bit([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel L, class = AnySIMDLevel<L>>() {
+        constexpr auto compute_cent_dis = dispatch_with_fallback<L>(
+                []<SIMDLevel SL, auto* kernel = &compute_cent_distances<SL>>() {
+                    return kernel;
+                });
+        constexpr auto approx_topk = dispatch_with_fallback<L>(
+                []<SIMDLevel SL, auto* kernel = &approx_topk_by_mode<SL>>() {
+                    return kernel;
+                });
 #pragma omp parallel for if (n > 100) schedule(FAISS_OMP_DYNAMIC)
         for (int64_t i = 0; i < static_cast<int64_t>(n); i++) {
             std::vector<float> cent_distances(beam_size * K);
@@ -381,31 +403,17 @@ void beam_search_encode_step_tab(
                 cd_common[k] = cent_norms_i[k] - 2 * query_cp_i[k];
             }
 
-            if constexpr (SL == SIMDLevel::NONE) {
-                compute_cent_distances_baseline(
-                        K,
-                        beam_size,
-                        codebook_cross_norms,
-                        ldc,
-                        codebook_offsets,
-                        m,
-                        codes_i,
-                        distances_i,
-                        cd_common.data(),
-                        cent_distances.data());
-            } else {
-                compute_cent_distances_simd<SL>(
-                        K,
-                        beam_size,
-                        codebook_cross_norms,
-                        ldc,
-                        codebook_offsets,
-                        m,
-                        codes_i,
-                        distances_i,
-                        cd_common.data(),
-                        cent_distances.data());
-            }
+            compute_cent_dis(
+                    K,
+                    beam_size,
+                    codebook_cross_norms,
+                    ldc,
+                    codebook_offsets,
+                    m,
+                    codes_i,
+                    distances_i,
+                    cd_common.data(),
+                    cent_distances.data());
 
             using C = CMax<float, int>;
             int32_t* new_codes_i = new_codes + i * (m + 1) * new_beam_size;
@@ -419,7 +427,7 @@ void beam_search_encode_step_tab(
             }
             std::vector<int> perm(new_beam_size, -1);
 
-            approx_topk_by_mode<SL>(
+            approx_topk(
                     approx_topk_mode,
                     beam_size,
                     K,
@@ -713,7 +721,7 @@ void compute_codes_add_centroids_mp_lut0(
         pool.norms.resize(n);
         // recover the norms of reconstruction as
         // || original_vector - residual ||^2
-        with_simd_level([&]<SIMDLevel SL>() {
+        with_simd_level([&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
             for (size_t i = 0; i < n; i++) {
                 pool.norms[i] = fvec_L2sqr<SL>(
                         x + i * rq.d,

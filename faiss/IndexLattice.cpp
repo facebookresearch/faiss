@@ -50,7 +50,7 @@ void IndexLattice::train(idx_t n, const float* x) {
         maxs[sq] = -1;
     }
 
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_norm_L2sqr<SL>>() {
         for (idx_t i = 0; i < n; i++) {
             for (int sq = 0; sq < nsq; sq++) {
                 float norm2 = fvec_norm_L2sqr<SL>(x + i * d + sq * dsq, dsq);
@@ -82,7 +82,7 @@ void IndexLattice::sa_encode(idx_t n, const float* x, uint8_t* bytes) const {
     const float* maxs = mins + nsq;
     int64_t sc = int64_t(1) << scale_nbit;
 
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_norm_L2sqr<SL>>() {
 #pragma omp parallel for
         for (idx_t i = 0; i < n; i++) {
             BitstringWriter wr(bytes + i * code_size, code_size);

@@ -17,9 +17,21 @@
 
 namespace faiss::rabitq {
 
-/// SIMD levels with RaBitQ query/LUT quantization implementations.
-constexpr int RABITQ_QUANTIZATION_SIMD_LEVELS = (1 << int(SIMDLevel::NONE)) |
-        (1 << int(SIMDLevel::AVX2)) | (1 << int(SIMDLevel::AVX512));
+/// Levels of the bit-count kernels. AVX512_VPOPCNT rather than AVX512_SPR: Ice
+/// Lake and Zen 4 have VPOPCNTDQ without the rest of the SPR feature set.
+template <SIMDLevel SL>
+using RaBitQSIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::AVX512,
+        SIMDLevel::AVX512_VPOPCNT,
+        SIMDLevel::ARM_NEON,
+        SIMDLevel::RISCV_RVV>;
+
+/// Levels of the query and LUT quantization kernels
+template <SIMDLevel SL>
+using RaBitQQuantizationSIMDLevel =
+        SIMDLevelIn<SL, SIMDLevel::AVX2, SIMDLevel::AVX512>;
 
 struct BitwiseAndDotProductResult {
     uint64_t dot_product;
@@ -35,7 +47,7 @@ struct BitwiseAndDotProductResult {
  * @param qb      Number of quantization bits
  * @return        Unsigned integer dot product
  */
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <SIMDLevel SL = SINGLE_SIMD_LEVEL, class Enable = RaBitQSIMDLevel<SL>>
 uint64_t bitwise_and_dot_product(
         const uint8_t* query,
         const uint8_t* data,
@@ -46,7 +58,7 @@ uint64_t bitwise_and_dot_product(
  * Compute bitwise_and_dot_product(query, data, size, qb) and popcount(data,
  * size) in one pass over data.
  */
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <SIMDLevel SL = SINGLE_SIMD_LEVEL, class Enable = RaBitQSIMDLevel<SL>>
 BitwiseAndDotProductResult bitwise_and_dot_product_with_popcount(
         const uint8_t* query,
         const uint8_t* data,
@@ -56,7 +68,7 @@ BitwiseAndDotProductResult bitwise_and_dot_product_with_popcount(
 /// Four independent AND-dot-product/popcount pairs for a four-plane query.
 /// Query contains 4 * size bytes; each data pointer contains `size` bytes.
 /// Byte-aligned buffers and arbitrary byte counts are supported.
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <SIMDLevel SL = SINGLE_SIMD_LEVEL, class Enable = RaBitQSIMDLevel<SL>>
 inline void bitwise_q4_batch_4(
         const uint8_t* query,
         const uint8_t* const* data,
@@ -84,7 +96,7 @@ void bitwise_q4_batch_4<SIMDLevel::AVX512_VPOPCNT>(
  * @param qb      Number of quantization bits
  * @return        Unsigned integer dot product
  */
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <SIMDLevel SL = SINGLE_SIMD_LEVEL, class Enable = RaBitQSIMDLevel<SL>>
 uint64_t bitwise_xor_dot_product(
         const uint8_t* query,
         const uint8_t* data,
@@ -93,7 +105,7 @@ uint64_t bitwise_xor_dot_product(
 
 /// Four independent bitwise_xor_dot_product(query, data[i], size, qb)
 /// results. Each data pointer contains `size` bytes.
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <SIMDLevel SL = SINGLE_SIMD_LEVEL, class Enable = RaBitQSIMDLevel<SL>>
 inline void bitwise_xor_batch_4(
         const uint8_t* query,
         const uint8_t* const* data,
@@ -120,7 +132,7 @@ void bitwise_xor_batch_4<SIMDLevel::AVX512_VPOPCNT>(
  * @param size    Size in bytes
  * @return        Total popcount
  */
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <SIMDLevel SL = SINGLE_SIMD_LEVEL, class Enable = RaBitQSIMDLevel<SL>>
 uint64_t popcount(const uint8_t* data, size_t size);
 
 /**
@@ -136,7 +148,9 @@ uint64_t popcount(const uint8_t* data, size_t size);
  * @param qb          quantization bits per dimension (1..8)
  * @param out         bit-plane output buffer (qb * ((d + 7) / 8) bytes)
  */
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <
+        SIMDLevel SL = SINGLE_SIMD_LEVEL,
+        class Enable = RaBitQQuantizationSIMDLevel<SL>>
 void rearrange_bit_planes(
         const uint8_t* rotated_qq,
         size_t d,
@@ -144,16 +158,22 @@ void rearrange_bit_planes(
         uint8_t* out);
 
 /// Find min/max of one 16-entry FastScan LUT row.
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <
+        SIMDLevel SL = SINGLE_SIMD_LEVEL,
+        class Enable = RaBitQQuantizationSIMDLevel<SL>>
 void lut_minmax_16(const float* tab, float& mn, float& mx);
 
 /// Find min/max of an arbitrary-length float vector. For n == 0, mn and mx
 /// are left unchanged.
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <
+        SIMDLevel SL = SINGLE_SIMD_LEVEL,
+        class Enable = RaBitQQuantizationSIMDLevel<SL>>
 void minmax_values(const float* values, size_t n, float& mn, float& mx);
 
 /// Quantize one 16-entry FastScan LUT row with non-negative half-up rounding.
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <
+        SIMDLevel SL = SINGLE_SIMD_LEVEL,
+        class Enable = RaBitQQuantizationSIMDLevel<SL>>
 void lut_quantize_16_to_uint8(
         const float* tab,
         float mn,
@@ -161,7 +181,9 @@ void lut_quantize_16_to_uint8(
         uint8_t* out);
 
 /// Quantize rotated query values and accumulate query correction terms.
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <
+        SIMDLevel SL = SINGLE_SIMD_LEVEL,
+        class Enable = RaBitQQuantizationSIMDLevel<SL>>
 void quantize_query_values(
         const float* rq,
         size_t d,
@@ -441,7 +463,7 @@ inline float ip_scalar(
  * @param cb         constant bias: -(2^ex_bits - 0.5)
  * @return           inner product value
  */
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <SIMDLevel SL = SINGLE_SIMD_LEVEL, class Enable = RaBitQSIMDLevel<SL>>
 float compute_inner_product(
         const uint8_t* __restrict sign_bits,
         const uint8_t* __restrict ex_code,
@@ -488,7 +510,9 @@ inline float compute_inner_product<SIMDLevel::NONE>(
  * @param q_sum      sum_i rotated_q[i]
  * @return           inner product value
  */
-template <SIMDLevel SL = SINGLE_SIMD_LEVEL>
+template <
+        SIMDLevel SL = SINGLE_SIMD_LEVEL,
+        class Enable = SIMDLevelIn<SL, SIMDLevel::AVX2, SIMDLevel::AVX512>>
 float compute_inner_product_with_sign_ip(
         const uint8_t* __restrict ex_code,
         const float* __restrict rotated_q,
@@ -497,10 +521,6 @@ float compute_inner_product_with_sign_ip(
         float cb,
         float sign_ip,
         float q_sum);
-
-/// SIMD levels with a split inner-product kernel.
-constexpr int RABITQ_SPLIT_IP_SIMD_LEVELS = (1 << int(SIMDLevel::NONE)) |
-        (1 << int(SIMDLevel::AVX2)) | (1 << int(SIMDLevel::AVX512));
 
 /// Load the code bytes at ex_code + offset into the low bytes of a uint64,
 /// reading 8 bytes when they all lie within the first total_bytes bytes of

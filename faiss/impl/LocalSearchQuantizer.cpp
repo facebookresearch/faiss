@@ -101,6 +101,9 @@ int dgemm_(
 
 namespace {
 
+template <faiss::SIMDLevel SL>
+using ArgMinHeap = faiss::HeapWithBucketsCMaxFloat<16, 1, SL>;
+
 void fmat_inverse(float* a, FINTEGER n) {
     FINTEGER info;
     FINTEGER lwork = n * n;
@@ -598,7 +601,7 @@ void LocalSearchQuantizer::icm_encode_step(
     FAISS_THROW_IF_NOT(binaries);
 
     // Resolve SIMD level once, not per iteration of the n × n_iters × M loop.
-    with_simd_level_256bit([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, class = ArgMinHeap<SL>>() {
 #pragma omp parallel for schedule(FAISS_OMP_DYNAMIC)
         for (int64_t i = 0; i < static_cast<int64_t>(n); i++) {
             std::vector<float> objs(K);
@@ -646,7 +649,7 @@ void LocalSearchQuantizer::icm_encode_step(
 
                     // find one using SIMD. The following operation is similar
                     // to the search of the smallest element in objs
-                    HeapWithBucketsCMaxFloat<16, 1, SL>::addn(
+                    ArgMinHeap<SL>::addn(
                             K, objs.data(), 1, &best_obj, &best_code);
 
                     // done
@@ -677,7 +680,7 @@ void LocalSearchQuantizer::perturb_codes(
 void LocalSearchQuantizer::compute_binary_terms(float* binaries) const {
     LSQTimerScope scope(&lsq_timer, "compute_binary_terms");
 
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_inner_product<SL>>() {
 #pragma omp parallel for
         for (int64_t m12 = 0; m12 < static_cast<int64_t>(M * M); m12++) {
             size_t m1 = m12 / M;
@@ -755,7 +758,7 @@ float LocalSearchQuantizer::evaluate(
     std::vector<float> decoded_x(n * d, 0.0f);
     float obj = 0.0f;
 
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &fvec_L2sqr<SL>>() {
         float local_obj = 0.0f;
 #pragma omp parallel for reduction(+ : local_obj)
         for (int64_t i = 0; i < static_cast<int64_t>(n); i++) {

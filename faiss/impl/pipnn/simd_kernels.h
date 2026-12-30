@@ -19,12 +19,12 @@ namespace pipnn {
 /// Id of an empty top-k slot; sorts after every real id on equal distance.
 constexpr int32_t kEmpty = std::numeric_limits<int32_t>::max();
 
-constexpr int kSimdLevels = (1 << int(SIMDLevel::NONE)) |
-        (1 << int(SIMDLevel::AVX2)) | (1 << int(SIMDLevel::AVX512));
+template <SIMDLevel SL>
+using PiPNNSIMDLevel = SIMDLevelIn<SL, SIMDLevel::AVX2, SIMDLevel::AVX512>;
 
 /// leaf_knn at one level with distance max(0, ni + nj - 2 xi.xj) if is_l2,
 /// else -xi.xj; NaN ranks +inf.
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = PiPNNSIMDLevel<SL>>
 void leaf_knn(
         const float* const* X,
         const float* norms,
@@ -37,7 +37,7 @@ void leaf_knn(
         float* nn_dist);
 
 /// stripe_assign at one level with rank a[j] + b[j] * p.l_j of leader j.
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = PiPNNSIMDLevel<SL>>
 void stripe_assign(
         const float* const* P,
         size_t S,
@@ -51,7 +51,7 @@ void stripe_assign(
         uint16_t* out);
 
 /// Hyperplanes::sketch_rows at one level.
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = PiPNNSIMDLevel<SL>>
 void sketch_rows(
         const float* const* X,
         size_t n,

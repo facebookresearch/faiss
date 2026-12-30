@@ -95,21 +95,12 @@ void pq4_pack_codes(
     // uses the little-endian row order of perm0 only.
     size_t col0 = 0;
 #ifndef FAISS_BIG_ENDIAN
-    constexpr int PQ4_PACK_CODES_SIMD_LEVELS = (1 << int(SIMDLevel::NONE)) |
-            (1 << int(SIMDLevel::AVX2)) | (1 << int(SIMDLevel::AVX512)) |
-            (1 << int(SIMDLevel::ARM_NEON));
     if (nsq / 2 <= actual_stride) {
-        col0 = with_selected_simd_levels<PQ4_PACK_CODES_SIMD_LEVELS>(
-                [&]<SIMDLevel SL>() {
-                    return pq4_pack_codes_columns<SL>(
-                            codes,
-                            ntotal,
-                            nb,
-                            bbs,
-                            nsq / 2,
-                            actual_stride,
-                            blocks);
-                });
+        col0 = with_simd_level([&]<SIMDLevel SL,
+                                   auto* = &pq4_pack_codes_columns<SL>>() {
+            return pq4_pack_codes_columns<SL>(
+                    codes, ntotal, nb, bbs, nsq / 2, actual_stride, blocks);
+        });
     }
 #endif
 #ifdef FAISS_BIG_ENDIAN
@@ -464,7 +455,7 @@ void accumulate_to_mem(
         const uint8_t* LUT,
         uint16_t* accu) {
     FAISS_THROW_IF_NOT(ntotal2 % 32 == 0);
-    with_simd_level([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &accumulate_to_mem_impl<SL>>() {
         accumulate_to_mem_impl<SL>(nq, ntotal2, nsq, codes, LUT, accu);
     });
 }
@@ -525,7 +516,7 @@ void accumulate_hacc(
             nsq <= 32768,
             "accumulate_hacc: nsq=%d > 32768 would overflow the int32 sums",
             nsq);
-    with_selected_simd_levels<FAST_SCAN_HACC_SIMD_LEVELS>([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL, auto* = &accumulate_hacc_impl<SL>>() {
         accumulate_hacc_impl<SL>(nq, ntotal2, nsq, codes, LUT, accu);
     });
 }
@@ -544,7 +535,8 @@ std::unique_ptr<FastScanCodeScanner> make_fast_scan_knn_scanner(
         int64_t* ids,
         const IDSelector* sel,
         bool with_id_map) {
-    return with_simd_level([&]<SIMDLevel SL>() {
+    return with_simd_level([&]<SIMDLevel SL,
+                               auto* = &make_fast_scan_scanner_impl<SL>>() {
         return make_fast_scan_scanner_impl<SL>(
                 is_max, impl, nq, ntotal, k, distances, ids, sel, with_id_map);
     });
@@ -556,9 +548,11 @@ std::unique_ptr<FastScanCodeScanner> make_range_scanner(
         float radius,
         size_t ntotal,
         const IDSelector* sel) {
-    return with_simd_level([&]<SIMDLevel SL>() {
-        return make_range_scanner_impl<SL>(is_max, rres, radius, ntotal, sel);
-    });
+    return with_simd_level(
+            [&]<SIMDLevel SL, auto* = &make_range_scanner_impl<SL>>() {
+                return make_range_scanner_impl<SL>(
+                        is_max, rres, radius, ntotal, sel);
+            });
 }
 
 std::unique_ptr<FastScanCodeScanner> make_partial_range_scanner(
@@ -569,10 +563,11 @@ std::unique_ptr<FastScanCodeScanner> make_partial_range_scanner(
         size_t q0,
         size_t q1,
         const IDSelector* sel) {
-    return with_simd_level([&]<SIMDLevel SL>() {
-        return make_partial_range_scanner_impl<SL>(
-                is_max, pres, radius, ntotal, q0, q1, sel);
-    });
+    return with_simd_level(
+            [&]<SIMDLevel SL, auto* = &make_partial_range_scanner_impl<SL>>() {
+                return make_partial_range_scanner_impl<SL>(
+                        is_max, pres, radius, ntotal, q0, q1, sel);
+            });
 }
 
 std::unique_ptr<FastScanCodeScanner> rabitq_make_knn_scanner(
@@ -585,18 +580,19 @@ std::unique_ptr<FastScanCodeScanner> rabitq_make_knn_scanner(
         const IDSelector* sel,
         const FastScanDistancePostProcessing& context,
         bool is_multi_bit) {
-    return with_simd_level([&]<SIMDLevel SL>() {
-        return rabitq_make_knn_scanner_impl<SL>(
-                index,
-                is_max,
-                nq,
-                k,
-                distances,
-                ids,
-                sel,
-                context,
-                is_multi_bit);
-    });
+    return with_simd_level(
+            [&]<SIMDLevel SL, auto* = &rabitq_make_knn_scanner_impl<SL>>() {
+                return rabitq_make_knn_scanner_impl<SL>(
+                        index,
+                        is_max,
+                        nq,
+                        k,
+                        distances,
+                        ids,
+                        sel,
+                        context,
+                        is_multi_bit);
+            });
 }
 
 std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_knn_scanner(
@@ -609,10 +605,19 @@ std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_knn_scanner(
         const IDSelector* sel,
         const FastScanDistancePostProcessing* context,
         bool multi_bit) {
-    return with_simd_level([&]<SIMDLevel SL>() {
-        return rabitq_ivf_make_knn_scanner_impl<SL>(
-                is_max, index, nq, k, distances, ids, sel, context, multi_bit);
-    });
+    return with_simd_level(
+            [&]<SIMDLevel SL, auto* = &rabitq_ivf_make_knn_scanner_impl<SL>>() {
+                return rabitq_ivf_make_knn_scanner_impl<SL>(
+                        is_max,
+                        index,
+                        nq,
+                        k,
+                        distances,
+                        ids,
+                        sel,
+                        context,
+                        multi_bit);
+            });
 }
 
 } // namespace faiss

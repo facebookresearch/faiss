@@ -269,11 +269,6 @@ void gram_upper_rows_blas(
     }
 }
 
-/// levels with the nndescent::gram_upper_rows kernel: the higher AVX-512
-/// levels fall back to AVX512, and ARM_SVE to ARM_NEON. The others use BLAS.
-constexpr int kGramLevels =
-        AVAILABLE_SIMD_LEVELS_AVX2_NEON | (1 << int(SIMDLevel::AVX512));
-
 using GramKernel = void (*)(
         const float* const* rows,
         size_t r,
@@ -287,11 +282,12 @@ using GramKernel = void (*)(
 /// kernel is also the safer path.
 GramKernel gram_kernel() {
     GramKernel kernel = nullptr;
-    with_selected_simd_levels<kGramLevels>([&]<SIMDLevel SL>() {
-        if constexpr (SL != SIMDLevel::NONE) {
-            kernel = &nndescent::gram_upper_rows<SL>;
-        }
-    });
+    with_simd_level(
+            [&]<SIMDLevel SL, auto* = &nndescent::gram_upper_rows<SL>>() {
+                if constexpr (SL != SIMDLevel::NONE) {
+                    kernel = &nndescent::gram_upper_rows<SL>;
+                }
+            });
     return kernel;
 }
 

@@ -15,26 +15,6 @@
 namespace faiss {
 
 // ----------------------------------------------------------------
-// SIMD-level masks
-// ----------------------------------------------------------------
-
-// Top-1: scalar fallback + AVX2 (8-wide) + AVX512 (16-wide).
-constexpr int TOP1_SIMD_LEVELS = (1 << int(SIMDLevel::NONE)) |
-        (1 << int(SIMDLevel::AVX2)) | (1 << int(SIMDLevel::AVX512));
-
-// Top-2: scalar fallback + AVX2 (8 lanes of best and second best), for CMax
-// only: the AVX2 lanes keep the first of equal distances, which matches the
-// CMax order of ids but not the CMin one.
-constexpr int TOP2_SIMD_LEVELS =
-        (1 << int(SIMDLevel::NONE)) | (1 << int(SIMDLevel::AVX2));
-
-// Reservoir: scalar fallback + AVX512 compress path.
-// VPCOMPRESSPS/VPCOMPRESSD require AVX512F so there is no AVX2 path.
-// On non-AVX512 hosts the dispatch falls back to NONE automatically.
-constexpr int RESERVOIR_SIMD_LEVELS =
-        (1 << int(SIMDLevel::NONE)) | (1 << int(SIMDLevel::AVX512));
-
-// ----------------------------------------------------------------
 // Scalar (NONE) helper implementations
 // ----------------------------------------------------------------
 
@@ -182,9 +162,10 @@ void Top1BlockResultHandler<C, use_sel>::add_results(
         size_t j0,
         size_t j1,
         const T* dis_tab_2) {
-    with_selected_simd_levels<TOP1_SIMD_LEVELS>([&]<SIMDLevel SL>() {
-        top1_add_results_tpl<C, use_sel, SL>(this, j0, j1, dis_tab_2);
-    });
+    with_simd_level(
+            [&]<SIMDLevel SL, auto* = &top1_add_results_tpl<C, use_sel, SL>>() {
+                top1_add_results_tpl<C, use_sel, SL>(this, j0, j1, dis_tab_2);
+            });
 }
 
 template <class C, bool use_sel>
@@ -192,11 +173,14 @@ void Top2BlockResultHandler<C, use_sel>::add_results(
         size_t j0,
         size_t j1,
         const T* dis_tab_2) {
+    // The AVX2 lanes keep the first of equal distances, which matches the CMax
+    // order of ids but not the CMin one.
     if constexpr (use_sel || !C::is_max) {
         top2_add_results_tpl<C, use_sel, SIMDLevel::NONE>(
                 this, j0, j1, dis_tab_2);
     } else {
-        with_selected_simd_levels<TOP2_SIMD_LEVELS>([&]<SIMDLevel SL>() {
+        with_simd_level([&]<SIMDLevel SL,
+                            auto* = &top2_add_results_tpl<C, use_sel, SL>>() {
             top2_add_results_tpl<C, use_sel, SL>(this, j0, j1, dis_tab_2);
         });
     }
@@ -207,7 +191,8 @@ void ReservoirBlockResultHandler<C, use_sel>::add_results(
         size_t j0,
         size_t j1,
         const T* dis_in) {
-    with_selected_simd_levels<RESERVOIR_SIMD_LEVELS>([&]<SIMDLevel SL>() {
+    with_simd_level([&]<SIMDLevel SL,
+                        auto* = &reservoir_add_results_tpl<C, use_sel, SL>>() {
         reservoir_add_results_tpl<C, use_sel, SL>(this, j0, j1, dis_in);
     });
 }

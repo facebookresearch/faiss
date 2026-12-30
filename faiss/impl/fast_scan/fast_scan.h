@@ -58,7 +58,13 @@ void pq4_pack_codes(
  * byte columns [0, c) of every block, where c is ncol rounded down to a
  * multiple of 32, and returns c. ncol = nsq / 2 <= code_stride.
  */
-template <SIMDLevel SL>
+template <
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<
+                SL,
+                SIMDLevel::AVX2,
+                SIMDLevel::AVX512,
+                SIMDLevel::ARM_NEON>>
 size_t pq4_pack_codes_columns(
         const uint8_t* codes,
         size_t ntotal,
@@ -182,8 +188,16 @@ void accumulate_to_mem(
         const uint8_t* LUT,
         uint16_t* accu);
 
-/// Per-SIMD specialization of accumulate_to_mem (defined in per-SIMD TUs)
 template <SIMDLevel SL>
+using FastScanSIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::AVX512,
+        SIMDLevel::ARM_NEON,
+        SIMDLevel::RISCV_RVV>;
+
+/// Per-SIMD specialization of accumulate_to_mem (defined in per-SIMD TUs)
+template <SIMDLevel SL, class Enable = FastScanSIMDLevel<SL>>
 void accumulate_to_mem_impl(
         int nq,
         size_t ntotal2,
@@ -191,18 +205,6 @@ void accumulate_to_mem_impl(
         const uint8_t* codes,
         const uint8_t* LUT,
         uint16_t* accu);
-
-/// SIMD levels with high-accuracy FastScan accumulation implementations.
-/// The AVX512 kernel returns wrong sums when compiled with MSVC, where the
-/// AVX2 one is used instead.
-#ifdef _MSC_VER
-constexpr int FAST_SCAN_HACC_SIMD_LEVELS =
-        (1 << int(SIMDLevel::NONE)) | (1 << int(SIMDLevel::AVX2));
-#else
-constexpr int FAST_SCAN_HACC_SIMD_LEVELS = (1 << int(SIMDLevel::NONE)) |
-        (1 << int(SIMDLevel::AVX2)) | (1 << int(SIMDLevel::AVX512)) |
-        (1 << int(SIMDLevel::ARM_NEON));
-#endif
 
 /** Same as accumulate_to_mem, but with 16-bit look-up table entries summed
  * exactly into 32-bit accumulators for nsq <= 32768. Each 16-bit table is given
@@ -225,8 +227,22 @@ void accumulate_hacc(
         const uint8_t* LUT,
         int32_t* accu);
 
-/// Per-SIMD specialization of accumulate_hacc (defined in per-SIMD TUs)
+/// Levels of accumulate_hacc_impl. The AVX512 kernel returns wrong sums when
+/// compiled with MSVC, where the AVX2 one is used instead.
+#ifdef _MSC_VER
 template <SIMDLevel SL>
+using FastScanHaccSIMDLevel = SIMDLevelIn<SL, SIMDLevel::AVX2>;
+#else
+template <SIMDLevel SL>
+using FastScanHaccSIMDLevel = SIMDLevelIn<
+        SL,
+        SIMDLevel::AVX2,
+        SIMDLevel::AVX512,
+        SIMDLevel::ARM_NEON>;
+#endif
+
+/// Per-SIMD specialization of accumulate_hacc (defined in per-SIMD TUs)
+template <SIMDLevel SL, class Enable = FastScanHaccSIMDLevel<SL>>
 void accumulate_hacc_impl(
         int nq,
         size_t ntotal2,
@@ -273,7 +289,7 @@ struct FastScanCodeScanner {
 /// Per-SIMD factory: explicitly specialized in each per-SIMD TU
 /// (impl-avx2.cpp, impl-avx512.cpp, impl-neon.cpp, fast_scan.cpp for NONE).
 /// Not called directly — use make_fast_scan_knn_scanner() instead.
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = FastScanSIMDLevel<SL>>
 std::unique_ptr<FastScanCodeScanner> make_fast_scan_scanner_impl(
         bool is_max,
         int impl,
@@ -300,7 +316,7 @@ std::unique_ptr<FastScanCodeScanner> make_fast_scan_knn_scanner(
         bool with_id_map = false);
 
 /// Per-SIMD range scanner factories (defined in per-SIMD TUs via dispatching.h)
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = FastScanSIMDLevel<SL>>
 std::unique_ptr<FastScanCodeScanner> make_range_scanner_impl(
         bool is_max,
         RangeSearchResult& rres,
@@ -308,7 +324,7 @@ std::unique_ptr<FastScanCodeScanner> make_range_scanner_impl(
         size_t ntotal,
         const IDSelector* sel);
 
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = FastScanSIMDLevel<SL>>
 std::unique_ptr<FastScanCodeScanner> make_partial_range_scanner_impl(
         bool is_max,
         RangeSearchPartialResult& pres,
@@ -346,7 +362,7 @@ struct IndexIVFRaBitQFastScan;
 struct FastScanDistancePostProcessing;
 
 /// Per-SIMD factory (primary template; specializations in rabitq_dispatching.h)
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = FastScanSIMDLevel<SL>>
 std::unique_ptr<FastScanCodeScanner> rabitq_make_knn_scanner_impl(
         const IndexRaBitQFastScan* index,
         bool is_max,
@@ -371,7 +387,7 @@ std::unique_ptr<FastScanCodeScanner> rabitq_make_knn_scanner(
         bool is_multi_bit);
 
 /// Per-SIMD IVF RaBitQ scanner factory.
-template <SIMDLevel SL>
+template <SIMDLevel SL, class Enable = FastScanSIMDLevel<SL>>
 std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_knn_scanner_impl(
         bool is_max,
         const IndexIVFRaBitQFastScan* index,

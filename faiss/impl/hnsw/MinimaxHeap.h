@@ -80,7 +80,7 @@ struct MinimaxHeapT {
         nvalid = k = 0;
     }
 
-    /// Runtime-dispatched best-element extraction (NONE + AVX2 + AVX512).
+    /// Runtime-dispatched best-element extraction.
     int pop_min(float* vmin_out = nullptr);
 
     int count_below(float thresh) {
@@ -107,7 +107,10 @@ struct MinimaxHeapT {
 // Forward declarations of the SIMD specializations. The actual bodies live
 // in the SIMD-specific translation units (avx2.cpp, avx512.cpp) and are
 // resolved at link time.
-template <class HC_, SIMDLevel SL>
+template <
+        class HC_,
+        SIMDLevel SL,
+        class Enable = SIMDLevelIn<SL, SIMDLevel::AVX2, SIMDLevel::AVX512>>
 int pop_min_tpl(MinimaxHeapT<HC_>* heap, float* vmin_out);
 
 } // namespace faiss
