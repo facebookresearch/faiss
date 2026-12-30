@@ -5,6 +5,7 @@
 
 import unittest
 import importlib.util
+import re
 import subprocess
 import sys
 import time
@@ -2307,6 +2308,44 @@ class TestClosingSums(unittest.TestCase):
                 closing_sums(source.to(dtype), index, starts, expected, ec, 2)
                 torch.testing.assert_close(actual, expected, rtol=0, atol=0)
                 torch.testing.assert_close(ac, ec, rtol=0, atol=0)
+
+
+@unittest.skipUnless(importlib.util.find_spec("triton"), "Triton required")
+class TestClosingSumsOffsets(unittest.TestCase):
+    # Each program addresses rows of left/right or sums; scaling an int32
+    # program id overflows once bound * d or k * stride_s reaches 2**31
+    # (#6213). Needs tens of GB to trigger, so check the compiled TTIR.
+    def _assert_program_id_scaled_in_int64(self, kernel, signature, constants):
+        from triton.backends.compiler import GPUTarget
+        from triton.compiler import ASTSource, compile
+
+        signature = {**signature, **dict.fromkeys(constants, "constexpr")}
+        ir = compile(ASTSource(kernel, signature, constants),
+                     target=GPUTarget("cuda", 80, 32)).asm["ttir"]
+        pid = re.search(r"(%\w+) = tt.get_program_id x", ir).group(1)
+        for line in ir.splitlines():
+            self.assertIsNone(
+                re.search(rf"arith.muli .*{pid}\b.* : i32", line), line)
+
+    def test_partials_kernel(self):
+        from faiss.contrib.e_means import triton_assignment as ta
+
+        self._assert_program_id_scaled_in_int64(
+            ta._closing_partials_kernel,
+            dict(x="*fp16", stride_x="i32", stride_inner="i32",
+                 index="*i64", starts="*i64", offsets="*i64", owner="*i64",
+                 left="*fp64", right="*fp64", k="i32", step="i32", d="i32"),
+            dict(PIECE=2048, BLOCK_D=128, UNROLL=8, CAST=0, UNIT_INNER=True))
+
+    def test_flush_kernel(self):
+        from faiss.contrib.e_means import triton_assignment as ta
+
+        self._assert_program_id_scaled_in_int64(
+            ta._closing_flush_kernel,
+            dict(starts="*i64", offsets="*i64", left="*fp64", right="*fp64",
+                 sums="*fp16", stride_s="i32", counts="*fp64", step="i32",
+                 d="i32"),
+            dict(PIECE=2048, BLOCK_D=128))
 
 
 class TestClosingHandoverCpu(unittest.TestCase):
