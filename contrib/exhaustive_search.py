@@ -380,19 +380,24 @@ def range_search_max_results(
 
 
 def exponential_query_iterator(xq, start_bs=32, max_bs=20000):
-    """produces batches of progressively increasing sizes. This is useful to
-    adjust the search radius progressively without overflowing with
-    intermediate results"""
+    """Yield progressively larger query batches, capped at max_bs.
+
+    Raise ValueError immediately if either batch size is nonpositive.
+    """
     if start_bs <= 0 or max_bs <= 0:
         raise ValueError("start_bs and max_bs must be positive")
-    nq = len(xq)
-    bs = min(start_bs, max_bs)
-    i = 0
-    while i < nq:
-        xqi = xq[i : i + bs]
-        yield xqi
-        bs = min(2 * bs, max_bs)
-        i += len(xqi)
+
+    def batches():
+        nq = len(xq)
+        bs = min(start_bs, max_bs)
+        i = 0
+        while i < nq:
+            xqi = xq[i : i + bs]
+            yield xqi
+            bs = min(2 * bs, max_bs)
+            i += len(xqi)
+
+    return batches()
 
 
 def _multiple_cloner_options(shard):

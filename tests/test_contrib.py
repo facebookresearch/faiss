@@ -159,9 +159,11 @@ class TestExhaustiveSearch(unittest.TestCase):
     def test_invalid_query_batch_size(self):
         queries = np.arange(2)
         with self.assertRaises(ValueError):
-            next(exponential_query_iterator(queries, start_bs=0))
+            exponential_query_iterator(queries, start_bs=0)
         with self.assertRaises(ValueError):
-            next(exponential_query_iterator(queries, max_bs=0))
+            exponential_query_iterator(queries, max_bs=0)
+        with self.assertRaises(ValueError):
+            list(exponential_query_iterator([], start_bs=0))
 
     def test_query_iterator(self):
         ds = datasets.SyntheticDataset(32, 0, 1000, 1000)
