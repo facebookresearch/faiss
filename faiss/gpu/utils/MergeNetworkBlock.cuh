@@ -120,7 +120,8 @@ inline __device__ void blockMergeSmall(K* listK, V* listV) {
             if constexpr (FullMerge) {
                 K kb = listK[kWarpSize + laneId];
                 V vb = listV[kWarpSize + laneId];
-                warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(kb, vb);
+                warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(
+                        kb, vb);
                 listK[kWarpSize + laneId] = kb;
                 listV[kWarpSize + laneId] = vb;
             }
@@ -259,7 +260,8 @@ inline __device__ void blockMergeLarge(K* listK, V* listV) {
             if constexpr (FullMerge) {
                 K kb = listK[kWarpSize + laneId];
                 V vb = listV[kWarpSize + laneId];
-                warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(kb, vb);
+                warpBitonicMergeLE16<K, V, kWarpSize / 2, Dir, Comp, true>(
+                        kb, vb);
                 listK[kWarpSize + laneId] = kb;
                 listV[kWarpSize + laneId] = vb;
             }
