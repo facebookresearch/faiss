@@ -58,6 +58,10 @@ class TestClone(unittest.TestCase):
     def test_IVFFlatPanorama(self):
         self.do_test_clone("IVF16,FlatPanorama2_32")
 
+    def test_IVFSpectralHash(self):
+        # clone used to share vt with the source and double-free it
+        self.do_test_clone("IVF16,PCA32,SH")
+
     def test_IVFAdditiveQuantizer(self):
         self.do_test_clone("IVF16,LSQ5x6_Nqint8")
         self.do_test_clone("IVF16,RQ5x6_Nqint8")
