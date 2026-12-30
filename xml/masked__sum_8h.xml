@@ -8,6 +8,7 @@
     <includedby refid="sq-dispatch_8h" local="no">faiss/impl/scalar_quantizer/sq-dispatch.h</includedby>
     <includedby refid="masked__sum-avx2_8h" local="no">faiss/utils/simd_impl/masked_sum-avx2.h</includedby>
     <includedby refid="masked__sum-avx512_8h" local="no">faiss/utils/simd_impl/masked_sum-avx512.h</includedby>
+    <includedby refid="masked__sum-neon_8h" local="no">faiss/utils/simd_impl/masked_sum-neon.h</includedby>
     <incdepgraph>
       <node id="6">
         <label>faiss/impl/platform_macros.h</label>
@@ -78,6 +79,10 @@
         <label>faiss/utils/simd_impl/masked_sum-avx512.h</label>
         <link refid="masked__sum-avx512_8h_source"/>
       </node>
+      <node id="5">
+        <label>faiss/utils/simd_impl/masked_sum-neon.h</label>
+        <link refid="masked__sum-neon_8h_source"/>
+      </node>
       <node id="1">
         <label>faiss/utils/simd_impl/masked_sum.h</label>
         <link refid="masked__sum_8h"/>
@@ -86,6 +91,8 @@
         <childnode refid="3" relation="include">
         </childnode>
         <childnode refid="4" relation="include">
+        </childnode>
+        <childnode refid="5" relation="include">
         </childnode>
       </node>
     </invincdepgraph>

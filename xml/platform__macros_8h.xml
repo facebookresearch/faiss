@@ -1678,9 +1678,9 @@
         </childnode>
         <childnode refid="234" relation="include">
         </childnode>
-        <childnode refid="255" relation="include">
-        </childnode>
         <childnode refid="256" relation="include">
+        </childnode>
+        <childnode refid="257" relation="include">
         </childnode>
       </node>
       <node id="242">
@@ -2247,6 +2247,10 @@
         <label>faiss/utils/simd_impl/masked_sum-avx512.h</label>
         <link refid="masked__sum-avx512_8h_source"/>
       </node>
+      <node id="254">
+        <label>faiss/utils/simd_impl/masked_sum-neon.h</label>
+        <link refid="masked__sum-neon_8h_source"/>
+      </node>
       <node id="251">
         <label>faiss/utils/simd_impl/masked_sum.h</label>
         <link refid="masked__sum_8h_source"/>
@@ -2255,6 +2259,8 @@
         <childnode refid="252" relation="include">
         </childnode>
         <childnode refid="253" relation="include">
+        </childnode>
+        <childnode refid="254" relation="include">
         </childnode>
       </node>
       <node id="233">
@@ -2271,7 +2277,7 @@
         <label>faiss/utils/simd_impl/super_kmeans_dispatch.h</label>
         <link refid="super__kmeans__dispatch_8h_source"/>
       </node>
-      <node id="254">
+      <node id="255">
         <label>faiss/utils/simd_impl/super_kmeans_kernels.h</label>
         <link refid="super__kmeans__kernels_8h_source"/>
         <childnode refid="207" relation="include">
@@ -2356,16 +2362,16 @@
         </childnode>
         <childnode refid="251" relation="include">
         </childnode>
-        <childnode refid="254" relation="include">
+        <childnode refid="255" relation="include">
         </childnode>
       </node>
-      <node id="255">
+      <node id="256">
         <label>faiss/utils/sorting.h</label>
         <link refid="sorting_8h_source"/>
         <childnode refid="11" relation="include">
         </childnode>
       </node>
-      <node id="256">
+      <node id="257">
         <label>faiss/utils/utils.h</label>
         <link refid="utils_8h_source"/>
         <childnode refid="118" relation="include">

@@ -16398,6 +16398,8 @@
   </compound>
   <compound refid="namespacefaiss_1_1_0d224077304233016244161267165344363160302246133346" kind="namespace"><name>faiss::@224077304233016244161267165344363160302246133346</name>
   </compound>
+  <compound refid="namespacefaiss_1_1_0d232234317266045022267373335110015201143367167063" kind="namespace"><name>faiss::@232234317266045022267373335110015201143367167063</name>
+  </compound>
   <compound refid="namespacefaiss_1_1_0d255203220150151366177066141146166063164012022335" kind="namespace"><name>faiss::@255203220150151366177066141146166063164012022335</name>
   </compound>
   <compound refid="namespacefaiss_1_1_0d271250342133373056341022101235314200021053002207" kind="namespace"><name>faiss::@271250342133373056341022101235314200021053002207</name>
@@ -17817,6 +17819,8 @@
   <compound refid="masked__sum-avx2_8h" kind="file"><name>masked_sum-avx2.h</name>
   </compound>
   <compound refid="masked__sum-avx512_8h" kind="file"><name>masked_sum-avx512.h</name>
+  </compound>
+  <compound refid="masked__sum-neon_8h" kind="file"><name>masked_sum-neon.h</name>
   </compound>
   <compound refid="masked__sum_8h" kind="file"><name>masked_sum.h</name>
   </compound>
