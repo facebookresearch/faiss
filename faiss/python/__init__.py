@@ -280,9 +280,10 @@ def add_ref_in_constructor(the_class, parameter_no):
     # so that that parameter does not get deallocated before self
     original_init = the_class.__init__
 
-    def replacement_init(self, *args):
-        original_init(self, *args)
-        self.referenced_objects = [args[parameter_no]]
+    def replacement_init(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        # parameter_no is a position, so every keyword argument is kept
+        self.referenced_objects = [args[parameter_no], *kwargs.values()]
 
     def replacement_init_multiple(self, *args):
         original_init(self, *args)
@@ -306,10 +307,11 @@ def add_to_referenced_objects(self, ref):
 def add_ref_in_method(the_class, method_name, parameter_no):
     original_method = getattr(the_class, method_name)
 
-    def replacement_method(self, *args):
-        ref = args[parameter_no]
-        add_to_referenced_objects(self, ref)
-        return original_method(self, *args)
+    def replacement_method(self, *args, **kwargs):
+        # parameter_no is a position, so every keyword argument is kept
+        for ref in [*args[parameter_no : parameter_no + 1], *kwargs.values()]:
+            add_to_referenced_objects(self, ref)
+        return original_method(self, *args, **kwargs)
 
     setattr(the_class, method_name, replacement_method)
 
@@ -368,6 +370,16 @@ add_ref_in_constructor(IndexIVFResidualQuantizer, 0)
 add_ref_in_constructor(IndexIVFLocalSearchQuantizer, 0)
 add_ref_in_constructor(IndexIVFResidualQuantizerFastScan, 0)
 add_ref_in_constructor(IndexIVFLocalSearchQuantizerFastScan, 0)
+# slice(1): these can also be built without positional arguments
+add_ref_in_constructor(IndexIVFProductResidualQuantizer, slice(1))
+add_ref_in_constructor(IndexIVFProductLocalSearchQuantizer, slice(1))
+add_ref_in_constructor(IndexIVFProductResidualQuantizerFastScan, slice(1))
+add_ref_in_constructor(IndexIVFProductLocalSearchQuantizerFastScan, slice(1))
+add_ref_in_constructor(IndexHNSW2Level, slice(1))
+add_ref_in_constructor(IndexNSG, slice(1))
+add_ref_in_constructor(IndexNNDescent, slice(1))
+add_ref_in_constructor(IndexBinaryHNSW, slice(1))
+add_ref_in_constructor(IndexShardsIVF, slice(1))
 add_ref_in_constructor(IndexIVFSpectralHash, 0)
 add_ref_in_method_explicit_own(IndexIVFSpectralHash, "replace_vt")
 
@@ -382,7 +394,11 @@ add_ref_in_constructor(IndexIDMap2, 0)
 add_ref_in_constructor(IndexHNSW, 0)
 add_ref_in_constructor(IndexPiPNN, {2: [0], 1: [0], 0: []})
 add_ref_in_method(IndexShards, "add_shard", 0)
+add_ref_in_method(IndexShards, "addIndex", 0)
+add_ref_in_method(IndexShardsIVF, "addIndex", 0)
 add_ref_in_method(IndexBinaryShards, "add_shard", 0)
+add_ref_in_method(IndexBinaryShards, "addIndex", 0)
+add_ref_in_method(IndexSplitVectors, "add_sub_index", 0)
 add_ref_in_constructor(IndexRefineFlat, {2: [0], 1: [0]})
 add_ref_in_constructor(IndexRefinePanorama, {2: [0, 1]})
 add_ref_in_constructor(IndexRefine, {2: [0, 1]})
@@ -393,7 +409,9 @@ add_ref_in_constructor(IndexBinaryIDMap, 0)
 add_ref_in_constructor(IndexBinaryIDMap2, 0)
 
 add_ref_in_method(IndexReplicas, "addIndex", 0)
+add_ref_in_method(IndexReplicas, "add_replica", 0)
 add_ref_in_method(IndexBinaryReplicas, "addIndex", 0)
+add_ref_in_method(IndexBinaryReplicas, "add_replica", 0)
 
 add_ref_in_constructor(BufferedIOWriter, 0)
 add_ref_in_constructor(BufferedIOReader, 0)
