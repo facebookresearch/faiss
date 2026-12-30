@@ -14,6 +14,7 @@ def check_io_and_clone(index, xq, D, I):
     index2 = faiss.deserialize_index(faiss.serialize_index(index))
     index2b = faiss.deserialize_index(faiss.serialize_index(index2))
     for index3 in index2, index2b, faiss.clone_index(index):
+        assert type(index3) is type(index)
         D3, I3 = index3.search(xq, 1)
         np.testing.assert_array_equal(D3, D)
         np.testing.assert_array_equal(I3, I)
@@ -178,6 +179,18 @@ class TestHNSW(unittest.TestCase):
 
         # It is expected that the mixed search will perform worse.
         self.assertGreaterEqual((self.Iref == Ihnsw).sum(), 200)
+
+        check_io_and_clone(index, self.xq, Dhnsw, Ihnsw)
+
+    def test_hnsw_2level_flip_to_ivf(self):
+        # the factory index owns its quantizer
+        index = faiss.index_factory(self.xq.shape[1], "HNSW8_256+PQ8")
+        index.train(self.xb)
+        index.add(self.xb)
+        index.flip_to_ivf()
+        Dhnsw, Ihnsw = index.search(self.xq, 1)
+
+        self.assertGreaterEqual((self.Iref == Ihnsw).sum(), 160)
 
         check_io_and_clone(index, self.xq, Dhnsw, Ihnsw)
 
