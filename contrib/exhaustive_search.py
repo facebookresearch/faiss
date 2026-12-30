@@ -383,14 +383,15 @@ def exponential_query_iterator(xq, start_bs=32, max_bs=20000):
     """produces batches of progressively increasing sizes. This is useful to
     adjust the search radius progressively without overflowing with
     intermediate results"""
+    if start_bs <= 0 or max_bs <= 0:
+        raise ValueError("start_bs and max_bs must be positive")
     nq = len(xq)
-    bs = start_bs
+    bs = min(start_bs, max_bs)
     i = 0
     while i < nq:
         xqi = xq[i : i + bs]
         yield xqi
-        if bs < max_bs:
-            bs *= 2
+        bs = min(2 * bs, max_bs)
         i += len(xqi)
 
 

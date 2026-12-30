@@ -144,6 +144,25 @@ class TestExhaustiveSearch(unittest.TestCase):
             self.assertEqual(result.dtype, reference.dtype)
             np.testing.assert_array_equal(result, reference)
 
+    def test_query_batch_limit(self):
+        queries = np.arange(17).reshape(-1, 1)
+        batches = list(
+            exponential_query_iterator(queries, start_bs=2, max_bs=5)
+        )
+        self.assertEqual([len(b) for b in batches], [2, 4, 5, 5, 1])
+        np.testing.assert_array_equal(np.vstack(batches), queries)
+
+    def test_query_batch_start_above_limit(self):
+        batches = exponential_query_iterator(np.arange(7), start_bs=8, max_bs=3)
+        self.assertEqual([len(b) for b in batches], [3, 3, 1])
+
+    def test_invalid_query_batch_size(self):
+        queries = np.arange(2)
+        with self.assertRaises(ValueError):
+            next(exponential_query_iterator(queries, start_bs=0))
+        with self.assertRaises(ValueError):
+            next(exponential_query_iterator(queries, max_bs=0))
+
     def test_query_iterator(self):
         ds = datasets.SyntheticDataset(32, 0, 1000, 1000)
         xq = ds.get_queries()
