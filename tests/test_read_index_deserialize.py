@@ -1573,6 +1573,42 @@ class TestReadIndexDeserialize(FaissTestCase):
         push_vector(buf, UINT8, bitbuf)
         self.expect_binary_read_throws(buf, "multi hash map: id=")
 
+    def check_binary_multi_hash_map_full_bucket(self, id_bits):
+        # Up to v1.16.0, the bucket sizes were stored in too few bits when
+        # one bucket held all ntotal == 2^id_bits vectors: the size reads as
+        # 0 and its top bit is ORed into the first id.
+        b = 4
+        ntotal = 1 << id_bits
+        nbit = b + id_bits + ntotal * id_bits
+        bitbuf = pack_bits(
+            (nbit + 7) // 8,
+            [(0, b), (ntotal, id_bits)] + [(i, id_bits) for i in range(ntotal)]
+        )
+
+        buf = bytearray()
+        push_fourcc(buf, "IBHm")
+        push_binary_index_header(buf, 16, ntotal)
+        push_fourcc(buf, "IBxF")
+        push_binary_index_header(buf, 16, ntotal)
+        push_vector(buf, UINT8, [0] * (ntotal * 2))  # code_size=2
+        push_val(buf, INT, b)
+        push_val(buf, INT, 1)  # nhash = 1
+        push_val(buf, INT, 0)  # nflip
+        # Multi hash map fields (1 map):
+        push_val(buf, INT, id_bits)
+        push_val(buf, SIZE_T, 1)  # sz
+        push_vector(buf, UINT8, bitbuf)
+
+        index = read_index_binary(buf)
+        _, I = index.search(np.zeros((1, 2), dtype="uint8"), ntotal)
+        np.testing.assert_array_equal(np.sort(I[0]), np.arange(ntotal))
+
+    def test_binary_multi_hash_map_full_bucket_1(self):
+        self.check_binary_multi_hash_map_full_bucket(id_bits=0)
+
+    def test_binary_multi_hash_map_full_bucket_4(self):
+        self.check_binary_multi_hash_map_full_bucket(id_bits=2)
+
     def test_binary_multi_hash_b_zero(self):
         # b must be positive: BitstringReader::read(0) produces garbage hash
         # values and b is the bit width for hash extraction.
