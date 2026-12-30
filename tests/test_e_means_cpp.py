@@ -7,14 +7,18 @@ import unittest
 
 import faiss
 import numpy as np
+from e_means_test_utils import (
+    CppDraws,
+    assert_same_run,
+    check_caller_driven_run,
+    ivf_centroids,
+    rand_perm,
+    randn,
+)
 from faiss.contrib.e_means import NumpyEmeans
 
 # NumpyEmeans draws other random numbers: its training MSE may be 2% lower
 MSE_MARGIN = 1.02
-
-
-def randn(n, d):
-    return faiss.randn((n, d), 123)
 
 
 def blobs(n, d, nblobs):
@@ -23,36 +27,15 @@ def blobs(n, d, nblobs):
     return centers[np.arange(n) % nblobs] + 0.3 * randn(n, d)
 
 
-def rand_perm(n, seed):
-    perm = np.empty(n, dtype="int32")
-    faiss.rand_perm(faiss.swig_ptr(perm), n, seed)
-    return perm
-
-
-class SplitUniforms:
-    """random_sample() with the uniforms of the Emeans donor sampling"""
-
-    def __init__(self, seed):
-        self.rng = faiss.RandomGenerator(seed + 15486557)
-
-    def random_sample(self, n):
-        return np.array([(self.rng.rand_int() + 0.5) / 2**31 for _ in range(n)])
-
-
-class OrderedNumpyEmeans(NumpyEmeans):
+class OrderedNumpyEmeans(CppDraws, NumpyEmeans):
     """NumpyEmeans with the random draws of Emeans.train(): pass shuffles,
     starting axes and donor sampling"""
 
     def begin(self, n, init_centroids):
         super().begin(n, init_centroids)
-        self._split_rng = SplitUniforms(self.seed)
         if self._axes is not None:
             self._axes = faiss.randn((self.k, self.d), self.seed)
             faiss.normalize_L2(self._axes)
-
-    def _begin_resident_epoch(self, x, epoch, rows, state):
-        super()._begin_resident_epoch(x, epoch, rows, state)
-        return rand_perm(len(x), self.seed + 1 + epoch)
 
 
 class TestEmeansRecipe(unittest.TestCase):
@@ -202,40 +185,21 @@ class TestEmeans(unittest.TestCase):
                              batch_size=50, unused_threshold=0)
 
     def assert_same_run(self, x, k, init=None, **kwargs):
-        init = x[:k] if init is None else init
-        em = faiss.Emeans(x.shape[1], k, **kwargs)
-        centroids, labels = em.train(x, init)
-        py = OrderedNumpyEmeans(x.shape[1], k, **kwargs)
-        py_centroids, py_labels = py.train(x, init)
-        np.testing.assert_array_equal(labels, py_labels)
-        np.testing.assert_allclose(
-            centroids, py_centroids, rtol=1e-5,
-            atol=1e-6 * np.abs(py_centroids).max())
-        self.assertEqual(em.n_splits, py.n_splits)
-        for i, stat in enumerate(py.iteration_stats):
-            self.assertAlmostEqual(
-                em.iteration_stats.at(i).obj / stat["obj"], 1, 6)
-            self.assertAlmostEqual(
-                em.iteration_stats.at(i).imbalance_factor,
-                stat["imbalance_factor"], 6)
+        assert_same_run(
+            faiss.Emeans(x.shape[1], k, **kwargs),
+            OrderedNumpyEmeans(x.shape[1], k, **kwargs), x,
+            x[:k] if init is None else init)
 
     def test_caller_driven_matches_train(self):
         # one batch larger than the 65536-row assignment chunk
         x = randn(70000, 8)
-        init = x[:16]
-        kwargs = {"nepochs": 1, "batch_size": len(x), "seed": 7}
-        expected, expected_labels = faiss.Emeans(8, 16, **kwargs).train(x, init)
-        em = faiss.Emeans(8, 16, **kwargs)
-        em.begin(len(x), init)
-        order = rand_perm(len(x), 8)  # pass 0 shuffles with seed + 1
-        labels = em.accumulate(x[order])
-        em.update()
-        em.end_epoch()
-        em.finalize()
-        np.testing.assert_array_equal(
-            faiss.vector_to_array(em.centroids), expected.ravel()
-        )
-        np.testing.assert_array_equal(labels, expected_labels[order])
+
+        def run_pass(em, rows):
+            labels = em.accumulate(rows)
+            em.update()
+            return labels
+
+        check_caller_driven_run(faiss.Emeans, x, run_pass, len(x))
 
     def test_reuse(self):
         # one pass of small batches: splits during the closing pass
@@ -305,16 +269,9 @@ class TestEmeans(unittest.TestCase):
     def test_ivf_coarse_quantizer(self):
         x = randn(20000, 32)  # more than 256 rows per list: subsampled
 
-        def train(key, metric=faiss.METRIC_L2, clustering_index=None, **cp):
-            index = faiss.index_factory(32, key, metric)
-            index.clustering_index = clustering_index
-            index.cp.use_emeans = True
-            index.cp.emeans_nepochs = 2
-            index.cp.seed = 7
-            for name, value in cp.items():
-                setattr(index.cp, name, value)
-            index.train(x)
-            return index.quantizer.reconstruct_n(0, 64)
+        def train(key, metric=faiss.METRIC_L2, **cp):
+            return ivf_centroids(x, key, metric, use_emeans=True,
+                                 emeans_nepochs=2, seed=7, **cp)
 
         kwargs = {"nepochs": 2, "max_points_per_centroid": 256, "seed": 7}
         expected, _ = faiss.Emeans(32, 64, **kwargs).train(x)

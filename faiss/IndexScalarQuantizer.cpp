@@ -278,7 +278,7 @@ void IndexIVFScalarQuantizer::add_core(
     if (sq.code_size == 0) {
         // QT_0bit: just add IDs with empty codes
         uint8_t dummy_code = 0;
-        DirectMapAdd dm_add(direct_map, n, xids);
+        DirectMapAdd dm_add(direct_map, n, xids, ntotal);
         for (idx_t i = 0; i < n; i++) {
             int64_t list_no = coarse_idx[i];
             if (list_no >= 0) {
@@ -295,7 +295,7 @@ void IndexIVFScalarQuantizer::add_core(
 
     std::unique_ptr<ScalarQuantizer::SQuantizer> squant(sq.select_quantizer());
 
-    DirectMapAdd dm_add(direct_map, n, xids);
+    DirectMapAdd dm_add(direct_map, n, xids, ntotal);
 
 #pragma omp parallel
     {

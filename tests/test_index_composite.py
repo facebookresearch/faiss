@@ -118,6 +118,18 @@ class TestRemove(unittest.TestCase):
         xb2 = xb2.view("float32").reshape(5, 5)
         np.testing.assert_array_equal(xb2[:, 0], xb[np.arange(5) * 2 + 1, 0])
 
+    def test_reset_id_map2(self):
+        index = faiss.IndexIDMap2(faiss.IndexFlatL2(2))
+        x = np.array([[1, 2]], dtype="float32")
+        index.add_with_ids(x, np.array([42], dtype="int64"))
+        index.reset()
+        index.check_consistency()
+        index.add_with_ids(x, np.array([43], dtype="int64"))
+        index.check_consistency()
+        np.testing.assert_array_equal(index.reconstruct(43), x[0])
+        with self.assertRaises(RuntimeError):
+            index.reconstruct(42)
+
     def test_remove_id_map(self):
         sub_index = faiss.IndexFlat(5)
         xb = np.zeros((10, 5), dtype="float32")
@@ -470,6 +482,17 @@ class TestRareIO(unittest.TestCase):
 
 
 class TestIVFFlatDedup(unittest.TestCase):
+    def test_reset(self):
+        index = faiss.IndexIVFFlatDedup(faiss.IndexFlatL2(2), 2, 1)
+        index.train(np.arange(80, dtype="float32").reshape(-1, 2))
+        x = np.array([[1, 2], [1, 2]], dtype="float32")
+        index.add(x)
+        index.reset()
+        index.add(np.array([[1, 2], [3, 4]], dtype="float32"))
+        # The first vector no longer has a duplicate after reset.
+        distances, ids = index.search(x[:1], 2)
+        np.testing.assert_array_equal(ids, [[0, 1]])
+        np.testing.assert_allclose(distances, [[0, 8]])
 
     def test_dedup(self):
         d = 10

@@ -11,51 +11,19 @@
 #include <cstdint>
 #include <vector>
 
-#include <faiss/Clustering.h>
-#include <faiss/utils/random.h>
+#include <faiss/EmeansBase.h>
 
 namespace faiss {
 
-enum class EmeansBatchLaw {
-    AUTO,       ///< QUALITY at d <= 16, THROUGHPUT above
-    THROUGHPUT, ///< fewer, larger batches: faster training
-    QUALITY,    ///< batches about 8 times smaller: lower error
-};
-
-struct EmeansParameters {
+struct EmeansParameters : EmeansCommonParameters {
     /// passes over the training set, may be fractional
     double nepochs = 5;
-    EmeansBatchLaw batch_law = EmeansBatchLaw::AUTO;
-    /// batch size; 0 = chosen by batch_law
-    size_t batch_size = 0;
-    /// initial EMA step; 0 = chosen by the step law from the batch size
-    double alpha0 = 0;
     /// < 0: centroids cheap to remove move to split the clusters with the
     /// longest axes (cost-based revival); 0: no revival; > 0: clusters whose
     /// mass is below this fraction of the mean move to split heavy clusters
     double unused_threshold = -1;
-    /// train() samples at most max_points_per_centroid * k rows; 0 = all rows
-    int max_points_per_centroid = 0;
-    /// seeds all random draws
-    int64_t seed = 1234;
-    bool verbose = false;
     /// assign by inner product with the unit centroids, return unit centroids
     bool spherical = false;
-    /// train() returns each row's label from the last pass
-    bool capture_assignments = true;
-    /// max rows decoded per codec->sa_decode() call in train_encoded();
-    /// must be > 0 when using a codec
-    size_t decode_block_size = 32768;
-};
-
-/// Training plan, set by begin().
-struct EmeansRecipe {
-    size_t batch_size = 0;
-    double alpha0 = 0;
-    /// rows of each pass: nepochs = 2.3 gives {n, 0.3 n, n}; below 1 pass,
-    /// {nepochs * n}
-    std::vector<size_t> epoch_rows;
-    size_t total_steps = 0;
 };
 
 /** E-means clustering (mini-batch k-means with EMA updates), C++ port of
@@ -65,37 +33,18 @@ struct EmeansRecipe {
  * then accumulate() and update() for each batch of the recipe, end_epoch()
  * after each pass, and finalize().
  */
-struct Emeans : EmeansParameters {
-    size_t d; ///< dimension of the vectors
-    size_t k; ///< number of centroids
-
-    /// final centroids (k * d), set by finalize()
-    std::vector<float> centroids;
-    /// labels of the last pass of train() (n, -1 for rows it skipped), if
-    /// capture_assignments
-    std::vector<int64_t> assignments;
-    /// one entry per pass; time_search stays 0
-    std::vector<ClusteringIterationStats> iteration_stats;
+struct Emeans : EmeansParameters, EmeansBase {
     EmeansRecipe recipe;
-    size_t n_splits = 0; ///< number of revived centroids
 
     // Training state, between begin() and finalize().
     size_t n = 0;                      ///< training rows
-    std::vector<float> positions;      ///< EMA centroids (k * d)
-    std::vector<float> usage;          ///< EMA masses (k)
     std::vector<float> unit_positions; ///< spherical: unit centroids (k * d)
     std::vector<float> batch_stats;    ///< batch sums | counts (k * (d + 1))
     std::vector<double> wide_stats;    ///< batch_stats in FP64, batches > 2^24
     double batch_objective = 0;        ///< error of the batch so far
     size_t pending_rows = 0;           ///< rows in the batch so far
-    std::vector<double> pass_counts;   ///< counts of the current pass (k)
     std::vector<double> pass_sums;     ///< sums of the last pass (k * d)
-    double objective = 0;              ///< error of the current pass
-    size_t step = 0;                   ///< updates so far
-    size_t epoch = 0;                  ///< current pass
     size_t epoch_rows_done = 0;        ///< rows updated in the current pass
-    size_t splits_before = 0;          ///< n_splits at the start of the pass
-    double t0 = 0;                     ///< begin() time, in ms
 
     // Revival state. removal_stats rows are [U | R]: the EMAs of the Oja
     // long-axis sums p y and of the removal cost (sum of d2 - d1 over the
@@ -103,7 +52,6 @@ struct Emeans : EmeansParameters {
     std::vector<float> removal_stats; ///< k * (d + 1)
     std::vector<float> batch_removal; ///< k * (d + 1)
     std::vector<float> axes;          ///< unit long axes (k * d)
-    RandomGenerator split_rng;        ///< draws of the mass-based revival
 
     // Closing handover of train(): for each centroid, how many last-pass
     // rows were assigned when it was last revived (-1: never); each split's
@@ -192,26 +140,12 @@ struct Emeans : EmeansParameters {
      */
     void assign(idx_t n, const float* x, float* distances, int64_t* labels)
             const;
+
+    void train_rows(
+            size_t n,
+            const detail::EmeansRowSource& rows,
+            const float* init_centroids,
+            std::vector<int64_t>& labels) override;
 };
-
-#ifndef SWIG
-namespace emeans_detail {
-
-/** Train e-means centroids without exporting the full-input assignments vector.
- *
- * Used by IndexIVF, which only consumes em.centroids: closing handover still
- * runs on the sampled subset when em.capture_assignments is true, producing
- * bit-identical centroids to train_ex() / train_encoded() while avoiding the
- * O(n) em.assignments allocation. Leaves em.assignments empty.
- */
-void train_emeans_centroids(
-        Emeans& em,
-        idx_t n,
-        const uint8_t* x,
-        NumericType numeric_type,
-        const Index* codec);
-
-} // namespace emeans_detail
-#endif
 
 } // namespace faiss

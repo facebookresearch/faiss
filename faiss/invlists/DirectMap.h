@@ -95,14 +95,20 @@ struct DirectMapAdd {
     using Type = DirectMap::Type;
 
     DirectMap& direct_map;
-    DirectMap::Type type;
-    size_t ntotal;
-    size_t n;
-    const idx_t* xids;
+    const DirectMap::Type type;
+    const size_t ntotal;
+    const size_t n;
+    const idx_t* const xids;
 
     std::vector<idx_t> all_ofs;
 
-    DirectMapAdd(DirectMap& direct_map, size_t n, const idx_t* xids);
+    DirectMapAdd(
+            DirectMap& direct_map,
+            // number of vectors being added in this batch
+            size_t n,
+            const idx_t* xids,
+            // index ntotal before this batch (base ID when xids == nullptr)
+            size_t ntotal_in);
 
     /// add vector i (with id xids[i]) at list_no and offset
     void add(size_t i, idx_t list_no, size_t offset);

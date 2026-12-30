@@ -720,11 +720,28 @@ struct DCTemplate<
         }
     }
 
+    /// The loops process the components before d8 = d & ~7 in blocks of 8.
+    size_t d8() const {
+        return quant.d & ~size_t(7);
+    }
+
+    simd8float32 code_tail(const uint8_t* code) const {
+        return load_partial<simd8float32>(d8(), quant.d, [&](size_t j) {
+            return quant.reconstruct_component(code, j);
+        });
+    }
+
     FAISS_NOINLINE float ip_decode_first(const uint8_t* code) const {
         Sim sim(q);
         sim.begin_8();
-        for (size_t i = 0; i < quant.d; i += 8) {
+        for (size_t i = 0; i < d8(); i += 8) {
             sim.add_8_components(quant.reconstruct_8_components(code, i));
+        }
+        if (d8() < quant.d) {
+            sim.add_8_components_2(
+                    code_tail(code),
+                    load_partial<simd8float32>(
+                            d8(), quant.d, [&](size_t j) { return q[j]; }));
         }
         return sim.result_8();
     }
@@ -737,7 +754,8 @@ struct DCTemplate<
             const uint8_t* const (&code_ptrs)[N],
             float (&dis)[N]) const {
         float32x4_t acc[N][2] = {};
-        for (size_t i = 0; i < quant.d; i += 8) {
+        const size_t d_simd = d8();
+        for (size_t i = 0; i < d_simd; i += 8) {
             const float32x4_t q0 = vld1q_f32(qa.data() + i);
             const float32x4_t q1 = vld1q_f32(qa.data() + i + 4);
             for (size_t n = 0; n < N; n++) {
@@ -751,7 +769,11 @@ struct DCTemplate<
         }
         unsigned bad = 0;
         for (size_t n = 0; n < N; n++) {
-            dis[n] = bias + vaddvq_f32(vaddq_f32(acc[n][0], acc[n][1]));
+            float tail = 0;
+            for (size_t i = d_simd; i < quant.d; i++) {
+                tail += qa[i] * code_ptrs[n][i];
+            }
+            dis[n] = bias + vaddvq_f32(vaddq_f32(acc[n][0], acc[n][1])) + tail;
             bad |= static_cast<unsigned>(!std::isfinite(dis[n])) << n;
         }
         if (bad != 0) [[unlikely]] {
@@ -791,10 +813,13 @@ struct DCTemplate<
         const uint8_t* c2 = codes + j * code_size;
         Sim sim(nullptr);
         sim.begin_8();
-        for (size_t k = 0; k < quant.d; k += 8) {
+        for (size_t k = 0; k < d8(); k += 8) {
             sim.add_8_components_2(
                     quant.reconstruct_8_components(c1, k),
                     quant.reconstruct_8_components(c2, k));
+        }
+        if (d8() < quant.d) {
+            sim.add_8_components_2(code_tail(c1), code_tail(c2));
         }
         return sim.result_8();
     }

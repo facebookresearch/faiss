@@ -131,7 +131,6 @@ typedef uint64_t size_t;
 #include <faiss/impl/optimal_kmeans/OptimalKMeans.h>
 #include <faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h>
 
-#include <faiss/impl/NNDescent.h>
 #include <faiss/impl/DeterministicNNDescent.h>
 #include <faiss/IndexNNDescent.h>
 
@@ -603,6 +602,7 @@ void gpu_sync_all_devices()
 %include  <faiss/IndexFlat.h>
 %include  <faiss/impl/ClusteringInitialization.h>
 %include  <faiss/Clustering.h>
+%include  <faiss/EmeansBase.h>
 %include  <faiss/Emeans.h>
 %include  <faiss/SuperKMeans.h>
 %include  <faiss/impl/AdSampling.h>
@@ -631,6 +631,7 @@ void gpu_sync_all_devices()
 %include  <faiss/IndexAdditiveQuantizer.h>
 %include  <faiss/impl/io.h>
 
+%ignore faiss::InvertedLists::get_iterator_for_scan;
 %include  <faiss/invlists/InvertedLists.h>
 %include  <faiss/invlists/InvertedListsIOHook.h>
 %ignore BlockInvertedListsIOHook;
@@ -657,8 +658,6 @@ void gpu_sync_all_devices()
 %include <faiss/impl/optimal_kmeans/OptimalKMeans.h>
 %include <faiss/impl/optimal_kmeans/OptimalKMeansCompressed.h>
 
-%ignore faiss::nndescent::Nhood::lock;
-%include  <faiss/impl/NNDescent.h>
 %include  <faiss/impl/DeterministicNNDescent.h>
 %include  <faiss/IndexNNDescent.h>
 
@@ -1015,8 +1014,8 @@ public:
     DOWNCAST ( IndexHNSWSQ )
     DOWNCAST ( IndexHNSWCagra )
     DOWNCAST ( IndexHNSWRaBitQ )
-    DOWNCAST ( IndexHNSW )
     DOWNCAST ( IndexHNSW2Level )
+    DOWNCAST ( IndexHNSW )
     DOWNCAST ( IndexNNDescentFlat )
     DOWNCAST ( IndexNSGFlat )
     DOWNCAST ( IndexNSGPQ )

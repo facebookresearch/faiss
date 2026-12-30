@@ -61,6 +61,7 @@ set(FAISS_SIMD_AVX512_VPOPCNT_SRC
 # AVX-512 sources that require the full Sapphire Rapids feature set.
 set(FAISS_SIMD_AVX512_SPR_SRC
   impl/scalar_quantizer/sq-avx512-spr.cpp
+  utils/simd_impl/partitioning_avx512_spr.cpp
 )
 set(FAISS_SIMD_NEON_SRC
   impl/fast_scan/impl-neon.cpp
@@ -118,6 +119,7 @@ set(FAISS_SRC
   AutoTune.cpp
   Clustering.cpp
   Emeans.cpp
+  EmeansBase.cpp
   SuperKMeans.cpp
   IVFlib.cpp
   Index.cpp
@@ -180,6 +182,7 @@ set(FAISS_SRC
   impl/VisitedTable.cpp
   impl/ClusteringInitialization.cpp
   impl/ClusteringHelpers.cpp
+  impl/EmeansHelpers.cpp
   impl/CodePacker.cpp
   impl/CodePackerRaBitQ.cpp
   impl/IDSelector.cpp
@@ -219,7 +222,6 @@ set(FAISS_SRC
   impl/residual_quantizer_encode_steps.cpp
   impl/zerocopy_io.cpp
   impl/DeterministicNNDescent.cpp
-  impl/NNDescent.cpp
   impl/Panorama.cpp
   impl/PanoramaStats.cpp
   impl/PdxLayout.cpp
@@ -270,6 +272,7 @@ set(FAISS_HEADERS
   AutoTune.h
   Clustering.h
   Emeans.h
+  EmeansBase.h
   SuperKMeans.h
   IVFlib.h
   Index.h
@@ -336,6 +339,7 @@ set(FAISS_HEADERS
   impl/VisitedTable.h
   impl/ClusteringInitialization.h
   impl/ClusteringHelpers.h
+  impl/EmeansHelpers.h
   impl/CodePacker.h
   impl/CodePackerRaBitQ.h
   impl/IDSelector.h
@@ -353,7 +357,6 @@ set(FAISS_HEADERS
   impl/fast_scan/FastScanDistancePostProcessing.h
   impl/maybe_owned_vector.h
   impl/DeterministicNNDescent.h
-  impl/NNDescent.h
   impl/NSG.h
   impl/pipnn/BuildBackend.h
   impl/pipnn/HashPrune.h
@@ -442,6 +445,7 @@ set(FAISS_HEADERS
   utils/hamming.h
   utils/ordered_key_value.h
   utils/partitioning.h
+  utils/simd_impl/partitioning_bisect.h
   utils/popcount.h
   utils/prefetch.h
   utils/quantize_lut.h
@@ -569,7 +573,7 @@ endif()
 if(NOT WIN32)
   # Architecture mode to support AVX512 extensions available since Intel(R) Sapphire Rapids.
   # Ref: https://networkbuilders.intel.com/solutionslibrary/intel-avx-512-fp16-instruction-set-for-intel-xeon-processor-based-products-technology-guide
-  target_compile_options(faiss_avx512_spr PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-mavx2 -mfma -mf16c -mavx512f -mavx512cd -mavx512vl -mavx512dq -mavx512bw -mavx512vnni -mavx512vpopcntdq -mavx512bitalg -mpopcnt -mavx512fp16 -mavx512bf16 -mprefer-vector-width=512 ${FAISS_BMI2_FLAGS}>)
+  target_compile_options(faiss_avx512_spr PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-mavx2 -mfma -mf16c -mavx512f -mavx512cd -mavx512vl -mavx512dq -mavx512bw -mavx512vnni -mavx512vpopcntdq -mavx512bitalg -mpopcnt -mavx512fp16 -mavx512bf16 -mavx512vbmi2 -mprefer-vector-width=512 ${FAISS_BMI2_FLAGS}>)
 else()
   target_compile_options(faiss_avx512_spr PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/arch:AVX512>)
   # we need bigobj for the swig wrapper
@@ -654,7 +658,7 @@ if(FAISS_OPT_LEVEL STREQUAL "dd")
       set_source_files_properties(${FAISS_SIMD_AVX512_SPR_SRC}
         TARGET_DIRECTORY faiss
         PROPERTIES COMPILE_OPTIONS
-          "-mavx2;-mfma;-mf16c;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vpopcntdq;-mavx512bitalg;-mpopcnt;-mavx512vnni;-mavx512fp16;-mavx512bf16;-mbmi2"
+          "-mavx2;-mfma;-mf16c;-mavx512f;-mavx512cd;-mavx512vl;-mavx512dq;-mavx512bw;-mavx512vpopcntdq;-mavx512bitalg;-mpopcnt;-mavx512vnni;-mavx512fp16;-mavx512bf16;-mavx512vbmi2;-mbmi2"
       )
     else()
       # Per-file SIMD flags (MSVC)
