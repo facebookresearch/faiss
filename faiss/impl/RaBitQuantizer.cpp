@@ -281,6 +281,100 @@ float RaBitQDistanceComputer::symmetric_dis(idx_t i, idx_t j) {
 
 namespace {
 
+FAISS_PRAGMA_IMPRECISE_FUNCTION_BEGIN
+float sum_of(const float* x, size_t d) {
+    float sum = 0;
+    FAISS_PRAGMA_IMPRECISE_LOOP
+    for (size_t i = 0; i < d; i++) {
+        sum += x[i];
+    }
+    return sum;
+}
+FAISS_PRAGMA_IMPRECISE_FUNCTION_END
+
+/// Rounds x[i] * scale to out[i] and returns the sum of out. The values are
+/// clamped to [-127, 127] first, NaN included, so that the cast is defined.
+int64_t round_to_int8(const float* x, size_t d, float scale, int8_t* out) {
+    int64_t sum = 0;
+    for (size_t i = 0; i < d; i++) {
+        // fmin and fmax return their other operand for NaN.
+        const float v =
+                std::fmax(-127.0f, std::fmin(127.0f, std::rint(x[i] * scale)));
+        const int32_t q = static_cast<int32_t>(v);
+        out[i] = static_cast<int8_t>(q);
+        sum += q;
+    }
+    return sum;
+}
+
+/// What the full multi-bit distances need from the query besides rotated_q.
+struct FullDistanceQuery {
+    /// compute the full distances with qi instead of rotated_q
+    bool int8 = false;
+    /// rabitq_utils::multibit_cb of the codes
+    float cb = 0;
+    /// sum of rotated_q
+    float q_sum = 0;
+    /// rotated_q rounded to int8: rotated_q[i] ~= qi_scale * qi[i]
+    std::vector<int8_t> qi;
+    float qi_scale = 0;
+    /// sum of qi
+    int64_t qi_sum = 0;
+
+    void set(const float* rotated_q, size_t d) {
+        if (!int8) {
+            q_sum = sum_of(rotated_q, d);
+            return;
+        }
+        float v_min = 0;
+        float v_max = 0;
+        with_selected_simd_levels<rabitq::RABITQ_QUANTIZATION_SIMD_LEVELS>(
+                [&]<SIMDLevel SL>() {
+                    rabitq::minmax_values<SL>(rotated_q, d, v_min, v_max);
+                });
+        const float max_abs = std::max(-v_min, v_max);
+        qi_scale = max_abs / 127;
+        // A zero, tiny or non-finite query has no finite scale: its int8 copy
+        // is 0.
+        const float scale = 127 / max_abs;
+        qi.resize(d);
+        qi_sum = round_to_int8(
+                rotated_q, d, std::isfinite(scale) ? scale : 0, qi.data());
+    }
+
+    /// sum_i rotated_q[i] * ((sign_i << ex_bits) + ex_i + cb) for a code
+    template <SIMDLevel SL>
+    float ex_ip(
+            const uint8_t* sign_bits,
+            const uint8_t* ex_code,
+            const float* rotated_q,
+            size_t d,
+            size_t ex_bits) const {
+        if (int8) {
+            return ex_ip_int8<SL>(sign_bits, ex_code, d, ex_bits);
+        }
+        return rabitq::multibit::compute_inner_product_with_q_sum<SL>(
+                sign_bits, ex_code, rotated_q, d, ex_bits, cb, q_sum);
+    }
+
+    /// ex_ip with qi. Not inlined, so that the float path saves no
+    /// registers for it.
+    template <SIMDLevel SL>
+    FAISS_NOINLINE float ex_ip_int8(
+            const uint8_t* sign_bits,
+            const uint8_t* ex_code,
+            size_t d,
+            size_t ex_bits) const {
+        const int64_t ip = rabitq::multibit::compute_inner_product_int8<SL>(
+                sign_bits, ex_code, qi.data(), d, ex_bits);
+        // 2 * sum_i qi[i] * ((sign_i << ex_bits) + ex_i + cb), an integer
+        // since 2 * cb = 1 - 2^(ex_bits + 1). The sum of qi, rather than of
+        // rotated_q, cancels part of the rounding error of qi.
+        const int64_t twice = 2 * ip - ((int64_t(2) << ex_bits) - 1) * qi_sum;
+        return 0.5f * qi_scale * static_cast<float>(twice);
+    }
+};
+
 // Distance computers templatized on SIMDLevel to avoid per-call dynamic
 // dispatch. The SIMDLevel is baked in at construction time via
 // get_distance_computer, so virtual calls through the base class go
@@ -292,6 +386,7 @@ struct RaBitQDistanceComputerNotQ final : RaBitQDistanceComputer {
     std::vector<float> rotated_q;
     // some additional numbers for the query
     QueryFactorsData query_fac;
+    FullDistanceQuery full_query;
 
     RaBitQDistanceComputerNotQ() = default;
 
@@ -365,14 +460,11 @@ struct RaBitQDistanceComputerNotQ final : RaBitQDistanceComputer {
         float qr_base = (metric_type == MetricType::METRIC_INNER_PRODUCT)
                 ? query_fac.q_dot_c
                 : query_fac.qr_to_c_L2sqr;
-        return rabitq_utils::compute_full_multibit_distance<SL>(
-                binary_data,
-                ex_code,
+        return rabitq_utils::multibit_distance_from_ip(
+                full_query.ex_ip<SL>(
+                        binary_data, ex_code, rotated_q.data(), d, ex_bits),
                 *ex_fac,
-                rotated_q.data(),
                 qr_base,
-                d,
-                ex_bits,
                 metric_type);
     }
 
@@ -414,6 +506,10 @@ struct RaBitQDistanceComputerNotQ final : RaBitQDistanceComputer {
             query_fac.qr_norm_L2sqr = fvec_norm_L2sqr(x, d);
             query_fac.q_dot_c =
                     centroid ? fvec_inner_product(x, centroid, d) : 0.0f;
+        }
+
+        if (nb_bits > 1) {
+            full_query.set(rotated_q.data(), d);
         }
     }
 
@@ -495,6 +591,7 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
     bool centered = false;
     // the smallest value divisible by 8 that is not smaller than dim
     size_t popcount_aligned_dim = 0;
+    FullDistanceQuery full_query;
 
     RaBitQDistanceComputerQ() = default;
 
@@ -633,14 +730,11 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
         float qr_base = (metric_type == MetricType::METRIC_INNER_PRODUCT)
                 ? query_fac.q_dot_c
                 : query_fac.qr_to_c_L2sqr;
-        return rabitq_utils::compute_full_multibit_distance<SL>(
-                binary_data,
-                ex_code,
+        return rabitq_utils::multibit_distance_from_ip(
+                full_query.ex_ip<SL>(
+                        binary_data, ex_code, rotated_q.data(), d, ex_bits),
                 *ex_fac,
-                rotated_q.data(),
                 qr_base,
-                d,
-                ex_bits,
                 metric_type);
     }
 
@@ -682,6 +776,10 @@ struct RaBitQDistanceComputerQ final : RaBitQDistanceComputer {
             rabitq::rearrange_bit_planes<RSL>(
                     rotated_qq.data(), d, qb, rearranged_rotated_qq.data());
         });
+
+        if (nb_bits > 1) {
+            full_query.set(rotated_q.data(), d);
+        }
     }
 
     size_t scan_codes_multibit(
@@ -809,7 +907,8 @@ using rabitq_utils::Z_MAX_BY_QB;
 FlatCodesDistanceComputer* RaBitQuantizer::get_distance_computer(
         uint8_t qb,
         const float* centroid_in,
-        bool centered) const {
+        bool centered,
+        bool int8_full_distance) const {
     // Dispatch on SIMDLevel once here so the distance computer methods
     // call the SIMD-specialized rabitq functions directly (no per-call
     // with_simd_level overhead).
@@ -826,6 +925,8 @@ FlatCodesDistanceComputer* RaBitQuantizer::get_distance_computer(
                     dc->d = d;
                     dc->centroid = centroid_in;
                     dc->nb_bits = nb_bits;
+                    dc->full_query.int8 = int8_full_distance;
+                    dc->full_query.cb = rabitq_utils::multibit_cb(nb_bits - 1);
 
                     return dc.release();
                 } else {
@@ -836,6 +937,8 @@ FlatCodesDistanceComputer* RaBitQuantizer::get_distance_computer(
                     dc->qb = qb;
                     dc->centered = centered;
                     dc->nb_bits = nb_bits;
+                    dc->full_query.int8 = int8_full_distance;
+                    dc->full_query.cb = rabitq_utils::multibit_cb(nb_bits - 1);
 
                     return dc.release();
                 }

@@ -166,17 +166,20 @@ struct RaBitInvertedListScanner : InvertedListScanner {
 
     uint8_t qb = 0;
     bool centered = false;
+    bool int8_full_distance = false;
 
     explicit RaBitInvertedListScanner(
             const IndexIVFRaBitQ& ivf_rabitq_in,
             bool store_pairs_in = false,
             const IDSelector* sel_in = nullptr,
             uint8_t qb_in = 0,
-            bool centered_in = false)
+            bool centered_in = false,
+            bool int8_full_distance_in = false)
             : InvertedListScanner(store_pairs_in, sel_in),
               ivf_rabitq{ivf_rabitq_in},
               qb{qb_in},
-              centered(centered_in) {
+              centered(centered_in),
+              int8_full_distance(int8_full_distance_in) {
         keep_max = is_similarity_metric(ivf_rabitq.metric_type);
         code_size = ivf_rabitq.code_size;
     }
@@ -230,7 +233,7 @@ struct RaBitInvertedListScanner : InvertedListScanner {
             // both query_vector and centroid are available
             if (!dc) {
                 dc.reset(ivf_rabitq.rabitq.get_distance_computer(
-                        qb, nullptr, centered));
+                        qb, nullptr, centered, int8_full_distance));
                 rabitq_dc = dynamic_cast<RaBitQDistanceComputer*>(dc.get());
                 FAISS_THROW_IF_NOT(rabitq_dc);
             }
@@ -248,14 +251,21 @@ InvertedListScanner* IndexIVFRaBitQ::get_InvertedListScanner(
         const IVFSearchParameters* search_params_in) const {
     uint8_t used_qb = qb;
     bool centered = false;
+    bool used_int8_full_distance = int8_full_distance;
     if (auto params = dynamic_cast<const IVFRaBitQSearchParameters*>(
                 search_params_in)) {
         used_qb = params->qb;
         centered = params->centered;
+        used_int8_full_distance = params->int8_full_distance;
     }
 
     return new RaBitInvertedListScanner(
-            *this, store_pairs, sel, used_qb, centered);
+            *this,
+            store_pairs,
+            sel,
+            used_qb,
+            centered,
+            used_int8_full_distance);
 }
 
 void IndexIVFRaBitQ::reconstruct_from_offset(
@@ -318,7 +328,10 @@ float IVFRaBitDistanceComputer::operator()(idx_t i) {
 
     std::unique_ptr<FlatCodesDistanceComputer> dc(
             parent->rabitq.get_distance_computer(
-                    parent->qb, centroid.data(), /*centered=*/false));
+                    parent->qb,
+                    centroid.data(),
+                    /*centered=*/false,
+                    parent->int8_full_distance));
     dc->set_query(q);
     return dc->distance_to_code(sc.get());
 }

@@ -120,10 +120,13 @@ struct RaBitQuantizer : Quantizer {
     // returns the distance computer.
     // specify qb = 0 to get an DC that does not quantize a query
     // specify qb > 0 to have SQ qb-bits query
+    // specify int8_full_distance to compute the full multi-bit distances
+    //   with the query rounded to int8 (see IndexRaBitQ::int8_full_distance)
     FlatCodesDistanceComputer* get_distance_computer(
             uint8_t qb = 0,
             const float* centroid = nullptr,
-            bool centered = false) const;
+            bool centered = false,
+            bool int8_full_distance = false) const;
 };
 
 // RaBitQDistanceComputer: Base class for RaBitQ distance computers

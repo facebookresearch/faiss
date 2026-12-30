@@ -20,6 +20,8 @@ namespace faiss {
 struct IVFRaBitQSearchParameters : IVFSearchParameters {
     uint8_t qb = 4;
     bool centered = false;
+    // replaces IndexIVFRaBitQ::int8_full_distance
+    bool int8_full_distance = false;
 };
 
 // * by_residual is true, just by design
@@ -31,6 +33,10 @@ struct IndexIVFRaBitQ : IndexIVF {
     // Note: qb=0 is NOT supported by FastScan variants, which require
     // quantized queries for SIMD lookup table construction.
     uint8_t qb = 4;
+
+    // compute the full multi-bit distances (nb_bits >= 2) with the query
+    // rounded to int8, as IndexRaBitQ::int8_full_distance does.
+    bool int8_full_distance = false;
 
     IndexIVFRaBitQ(
             Index* quantizer,

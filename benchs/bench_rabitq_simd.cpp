@@ -6,9 +6,13 @@
  */
 
 #include <benchmark/benchmark.h>
+#include <faiss/IndexRaBitQ.h>
 #include <faiss/utils/AlignedTable.h>
 #include <faiss/utils/rabitq_simd.h>
 #include <faiss/utils/random.h>
+
+#include <memory>
+#include <vector>
 
 namespace faiss {
 
@@ -126,6 +130,44 @@ void bench_rabitq_rearrange_avx2(benchmark::State& state) {
 }
 #endif
 
+// Full multi-bit distances, one code per call, as graph indexes compute them.
+// The 16 codes and the query stay in L1.
+void bench_rabitq_full_distance_impl(
+        benchmark::State& state,
+        bool int8_full_distance) {
+    const size_t nb_bits = state.range(0);
+    const size_t d = state.range(1);
+    constexpr size_t n = 16;
+    std::vector<float> x((n + 1) * d);
+    float_randn(x.data(), x.size(), 789);
+    IndexRaBitQ index(d, METRIC_L2, nb_bits);
+    index.train(n, x.data());
+    index.add(n, x.data());
+    std::unique_ptr<FlatCodesDistanceComputer> dc(
+            index.get_quantized_distance_computer(
+                    4, false, int8_full_distance));
+    auto& rabitq_dc = dynamic_cast<RaBitQDistanceComputer&>(*dc);
+    rabitq_dc.set_query(x.data() + n * d);
+
+    float sum = 0;
+    for (auto _ : state) {
+        for (size_t i = 0; i < n; i++) {
+            sum += rabitq_dc.distance_to_code_full(
+                    index.codes.data() + i * index.code_size);
+        }
+    }
+    benchmark::DoNotOptimize(sum);
+    state.SetItemsProcessed(state.iterations() * n);
+}
+
+void bench_rabitq_full_distance(benchmark::State& state) {
+    bench_rabitq_full_distance_impl(state, false);
+}
+
+void bench_rabitq_full_distance_int8(benchmark::State& state) {
+    bench_rabitq_full_distance_impl(state, true);
+}
+
 const std::vector<int64_t> qbs{1, 2, 4, 8};
 const std::vector<int64_t> dims{64, 100, 256, 512, 1000, 1024, 3072};
 
@@ -150,6 +192,12 @@ BENCHMARK(bench_rabitq_rearrange_avx2)
         ->ArgsProduct({qbs, dims})
         ->ArgNames({"qb", "d"});
 #endif
+BENCHMARK(bench_rabitq_full_distance)
+        ->ArgsProduct({{2, 3, 4, 5, 6, 7, 8, 9}, {128, 960}})
+        ->ArgNames({"nb_bits", "d"});
+BENCHMARK(bench_rabitq_full_distance_int8)
+        ->ArgsProduct({{2, 3, 4, 5, 6, 7, 8, 9}, {128, 960}})
+        ->ArgNames({"nb_bits", "d"});
 BENCHMARK_MAIN();
 
 } // namespace faiss

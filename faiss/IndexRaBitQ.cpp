@@ -62,8 +62,8 @@ void IndexRaBitQ::sa_decode(idx_t n, const uint8_t* bytes, float* x) const {
 }
 
 FlatCodesDistanceComputer* IndexRaBitQ::get_FlatCodesDistanceComputer() const {
-    FlatCodesDistanceComputer* dc =
-            rabitq.get_distance_computer(qb, center.data(), centered);
+    FlatCodesDistanceComputer* dc = rabitq.get_distance_computer(
+            qb, center.data(), centered, int8_full_distance);
     dc->code_size = rabitq.code_size;
     dc->codes = codes.data();
     return dc;
@@ -71,9 +71,10 @@ FlatCodesDistanceComputer* IndexRaBitQ::get_FlatCodesDistanceComputer() const {
 
 FlatCodesDistanceComputer* IndexRaBitQ::get_quantized_distance_computer(
         const uint8_t qb_in,
-        bool centered_in) const {
-    FlatCodesDistanceComputer* dc =
-            rabitq.get_distance_computer(qb_in, center.data(), centered_in);
+        bool centered_in,
+        bool int8_full_distance_in) const {
+    FlatCodesDistanceComputer* dc = rabitq.get_distance_computer(
+            qb_in, center.data(), centered_in, int8_full_distance_in);
     dc->code_size = rabitq.code_size;
     dc->codes = codes.data();
     return dc;
@@ -250,6 +251,7 @@ struct Run_search_with_dc_res {
     bool centered = false;
     uint8_t nb_bits = 1; // Number of bits per dimension
     bool sel_after_distance = false;
+    bool int8_full_distance = false;
 
     template <class BlockResultHandler>
     void f(BlockResultHandler& res, const IndexRaBitQ* index, const float* xq) {
@@ -272,7 +274,8 @@ struct Run_search_with_dc_res {
 #pragma omp parallel
         {
             std::unique_ptr<FlatCodesDistanceComputer> dc_base(
-                    index->get_quantized_distance_computer(qb, centered));
+                    index->get_quantized_distance_computer(
+                            qb, centered, int8_full_distance));
             auto* dc = dynamic_cast<RaBitQDistanceComputer*>(dc_base.get());
             FAISS_ASSERT_MSG(
                     dc, "Failed to cast to RaBitQDistanceComputer for search");
@@ -326,10 +329,12 @@ void IndexRaBitQ::search(
     uint8_t used_qb = qb;
     bool used_centered = centered;
     bool sel_after_distance = false;
+    bool used_int8_full_distance = int8_full_distance;
     if (auto params = dynamic_cast<const RaBitQSearchParameters*>(params_in)) {
         used_qb = params->qb;
         used_centered = params->centered;
         sel_after_distance = params->sel_after_distance;
+        used_int8_full_distance = params->int8_full_distance;
     }
 
     const IDSelector* sel = (params_in != nullptr) ? params_in->sel : nullptr;
@@ -340,6 +345,7 @@ void IndexRaBitQ::search(
     r.centered = used_centered;
     r.nb_bits = rabitq.nb_bits; // Pass multi-bit info to functor
     r.sel_after_distance = sel_after_distance;
+    r.int8_full_distance = used_int8_full_distance;
 
     // Use Faiss framework for all cases (single-stage and two-stage)
     dispatch_knn_ResultHandler(
@@ -353,13 +359,16 @@ void IndexRaBitQ::range_search(
         RangeSearchResult* result,
         const SearchParameters* params_in) const {
     uint8_t used_qb = qb;
+    bool used_int8_full_distance = int8_full_distance;
     if (auto params = dynamic_cast<const RaBitQSearchParameters*>(params_in)) {
         used_qb = params->qb;
+        used_int8_full_distance = params->int8_full_distance;
     }
 
     const IDSelector* sel = (params_in != nullptr) ? params_in->sel : nullptr;
     Run_search_with_dc_res r;
     r.qb = used_qb;
+    r.int8_full_distance = used_int8_full_distance;
 
     dispatch_range_ResultHandler(result, radius, metric_type, sel, r, this, x);
 }

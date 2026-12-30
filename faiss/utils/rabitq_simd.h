@@ -386,7 +386,8 @@ inline void quantize_query_values<SIMDLevel::NONE>(
  * Score = sum_i rotated_q[i] * ((sign_i << ex_bits) + ex_i + cb)
  *
  * ex_bits == 1: bits map straight to floats. No extraction.
- * ex_bits 2..7: BMI2 PEXT extracts each bit plane.
+ * ex_bits 2..7: BMI2 PDEP extracts 8 codes at a time. At AVX512_VPOPCNT,
+ *               VBMI vpermb + vpmultishiftqb extract 64 codes at a time.
  * ex_bits == 8: whole bytes. No extraction and no BMI2.
  * Fallback:     scalar math reads one code at a time.
  *********************************************************/
@@ -461,6 +462,82 @@ inline float compute_inner_product<SIMDLevel::NONE>(
         float cb) {
     return ip_scalar(sign_bits, ex_code, rotated_q, 0, d, ex_bits, cb);
 }
+
+/**
+ * compute_inner_product with q_sum = sum_i rotated_q[i] supplied by the
+ * caller, who computes it once per query:
+ *
+ *   sum_i rotated_q[i] * ((sign_i << ex_bits) + ex_i) + cb * q_sum
+ *
+ * This equals compute_inner_product(sign_bits, ex_code, rotated_q, d,
+ * ex_bits, cb) up to float rounding. The AVX512_VPOPCNT kernel then does not
+ * add cb in every dimension. The other levels ignore q_sum.
+ */
+template <SIMDLevel SL>
+inline float compute_inner_product_with_q_sum(
+        const uint8_t* __restrict sign_bits,
+        const uint8_t* __restrict ex_code,
+        const float* __restrict rotated_q,
+        size_t d,
+        size_t ex_bits,
+        float cb,
+        float /*q_sum*/) {
+    return compute_inner_product<SL>(
+            sign_bits, ex_code, rotated_q, d, ex_bits, cb);
+}
+
+template <>
+float compute_inner_product_with_q_sum<SIMDLevel::AVX512_VPOPCNT>(
+        const uint8_t* __restrict sign_bits,
+        const uint8_t* __restrict ex_code,
+        const float* __restrict rotated_q,
+        size_t d,
+        size_t ex_bits,
+        float cb,
+        float q_sum);
+
+/**
+ * The inner product of a multi-bit code with a query rounded to int8:
+ *
+ *   sum_i qi[i] * ((sign_i << ex_bits) + ex_i)
+ *
+ * The result is exact, so every SIMD level returns the same value. The
+ * AVX512_VPOPCNT kernel uses AVX-512 VNNI. Reads only the
+ * (d * ex_bits + 7) / 8 bytes of ex_code.
+ *
+ * @param qi       query rounded to int8 (d values in [-127, 127])
+ * @param ex_bits  number of extra bits per dimension, in [1, 8]
+ */
+template <SIMDLevel SL>
+inline int64_t compute_inner_product_int8(
+        const uint8_t* __restrict sign_bits,
+        const uint8_t* __restrict ex_code,
+        const int8_t* __restrict qi,
+        size_t d,
+        size_t ex_bits) {
+    const unsigned code_mask = (1u << ex_bits) - 1;
+    int64_t result = 0;
+    for (size_t i = 0; i < d; i++) {
+        const unsigned sb = (sign_bits[i / 8] >> (i % 8)) & 1;
+        const size_t bit_pos = i * ex_bits;
+        // With ex_bits <= 8 a code spans at most two bytes.
+        unsigned raw = ex_code[bit_pos / 8];
+        if (bit_pos % 8 + ex_bits > 8) {
+            raw |= static_cast<unsigned>(ex_code[bit_pos / 8 + 1]) << 8;
+        }
+        const unsigned ex_val = (raw >> (bit_pos % 8)) & code_mask;
+        result += int64_t(qi[i]) * int64_t((sb << ex_bits) + ex_val);
+    }
+    return result;
+}
+
+template <>
+int64_t compute_inner_product_int8<SIMDLevel::AVX512_VPOPCNT>(
+        const uint8_t* __restrict sign_bits,
+        const uint8_t* __restrict ex_code,
+        const int8_t* __restrict qi,
+        size_t d,
+        size_t ex_bits);
 
 /**
  * compute_inner_product with the sign term supplied by the caller:
