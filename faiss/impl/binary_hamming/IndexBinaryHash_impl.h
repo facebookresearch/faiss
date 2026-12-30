@@ -19,7 +19,9 @@
 
 #include <faiss/utils/hamming_distance/hamming_computer.h>
 
-#include <unordered_set>
+#include <algorithm>
+#include <bit>
+#include <vector>
 
 #include <faiss/IndexBinaryFlat.h>
 #include <faiss/IndexBinaryHash.h>
@@ -139,25 +141,53 @@ void search_single_query_template(
     } while (fe.next());
 }
 
-// A hash type with internal linkage makes the functions of the set local.
-struct ShortlistHash : std::hash<idx_t> {};
+// Multi-hash postings are dense storage ids. Accumulate sparse hits in
+// a flat list, switching to a bitmap once it costs no more than the ids.
+// Both paths visit each code once, in storage order.
+struct MultiHashShortlist {
+    const size_t nwords;
+    std::vector<idx_t> sparse;
+    std::vector<uint64_t> bitmap;
 
-template <class HammingComputer, class SearchResults>
-static void verify_shortlist(
-        const IndexBinaryFlat* index,
-        const uint8_t* q,
-        const std::unordered_set<idx_t, ShortlistHash>& shortlist,
-        SearchResults& res) {
-    size_t code_size = index->code_size;
+    explicit MultiHashShortlist(size_t ntotal) : nwords((ntotal + 63) / 64) {}
 
-    HammingComputer hc(q, code_size);
-    const uint8_t* codes = index->xb.data();
-
-    for (auto i : shortlist) {
-        int dis = hc.hamming(codes + i * code_size);
-        res.add(dis, i);
+    void set_bit(size_t id) {
+        bitmap[id / 64] |= uint64_t{1} << (id % 64);
     }
-}
+
+    void add(const std::vector<idx_t>& ids) {
+        if (bitmap.empty()) {
+            if (sparse.size() + ids.size() < nwords) {
+                sparse.insert(sparse.end(), ids.begin(), ids.end());
+                return;
+            }
+            bitmap.resize(nwords);
+            for (auto id : sparse) {
+                set_bit(id);
+            }
+        }
+        for (auto id : ids) {
+            set_bit(id);
+        }
+    }
+
+    template <class F>
+    void for_each(F visit) {
+        if (bitmap.empty()) {
+            std::sort(sparse.begin(), sparse.end());
+            auto end = std::unique(sparse.begin(), sparse.end());
+            std::for_each(sparse.begin(), end, visit);
+            return;
+        }
+        for (size_t i = 0; i < nwords; ++i) {
+            uint64_t bits = bitmap[i];
+            while (bits) {
+                visit(i * 64 + std::countr_zero(bits));
+                bits &= bits - 1;
+            }
+        }
+    }
+};
 
 template <class SearchResults>
 void search_1_query_multihash(
@@ -167,7 +197,7 @@ void search_1_query_multihash(
         size_t& n0,
         size_t& nlist,
         size_t& ndis) {
-    std::unordered_set<idx_t, ShortlistHash> shortlist;
+    MultiHashShortlist shortlist(index.ntotal);
     int b = index.b;
 
     BitstringReader br(xi, index.code_size);
@@ -182,23 +212,22 @@ void search_1_query_multihash(
             auto it = map.find(hash);
 
             if (it != map.end()) {
-                const std::vector<idx_t>& v = it->second;
-                for (auto i : v) {
-                    shortlist.insert(i);
-                }
+                shortlist.add(it->second);
                 nlist++;
             } else {
                 n0++;
             }
         } while (fe.next());
     }
-    ndis += shortlist.size();
 
-    // verify shortlist
     with_HammingComputer<THE_SIMD_LEVEL>(
             index.code_size, [&]<class HammingComputer>() {
-                verify_shortlist<HammingComputer>(
-                        index.storage, xi, shortlist, res);
+                HammingComputer hc(xi, index.code_size);
+                const uint8_t* codes = index.storage->xb.data();
+                shortlist.for_each([&](idx_t id) {
+                    res.add(hc.hamming(codes + id * index.code_size), id);
+                    ++ndis;
+                });
             });
 }
 
