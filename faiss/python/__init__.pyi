@@ -4663,7 +4663,15 @@ def index_factory(
     description: str,
     metric: MetricType = METRIC_L2,
     own_invlists: bool = True,
-) -> Index: ...
+) -> Index:
+    """Build an index from a factory-string description.
+
+    See the index-factory wiki page for the full factory-string
+    syntax:
+    https://github.com/facebookresearch/faiss/wiki/The-index-factory
+    """
+    ...
+
 def index_binary_factory(
     d: int, description: str, own_invlists: bool = True
 ) -> IndexBinary: ...
