@@ -315,6 +315,23 @@ class LatticeTest(unittest.TestCase):
             ref_dis = ((recons - xq[i]) ** 2).sum(1)
             np.testing.assert_allclose(D[i, :], ref_dis, atol=1e-4)
 
+    def test_lattice_index_inner_product(self):
+        index = faiss.index_factory(
+            96, "ZnLattice3x10_4", faiss.METRIC_INNER_PRODUCT
+        )
+        self.assertEqual(index.metric_type, faiss.METRIC_INNER_PRODUCT)
+        rs = np.random.RandomState(123)
+        xq = rs.randn(10, 96).astype("float32")
+        xb = rs.randn(20, 96).astype("float32")
+        index.train(xb)
+        index.add(xb)
+        D, I = index.search(xq, 5)
+        for i in range(10):
+            recons = index.reconstruct_batch(I[i, :])
+            ref_dis = recons @ xq[i]
+            np.testing.assert_allclose(D[i, :], ref_dis, atol=1e-4)
+            self.assertTrue(np.all(np.diff(D[i]) <= 1e-5))
+
 
 class TestBitstring(unittest.TestCase):
 

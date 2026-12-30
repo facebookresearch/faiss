@@ -3752,13 +3752,20 @@ class IndexIVFPQR(IndexIVFPQ):
     ) -> None: ...
 
 # IndexLattice
-class IndexLattice(Index):
-    d: int
-    dsub: int
+class IndexLattice(IndexFlatCodes):
+    nsq: int
+    dsq: int
     scale_nbit: int
-    r2: float
+    lattice_nbit: int
 
-    def __init__(self, d: int, dsub: int = 0, dsuper: int = 0) -> None: ...
+    def __init__(
+        self,
+        d: int,
+        nsq: int,
+        scale_nbit: int,
+        r2: int,
+        metric: MetricType = METRIC_L2,
+    ) -> None: ...
 
 # IndexRowwiseMinMax
 class IndexRowwiseMinMaxBase(Index):

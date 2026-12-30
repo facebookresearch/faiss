@@ -31,7 +31,12 @@ struct IndexLattice : IndexFlatCodes {
     /// mins and maxes of the vector norms, per subquantizer
     std::vector<float> trained;
 
-    IndexLattice(idx_t d, int nsq, int scale_nbit, int r2);
+    IndexLattice(
+            idx_t d,
+            int nsq,
+            int scale_nbit,
+            int r2,
+            MetricType metric = METRIC_L2);
 
     void train(idx_t n, const float* x) override;
 

@@ -898,7 +898,7 @@ Index* parse_other_indexes(
     if (match("ZnLattice([0-9]+)x([0-9]+)_([0-9]+)")) {
         int M = std::stoi(sm[1].str()), r2 = std::stoi(sm[2].str());
         int nbit = std::stoi(sm[3].str());
-        return new IndexLattice(d, M, nbit, r2);
+        return new IndexLattice(d, M, nbit, r2, metric);
     }
 
     // IndexSQFastScan (must be checked before IndexScalarQuantizer)
