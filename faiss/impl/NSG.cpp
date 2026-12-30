@@ -16,6 +16,7 @@
 #include <faiss/impl/DistanceComputer.h>
 #include <faiss/impl/VisitedTable.h>
 #include <faiss/impl/platform_macros.h>
+#include <faiss/utils/ordered_key_value.h>
 
 namespace faiss {
 
@@ -37,20 +38,6 @@ DistanceComputer* storage_distance_computer(const Index* storage) {
         return storage->get_distance_computer();
     }
 }
-
-struct Neighbor {
-    int32_t id;
-    float distance;
-    bool flag;
-
-    Neighbor() = default;
-    Neighbor(int id_in, float distance_in, bool f)
-            : id(id_in), distance(distance_in), flag(f) {}
-
-    inline bool operator<(const Neighbor& other) const {
-        return distance < other.distance;
-    }
-};
 
 struct Node {
     int32_t id;
@@ -133,8 +120,9 @@ void NSG::search(
             *final_graph, dis, vt, enterpoint, pool_size, retset, tmp);
 
     for (int i = 0; i < k; i++) {
-        I[i] = retset[i].id;
-        D[i] = retset[i].distance;
+        const bool found = i < ntotal;
+        I[i] = found ? retset[i].id : -1;
+        D[i] = found ? retset[i].distance : CMax<float, idx_t>::neutral();
     }
 }
 
@@ -257,6 +245,7 @@ void NSG::search_on_graph(
         std::vector<Neighbor>& retset,
         std::vector<Node>& fullset) const {
     RandomGenerator gen(0x1234);
+    pool_size = std::min(pool_size, ntotal);
     retset.resize(pool_size + 1);
     std::vector<int> init_ids(pool_size);
 
@@ -646,15 +635,17 @@ int NSG::attach_unlinked(
         }
     }
 
-    // randomly choice another node
-    if (!found) {
-        do {
-            node = rng.rand_int(ntotal);
-            if (vt.get(node) && degrees[node] < R && node != id) {
-                found = true;
-            }
-        } while (!found);
+    // choose another node, from a random one on
+    const idx_t start = rng.rand_int(ntotal);
+    for (int i = 0; i < ntotal && !found; i++) {
+        node = int((start + i) % ntotal);
+        found = vt.get(node) && degrees[node] < R;
     }
+    FAISS_THROW_IF_NOT_FMT(
+            found,
+            "NSG: cannot connect all vectors with R = %d links per node. "
+            "Use a larger R, or remove duplicate vectors",
+            R);
 
     int pos = degrees[node];
     final_graph->at(node, pos) = id; // replace

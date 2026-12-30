@@ -78,6 +78,8 @@ def knn_gpu(
     use_cuvs=False,
     vectorsMemoryLimit=0,
     queriesMemoryLimit=0,
+    *,
+    column_bias=None,
 ):
     """
     Compute the k nearest neighbors of a vector on one GPU without constructing
@@ -117,6 +119,14 @@ def knn_gpu(
         and queries are broken up into chunks of size queriesMemoryLimit,
         including the memory required for the results.
 
+    column_bias : array_like, optional
+        Complete FP32 column term, shape (nb,), replacing database squared
+        norms for L2. Returned scores are ||xq||^2 + column_bias - 2*xq.xb
+        with the existing zero clamp, as for ordinary L2. The caller keeps
+        biased scores nonnegative. Unsupported for other metrics. This is
+        not an extra penalty added to separately computed norms. +inf masks
+        a column; missing results use float32 max and ID -1.
+
     Returns
     -------
     D : array_like
@@ -124,6 +134,12 @@ def knn_gpu(
     I : array_like
         Labels of the nearest neighbors, shape (nq, k)
     """
+    if column_bias is not None and metric != METRIC_L2:
+        raise NotImplementedError("column_bias is supported only for METRIC_L2")
+    if column_bias is not None and (use_cuvs or k <= 0):
+        raise NotImplementedError(
+            "column_bias requires native L2 top-k (use_cuvs=False, k>0)"
+        )
     nq, d = xq.shape
     if xq.flags.c_contiguous:
         xq_row_major = True
@@ -196,6 +212,11 @@ def knn_gpu(
     args.vectorsRowMajor = xb_row_major
     args.vectorType = xb_type
     args.numVectors = nb
+    if column_bias is not None:
+        column_bias = np.ascontiguousarray(column_bias, dtype="float32")
+        if column_bias.shape != (nb,):
+            raise ValueError("column_bias must have one value per database vector")
+        args.vectorNorms = swig_ptr(column_bias)
     args.queries = xq_ptr
     args.queriesRowMajor = xq_row_major
     args.queryType = xq_type

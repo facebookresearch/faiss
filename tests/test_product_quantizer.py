@@ -281,9 +281,110 @@ class TestPQDistancesToCodes(unittest.TestCase):
             faiss.cvar.SIMDConfig_scalar_gather = original
 
     def test_fastscan(self):
-        # the default distances_to_codes steps by code_size
         rs = np.random.RandomState(456)
         xt = rs.rand(2000, 32).astype("float32")
         index = faiss.index_factory(32, "IVF1,PQ16x4fs")
         index.train(xt)
         self.check(index, xt, n=50)
+
+    def test_fastscan_odd_M(self):
+        # the last byte of a code holds one sub-quantizer
+        rs = np.random.RandomState(456)
+        xt = rs.rand(2000, 30).astype("float32")
+        index = faiss.index_factory(30, "IVF1,PQ15x4fs")
+        index.train(xt)
+        self.check(index, xt, n=50)
+
+    def do_test_fastscan_large_M(self, M):
+        rs = np.random.RandomState(456)
+        xt = rs.rand(2000, M).astype("float32")
+        index = faiss.index_factory(M, f"IVF1,PQ{M}x4fs")
+        index.train(xt)
+        self.check(index, xt, n=100)
+
+    def test_fastscan_M384(self):
+        # chunks of 32 codes
+        self.do_test_fastscan_large_M(384)
+
+    def test_fastscan_M768(self):
+        # a block of 32 codes does not fit in the stack buffer
+        self.do_test_fastscan_large_M(768)
+
+    def test_fastscan_sums_above_uint16(self):
+        # At M = 131072, the uint8 table entries of a code can add up to
+        # more than the uint16 sums of the FastScan kernel can hold.
+        M = 131072
+        index = faiss.index_factory(
+            M, f"IVF1,PQ{M}x4fs", faiss.METRIC_INNER_PRODUCT
+        )
+        index.quantizer.add(np.zeros((1, M), dtype="float32"))
+        # Centroid j of each sub-quantizer is j. With a query of ones, the
+        # distance of a code is the sum of its 4-bit values.
+        centroids = np.tile(np.arange(16, dtype="float32"), M)
+        faiss.copy_array_to_vector(centroids, index.pq.centroids)
+        index.is_trained = True
+        rs = np.random.RandomState(123)
+        codes = rs.randint(256, size=(40, M // 2)).astype("uint8")
+        expected = (codes & 15).sum(axis=1) + (codes >> 4).sum(axis=1)
+        scanner = index.get_InvertedListScanner(False, None, None)
+        query = np.ones(M, dtype="float32")
+        scanner.set_query(faiss.swig_ptr(query))
+        scanner.set_list(0, 0)
+        distances = np.empty(len(codes), dtype="float32")
+        scanner.distances_to_codes(
+            len(codes), faiss.swig_ptr(codes), faiss.swig_ptr(distances)
+        )
+        np.testing.assert_allclose(distances, expected, rtol=1e-6)
+
+    def do_test_fastscan_search(self, metric):
+        # The scanner gives the distances of search. M = 64 gives 32-byte
+        # codes, which take the SIMD packing. by_residual adds the coarse
+        # distance (inner product) or changes the tables (L2) per list.
+        d, nlist = 128, 8
+        rs = np.random.RandomState(123)
+        xb = rs.rand(3000, d).astype("float32")
+        xq = rs.rand(10, d).astype("float32")
+        # with the inner product, all the tables of a zero query are 0
+        xq[0] = 0
+        quantizer = faiss.IndexFlat(d, metric)
+        ivfpq = faiss.IndexIVFPQ(quantizer, d, nlist, 64, 4, metric)
+        ivfpq.train(xb)
+        ivfpq.add(xb)
+        index = faiss.IndexIVFPQFastScan(ivfpq)
+        self.assertTrue(index.by_residual)
+        index.nprobe = 1
+        D, I = index.search(xq, 20)
+        Dq, Iq = quantizer.search(xq, 1)
+        scanner = index.get_InvertedListScanner(False, None, None)
+        for q in range(len(xq)):
+            invlists = ivfpq.invlists
+            n = invlists.list_size(int(Iq[q, 0]))
+            ids = faiss.rev_swig_ptr(invlists.get_ids(int(Iq[q, 0])), n)
+            codes = faiss.rev_swig_ptr(
+                invlists.get_codes(int(Iq[q, 0])), n * ivfpq.code_size
+            ).reshape(n, ivfpq.code_size)
+            scanner.set_query(faiss.swig_ptr(xq[q]))
+            scanner.set_list(int(Iq[q, 0]), float(Dq[q, 0]))
+            dis = np.empty(len(ids), dtype="float32")
+            scanner.distances_to_codes(
+                len(ids), faiss.swig_ptr(codes), faiss.swig_ptr(dis)
+            )
+            one_by_one = [
+                scanner.distance_to_code(faiss.swig_ptr(c)) for c in codes
+            ]
+            np.testing.assert_array_equal(dis, one_by_one)
+            self.assertTrue(np.all(np.isfinite(dis)))
+            by_id = dict(zip(ids, dis))
+            found = I[q] >= 0
+            np.testing.assert_allclose(
+                D[q][found],
+                [by_id[i] for i in I[q][found]],
+                rtol=1e-5,
+                atol=1e-4,
+            )
+
+    def test_fastscan_search_L2(self):
+        self.do_test_fastscan_search(faiss.METRIC_L2)
+
+    def test_fastscan_search_IP(self):
+        self.do_test_fastscan_search(faiss.METRIC_INNER_PRODUCT)

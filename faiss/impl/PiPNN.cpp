@@ -33,6 +33,7 @@
 #include <faiss/impl/FaissException.h>
 #include <faiss/impl/IDSelector.h>
 #include <faiss/impl/VisitedTable.h>
+#include <faiss/impl/pipnn/BuildBackend.h>
 #include <faiss/impl/pipnn/HashPrune.h>
 #include <faiss/impl/pipnn/Partition.h>
 #include <faiss/impl/pipnn/kernels.h>
@@ -57,6 +58,9 @@ constexpr size_t kNumLocks = size_t(1) << 16;
 /// Reservoirs are allocated, and released after their final prune, in chunks
 /// of this many points.
 constexpr size_t kReservoirChunk = size_t(1) << 20;
+
+/// offer_leaf groups at most about this many offers at a time.
+constexpr size_t kOfferChunk = size_t(1) << 18;
 
 /// Reservoirs of points [begin, begin + np) in one buffer: np * capacity
 /// slots, then np counts, then np cached-farthest indices.
@@ -294,6 +298,79 @@ PartitionParams partition_params(const PiPNN& p, MetricType metric) {
             .wave_budget = p.partition_wave_budget};
 }
 
+/// Scratch of offer_leaf: the offers of some leaf rows, grouped by the leaf
+/// point that receives them. Point a receives [start[a], start[a + 1]).
+struct LeafOffers {
+    std::vector<uint32_t> start, fill;
+    std::vector<Slot> slots;
+};
+
+/// Offers each neighbour pair of a leaf to the reservoirs of both points.
+/// Groups the offers of about offer_chunk at a time by receiver, so that each
+/// lock is taken once; the order does not change the result (see slot_less).
+void offer_leaf(
+        BuildState& st,
+        const Duplicates& dup,
+        std::vector<std::mutex>& locks,
+        const int32_t* ids,
+        size_t s,
+        size_t k,
+        const LeafNeighbors& nb,
+        bool is_ip,
+        size_t offer_chunk,
+        LeafOffers& o) {
+    const size_t chunk = std::max<size_t>(1, offer_chunk / (2 * k));
+    for (size_t row0 = 0; row0 < s; row0 += chunk) {
+        const size_t row1 = std::min(s, row0 + chunk);
+        o.start.assign(s + 1, 0);
+        for (size_t i = row0; i < row1; i++) {
+            for (size_t t = 0; t < k; t++) {
+                const int32_t j = nb.nn[i * k + t];
+                if (j < 0) {
+                    break;
+                }
+                o.start[i + 1]++;
+                o.start[size_t(j) + 1]++;
+            }
+        }
+        for (size_t a = 0; a < s; a++) {
+            o.start[a + 1] += o.start[a];
+        }
+        o.fill.assign(o.start.begin(), o.start.end() - 1);
+        o.slots.resize(o.start[s]);
+        // Keys are dist - d(a, a), so near candidates sit near 0 where bf16 is
+        // finest.
+        auto add = [&](size_t a, size_t b, uint16_t hash, float dist) {
+            o.slots[o.fill[a]++] = {
+                    ids[b],
+                    hash,
+                    distance_key(is_ip ? dist + nb.norms[a] : dist)};
+        };
+        for (size_t i = row0; i < row1; i++) {
+            for (size_t t = 0; t < k; t++) {
+                const size_t e = i * k + t;
+                const int32_t j = nb.nn[e];
+                if (j < 0) {
+                    break;
+                }
+                add(i, size_t(j), nb.hash_fwd[e], nb.dist[e]);
+                add(size_t(j), i, nb.hash_bwd[e], nb.dist[e]);
+            }
+        }
+        for (size_t a = 0; a < s; a++) {
+            if (o.start[a] == o.start[a + 1]) {
+                continue;
+            }
+            ReservoirRef r = st.reservoir(dup.slot(ids[a]));
+            std::lock_guard<std::mutex> guard(
+                    locks[uint32_t(ids[a]) & (kNumLocks - 1)]);
+            for (uint32_t at = o.start[a]; at < o.start[a + 1]; at++) {
+                r.offer(o.slots[at].id, o.slots[at].hash, o.slots[at].key);
+            }
+        }
+    }
+}
+
 /// Offers the nearest neighbours of every leaf point to the HashPrune
 /// reservoirs.
 void fill_reservoirs(
@@ -301,7 +378,9 @@ void fill_reservoirs(
         const Index& storage,
         const Duplicates& dup,
         const PiPNN& p,
-        bool verbose) {
+        size_t offer_chunk,
+        bool verbose,
+        BuildBackend* backend) {
     const size_t n = dup.n_slots(size_t(storage.ntotal));
     const size_t d = size_t(storage.d);
     const MetricType metric = storage.metric_type;
@@ -314,11 +393,17 @@ void fill_reservoirs(
     const Hyperplanes hp(storage.d, p.hash_bits, p.seed);
     std::vector<std::mutex> locks(kNumLocks);
 
+    if (backend) {
+        backend->begin(storage, hp, int(k));
+    }
+
     struct LeafScratch {
         AlignedTable<float, 64> vecs, gram;
         std::vector<const float*> rows;
         std::vector<float> norms, nn_dist, sketches;
         std::vector<int32_t> nn_idx;
+        std::vector<uint16_t> hash_fwd, hash_bwd;
+        LeafOffers offers;
     };
     std::vector<LeafScratch> scratch(omp_get_max_threads());
     const LeafVisitor on_leaf = [&](const int32_t* ids, size_t s) {
@@ -343,30 +428,96 @@ void fill_reservoirs(
                 sc.gram.get(),
                 sc.nn_idx.data(),
                 sc.nn_dist.data());
-        // Offers leaf point b to the reservoir of leaf point a. Keys are
-        // dist - d(a, a), so near candidates sit near 0 where bf16 is finest.
-        auto offer = [&](size_t a, size_t b, float dist) {
-            const uint16_t hash = residual_hash(
-                    sc.sketches.data() + a * 16,
-                    sc.sketches.data() + b * 16,
-                    p.hash_bits);
-            const uint16_t key =
-                    distance_key(is_ip ? dist + sc.norms[a] : dist);
-            std::lock_guard<std::mutex> guard(
-                    locks[uint32_t(ids[a]) & (kNumLocks - 1)]);
-            st.reservoir(dup.slot(ids[a])).offer(ids[b], hash, key);
-        };
+        sc.hash_fwd.resize(s * k);
+        sc.hash_bwd.resize(s * k);
         for (size_t i = 0; i < s; i++) {
+            const float* si = sc.sketches.data() + i * 16;
             for (size_t t = 0; t < k; t++) {
                 const int32_t j = sc.nn_idx[i * k + t];
                 if (j < 0) {
                     break;
                 }
-                offer(i, size_t(j), sc.nn_dist[i * k + t]);
-                offer(size_t(j), i, sc.nn_dist[i * k + t]);
+                const float* sj = sc.sketches.data() + size_t(j) * 16;
+                sc.hash_fwd[i * k + t] = residual_hash(si, sj, p.hash_bits);
+                sc.hash_bwd[i * k + t] = residual_hash(sj, si, p.hash_bits);
+            }
+        }
+        offer_leaf(
+                st,
+                dup,
+                locks,
+                ids,
+                s,
+                k,
+                {sc.nn_idx.data(),
+                 sc.nn_dist.data(),
+                 sc.hash_fwd.data(),
+                 sc.hash_bwd.data(),
+                 sc.norms.data()},
+                is_ip,
+                offer_chunk,
+                sc.offers);
+    };
+
+    // Takes the leaves of the backend, from any thread. Keeps the first error
+    // for level_runner to rethrow on the calling thread.
+    const std::vector<LeafTask>* level_leaves = nullptr;
+    std::unique_ptr<std::atomic<bool>[]> leaf_given;
+    std::mutex sink_mutex;
+    std::exception_ptr sink_error;
+    const LeafSink sink = [&](size_t leaf, const LeafNeighbors& nb) {
+        try {
+            FAISS_THROW_IF_NOT_MSG(
+                    leaf < level_leaves->size(),
+                    "PiPNN build backend: leaf out of range");
+            const LeafTask& task = (*level_leaves)[leaf];
+            for (size_t e = 0; e < task.size * k; e++) {
+                FAISS_THROW_IF_MSG(
+                        nb.nn[e] >= int32_t(task.size) ||
+                                nb.nn[e] == int32_t(e / k),
+                        "PiPNN build backend: bad neighbour position");
+            }
+            leaf_given[leaf] = true;
+            // Up to 2 MiB per thread, kept for the life of the thread: a
+            // shared pool or a new scratch per call is slower.
+            thread_local LeafOffers offers;
+            offer_leaf(
+                    st,
+                    dup,
+                    locks,
+                    task.ids,
+                    task.size,
+                    k,
+                    nb,
+                    is_ip,
+                    offer_chunk,
+                    offers);
+        } catch (...) {
+            std::lock_guard<std::mutex> guard(sink_mutex);
+            if (!sink_error) {
+                sink_error = std::current_exception();
             }
         }
     };
+    LevelRunner level_runner;
+    if (backend) {
+        level_runner = [&](const std::vector<LeafTask>& leaves,
+                           const std::vector<SplitTask>& splits,
+                           std::vector<size_t>& cpu_leaves,
+                           std::vector<size_t>& cpu_splits) {
+            level_leaves = &leaves;
+            leaf_given.reset(new std::atomic<bool>[leaves.size()]());
+            backend->run_level(leaves, splits, sink, cpu_splits);
+            if (sink_error) {
+                std::rethrow_exception(sink_error);
+            }
+            for (size_t l = 0; l < leaves.size(); l++) {
+                if (!leaf_given[l]) {
+                    cpu_leaves.push_back(l);
+                }
+            }
+        };
+    }
 
     const double t0 = getmillisecs();
     PartitionStats stats;
@@ -376,7 +527,11 @@ void fill_reservoirs(
             mix_seed(uint64_t(p.seed), 0),
             on_leaf,
             &stats,
-            dup.ids);
+            dup.ids,
+            level_runner);
+    if (backend) {
+        backend->end();
+    }
     if (verbose) {
         printf("PiPNN: partition: %.3f s, %zu leaves, replication %.2f\n",
                (getmillisecs() - t0) / 1000,
@@ -596,7 +751,9 @@ void build_with_chunk(
         PiPNN& p,
         const Index& storage,
         size_t reservoir_chunk,
-        bool verbose) {
+        size_t offer_chunk,
+        bool verbose,
+        BuildBackend* backend) {
     p.check_params();
     const size_t n = size_t(storage.ntotal);
     if (n == 0) {
@@ -622,7 +779,7 @@ void build_with_chunk(
 
     Duplicates dup(storage);
     BuildState st(dup.n_slots(n), n, p, reservoir_chunk);
-    fill_reservoirs(st, storage, dup, p, verbose);
+    fill_reservoirs(st, storage, dup, p, offer_chunk, verbose, backend);
 
     const double t1 = getmillisecs();
     final_prune(st, storage, dup, alpha, p.R, cosine, p.saturate);
@@ -878,9 +1035,17 @@ void PiPNN::check_params() const {
             double(alpha));
 }
 
-void PiPNN::build(const Index& storage, bool verbose) {
+void PiPNN::build(
+        const Index& storage,
+        bool verbose,
+        pipnn::BuildBackend* backend) {
     pipnn::detail::build_with_chunk(
-            *this, storage, pipnn::kReservoirChunk, verbose);
+            *this,
+            storage,
+            pipnn::kReservoirChunk,
+            pipnn::kOfferChunk,
+            verbose,
+            backend);
 }
 
 void PiPNN::search(
