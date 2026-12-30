@@ -21,6 +21,7 @@ LEAK = b"swig/python detected a memory leak of type 'T', no destructor found."
         (f"os.write(1, {LEAK!r})", 1),
         (f"atexit.register(os.write, 1, {LEAK!r})", 1),
     ],
+    ids=["clean", "during-test", "at-exit"],
 )
 def test_swig_leak_check(tmp_path, statement, expected):
     # Simulate native writes both inside a passing test and at shutdown.
