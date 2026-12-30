@@ -404,6 +404,29 @@ float compute_full_multibit_distance(
         size_t ex_bits,
         MetricType metric_type);
 
+/** The constant bias cb of the multi-bit inner product kernels in
+ * rabitq_simd.h: -(2^ex_bits - 0.5). */
+inline float multibit_cb(size_t ex_bits) {
+    return -(static_cast<float>(1 << ex_bits) - 0.5f);
+}
+
+/** The full multi-bit distance of a code from its extra-bit inner product
+ * ex_ip = sum_i rotated_q[i] * ((sign_i << ex_bits) + ex_i + cb).
+ * qr_base is as in compute_full_multibit_distance. */
+inline float multibit_distance_from_ip(
+        float ex_ip,
+        const ExtraBitsFactors& ex_fac,
+        float qr_base,
+        MetricType metric_type) {
+    float dist = qr_base + ex_fac.f_add_ex + ex_fac.f_rescale_ex * ex_ip;
+
+    if (metric_type == MetricType::METRIC_L2) {
+        dist = std::max(0.0f, dist);
+    }
+
+    return dist;
+}
+
 // SIMDLevel-templatized version — avoids per-call dynamic dispatch.
 // Inline so it can be used from templatized distance computers without
 // needing explicit instantiations in per-SIMD TUs.
@@ -417,18 +440,9 @@ inline float compute_full_multibit_distance(
         size_t d,
         size_t ex_bits,
         MetricType metric_type) {
-    const float cb = -(static_cast<float>(1 << ex_bits) - 0.5f);
-
-    float ex_ip = rabitq::multibit::compute_inner_product<SL>(
-            sign_bits, ex_code, rotated_q, d, ex_bits, cb);
-
-    float dist = qr_base + ex_fac.f_add_ex + ex_fac.f_rescale_ex * ex_ip;
-
-    if (metric_type == MetricType::METRIC_L2) {
-        dist = std::max(0.0f, dist);
-    }
-
-    return dist;
+    const float ex_ip = rabitq::multibit::compute_inner_product<SL>(
+            sign_bits, ex_code, rotated_q, d, ex_bits, multibit_cb(ex_bits));
+    return multibit_distance_from_ip(ex_ip, ex_fac, qr_base, metric_type);
 }
 
 /** Compute pointer to a vector's auxiliary data within block layout. */

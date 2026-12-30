@@ -780,5 +780,159 @@ class TestMultiBitRaBitQ(unittest.TestCase):
                     check_ref_knn_with_draws(Dref, Iref, Dnew, Inew)
 
 
+def full_distances(index, xq):
+    """The full distances from each query to each code of an IndexRaBitQ."""
+    dc = index.get_distance_computer()
+    D = np.empty((len(xq), index.ntotal), dtype="float32")
+    for i, q in enumerate(xq):
+        dc.set_query(faiss.swig_ptr(q))
+        D[i] = [dc(j) for j in range(index.ntotal)]
+    return D
+
+
+class TestRaBitQFullDistance(unittest.TestCase):
+    """The full distances of multi-bit codes at this SIMD level against the
+    NONE level, with the float query and with int8_full_distance. The
+    dimensions have only a tail, only blocks of 64, and both. qb 0 and 4 use
+    the two kinds of distance computer."""
+
+    def do_test(self, nb_bits):
+        rs = np.random.RandomState(nb_bits)
+        for d in [57, 128, 201]:
+            xb = rs.randn(100, d).astype("float32")
+            xq = rs.randn(3, d).astype("float32")
+            index = faiss.IndexRaBitQ(d, faiss.METRIC_L2, nb_bits)
+            index.train(xb)
+            index.add(xb)
+            for qb in [0, 4]:
+                msg = f"d={d} qb={qb}"
+                index.qb = qb
+                index.int8_full_distance = False
+                D = full_distances(index, xq)
+                index.int8_full_distance = True
+                D8 = full_distances(index, xq)
+                with NoneSIMDLevel():
+                    D8_none = full_distances(index, xq)
+                    index.int8_full_distance = False
+                    D_none = full_distances(index, xq)
+                np.testing.assert_allclose(D, D_none, rtol=1e-5, err_msg=msg)
+                # The int8 kernels are exact, so only the rounding of the
+                # query terms differs between levels.
+                np.testing.assert_allclose(
+                    D8, D8_none, rtol=1e-6, err_msg=msg
+                )
+                np.testing.assert_allclose(D8, D, rtol=0.01, err_msg=msg)
+
+
+for _nb_bits in range(2, 10):
+    setattr(
+        TestRaBitQFullDistance,
+        f"test_nb_bits_{_nb_bits}",
+        lambda self, nb_bits=_nb_bits: self.do_test(nb_bits),
+    )
+
+TestRaBitQFullDistance = for_all_simd_levels(TestRaBitQFullDistance)
+
+
+class TestRaBitQInt8FullDistance(unittest.TestCase):
+    """int8_full_distance changes the distances a little, and is the same as
+    an index field or as a search parameter."""
+
+    def setUp(self):
+        self.ds = datasets.SyntheticDataset(128, 2000, 2000, 20)
+        self.gt = self.ds.get_groundtruth(10)
+
+    def check_close(self, Dref, Iref, D, I):
+        self.assertFalse(np.array_equal(D, Dref))
+        np.testing.assert_allclose(D, Dref, rtol=0.01)
+        recall_ref = faiss.eval_intersection(Iref, self.gt)
+        recall = faiss.eval_intersection(I, self.gt)
+        self.assertGreaterEqual(recall, recall_ref - 0.03 * self.gt.size)
+
+    def test_flat(self):
+        ds = self.ds
+        index = faiss.IndexRaBitQ(ds.d, faiss.METRIC_L2, 4)
+        index.train(ds.get_train())
+        index.add(ds.get_database())
+        Dref, Iref = index.search(ds.get_queries(), 10)
+        params = faiss.RaBitQSearchParameters(
+            qb=index.qb, int8_full_distance=True
+        )
+        D, I = index.search(ds.get_queries(), 10, params=params)
+        self.check_close(Dref, Iref, D, I)
+        index.int8_full_distance = True
+        D2, I2 = index.search(ds.get_queries(), 10)
+        np.testing.assert_array_equal(D2, D)
+        np.testing.assert_array_equal(I2, I)
+
+    def test_ivf(self):
+        ds = self.ds
+        quantizer = faiss.IndexFlat(ds.d)
+        index = faiss.IndexIVFRaBitQ(
+            quantizer, ds.d, 16, faiss.METRIC_L2, True, 6
+        )
+        index.train(ds.get_train())
+        index.add(ds.get_database())
+        index.nprobe = 4
+        Dref, Iref = index.search(ds.get_queries(), 10)
+        params = faiss.IVFRaBitQSearchParameters(
+            nprobe=4, qb=index.qb, int8_full_distance=True
+        )
+        D, I = index.search(ds.get_queries(), 10, params=params)
+        self.check_close(Dref, Iref, D, I)
+        index.int8_full_distance = True
+        D2, I2 = index.search(ds.get_queries(), 10)
+        np.testing.assert_array_equal(D2, D)
+        np.testing.assert_array_equal(I2, I)
+
+    def test_hnsw(self):
+        ds = self.ds
+        index = faiss.IndexHNSWRaBitQ(ds.d, 16, 8)
+        index.train(ds.get_train())
+        index.add(ds.get_database())
+        Dref, Iref = index.search(ds.get_queries(), 10)
+        faiss.downcast_index(index.storage).int8_full_distance = True
+        D, I = index.search(ds.get_queries(), 10)
+        self.check_close(Dref, Iref, D, I)
+
+    def check_same_as_float(self, index, xq, rtol):
+        index.int8_full_distance = False
+        D = full_distances(index, xq)
+        index.int8_full_distance = True
+        np.testing.assert_allclose(full_distances(index, xq), D, rtol=rtol)
+
+    def test_sum_above_int32(self):
+        # Constant vectors set every sign bit and round the query to 127, so
+        # sum_i qi[i] * code_i >= 127 * 2^(nb_bits - 1) * d > 2^31. The
+        # codes are exact, so the distance is d. The float distance is not a
+        # reference here: at SIMDLevel.NONE, its float32 sum of d terms is
+        # 0.8% off.
+        d = 140000
+        ones = np.ones((1, d), dtype="float32")
+        for nb_bits in [8, 9]:
+            index = faiss.IndexRaBitQ(d, faiss.METRIC_L2, nb_bits)
+            index.train(np.vstack([ones, -ones]))  # the center is 0
+            index.add(ones)
+            index.int8_full_distance = True
+            np.testing.assert_allclose(
+                full_distances(index, 2 * ones), [[d]], rtol=1e-5
+            )
+
+    def test_degenerate_queries(self):
+        # A zero query, a query too small for a finite int8 scale, and a NaN
+        # query give the same distances as with the float query.
+        d = 64
+        ones = np.ones((1, d), dtype="float32")
+        index = faiss.IndexRaBitQ(d, faiss.METRIC_L2, 4)
+        # qb = 0 does not quantize the query for the 1-bit estimates.
+        index.qb = 0
+        index.train(np.vstack([ones, -ones]))  # the center is 0
+        index.add(np.random.RandomState(123).randn(20, d).astype("float32"))
+        xq = np.zeros((3, d), dtype="float32")
+        xq[1] = 1e-39
+        xq[2, 5] = np.nan
+        self.check_same_as_float(index, xq, rtol=1e-5)
+
+
 if __name__ == "__main__":
     unittest.main()

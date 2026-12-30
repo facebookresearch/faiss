@@ -28,13 +28,13 @@ AVX512_FEATURES = AVX2_FEATURES | {
     "avx512dq",
     "avx512bw",
 }
-VPOPCNT_FEATURES = AVX512_FEATURES | {"avx512_vpopcntdq", "avx512_bitalg"}
-SPR_FEATURES = VPOPCNT_FEATURES | {
+VPOPCNT_FEATURES = AVX512_FEATURES | {
+    "avx512_vpopcntdq",
+    "avx512_bitalg",
+    "avx512vbmi",
     "avx512_vnni",
-    "avx512_bf16",
-    "avx512_fp16",
-    "avx512_vbmi2",
 }
+SPR_FEATURES = VPOPCNT_FEATURES | {"avx512_bf16", "avx512_fp16", "avx512_vbmi2"}
 
 
 def get_cpu_flags():

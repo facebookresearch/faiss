@@ -20,6 +20,8 @@ struct RaBitQSearchParameters : SearchParameters {
     // when sel costs about 1.5x a distance or more. Used by search, not
     // range_search. qb and centered above replace the index's own values.
     bool sel_after_distance = false;
+    // replaces IndexRaBitQ::int8_full_distance
+    bool int8_full_distance = false;
 };
 
 struct IndexRaBitQ : IndexFlatCodes {
@@ -36,6 +38,12 @@ struct IndexRaBitQ : IndexFlatCodes {
 
     // quantize the query with a zero-centered scalar quantizer.
     bool centered = false;
+
+    // compute the full multi-bit distances (nb_bits >= 2) with the query
+    // rounded to int8 instead of float: faster on CPUs with AVX-512 VBMI and
+    // VNNI, much slower on other CPUs, and the distances change (an error of
+    // about 1% of the inner product).
+    bool int8_full_distance = false;
 
     IndexRaBitQ();
 
@@ -57,7 +65,8 @@ struct IndexRaBitQ : IndexFlatCodes {
     // returns a default fp32-based DC if qb_in == 0
     FlatCodesDistanceComputer* get_quantized_distance_computer(
             const uint8_t qb_in,
-            bool centered) const;
+            bool centered,
+            bool int8_full_distance_in = false) const;
 
     // Don't rely on sa_decode(), bcz it is good for IP, but not for L2.
     //   As a result, use get_FlatCodesDistanceComputer() for the search.
