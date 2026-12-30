@@ -100,6 +100,13 @@ struct IndexIVFSQFastScan : IndexIVFFastScan {
             AlignedTable<float>& biases,
             const FastScanDistancePostProcessing& context) const override;
 
+    /// Standalone codes are the coarse list number followed by the full
+    /// sq code. For rerank types this is larger than code_size, which only
+    /// covers the top 4 bits stored in the scan blocks.
+    size_t sa_code_size() const override;
+
+    void sa_encode(idx_t n, const float* x, uint8_t* bytes) const override;
+
     void sa_decode(idx_t n, const uint8_t* bytes, float* x) const override;
 
     void reconstruct_from_offset(int64_t list_no, int64_t offset, float* recons)
