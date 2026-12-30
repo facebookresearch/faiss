@@ -94,8 +94,12 @@ struct Level1Quantizer {
 };
 
 struct SearchParametersIVF : SearchParameters {
-    size_t nprobe = 1;    ///< number of probes at query time
-    size_t max_codes = 0; ///< max nb of codes to visit to do a query
+    size_t nprobe = 1; ///< number of probes at query time
+    /// Code budget per query; 0 means unlimited. Generic IVF k-NN supports
+    /// it in parallel_mode 0 and 3, and generic IVF range search in mode 0.
+    /// Range search limits each list prefix to the remaining budget and
+    /// charges only the distances computed by the scanner.
+    size_t max_codes = 0;
 
     /// FastScan k-NN only: maximum number of inverted lists to visit.
     /// 0 means unlimited, i.e. bounded only by nprobe. When set together

@@ -114,6 +114,7 @@ struct LevelContext {
     const PartitionParams& p;
     const LeafVisitor& on_leaf;
     PartitionStats& stats;
+    const LevelRunner& level_runner;
 };
 
 /// A leaf (split == kNoSplit) or kStripe points of a split node from `begin`.
@@ -252,22 +253,95 @@ LevelPlan plan_level(const LevelContext& ctx, const std::vector<Node>& nodes) {
     return plan;
 }
 
+/// Gives the level to ctx.level_runner. Returns the items left to the CPU.
+std::vector<WorkItem> offload_level(
+        const LevelContext& ctx,
+        const std::vector<Node>& nodes,
+        const LevelPlan& plan,
+        uint16_t* assign) {
+    std::vector<LeafTask> leaves;
+    std::vector<size_t> leaf_item;
+    for (size_t i = 0; i < plan.items.size(); i++) {
+        const WorkItem& item = plan.items[i];
+        if (item.split == kNoSplit) {
+            leaves.push_back({nodes[item.node].ids, nodes[item.node].size});
+            leaf_item.push_back(i);
+        }
+    }
+    std::vector<SplitTask> splits;
+    for (const SplitInfo& sp : plan.splits) {
+        const Node& nd = nodes[sp.node];
+        splits.push_back(
+                {nd.ids,
+                 nd.size,
+                 sp.leaders.data(),
+                 sp.leaders.size(),
+                 sp.fanout,
+                 sp.ranking,
+                 assign + sp.offset});
+    }
+    std::vector<size_t> cpu_leaves, cpu_splits;
+    ctx.level_runner(leaves, splits, cpu_leaves, cpu_splits);
+    std::vector<bool> cpu_split(plan.splits.size(), false);
+    for (size_t s : cpu_splits) {
+        FAISS_THROW_IF_NOT(s < cpu_split.size());
+        cpu_split[s] = true;
+    }
+    // scatter_children indexes arrays with these positions. A repeated leader
+    // puts a point twice into one child.
+    bool bad = false;
+#pragma omp parallel for schedule(FAISS_OMP_DYNAMIC) reduction(|| : bad)
+    for (int64_t i = 0; i < static_cast<int64_t>(plan.items.size()); i++) {
+        const WorkItem& item = plan.items[i];
+        if (item.split == kNoSplit || cpu_split[item.split]) {
+            continue;
+        }
+        const SplitInfo& sp = plan.splits[item.split];
+        const size_t f = sp.fanout;
+        const size_t S = std::min(kStripe, nodes[item.node].size - item.begin);
+        const uint16_t* a = assign + sp.offset + item.begin * f;
+        for (size_t e = 0; e < S * f; e++) {
+            bad = bad || a[e] >= sp.leaders.size();
+            for (size_t e2 = e - e % f; e2 < e; e2++) {
+                bad = bad || a[e2] == a[e];
+            }
+        }
+    }
+    FAISS_THROW_IF_MSG(bad, "PiPNN build backend: bad leader position");
+    std::vector<WorkItem> items;
+    for (size_t l : cpu_leaves) {
+        FAISS_THROW_IF_NOT(l < leaf_item.size());
+        items.push_back(plan.items[leaf_item[l]]);
+    }
+    for (const WorkItem& item : plan.items) {
+        if (item.split != kNoSplit && cpu_split[item.split]) {
+            items.push_back(item);
+        }
+    }
+    return items;
+}
+
 /// Runs the leaf and stripe items; returns each point's `fanout` nearest
-/// leaders.
+/// leaders. With ctx.level_runner, first gives the level to it and keeps in
+/// plan.items only the items that it left to the CPU.
 std::unique_ptr<uint16_t[]> assign_leaders(
         const LevelContext& ctx,
         const std::vector<Node>& nodes,
-        const LevelPlan& plan) {
+        LevelPlan& plan) {
     const Index& storage = ctx.storage;
     const size_t d = static_cast<size_t>(storage.d);
     // new T[n], not std::vector: every entry is written first; zeroing is
     // serial.
     std::unique_ptr<uint16_t[]> assign(new uint16_t[plan.n_instances]);
+    if (ctx.level_runner) {
+        plan.items = offload_level(ctx, nodes, plan, assign.get());
+    }
     std::exception_ptr ex;
     std::atomic<bool> interrupt{false};
 #pragma omp parallel
     {
         AlignedTable<float, 64> stripe_vecs, leader_vecs, dist;
+        std::vector<const float*> stripe_rows, leader_rows;
         std::vector<float> leader_norms;
         size_t n_done = 0;
 #pragma omp for schedule(FAISS_OMP_DYNAMIC)
@@ -284,25 +358,27 @@ std::unique_ptr<uint16_t[]> assign_leaders(
                     const SplitInfo& sp = plan.splits[item.split];
                     const size_t S = std::min(kStripe, nd.size - item.begin);
                     const size_t L = sp.leaders.size();
-                    ensure_size(stripe_vecs, S * d);
-                    ensure_size(leader_vecs, L * d);
                     ensure_size(dist, S * L);
                     leader_norms.resize(L);
-                    gather_rows(
+                    row_pointers(
                             storage,
                             nd.ids + item.begin,
                             S,
-                            stripe_vecs.data());
-                    gather_rows(
-                            storage, sp.leaders.data(), L, leader_vecs.data());
+                            stripe_vecs,
+                            stripe_rows);
+                    row_pointers(
+                            storage,
+                            sp.leaders.data(),
+                            L,
+                            leader_vecs,
+                            leader_rows);
                     for (size_t l = 0; l < L; l++) {
-                        leader_norms[l] =
-                                fvec_norm_L2sqr(leader_vecs.data() + l * d, d);
+                        leader_norms[l] = fvec_norm_L2sqr(leader_rows[l], d);
                     }
                     stripe_assign(
-                            stripe_vecs.data(),
+                            stripe_rows.data(),
                             S,
-                            leader_vecs.data(),
+                            leader_rows.data(),
                             leader_norms.data(),
                             L,
                             d,
@@ -531,10 +607,11 @@ void partition_and_visit(
         uint64_t root_seed,
         const LeafVisitor& on_leaf,
         PartitionStats* stats,
-        const std::vector<int32_t>& ids) {
+        const std::vector<int32_t>& ids,
+        const LevelRunner& level_runner) {
     check_params(storage, p);
     PartitionStats st;
-    const LevelContext ctx{storage, p, on_leaf, st};
+    const LevelContext ctx{storage, p, on_leaf, st, level_runner};
     const size_t n =
             ids.empty() ? static_cast<size_t>(storage.ntotal) : ids.size();
     if (n > 0) {

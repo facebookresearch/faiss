@@ -14,6 +14,8 @@
 
 namespace faiss {
 
+struct VisitedTable;
+
 /// parameters of the local joins, shared by DeterministicNNDescent and
 /// NNDescentShard
 struct NNDescentParams {
@@ -53,14 +55,18 @@ struct NNDescentParams {
  *   This set does not depend on the order of the candidates, so the rows do
  *   not depend on the thread count.
  *
- * The vectors are read in place for IndexFlat, decoded for
- * IndexScalarQuantizer, and reconstructed for other storage types. The
- * distances of a leaf and of a local join come from the inner products of
+ * The vectors are read in place for IndexFlat, and reconstructed for other
+ * storage types.
+ * The distances of a leaf and of a local join come from the inner products of
  * the float vectors: from the nndescent::gram_upper_rows kernel on AVX2,
  * AVX-512 and ARM NEON or SVE, else from BLAS. The values of a level do not
- * depend on the thread count, but differ between levels. Distances are
- * smaller-is-better: for METRIC_INNER_PRODUCT they are negated inner products.
- * A distance that overflows to NaN becomes +inf. */
+ * depend on the thread count, but differ between levels.
+ *
+ * For other metrics, the distances are computed one pair at a time, which is
+ * slower.
+ *
+ * Distances are smaller-is-better: they are negated for similarity metrics. A
+ * distance that is NaN becomes +inf. */
 struct DeterministicNNDescent : NNDescentParams {
     int ntrees = 8;      ///< random cluster trees for init(); 0: random init
     int max_rounds = 20; ///< maximum rounds of build()
@@ -87,6 +93,21 @@ struct DeterministicNNDescent : NNDescentParams {
 
     /// init(storage), then rounds until fewer than delta * n nodes change
     void build(const Index& storage);
+
+    /// size of the candidate pool of search(); at least k is used
+    int search_L = 0;
+
+    /// Searches the graph for the k nearest of the query of qdis, from random
+    /// nodes. If there are fewer than k, the last labels are -1.
+    void search(
+            DistanceComputer& qdis,
+            int k,
+            idx_t* labels,
+            float* distances,
+            VisitedTable& vt) const;
+
+    /// removes the graph, keeps the parameters
+    void reset();
 
     // internal state
     /// n * K, nonzero for an entry added by the last init() or round()

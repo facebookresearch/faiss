@@ -71,6 +71,7 @@ void IVFINT_RUN<
                     indicesTemp,
                     useResidual,
                     tieBreak);
+    CUDA_TEST_ERROR();
 
     runIVFInterleavedScan2(
             distanceTemp,

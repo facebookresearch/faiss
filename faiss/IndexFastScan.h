@@ -251,6 +251,14 @@ struct IndexFastScan : Index {
      * Must be implemented by all derived classes.
      */
     virtual size_t fast_scan_code_size() const = 0;
+
+   protected:
+    // Move a fixed-size side code along with each packed code. Pass a size of
+    // zero if there are no side codes.
+    size_t remove_ids_impl(
+            const IDSelector& sel,
+            uint8_t* side_codes,
+            size_t side_code_size);
 };
 
 struct FastScanStats {

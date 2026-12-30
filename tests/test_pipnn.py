@@ -88,6 +88,33 @@ class TestPiPNNBuild(unittest.TestCase):
         self.assertEqual(p.effective_alpha(faiss.METRIC_L2), 1.25)
         self.assertRaises(RuntimeError, p.effective_alpha, faiss.METRIC_L1)
 
+    def test_auto_leaf_k_and_reservoir_size(self):
+        for R, expected in ((64, (2, 64)), (77, (3, 77))):
+            p = faiss.PiPNN(R)
+            self.assertEqual(
+                (p.effective_leaf_k(), p.effective_reservoir_size()), expected
+            )
+        # auto values let R > 64 build and fill rows more than leaf_k = 2
+        _, xb, _ = get_dataset_2(DIM, 0, 5000, 0)
+        filled = []
+        for leaf_k in (0, 2):
+            index = faiss.IndexPiPNNFlat(DIM, 128)
+            index.pipnn.leaf_k = leaf_k
+            index.pipnn.c_max = 256
+            index.add(xb)
+            filled.append((graph_of(index)[0] >= 0).mean())
+        self.assertGreater(filled[0], filled[1])
+
+    def test_saturate_appends_pruned_candidates(self):
+        _, xb, _ = get_dataset_2(DIM, 0, 3000, 0)
+        g0, _ = graph_of(self.build(xb, faiss.METRIC_L2))
+        g1, _ = graph_of(self.build(xb, faiss.METRIC_L2, saturate=True))
+        g0, g1 = g0.reshape(len(xb), -1), g1.reshape(len(xb), -1)
+        # the same reservoirs and prune: saturate only fills the -1 tail
+        kept = g0 >= 0
+        np.testing.assert_equal(g1[kept], g0[kept])
+        self.assertGreater((g1 >= 0).mean(), kept.mean())
+
     def test_sq8_train_add_search(self):
         _, xb, xq = get_dataset_2(DIM, 0, 10000, 200)
         index = faiss.IndexPiPNNSQ(DIM, faiss.ScalarQuantizer.QT_8bit, 32)
@@ -254,12 +281,13 @@ class TestPiPNNErrors(unittest.TestCase):
 
         bad = [
             ("R", 0),
-            ("R", 65),  # > reservoir_size
-            ("leaf_k", 0),
+            ("R", 256),  # auto reservoir_size 256 > 255
+            ("leaf_k", -1),
             ("leaf_k", 1025),  # > c_max
             ("hash_bits", 0),
-            ("reservoir_size", 0),
+            ("reservoir_size", -1),
             ("reservoir_size", 256),
+            ("reservoir_size", 63),  # < R
             ("c_min", 0),
             ("c_min", 2000),  # > c_max
             ("c_max", 4097),
@@ -317,6 +345,9 @@ class TestPiPNNSerialization(unittest.TestCase):
         index2 = faiss.deserialize_index(faiss.serialize_index(index))
         self.assertIsInstance(index2, faiss.IndexPiPNNFlat)
         self.assert_same_index(index, index2)
+        self.assertEqual(
+            (index2.pipnn.leaf_k, index2.pipnn.reservoir_size), (2, 64)
+        )
 
         sq = faiss.IndexScalarQuantizer(DIM, faiss.ScalarQuantizer.QT_8bit)
         sq.train(self.xb)
@@ -409,6 +440,16 @@ class TestPiPNNClone(unittest.TestCase):
         del index
         np.testing.assert_equal((graph_of(clone), clone.search(xq, K)), ref)
 
+    def test_clone_survives_sink_repair(self):
+        _, xb, _ = get_dataset_2(DIM, 0, 2000, 0)
+        index = faiss.IndexPiPNNFlat(DIM, 16)
+        index.add(xb)
+        # every search stops at the entry point
+        faiss.rev_swig_ptr(index.pipnn.graph.data(), len(xb) * 16)[:] = -1
+        clone = faiss.clone_index(index)  # shares the graph rows
+        index.add_links_from_sample(len(xb), faiss.swig_ptr(xb), faiss.Float32)
+        np.testing.assert_array_equal(graph_of(clone)[0], -1)
+
 
 class TestPiPNNFactory(unittest.TestCase):
     def test_strings(self):
@@ -429,6 +470,36 @@ class TestPiPNNFactory(unittest.TestCase):
 
 
 class TestPiPNNCoarseQuantizer(unittest.TestCase):
+    def test_ivf_deferred_build(self):
+        training = (
+            np.arange(128) % 8 * 100 + np.arange(128) // 8 * 0.01
+        ).astype("float32").reshape(-1, 1)
+        for mode in (0, 2):
+            with self.subTest(quantizer_trains_alone=mode):
+                quantizer = faiss.IndexPiPNNFlat(1, 32)
+                quantizer.defer_build = True
+                self.assertGreater(quantizer.link_samples_per_node, 0)
+                index = faiss.IndexIVFFlat(quantizer, 1, 8)
+                index.quantizer_trains_alone = mode
+                assignment = faiss.IndexFlatL2(1)
+                index.clustering_index = assignment
+                index.cp.min_points_per_centroid = 1
+                index.train(training)
+                self.assertTrue(index.is_trained)
+                self.assertEqual(quantizer.ntotal, 8)
+                self.assertFalse(quantizer.is_built())
+                with self.assertRaisesRegex(RuntimeError, "call build"):
+                    quantizer.add_links_from_sample(
+                        len(training), faiss.swig_ptr(training), faiss.Float32
+                    )
+                quantizer.build()
+                index.add(training)
+                self.assertEqual(index.ntotal, len(training))
+                np.testing.assert_array_equal(
+                    quantizer.search(training, 1)[1],
+                    quantizer.storage.search(training, 1)[1],
+                )
+
     def test_ivf_pipnn(self):
         xt, _, xq = get_dataset_2(DIM, 10000, 0, NQ)
         index = faiss.index_factory(DIM, "IVF256_PiPNN,Flat")
@@ -437,3 +508,36 @@ class TestPiPNNCoarseQuantizer(unittest.TestCase):
         index.train(xt)
         centroids = quantizer.reconstruct_n(0, quantizer.ntotal)
         self.assertGreaterEqual(recall(quantizer, centroids, xq), 0.95)
+
+
+class TestPiPNNSinkRepair(unittest.TestCase):
+    def test_sample_formats(self):
+        queries = np.full((20, 1), 690, dtype="float32")
+        codec = faiss.IndexScalarQuantizer(1, faiss.ScalarQuantizer.QT_8bit)
+        codec.train(queries)
+        samples = (
+            ("fp32", queries, faiss.Float32, None),
+            ("fp16", queries.astype("float16"), faiss.Float16, None),
+            ("encoded", codec.sa_encode(queries), faiss.Float32, codec),
+        )
+        for name, sample, numeric_type, sample_codec in samples:
+            with self.subTest(sample=name):
+                index = faiss.IndexPiPNNFlat(1, 2)
+                index.add((np.arange(8) * 100).astype("float32").reshape(-1, 1))
+                # 0 <-> 1 <-> 2 and nothing else: queries near 7 stop at 2
+                graph = np.full((8, 2), -1, dtype="int32")
+                graph[0, 0] = 1
+                graph[1] = [0, 2]
+                graph[2] = [0, 1]
+                links = faiss.MaybeOwnedVectorInt32()
+                faiss.copy_array_to_vector(graph.ravel(), links)
+                index.pipnn.graph = links
+                index.pipnn.entry_point = 0
+                np.testing.assert_array_equal(index.search(queries, 1)[1], 2)
+                index.add_links_from_sample(
+                    len(sample), faiss.swig_ptr(sample), numeric_type,
+                    sample_codec
+                )
+                np.testing.assert_equal(
+                    index.search(queries, 1), index.storage.search(queries, 1)
+                )

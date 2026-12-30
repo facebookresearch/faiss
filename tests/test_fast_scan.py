@@ -415,6 +415,18 @@ class TestAdd(unittest.TestCase):
     def test_add_odd_d(self):
         self.do_test_add(30, 64)
 
+    # from 32 code bytes on, IndexPQFastScan packs the first multiple of 32
+    # bytes with SIMD code; add() packs without it
+
+    def test_add_32_bytes(self):
+        self.do_test_add(128, 32)
+
+    def test_add_64_bytes_bbs64(self):
+        self.do_test_add(256, 64)
+
+    def test_add_odd_M(self):
+        self.do_test_add(130, 32)
+
     def test_constructor(self):
         d = 32
         ds = datasets.SyntheticDataset(d, 2000, 5000, 200)

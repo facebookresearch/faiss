@@ -391,6 +391,80 @@ uint64_t bitwise_xor_dot_product<SIMDLevel::AVX512_VPOPCNT>(
     return sum;
 }
 
+namespace {
+
+// One accumulator per query plane and code, so the plane weight (<< j) is
+// applied once per code rather than once per 64-byte chunk and plane.
+template <size_t QB>
+void bitwise_xor_batch_4_qb(
+        const uint8_t* query,
+        const uint8_t* const* data,
+        size_t size,
+        uint64_t* results) {
+    __m512i acc[QB][4];
+    for (size_t j = 0; j < QB; ++j) {
+        for (int i = 0; i < 4; ++i) {
+            acc[j][i] = _mm512_setzero_si512();
+        }
+    }
+    for (size_t off = 0; off < size; off += 64) {
+        const size_t count = std::min(size - off, size_t(64));
+        const __mmask64 mask =
+                count == 64 ? ~__mmask64(0) : (__mmask64(1) << count) - 1;
+        __m512i x[4];
+        for (int i = 0; i < 4; ++i) {
+            x[i] = _mm512_maskz_loadu_epi8(mask, data[i] + off);
+        }
+        for (size_t j = 0; j < QB; ++j) {
+            const __m512i q =
+                    _mm512_maskz_loadu_epi8(mask, query + j * size + off);
+            for (int i = 0; i < 4; ++i) {
+                acc[j][i] = _mm512_add_epi64(
+                        acc[j][i],
+                        _mm512_popcnt_epi64(_mm512_xor_si512(q, x[i])));
+            }
+        }
+    }
+    for (int i = 0; i < 4; ++i) {
+        __m512i sum = acc[0][i];
+        for (size_t j = 1; j < QB; ++j) {
+            sum = _mm512_add_epi64(sum, _mm512_slli_epi64(acc[j][i], j));
+        }
+        results[i] = static_cast<uint64_t>(_mm512_reduce_add_epi64(sum));
+    }
+}
+
+} // namespace
+
+template <>
+void bitwise_xor_batch_4<SIMDLevel::AVX512_VPOPCNT>(
+        const uint8_t* query,
+        const uint8_t* const* data,
+        size_t size,
+        size_t qb,
+        uint64_t* results) {
+    switch (qb) {
+        case 1:
+            bitwise_xor_batch_4_qb<1>(query, data, size, results);
+            return;
+        case 2:
+            bitwise_xor_batch_4_qb<2>(query, data, size, results);
+            return;
+        case 3:
+            bitwise_xor_batch_4_qb<3>(query, data, size, results);
+            return;
+        case 4:
+            bitwise_xor_batch_4_qb<4>(query, data, size, results);
+            return;
+        default:
+            // More planes than fit in registers next to the four codes.
+            for (int i = 0; i < 4; ++i) {
+                results[i] = bitwise_xor_dot_product<SIMDLevel::AVX512_VPOPCNT>(
+                        query, data[i], size, qb);
+            }
+    }
+}
+
 template <>
 uint64_t popcount<SIMDLevel::AVX512_VPOPCNT>(const uint8_t* data, size_t size) {
     uint64_t sum = 0;

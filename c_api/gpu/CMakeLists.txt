@@ -34,6 +34,14 @@ if(FAISS_GPU_SEPARATE_LIBS)
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   )
   set(FAISS_GPU_C faiss_gpu_c)
+if (FAISS_ENABLE_ROCM)
+  # The GPU headers include raft and rmm, so the GPU C API sources need the
+  # cuvs include dirs and HIP flags. PRIVATE keeps those flags off C consumers.
+  target_link_libraries(faiss_c PUBLIC hip::host roc::hipblas PRIVATE $<$<BOOL:${FAISS_ENABLE_CUVS}>:cuvs::cuvs>)
+  target_link_libraries(faiss_c_avx2 PUBLIC hip::host roc::hipblas)
+  target_link_libraries(faiss_c_avx512 PUBLIC hip::host roc::hipblas)
+  target_link_libraries(faiss_c_avx512_spr PUBLIC hip::host roc::hipblas)
+  target_link_libraries(faiss_c_sve PUBLIC hip::host roc::hipblas)
 else()
   target_sources(faiss_c PRIVATE ${FAISS_GPU_C_SRC})
   if (FAISS_ENABLE_ROCM)
