@@ -280,6 +280,53 @@ class TestRaBitQBatchedScan(unittest.TestCase):
 
 
 @for_all_simd_levels
+class TestIVFRaBitQBatchedScan(unittest.TestCase):
+    def do_test(self, metric, nb_bits, qb):
+        # At AVX512_VPOPCNT, the centered IVF scan without a selector estimates
+        # four codes at a time. It must match the per-code scan, which a
+        # selector forces, bit for bit.
+        rs = np.random.RandomState(1234)
+        # 300 dims leave tails in every kernel; the lists leave tail codes.
+        d, nb, nq, nlist = 300, 1003, 5, 4
+        xb = rs.randn(nb, d).astype("float32")
+        xq = rs.randn(nq, d).astype("float32")
+        quantizer = faiss.IndexFlat(d, metric)
+        index = faiss.IndexIVFRaBitQ(quantizer, d, nlist, metric, True, nb_bits)
+        index.train(xb)
+        index.add(xb)
+        for k in [1, 10, 100]:
+            params = faiss.IVFRaBitQSearchParameters(
+                nprobe=nlist, qb=qb, centered=True
+            )
+            D, I = index.search(xq, k, params=params)
+            params.sel = faiss.IDSelectorAll()
+            D1, I1 = index.search(xq, k, params=params)
+            np.testing.assert_array_equal(I, I1)
+            np.testing.assert_array_equal(D, D1)
+
+    def test_1bit_L2(self):
+        self.do_test(faiss.METRIC_L2, 1, 4)
+
+    def test_1bit_IP(self):
+        self.do_test(faiss.METRIC_INNER_PRODUCT, 1, 4)
+
+    def test_4bit_L2(self):
+        self.do_test(faiss.METRIC_L2, 4, 4)
+
+    def test_4bit_IP(self):
+        self.do_test(faiss.METRIC_INNER_PRODUCT, 4, 4)
+
+    def test_qb1(self):
+        self.do_test(faiss.METRIC_L2, 4, 1)
+
+    def test_qb2(self):
+        self.do_test(faiss.METRIC_L2, 4, 2)
+
+    def test_qb8(self):
+        self.do_test(faiss.METRIC_L2, 4, 8)
+
+
+@for_all_simd_levels
 class TestIVFRaBitQ(unittest.TestCase):
     def do_comparison_vs_pq_test(self, metric_type=faiss.METRIC_L2):
         nlist = 64

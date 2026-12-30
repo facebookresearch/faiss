@@ -14,6 +14,8 @@ from functools import lru_cache
 
 import torch
 
+from .device_capability import nvidia_capability
+
 try:
     import triton
     import triton.language as tl
@@ -1135,7 +1137,7 @@ def _launch_assignment(
             and is_reduced
             and d > _FULL_D_MAX_D
             and x.dtype == centroids.dtype
-            and torch.cuda.get_device_capability(x.device) == (9, 0)
+            and nvidia_capability(x.device) == (9, 0)
             and all(
                 t.stride(0) >= t.shape[1] and _descriptor_layout(t)
                 for t in (x, centroids)
@@ -1417,7 +1419,7 @@ def assign_int8_rows(
     # The staged width is bounded and16-aligned by _int8_physical_d;
     # its CUDA allocation has aligned unit-stride rows. Check before staging.
     use_descriptors = (not full_d
-                       and torch.cuda.get_device_capability(x.device) == (9, 0)
+                       and nvidia_capability(x.device) == (9, 0)
                        and _descriptor_layout(centroids)
                        and (0 < b <= 2**31 if stage_rows else _descriptor_layout(x)))
     from_tensor = _descriptor_from_tensor() if use_descriptors else None
@@ -1639,6 +1641,7 @@ def _ema_update_kernel(
     sums, counts, centroids, usage, k, d, sum_stride, count_stride,
     alpha, decay, DECAY: tl.constexpr, BLOCK_K: tl.constexpr, BLOCK_D: tl.constexpr,
     SCALARS: tl.constexpr = False,
+    WIDE: tl.constexpr = False,
 ):
     if SCALARS:
         alpha = tl.load(alpha)
@@ -1648,19 +1651,22 @@ def _ema_update_kernel(
     count = tl.load(counts + row * count_stride, mask=valid, other=0.0).to(tl.float32)
     old_usage = tl.load(usage + row, mask=valid, other=0.0)
     touched = count > 0
-    # Explicit RN operations preserve subnormals without FMA/reassociation.
-    retained = tl.inline_asm_elementwise(
-        "mul.rn.f32 $0, $1, $2;", constraints="=f,f,f",
-        args=[old_usage, decay], dtype=tl.float32, is_pure=True, pack=1,
-    ) if DECAY else 0.0
-    step, mass = tl.inline_asm_elementwise(
-        "{ .reg .f32 increment, total; mul.rn.f32 increment, $2, $3; "
-        "add.rn.f32 total, $4, increment; mov.b32 $0, increment; mov.b32 $1, total; }",
-        constraints="=f,=f,f,f,f", args=[alpha, count, retained],
-        dtype=(tl.float32, tl.float32), is_pure=True, pack=1,
-    )
+    # Keep FP32 operation order; the launch disables fusion and denormal flushing.
+    retained = old_usage * decay if DECAY else 0.0
+    step = alpha * count
+    mass = retained + step
     weight = tl.math.div_rn(step, tl.where(touched, mass, 1.0))
     divisor = tl.where(touched, count, 1.0)[:, None]
+    if WIDE:
+        raw_count = tl.load(counts + row * count_stride, mask=valid, other=0).to(tl.float64)
+        exact_step = tl.full((), alpha, tl.float64) * raw_count
+        if DECAY:
+            exact_retained = retained.to(tl.float64)
+        else:
+            exact_retained = tl.full((BLOCK_K,), 0.0, tl.float64)
+        exact_mass = exact_retained + exact_step
+        weight = (exact_step / tl.where(touched, exact_mass, 1.0)).to(tl.float32)
+        mass = exact_mass.to(tl.float32)
     for begin in range(0, d, BLOCK_D):
         col = (begin + tl.arange(0, BLOCK_D)).to(tl.int64)
         moving = valid[:, None] & touched[:, None] & (col < d)[None, :]
@@ -1669,12 +1675,13 @@ def _ema_update_kernel(
         offset = row[:, None] * d + col[None, :]
         centroid = tl.load(centroids + offset, mask=moving, other=0.0)
         mean = tl.math.div_rn(value, divisor)
-        position = tl.inline_asm_elementwise(
-            "{ .reg .f32 delta, scaled; sub.rn.f32 delta, $1, $2; "
-            "mul.rn.f32 scaled, delta, $3; add.rn.f32 $0, scaled, $2; }",
-            constraints="=f,f,f,f", args=[mean, centroid, weight[:, None]],
-            dtype=tl.float32, is_pure=True, pack=1,
-        )
+        if WIDE:
+            raw_value = tl.load(sums + row[:, None] * sum_stride + col[None, :],
+                                mask=moving, other=0.0).to(tl.float64)
+            mean = (raw_value / tl.where(touched, raw_count, 1.0)[:, None]).to(tl.float32)
+        delta = mean - centroid
+        scaled = delta * weight[:, None]
+        position = scaled + centroid
         tl.store(centroids + offset, tl.where((weight == 1)[:, None], mean, position),
                  mask=moving)
     # Retained usage can be reloaded per layout: finish every read before writing.
@@ -1683,7 +1690,7 @@ def _ema_update_kernel(
              mask=valid)
 
 
-def ema_update(sums, counts, centroids, usage, alpha, decay, replace_usage):
+def ema_update(sums, counts, centroids, usage, alpha, decay, replace_usage, *, wide=False):
     """Apply FP32 CUDA EMA from FP32, raw INT64 or bounded INT32 replay statistics.
 
     State is owned/contiguous; statistics have checked shape/dtype/device.
@@ -1704,9 +1711,10 @@ def ema_update(sums, counts, centroids, usage, alpha, decay, replace_usage):
     with torch.cuda.device(centroids.device):
         _ema_update_kernel[(triton.cdiv(k, block_k),)](
             sums, counts, centroids, usage, k, d, sums.stride(0), counts.stride(0),
-            alpha, decay, DECAY=not replace_usage, SCALARS=isinstance(alpha, torch.Tensor),
+            alpha, decay, DECAY=not replace_usage, SCALARS=isinstance(alpha, torch.Tensor), WIDE=wide,
             BLOCK_K=block_k, BLOCK_D=block_d,
             num_warps=4, enable_fp_fusion=False,
+            **({"allow_flush_denorm": False} if torch.version.hip is not None else {}),
         )
     torch.autograd.graph.increment_version((centroids, usage))
     return True
@@ -2061,27 +2069,36 @@ def accumulate_removal(rows, labels, stats, distance, second, axes, centroids, r
 
 @triton.jit
 def _removal_update_kernel(stats, batch, axes, alpha, decay, k, d, stats_stride, batch_stride,
-                           ROWS: tl.constexpr, BLOCK_W: tl.constexpr, SCALARS: tl.constexpr,
-                           axis_norms=None):
+                           ROWS: tl.constexpr, BLOCK_D: tl.constexpr,
+                           SCALARS: tl.constexpr, axis_norms=None):
     # [U | R] <- decay [U | R] + alpha [sum p y | sum d2 - d1], which is then zeroed for the next
     # batch; V <- U / |U| where |U| > 0.
+    # R is updated apart from U: a block over [U | R] doubles the FP64 work
+    # when d is a power of two, which bounds GPUs with low FP64 throughput.
     if SCALARS:
         alpha = tl.load(alpha)
         decay = tl.load(decay)
     j = tl.program_id(0).to(tl.int64) * ROWS + tl.arange(0, ROWS)
-    col = tl.arange(0, BLOCK_W)
-    live = (j < k)[:, None] & (col <= d)[None, :]
+    row = j < k
+    col = tl.arange(0, BLOCK_D)
+    live = row[:, None] & (col < d)[None, :]
     s = stats + j[:, None] * stats_stride + col[None, :]
     b = batch + j[:, None] * batch_stride + col[None, :]
     value = tl.load(s, mask=live) * decay + alpha * tl.load(b, mask=live)
     tl.store(s, value, mask=live)
     tl.store(b, tl.zeros_like(value), mask=live)
-    axis = tl.where(col[None, :] < d, value, 0.0).to(tl.float64)  # FP64: |U|^2 can overflow FP32
+    s = stats + j * stats_stride + d
+    b = batch + j * batch_stride + d
+    r = tl.load(s, mask=row) * decay + alpha * tl.load(b, mask=row)
+    tl.store(s, r, mask=row)
+    tl.store(b, tl.zeros_like(r), mask=row)
+    # FP64: |U|^2 can overflow FP32
+    axis = tl.where(live, value, 0.0).to(tl.float64)
     norm = tl.sqrt(tl.sum(axis * axis, axis=1))
     if axis_norms is not None:
-        tl.store(axis_norms + j, norm.to(tl.float32), mask=j < k)
+        tl.store(axis_norms + j, norm.to(tl.float32), mask=row)
     tl.store(axes + j[:, None] * d + col[None, :], (axis / norm[:, None]).to(tl.float32),
-             mask=live & (col < d)[None, :] & (norm > 0)[:, None])
+             mask=live & (norm > 0)[:, None])
 
 
 def removal_update(stats, batch, axes, alpha, decay, axis_norms=None):
@@ -2089,12 +2106,13 @@ def removal_update(stats, batch, axes, alpha, decay, axis_norms=None):
     if not (stats.is_cuda and stats.dtype == batch.dtype == axes.dtype == torch.float32
             and stats.stride(1) == batch.stride(1) == 1 and axes.is_contiguous() and stats.shape[1] <= 8193):
         return False
-    block_w = triton.next_power_of_2(stats.shape[1])
-    rows = max(1, 2048 // block_w)
+    block_d = triton.next_power_of_2(axes.shape[1])
+    rows = max(1, 2048 // block_d)
     with torch.cuda.device(stats.device):
         _removal_update_kernel[(triton.cdiv(len(stats), rows),)](
             stats, batch, axes, alpha, decay, len(stats), axes.shape[1], stats.stride(0), batch.stride(0),
-            ROWS=rows, BLOCK_W=block_w, SCALARS=isinstance(alpha, torch.Tensor), num_warps=4,
+            ROWS=rows, BLOCK_D=block_d,
+            SCALARS=isinstance(alpha, torch.Tensor), num_warps=4,
             axis_norms=axis_norms, enable_fp_fusion=False)
     torch.autograd.graph.increment_version((stats, batch, axes) + (() if axis_norms is None else (axis_norms,)))
     return True
@@ -2308,6 +2326,9 @@ def _closing_partials_kernel(x, stride_x, stride_inner, index, starts, offsets, 
                 value = tl.load(x + row * stride_x + (cols if UNIT_INNER else cols.to(tl.int64) * stride_inner),
                                 mask=live & valid, other=0.0)
                 if CAST == 1:
+                    # Exact half widening avoids Triton 3.9's SM75 half-to-BF16 lowering.
+                    if value.dtype == tl.float16:
+                        value = value.to(tl.float32)
                     value = value.to(tl.bfloat16)
                 elif CAST == 2:
                     value = value.to(tl.float16)
@@ -2443,6 +2464,9 @@ def _twin_distances(x, stride_x, stride_inner, idx, storage_row, lab, child, twi
         row = tl.load(x + storage_row[:, None] * stride_x
                       + (cols[None, :] if UNIT_INNER else cols[None, :].to(tl.int64) * stride_inner), mask=m, other=0.0)
         if CAST == 1:
+            # Keep the same exact intermediate as the closing sums cast.
+            if row.dtype == tl.float16:
+                row = row.to(tl.float32)
             row = row.to(tl.bfloat16)
         elif CAST == 2:
             row = row.to(tl.float16)

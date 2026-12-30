@@ -29,6 +29,18 @@ template <
         bool four_acc = false>
 struct DCTemplate : SQDistanceComputer {};
 
+/// Returns components i to d - 1 of a vector, padded with zeros to the width of
+/// Simd. f(j) returns component j. The SIMD distance computers use it for the
+/// partial last block. The zero lanes add 0 to the L2 and inner product sums.
+template <class Simd, class F>
+FAISS_ALWAYS_INLINE Simd load_partial(size_t i, size_t d, F f) {
+    float buf[sizeof(Simd) / sizeof(float)] = {};
+    for (size_t j = i; j < d; j++) {
+        buf[j - i] = f(j);
+    }
+    return Simd(buf);
+}
+
 template <class Quantizer, class Similarity>
 struct DCTemplate<Quantizer, Similarity, SIMDLevel::NONE> : SQDistanceComputer {
     using Sim = Similarity;
@@ -86,6 +98,14 @@ struct DistanceComputerByte : SQDistanceComputer {};
 // specialization here instantiates this empty template.
 template <class Similarity, SIMDLevel SL>
 struct DistanceComputerByteSigned : SQDistanceComputer {};
+
+// QT_bf16 distance computer that encodes the query to bf16 and multiplies in
+// bf16. A level defines a specialization with available = true only if the
+// compiler targets bf16 dot product instructions.
+template <class Similarity, SIMDLevel SL>
+struct DistanceComputerBF16Dot : SQDistanceComputer {
+    static constexpr bool available = false;
+};
 
 template <class Similarity>
 struct DistanceComputerByte<Similarity, SIMDLevel::NONE> : SQDistanceComputer {

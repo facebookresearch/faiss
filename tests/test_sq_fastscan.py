@@ -344,13 +344,13 @@ class TestSQFastScanSplitCodePaths(unittest.TestCase):
     dimension and sq.code_size equals the fast-scan code size.
     """
 
-    def _pair(self, qtype, d=32, n=200):
+    def _pair(self, qtype, d=32, n=200, bbs=32):
         rng = np.random.default_rng(0)
         xb = rng.standard_normal((n, d), dtype=np.float32)
         ref = faiss.IndexScalarQuantizer(d, qtype)
         ref.train(xb)
         ref.add(xb)
-        fs = faiss.IndexSQFastScan(d, qtype)
+        fs = faiss.IndexSQFastScan(d, qtype, faiss.METRIC_L2, bbs)
         fs.train(xb)
         fs.add(xb)
         return xb, ref, fs
@@ -379,6 +379,33 @@ class TestSQFastScanSplitCodePaths(unittest.TestCase):
             perm = np.arange(n - 1, -1, -1, dtype="int64")
             fs.permute_entries(perm)
             np.testing.assert_array_equal(fs.reconstruct_n(0, n), before[perm])
+
+    def _check_remove_ids(self, bbs):
+        xb, ref, fs = self._pair(SQ.QT_6bit, bbs=bbs)
+        visited = []
+
+        def remove(id_):
+            visited.append(id_)
+            return 20 <= id_ < 97
+
+        self.assertEqual(fs.remove_ids(faiss.PyCallbackIDSelector(remove)), 77)
+        self.assertEqual(visited, list(range(len(xb))))
+        ref.remove_ids(faiss.IDSelectorRange(20, 97))
+        for index in (ref, fs):
+            index.add(xb[:40])
+        np.testing.assert_array_equal(fs.reconstruct_n(), ref.reconstruct_n())
+
+    def test_remove_ids_4bit_64_tail(self):
+        _, ref, fs = self._pair(SQ.QT_4bit, bbs=64)
+        # Nothing moves, so clearing the tail must preserve the first 30 IDs.
+        for index in (ref, fs):
+            index.remove_ids(faiss.IDSelectorRange(30, 200))
+        np.testing.assert_array_equal(fs.reconstruct_n(), ref.reconstruct_n())
+
+    def test_remove_ids_6bit(self):
+        for bbs in (32, 64):
+            with self.subTest(bbs=bbs):
+                self._check_remove_ids(bbs)
 
     def test_direct_qtypes_match_reference(self):
         rng = np.random.default_rng(0)
@@ -433,6 +460,27 @@ class TestSQFastScanSplitCodePaths(unittest.TestCase):
         self.assertEqual(fs.ntotal, ref.ntotal)
         for i in (0, 7, 199):
             np.testing.assert_array_equal(ref.reconstruct(i), fs.reconstruct(i))
+
+    def test_merge_then_add_to_partial_block(self):
+        rng = np.random.default_rng(0)
+        xb = rng.standard_normal((60, 32), dtype=np.float32)
+        ref = faiss.IndexScalarQuantizer(32, SQ.QT_4bit)
+        ref.train(xb)
+        ref.add(xb)
+
+        a = faiss.IndexSQFastScan(32, SQ.QT_4bit)
+        b = faiss.IndexSQFastScan(32, SQ.QT_4bit)
+        for index in (a, b):
+            index.train(xb)
+        # Reuse a block that contains nonzero codes from the previous add.
+        a.codes.keep_capacity = True
+        a.add(-xb)
+        a.reset()
+        a.add(xb[:30])
+        b.add(xb[30:40])
+        a.merge_from(b)
+        a.add(xb[40:])
+        np.testing.assert_array_equal(a.reconstruct_n(), ref.reconstruct_n())
 
     def test_merge_from_moves_the_rerank_half(self):
         rng = np.random.default_rng(0)

@@ -808,7 +808,7 @@ class TestReadIndexDeserialize(FaissTestCase):
         self.expect_invlists_read_throws(buf, "n_per_block")
 
     def test_block_inverted_lists_block_size_zero(self):
-        # block_size=0 causes divide-by-zero in add_entries().
+        # block_size=0 is invalid for block-packed storage.
         buf = bytearray()
         push_fourcc(buf, "ilbl")
         push_val(buf, SIZE_T, 1)  # nlist

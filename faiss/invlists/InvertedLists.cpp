@@ -26,6 +26,14 @@ InvertedLists::InvertedLists(size_t nlist_, size_t code_size_)
 
 InvertedLists::~InvertedLists() {}
 
+InvertedListsIterator* InvertedLists::get_iterator_for_scan(
+        size_t list_no,
+        void* inverted_list_context) const {
+    std::unique_ptr<InvertedListsIterator> it(
+            get_iterator(list_no, inverted_list_context));
+    return it->is_available() ? it.release() : nullptr;
+}
+
 idx_t InvertedLists::get_single_id(size_t list_no, size_t offset) const {
     assert(offset < list_size(list_no));
     const idx_t* ids = get_ids(list_no);

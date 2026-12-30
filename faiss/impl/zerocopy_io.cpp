@@ -25,7 +25,8 @@ size_t ZeroCopyIOReader::get_data_view(void** ptr, size_t size, size_t nitems) {
         actual_size = total_ - rp_;
     }
 
-    size_t actual_nitems = (actual_size + size - 1) / size;
+    // Whole items only, so that reading a truncated vector fails.
+    size_t actual_nitems = actual_size / size;
     if (actual_nitems == 0) {
         return 0;
     }

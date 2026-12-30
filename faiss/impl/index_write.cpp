@@ -413,26 +413,39 @@ static void write_NSG(const NSG* nsg, IOWriter* f) {
     }
 }
 
-static void write_NNDescent(const NNDescent* nnd, IOWriter* f) {
-    WRITE1(nnd->ntotal);
-    WRITE1(nnd->d);
-    WRITE1(nnd->K);
-    WRITE1(nnd->S);
-    WRITE1(nnd->R);
-    WRITE1(nnd->L);
-    WRITE1(nnd->iter);
-    WRITE1(nnd->search_L);
-    WRITE1(nnd->random_seed);
-    WRITE1(nnd->has_built);
+/// The format keeps the S, R and L parameters of the removed NNDescent graph
+/// builder. Older versions read them, so this writes their defaults.
+static void write_removed_nndescent_params(int K, IOWriter* f) {
+    const int S = 10, R = 100, L = K + 50;
+    WRITE1(S);
+    WRITE1(R);
+    WRITE1(L);
+}
 
-    WRITEVECTOR(nnd->final_graph);
+static void write_NNDescent(const DeterministicNNDescent* nnd, IOWriter* f) {
+    const int ntotal = int(nnd->n), d = int(nnd->d);
+    const int random_seed = int(nnd->seed);
+    const bool has_built = nnd->n > 0;
+    WRITE1(ntotal);
+    WRITE1(d);
+    WRITE1(nnd->K);
+    write_removed_nndescent_params(nnd->K, f);
+    WRITE1(nnd->max_rounds);
+    WRITE1(nnd->search_L);
+    WRITE1(random_seed);
+    WRITE1(has_built);
+
+    WRITEVECTOR(nnd->ids);
 }
 
 static void write_PiPNN(const PiPNN& pipnn, IOWriter* f) {
+    // Older readers reject 0 (auto).
+    const int leaf_k = pipnn.effective_leaf_k();
+    const int reservoir_size = pipnn.effective_reservoir_size();
     WRITE1(pipnn.R);
-    WRITE1(pipnn.leaf_k);
+    WRITE1(leaf_k);
     WRITE1(pipnn.hash_bits);
-    WRITE1(pipnn.reservoir_size);
+    WRITE1(reservoir_size);
     WRITE1(pipnn.c_max);
     WRITE1(pipnn.c_min);
     WRITE1(pipnn.leader_cap);
@@ -503,6 +516,14 @@ static void write_ivf_header(const IndexIVF* ivf, IOWriter* f) {
 }
 
 void write_index(const Index* idx, IOWriter* f, int io_flags) {
+#ifdef FAISS_ENABLE_DISK_IVF
+    auto* counted = dynamic_cast<BufferedIOWriter*>(f);
+    if (!counted) {
+        BufferedIOWriter writer(f);
+        write_index(idx, &writer, io_flags);
+        return;
+    }
+#endif
     if (idx == nullptr) {
         // eg. for a storage component of HNSW that is set to nullptr
         uint32_t h = fourcc("null");
@@ -962,9 +983,7 @@ void write_index(const Index* idx, IOWriter* f, int io_flags) {
         write_index_header(idxnsg, f);
         WRITE1(idxnsg->GK);
         WRITE1(idxnsg->build_type);
-        WRITE1(idxnsg->nndescent_S);
-        WRITE1(idxnsg->nndescent_R);
-        WRITE1(idxnsg->nndescent_L);
+        write_removed_nndescent_params(idxnsg->GK, f);
         WRITE1(idxnsg->nndescent_iter);
         write_NSG(&idxnsg->nsg, f);
         write_index(idxnsg->storage, f);
@@ -1443,6 +1462,14 @@ static void write_binary_multi_hash_map(
 }
 
 void write_index_binary(const IndexBinary* idx, IOWriter* f) {
+#ifdef FAISS_ENABLE_DISK_IVF
+    auto* counted = dynamic_cast<BufferedIOWriter*>(f);
+    if (!counted) {
+        BufferedIOWriter writer(f);
+        write_index_binary(idx, &writer);
+        return;
+    }
+#endif
     if (const IndexBinaryFlat* idxf =
                 dynamic_cast<const IndexBinaryFlat*>(idx)) {
         uint32_t h = fourcc("IBxF");

@@ -296,7 +296,8 @@ size_t MappedFileIOReader::mmap(void** ptr, size_t size, size_t nitems) {
         actual_size = mmap_owner->size() - pos;
     }
 
-    size_t actual_nitems = (actual_size + size - 1) / size;
+    // Whole items only, so that reading a truncated vector fails.
+    size_t actual_nitems = actual_size / size;
     if (actual_nitems == 0) {
         return 0;
     }

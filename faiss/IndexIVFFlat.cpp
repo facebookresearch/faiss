@@ -90,7 +90,7 @@ void IndexIVFFlat::add_core(
 
     int64_t n_add = 0;
 
-    DirectMapAdd dm_adder(direct_map, n, xids);
+    DirectMapAdd dm_adder(direct_map, n, xids, ntotal);
 
 #pragma omp parallel reduction(+ : n_add)
     {
@@ -243,6 +243,11 @@ void IndexIVFFlatDedup::train(idx_t n, const float* x) {
                n);
     }
     IndexIVFFlat::train(n2, x2.get());
+}
+
+void IndexIVFFlatDedup::reset() {
+    IndexIVFFlat::reset();
+    instances.clear();
 }
 
 void IndexIVFFlatDedup::add_with_ids(

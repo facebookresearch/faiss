@@ -53,24 +53,28 @@ size_t BlockInvertedLists::add_entries(
         return 0;
     }
     FAISS_THROW_IF_NOT(list_no < nlist);
+    FAISS_THROW_IF_NOT(n_per_block > 0);
+    FAISS_THROW_IF_NOT(block_size > 0);
     size_t o = ids[list_no].size();
-    ids[list_no].resize(o + n_entry);
-    memcpy(&ids[list_no][o], ids_in, sizeof(ids_in[0]) * n_entry);
-    size_t n_block = (o + n_entry + n_per_block - 1) / n_per_block;
-    codes[list_no].resize(n_block * block_size);
-    if (o % block_size == 0) {
+    if (o % n_per_block == 0) {
         // copy whole blocks
-        memcpy(&codes[list_no][o * packer->code_size],
+        size_t o_block = o / n_per_block;
+        size_t n_new_block = (n_entry + n_per_block - 1) / n_per_block;
+        ids[list_no].resize(o + n_entry);
+        codes[list_no].resize((o_block + n_new_block) * block_size);
+        memcpy(&codes[list_no][o_block * block_size],
                code,
-               n_block * block_size);
+               n_new_block * block_size);
     } else {
         FAISS_THROW_IF_NOT_MSG(packer, "missing code packer");
+        resize(list_no, o + n_entry);
         std::vector<uint8_t> buffer(packer->code_size);
         for (size_t i = 0; i < n_entry; i++) {
             packer->unpack_1(code, i, buffer.data());
             packer->pack_1(buffer.data(), i + o, codes[list_no].data());
         }
     }
+    memcpy(&ids[list_no][o], ids_in, sizeof(ids_in[0]) * n_entry);
     return o;
 }
 

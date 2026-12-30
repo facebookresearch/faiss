@@ -123,7 +123,7 @@ void IndexIVFEDEN::add_core(
         void* inverted_list_context) {
     FAISS_THROW_IF_NOT(is_trained);
 
-    DirectMapAdd dm_add(direct_map, n, xids);
+    DirectMapAdd dm_add(direct_map, n, xids, ntotal);
 
 #pragma omp parallel
     {

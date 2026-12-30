@@ -16,6 +16,7 @@
 // and ARM_SVE specializations are in their respective per-SIMD files.
 
 #include <faiss/impl/pq_code_distance/pq_code_distance-generic.h>
+#include <faiss/impl/simd_dispatch.h>
 
 #define THE_SIMD_LEVEL SIMDLevel::NONE
 // NOLINTNEXTLINE(facebook-hte-InlineHeader)

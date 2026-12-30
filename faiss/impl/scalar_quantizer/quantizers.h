@@ -62,15 +62,16 @@ enum class QuantizerTemplateScaling { UNIFORM = 0, NON_UNIFORM = 1 };
 template <class Codec, QuantizerTemplateScaling SCALING, SIMDLevel SL>
 struct QuantizerTemplate {};
 
-template <class Codec>
-struct QuantizerTemplate<
-        Codec,
-        QuantizerTemplateScaling::UNIFORM,
-        SIMDLevel::NONE> : ScalarQuantizer::SQuantizer {
+template <class Codec, QuantizerTemplateScaling SCALING, SIMDLevel SL>
+struct QuantizerTemplateBase;
+
+template <class Codec, SIMDLevel SL>
+struct QuantizerTemplateBase<Codec, QuantizerTemplateScaling::UNIFORM, SL>
+        : ScalarQuantizer::SQuantizer {
     const size_t d;
     const float vmin, vdiff;
 
-    QuantizerTemplate(size_t d_in, const std::vector<float>& trained)
+    QuantizerTemplateBase(size_t d_in, const std::vector<float>& trained)
             : d(d_in), vmin(trained[0]), vdiff(trained[1]) {}
 
     void encode_vector(const float* x, uint8_t* code) const final {
@@ -89,7 +90,7 @@ struct QuantizerTemplate<
         }
     }
 
-    void decode_vector(const uint8_t* code, float* x) const final {
+    void decode_vector(const uint8_t* code, float* x) const override {
         for (size_t i = 0; i < d; i++) {
             float xi = Codec::decode_component(code, i);
             x[i] = vmin + xi * vdiff;
@@ -104,16 +105,16 @@ struct QuantizerTemplate<
     }
 };
 
-template <class Codec>
-struct QuantizerTemplate<
-        Codec,
-        QuantizerTemplateScaling::NON_UNIFORM,
-        SIMDLevel::NONE> : ScalarQuantizer::SQuantizer {
+template <class Codec, SIMDLevel SL>
+struct QuantizerTemplateBase<Codec, QuantizerTemplateScaling::NON_UNIFORM, SL>
+        : ScalarQuantizer::SQuantizer {
     const size_t d;
     const float *vmin, *vdiff;
 
-    QuantizerTemplate(size_t d_in, const std::vector<float>& trained)
-            : d(d_in), vmin(trained.data()), vdiff(trained.data() + d_in) {}
+    QuantizerTemplateBase(size_t d_in, const std::vector<float>& trained)
+            : d(d_in),
+              vmin(trained.data()),
+              vdiff(trained.empty() ? nullptr : trained.data() + d_in) {}
 
     void encode_vector(const float* x, uint8_t* code) const final {
         for (size_t i = 0; i < d; i++) {
@@ -131,7 +132,7 @@ struct QuantizerTemplate<
         }
     }
 
-    void decode_vector(const uint8_t* code, float* x) const final {
+    void decode_vector(const uint8_t* code, float* x) const override {
         for (size_t i = 0; i < d; i++) {
             float xi = Codec::decode_component(code, i);
             x[i] = vmin[i] + xi * vdiff[i];
@@ -144,6 +145,13 @@ struct QuantizerTemplate<
         float xi = Codec::decode_component(code, i);
         return vmin[i] + xi * vdiff[i];
     }
+};
+
+template <class Codec, QuantizerTemplateScaling SCALING>
+struct QuantizerTemplate<Codec, SCALING, SIMDLevel::NONE>
+        : QuantizerTemplateBase<Codec, SCALING, SIMDLevel::NONE> {
+    using QuantizerTemplateBase<Codec, SCALING, SIMDLevel::NONE>::
+            QuantizerTemplateBase;
 };
 
 /*******************************************************************
