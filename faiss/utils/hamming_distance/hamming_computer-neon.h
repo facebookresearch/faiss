@@ -126,7 +126,7 @@ struct HammingComputer32_tpl<SIMDLevel::ARM_NEON> {
         uint8x16_t c0 = vcntq_u8(or0);
         uint8x16_t c1 = vcntq_u8(or1);
         uint8x16_t ca = vpaddq_u8(c0, c1);
-        auto dis = vaddvq_u8(ca);
+        auto dis = vaddlvq_u8(ca);
         return dis;
     }
 
