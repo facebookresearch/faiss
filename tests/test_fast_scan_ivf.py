@@ -435,6 +435,28 @@ class TestIVFImplem15(TestIVFImplem12):
     IMPLEM = 15
 
 
+class TestMissingLists(unittest.TestCase):
+    """ lists that the coarse quantizer reports as -1 should be ignored """
+
+    def do_test(self, factory_key, metric):
+        ds = datasets.SyntheticDataset(16, 1000, 500, 10)
+        index = faiss.index_factory(ds.d, factory_key, metric)
+        index.train(ds.get_train())
+        index.add(ds.get_database())
+        index.nprobe = index.nlist
+        Dref, _ = index.search(ds.get_queries(), 10)
+        # the coarse quantizer returns -1 for the extra probes
+        index.nprobe = index.nlist + 5
+        Dnew, _ = index.search(ds.get_queries(), 10)
+        np.testing.assert_allclose(Dref, Dnew, rtol=1e-5)
+
+    def test_pq_ip(self):
+        self.do_test("IVF8,PQ8x4fsr", faiss.METRIC_INNER_PRODUCT)
+
+    def test_rq(self):
+        self.do_test("IVF8,RQ4x4fsr_Nrq2x4", faiss.METRIC_L2)
+
+
 @for_all_simd_levels
 class TestAdd(unittest.TestCase):
 

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 
@@ -294,7 +295,11 @@ void IndexIVFPQFastScan::compute_LUT(
             // compute_inner_prod_tables(pq, n, x, dis_tables.get());
 
             biases.resize(n * cq_nprobe);
-            memcpy(biases.get(), cq.dis, sizeof(float) * n * cq_nprobe);
+            for (size_t ij = 0; ij < n * cq_nprobe; ij++) {
+                // use NaN for missing lists so that they are ignored during
+                // LUT quantization
+                biases[ij] = cq.ids[ij] >= 0 ? cq.dis[ij] : NAN;
+            }
         } else {
             FAISS_THROW_FMT("metric %d not supported", metric_type);
         }
