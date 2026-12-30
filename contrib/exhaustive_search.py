@@ -333,8 +333,9 @@ def range_search_max_results(
 
         t1 = time.time()
         if is_binary_index:
-            # weird Faiss quirk that returns floats for Hamming distances
-            Di = Di.astype("int16")
+            # Hamming distances range from 0 to the number of bits.
+            dtype = "int16" if index.d <= np.iinfo(np.int16).max else "int32"
+            Di = Di.astype(dtype)
 
         totres += len(Di)
         res_batches.append((nres_i, Di, Ii))

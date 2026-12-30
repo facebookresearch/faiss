@@ -562,6 +562,20 @@ class TestRangeSearchMaxResults(unittest.TestCase):
     def test_IP(self):
         self.do_test(faiss.METRIC_INNER_PRODUCT)
 
+    def test_large_hamming_distance(self):
+        index = faiss.IndexBinaryFlat(32768)
+        query = np.zeros((1, index.code_size), dtype="uint8")
+        index.add(np.vstack([query, ~query]))
+
+        # Clipping must keep the exact match, not its complement.
+        radius, lims, distances, ids = range_search_max_results(
+            index, [query], index.d + 1, min_results=1, clip_to_min=True
+        )
+        self.assertEqual(radius, index.d)
+        np.testing.assert_array_equal(lims, [0, 1])
+        np.testing.assert_array_equal(distances, [0])
+        np.testing.assert_array_equal(ids, [0])
+
     def test_binary(self):
         ds = datasets.SyntheticDataset(64, 1000, 1000, 200)
         tobinary = faiss.index_factory(ds.d, "LSHrt")
