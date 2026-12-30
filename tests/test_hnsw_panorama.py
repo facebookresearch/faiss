@@ -279,6 +279,31 @@ class TestIndexHNSWFlatPanorama(unittest.TestCase):
                     self.assertGreaterEqual(I[i, j], 200)
                     self.assertLess(I[i, j], 600)
 
+    def test_id_selector_recall(self):
+        d, nb, nq, k = 32, 10000, 100, 10
+        _, xb, xq = self.generate_data(d, 0, nb, nq)
+
+        exact = faiss.IndexFlatL2(d)
+        exact.add(xb)
+        index = faiss.IndexHNSWFlatPanorama(d, 16, 4)
+        index.add(xb)
+
+        # accept 10% and 1% of the vectors
+        for n_accepted, efSearch in (1000, 160), (100, 640):
+            with self.subTest(n_accepted=n_accepted):
+                sel = faiss.IDSelectorRange(0, n_accepted)
+                _, gt_I = exact.search(
+                    xq, k, params=faiss.SearchParameters(sel=sel)
+                )
+                _, I = index.search(
+                    xq,
+                    k,
+                    params=faiss.SearchParametersHNSW(
+                        sel=sel, efSearch=efSearch
+                    ),
+                )
+                self.assertGreaterEqual(self.compute_recall(gt_I, I), 0.95)
+
     def test_panorama_stats(self):
         d, nb, nq, k = 128, 10000, 10, 10
 

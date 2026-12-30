@@ -1461,9 +1461,10 @@ int hnsw_detail::search_from_candidates_panorama(
                     break;
                 }
 
-                bool is_new = vt.set(v1);
-                bool is_selected = !sel || sel->is_member(v1);
-                if (is_new && is_selected) {
+                // Rejected nodes are traversed as well, because the accepted
+                // ones alone may not be connected. `sel` filters the results
+                // below.
+                if (vt.set(v1)) {
                     const float vsum =
                             cum_base[static_cast<size_t>(v1) * cum_stride];
                     index_array[initial_size] = v1;
@@ -1525,9 +1526,11 @@ int hnsw_detail::search_from_candidates_panorama(
         // Add surviving candidates to the result handler.
         for (size_t i = 0; i < batch_size; i++) {
             idx_t idx = index_array[i];
-            if (res.add_result(exact_distances[i], idx)) {
-                threshold = res.threshold;
-                nres += 1;
+            if (!sel || sel->is_member(idx)) {
+                if (res.add_result(exact_distances[i], idx)) {
+                    threshold = res.threshold;
+                    nres += 1;
+                }
             }
             candidates.push(idx, exact_distances[i]);
         }
