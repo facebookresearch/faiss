@@ -448,7 +448,7 @@ runs:
     - name: Python tests (Metal)
       if: inputs.metal == 'ON'
       shell: bash
-      run: python3 -m pytest faiss/gpu_metal/test/test_metal_python.py -v
+      run: python3 "$GITHUB_ACTION_PATH/run_pytest.py" faiss/gpu_metal/test/test_metal_python.py -v
     - name: C++ perf benchmarks
       if: inputs.rocm == 'OFF' && inputs.metal != 'ON'
       shell: bash
@@ -483,9 +483,9 @@ runs:
         echo "Core limit soft=$(ulimit -Sc) hard=$(ulimit -Hc)"
         export PYTHONFAULTHANDLER=1
         conda list -p "$CONDA" --show-channel-urls
-        pytest --junitxml=test-results/pytest/results.xml tests/test_*.py
+        python "$GITHUB_ACTION_PATH/run_pytest.py" --junitxml=test-results/pytest/results.xml tests/test_*.py
         LD_PRELOAD="$CONDA/lib/libstdc++.so.6" \
-          pytest --junitxml=test-results/pytest/results-torch.xml tests/torch_*.py
+          python "$GITHUB_ACTION_PATH/run_pytest.py" --junitxml=test-results/pytest/results-torch.xml tests/torch_*.py
     - name: Python tests (CPU + GPU)
       if: inputs.gpu == 'ON'
       shell: bash
@@ -499,14 +499,14 @@ runs:
         echo "Core limit soft=$(ulimit -Sc) hard=$(ulimit -Hc)"
         export PYTHONFAULTHANDLER=1
         conda list -p "$CONDA" --show-channel-urls
-        pytest --junitxml=test-results/pytest/results.xml tests/test_*.py
-        pytest --junitxml=test-results/pytest/results-torch.xml tests/torch_*.py
+        python "$GITHUB_ACTION_PATH/run_pytest.py" --junitxml=test-results/pytest/results.xml tests/test_*.py
+        python "$GITHUB_ACTION_PATH/run_pytest.py" --junitxml=test-results/pytest/results-torch.xml tests/torch_*.py
         cp tests/common_faiss_tests.py faiss/gpu/test
         # --timeout guards against a hung GPU test burning the full 6h CI
         # budget (see the binary-CAGRA IDMap deadlock skipped in
         # test_binary_cagra.py) instead of failing fast.
-        pytest --timeout=600 --timeout-method=thread --junitxml=test-results/pytest/results-gpu.xml faiss/gpu/test/test_*.py
-        pytest --junitxml=test-results/pytest/results-gpu-torch.xml faiss/gpu/test/torch_*.py
+        python "$GITHUB_ACTION_PATH/run_pytest.py" --timeout=600 --timeout-method=thread --junitxml=test-results/pytest/results-gpu.xml faiss/gpu/test/test_*.py
+        python "$GITHUB_ACTION_PATH/run_pytest.py" --junitxml=test-results/pytest/results-gpu-torch.xml faiss/gpu/test/torch_*.py
     - name: Test avx2 loading
       if: inputs.opt_level == 'avx2'
       shell: bash
