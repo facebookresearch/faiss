@@ -146,6 +146,9 @@ void DirectMapAdd::add(size_t i, idx_t list_no, size_t ofs) {
 DirectMapAdd::~DirectMapAdd() {
     if (type == DirectMap::Hashtable) {
         for (size_t i = 0; i < n; i++) {
+            if (all_ofs[i] < 0) {
+                continue; // not assigned to a list, eg. because of NaNs
+            }
             idx_t id = xids ? xids[i] : ntotal + i;
             direct_map.hashtable[id] = all_ofs[i];
         }

@@ -756,6 +756,8 @@ void IndexIVFSQFastScan::add_with_ids(
         return;
     }
 
+    direct_map.check_can_add(xids);
+
     // Assign to coarse clusters
     std::unique_ptr<idx_t[]> idx(new idx_t[n]);
     quantizer->assign(n, x, idx.get());
@@ -766,13 +768,15 @@ void IndexIVFSQFastScan::add_with_ids(
         std::vector<uint8_t> flat_codes(n * sq.code_size);
         encode_vectors(n, x, idx.get(), flat_codes.data());
 
+        DirectMapAdd dm_adder(direct_map, n, xids, ntotal);
         for (idx_t i = 0; i < n; i++) {
             if (idx[i] < 0) {
                 continue;
             }
             idx_t id = xids ? xids[i] : ntotal + i;
-            invlists->add_entry(
+            size_t ofs = invlists->add_entry(
                     idx[i], id, flat_codes.data() + i * sq.code_size);
+            dm_adder.add(i, idx[i], ofs);
         }
         ntotal += n;
         return;
@@ -819,6 +823,10 @@ void IndexIVFSQFastScan::add_with_ids(
     BlockInvertedLists* bil = dynamic_cast<BlockInvertedLists*>(invlists);
     FAISS_THROW_IF_NOT_MSG(bil, "only block inverted lists supported");
 
+    // Vectors are visited in list order below, so an array direct map cannot
+    // be filled with add_single_id, which appends.
+    DirectMapAdd dm_adder(direct_map, n, xids, ntotal);
+
     idx_t i0 = 0;
     while (i0 < n) {
         idx_t list_no = idx[order[i0]];
@@ -840,6 +848,7 @@ void IndexIVFSQFastScan::add_with_ids(
             size_t ofs = list_size + i - i0;
             idx_t id = xids ? xids[order[i]] : ntotal + order[i];
             bil->ids[list_no][ofs] = id;
+            dm_adder.add(order[i], list_no, ofs);
             memcpy(list_codes.data() + (i - i0) * code_size,
                    flat_codes.data() + order[i] * code_size,
                    code_size);
@@ -849,7 +858,6 @@ void IndexIVFSQFastScan::add_with_ids(
                         list_no,
                         id,
                         lo_flat_codes.data() + order[i] * lo_code_size());
-                direct_map.add_single_id(id, list_no, ofs);
             }
         }
 

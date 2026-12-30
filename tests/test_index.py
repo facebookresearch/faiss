@@ -866,6 +866,48 @@ class TestReconsException(unittest.TestCase):
         self.assertRaises(RuntimeError, index.reconstruct, -1)
 
 
+class TestDirectMapAdd(unittest.TestCase):
+
+    def do_test_sq_fastscan(self, qtype, map_type):
+        """ A direct map updated by add() must match one built after it """
+        d = 32
+        xb = faiss.randn((200, d), 123)
+        quantizer = faiss.IndexFlatL2(d)
+        index = faiss.IndexIVFSQFastScan(quantizer, d, 5, qtype)
+        index.train(xb)
+
+        index.add(xb)
+        index.set_direct_map_type(map_type)
+        ref = [index.reconstruct(i) for i in range(200)]
+
+        index.reset()
+        index.add(xb[:100])
+        index.add(xb[100:])
+        new = [index.reconstruct(i) for i in range(200)]
+        np.testing.assert_array_equal(new, ref)
+
+    def test_IVFSQFastScan_4bit(self):
+        for map_type in faiss.DirectMap.Array, faiss.DirectMap.Hashtable:
+            self.do_test_sq_fastscan(faiss.ScalarQuantizer.QT_4bit, map_type)
+
+    def test_IVFSQFastScan_8bit(self):
+        for map_type in faiss.DirectMap.Array, faiss.DirectMap.Hashtable:
+            self.do_test_sq_fastscan(faiss.ScalarQuantizer.QT_8bit, map_type)
+
+    def test_IVFSQFastScan_fp16(self):
+        for map_type in faiss.DirectMap.Array, faiss.DirectMap.Hashtable:
+            self.do_test_sq_fastscan(faiss.ScalarQuantizer.QT_fp16, map_type)
+
+    def test_hashtable_nan(self):
+        xb = faiss.randn((200, 32), 123)
+        index = faiss.index_factory(32, "IVF5,Flat")
+        index.train(xb)
+        xb[7] = np.nan  # not assigned to any list
+        index.set_direct_map_type(faiss.DirectMap.Hashtable)
+        index.add(xb)
+        self.assertEqual(index.remove_ids(np.array([7, 8])), 1)
+
+
 class TestReconsHash(unittest.TestCase):
 
     def do_test(self, index_key):
