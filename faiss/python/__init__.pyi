@@ -260,7 +260,35 @@ class UInt64Vector:
 
 # Forward declarations
 class IDSelector: ...
-class DistanceComputer: ...
+
+# Distance computers, obtained from Index.get_distance_computer() or
+# IndexFlatCodes.get_FlatCodesDistanceComputer(). They maintain a
+# current query and are not thread-safe: use one per thread.
+class DistanceComputer:
+    def set_query(self, x: npt.NDArray[np.float32]) -> None:
+        """Set the current query vector, shape (d,).
+
+        The array is retained, not copied, until the next set_query
+        call; call set_query again after changing the query.
+        """
+        ...
+
+    def symmetric_dis(self, i: int, j: int) -> float:
+        """Distance between stored vectors i and j."""
+        ...
+
+class NegativeDistanceComputer(DistanceComputer): ...
+
+class FlatCodesDistanceComputer(DistanceComputer):
+    code_size: int  # size in bytes of one encoded vector
+
+    def distance_to_code(self, code: npt.NDArray[np.uint8]) -> float:
+        """Distance from the current query to one encoded vector.
+
+        `code` has shape (code_size,), for example one row of the
+        codes returned by Index.sa_encode. Call set_query first.
+        """
+        ...
 
 # Range search result structure
 class RangeSearchResult:
@@ -679,6 +707,9 @@ class IndexFlatCodes(Index):
     ) -> None: ...
     def sa_code_size(self) -> int: ...
     def permute_entries(self, perm: npt.NDArray[np.int64]) -> None: ...
+    def get_FlatCodesDistanceComputer(
+        self,
+    ) -> FlatCodesDistanceComputer: ...
 
 class IndexFlat(IndexFlatCodes):
     def __init__(self, d: int, metric: MetricType = METRIC_L2) -> None: ...
@@ -1398,7 +1429,7 @@ class RaBitQuantizer(Quantizer):
         self,
         qb: int,
         centroid_in: npt.NDArray[np.float32] | None = None,
-    ) -> Any: ...  # FlatCodesDistanceComputer*
+    ) -> FlatCodesDistanceComputer: ...
 
 class ProductAdditiveQuantizer(AdditiveQuantizer):
     nsplits: int  # number of sub-vectors we split a vector into

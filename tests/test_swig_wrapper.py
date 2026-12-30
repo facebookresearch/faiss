@@ -3,8 +3,10 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
+import gc
 import platform
 import unittest
+import weakref
 
 import numpy as np
 
@@ -213,6 +215,106 @@ class TestAddSACodes(unittest.TestCase):
 
         np.testing.assert_array_equal(codes_auto, codes_pre)
         self.assertIs(codes_pre, buf)
+
+
+class TestDistanceComputer(unittest.TestCase):
+    """NumPy wrappers for set_query / distance_to_code (issue 3415)."""
+
+    D = 32
+    NB = 100
+
+    def setUp(self):
+        rng = np.random.default_rng(42)
+        self.xb = rng.random((self.NB, self.D), dtype=np.float32)
+        xtrain = rng.random((4000, self.D), dtype=np.float32)
+        self.index = faiss.IndexPQ(self.D, 8, 8)
+        self.index.train(xtrain)
+        self.index.add(self.xb)
+        self.codes = self.index.sa_encode(self.xb)
+        self.dc = self.index.get_FlatCodesDistanceComputer()
+
+    def test_distance_to_code_matches_search(self):
+        self.dc.set_query(self.xb[0])
+        distances = np.array(
+            [self.dc.distance_to_code(code) for code in self.codes]
+        )
+        # search() ranks the same asymmetric distances
+        D, I = self.index.search(self.xb[:1], self.NB)
+        np.testing.assert_allclose(distances[I[0]], D[0], rtol=1e-5)
+
+    def test_set_query_keeps_query_alive(self):
+        query = self.xb[0].copy()
+        self.dc.set_query(query)
+        expected = self.dc.distance_to_code(self.codes[0])
+        query_ref = weakref.ref(query)
+        del query
+        gc.collect()
+        # the C++ computer dereferences the query pointer, so the
+        # wrapper must retain the array
+        self.assertIsNotNone(query_ref())
+        self.assertEqual(self.dc.distance_to_code(self.codes[0]), expected)
+        # replacing the query releases the previous array
+        self.dc.set_query(self.xb[1])
+        gc.collect()
+        self.assertIsNone(query_ref())
+
+    def test_set_query_non_contiguous(self):
+        self.dc.set_query(self.xb[0])
+        expected = self.dc.distance_to_code(self.codes[0])
+        base = np.zeros((self.D, 2), dtype=np.float32)
+        base[:, 0] = self.xb[0]
+        self.dc.set_query(base[:, 0])
+        del base
+        gc.collect()
+        self.assertEqual(self.dc.distance_to_code(self.codes[0]), expected)
+
+    def test_set_query_rejects_wrong_dtype_and_shape(self):
+        with self.assertRaises(TypeError):
+            self.dc.set_query(self.xb[0].astype(np.float64))
+        with self.assertRaises(TypeError):
+            self.dc.set_query(self.xb[:1])
+        with self.assertRaises(TypeError):
+            self.dc.set_query(self.xb[0].tolist())
+        with self.assertRaises(ValueError):
+            self.dc.set_query(np.empty(0, dtype=np.float32))
+
+    def test_distance_to_code_rejects_wrong_dtype_and_shape(self):
+        self.dc.set_query(self.xb[0])
+        with self.assertRaises(TypeError):
+            self.dc.distance_to_code(self.codes[0].astype(np.int32))
+        with self.assertRaises(TypeError):
+            # one code at a time, not a batch of codes
+            self.dc.distance_to_code(self.codes[:5])
+        with self.assertRaises(TypeError):
+            self.dc.distance_to_code(self.codes[0].tolist())
+        with self.assertRaises(ValueError):
+            self.dc.distance_to_code(self.codes[0][:-1])
+        with self.assertRaises(ValueError):
+            self.dc.distance_to_code(
+                np.empty(self.dc.code_size + 1, dtype=np.uint8)
+            )
+
+    def test_get_distance_computer_set_query(self):
+        index = faiss.IndexFlatL2(4)
+        index.add(np.eye(4, dtype=np.float32))
+        dc = index.get_distance_computer()
+        dc.set_query(np.zeros(4, dtype=np.float32))
+        self.assertEqual(dc.symmetric_dis(0, 1), 2.0)
+        with self.assertRaises(TypeError):
+            dc.set_query(np.zeros(4, dtype=np.float64))
+
+    def test_negative_distance_computer_set_query(self):
+        # NegativeDistanceComputer redeclares set_query in SWIG, so it
+        # needs the wrapper registered separately from the base class
+        index = faiss.IndexFlatL2(4)
+        index.add(np.eye(4, dtype=np.float32))
+        inner = index.get_distance_computer()
+        # NegativeDistanceComputer owns and deletes the inner computer
+        inner.thisown = False
+        dc = faiss.NegativeDistanceComputer(inner)
+        dc.set_query(np.zeros(4, dtype=np.float32))
+        self.assertEqual(dc.symmetric_dis(0, 1), -2.0)
+        del dc
 
 
 class TestSearchPreassignedDqNone(unittest.TestCase):
