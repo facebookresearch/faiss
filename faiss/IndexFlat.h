@@ -84,6 +84,11 @@ struct IndexFlat : IndexFlatCodes {
     void sa_decode(idx_t n, const uint8_t* bytes, float* x) const override;
 };
 
+/** Exhaustive search by inner product.
+ *
+ * Float32 rounding can affect scores and rankings when large products
+ * cancel. The accumulation order can change the result.
+ */
 struct IndexFlatIP : IndexFlat {
     explicit IndexFlatIP(idx_t d_in) : IndexFlat(d_in, METRIC_INNER_PRODUCT) {}
     IndexFlatIP() {}
