@@ -147,6 +147,86 @@ inline __device__ void warpBitonicMergeLE16(K& k, V& v) {
     }
 }
 
+// Interleaved dual-register variant of warpBitonicMergeLE16: executes each
+// shuffle stride across two independent registers in lockstep to overlap
+// shuffle latency without adding register pressure.
+template <
+        typename K,
+        typename V,
+        int L,
+        bool Dir,
+        typename Comp,
+        bool IsBitonic>
+inline __device__ void warpBitonicMergeLE16Pair(K& k0, V& v0, K& k1, V& v1) {
+    static_assert(utils::isPowerOf2(L), "L must be a power-of-2");
+    static_assert(L <= kWarpSize / 2, "merge list size must be <= warp/2");
+
+    int laneId = getLaneId();
+
+    if (!IsBitonic) {
+        K otherK0 = shfl_xor(k0, 2 * L - 1);
+        V otherV0 = shfl_xor(v0, 2 * L - 1);
+        K otherK1 = shfl_xor(k1, 2 * L - 1);
+        V otherV1 = shfl_xor(v1, 2 * L - 1);
+
+        bool small = !(laneId & L);
+
+        if (Dir) {
+            bool s0 = small ? Comp::gt(k0, v0, otherK0, otherV0)
+                            : Comp::lt(k0, v0, otherK0, otherV0);
+            assign(s0, k0, otherK0);
+            assign(s0, v0, otherV0);
+
+            bool s1 = small ? Comp::gt(k1, v1, otherK1, otherV1)
+                            : Comp::lt(k1, v1, otherK1, otherV1);
+            assign(s1, k1, otherK1);
+            assign(s1, v1, otherV1);
+        } else {
+            bool s0 = small ? Comp::lt(k0, v0, otherK0, otherV0)
+                            : Comp::gt(k0, v0, otherK0, otherV0);
+            assign(s0, k0, otherK0);
+            assign(s0, v0, otherV0);
+
+            bool s1 = small ? Comp::lt(k1, v1, otherK1, otherV1)
+                            : Comp::gt(k1, v1, otherK1, otherV1);
+            assign(s1, k1, otherK1);
+            assign(s1, v1, otherV1);
+        }
+    }
+
+#pragma unroll
+    for (int stride = IsBitonic ? L : L / 2; stride > 0; stride /= 2) {
+        K otherK0 = shfl_xor(k0, stride);
+        V otherV0 = shfl_xor(v0, stride);
+        K otherK1 = shfl_xor(k1, stride);
+        V otherV1 = shfl_xor(v1, stride);
+
+        bool small = !(laneId & stride);
+
+        if (Dir) {
+            bool s0 = small ? Comp::gt(k0, v0, otherK0, otherV0)
+                            : Comp::lt(k0, v0, otherK0, otherV0);
+            assign(s0, k0, otherK0);
+            assign(s0, v0, otherV0);
+
+            bool s1 = small ? Comp::gt(k1, v1, otherK1, otherV1)
+                            : Comp::lt(k1, v1, otherK1, otherV1);
+            assign(s1, k1, otherK1);
+            assign(s1, v1, otherV1);
+        } else {
+            bool s0 = small ? Comp::lt(k0, v0, otherK0, otherV0)
+                            : Comp::gt(k0, v0, otherK0, otherV0);
+            assign(s0, k0, otherK0);
+            assign(s0, v0, otherV0);
+
+            bool s1 = small ? Comp::lt(k1, v1, otherK1, otherV1)
+                            : Comp::gt(k1, v1, otherK1, otherV1);
+            assign(s1, k1, otherK1);
+            assign(s1, v1, otherV1);
+        }
+    }
+}
+
 // Template for performing a bitonic merge of an arbitrary set of
 // registers
 template <
@@ -484,8 +564,9 @@ inline __device__ void warpMergeAnyRegisters(
 }
 
 // Recursive template that uses the above bitonic merge to perform a
-// bitonic sort
-template <typename K, typename V, int N, bool Dir, typename Comp>
+// bitonic sort. When KeepN < N, only the first KeepN registers are
+// guaranteed to hold the sorted top KeepN * kWarpSize elements.
+template <typename K, typename V, int N, bool Dir, typename Comp, int KeepN = N>
 struct BitonicSortStep {
     static inline __device__ void sort(K k[N], V v[N]) {
         static_assert(N > 1, "did not hit specialized case");
@@ -503,7 +584,7 @@ struct BitonicSortStep {
             aV[i] = v[i];
         }
 
-        BitonicSortStep<K, V, kSizeA, Dir, Comp>::sort(aK, aV);
+        BitonicSortStep<K, V, kSizeA, Dir, Comp, kSizeA>::sort(aK, aV);
 
         K bK[kSizeB];
         V bV[kSizeB];
@@ -514,10 +595,12 @@ struct BitonicSortStep {
             bV[i] = v[i + kSizeA];
         }
 
-        BitonicSortStep<K, V, kSizeB, Dir, Comp>::sort(bK, bV);
+        BitonicSortStep<K, V, kSizeB, Dir, Comp, kSizeB>::sort(bK, bV);
 
-        // Merge halves
-        warpMergeAnyRegisters<K, V, kSizeA, kSizeB, Dir, Comp>(aK, aV, bK, bV);
+        // Merge halves; skip finishing the upper half if callers discard it
+        constexpr bool kFullMerge = (KeepN > kSizeA);
+        warpMergeAnyRegisters<K, V, kSizeA, kSizeB, Dir, Comp, kFullMerge>(
+                aK, aV, bK, bV);
 
 #pragma unroll
         for (int i = 0; i < kSizeA; ++i) {
@@ -525,17 +608,19 @@ struct BitonicSortStep {
             v[i] = aV[i];
         }
 
+        if constexpr (kFullMerge) {
 #pragma unroll
-        for (int i = 0; i < kSizeB; ++i) {
-            k[i + kSizeA] = bK[i];
-            v[i + kSizeA] = bV[i];
+            for (int i = 0; i < kSizeB; ++i) {
+                k[i + kSizeA] = bK[i];
+                v[i + kSizeA] = bV[i];
+            }
         }
     }
 };
 
 // Single warp (N == 1) sorting specialization
-template <typename K, typename V, bool Dir, typename Comp>
-struct BitonicSortStep<K, V, 1, Dir, Comp> {
+template <typename K, typename V, bool Dir, typename Comp, int KeepN>
+struct BitonicSortStep<K, V, 1, Dir, Comp, KeepN> {
     static inline __device__ void sort(K k[1], V v[1]) {
         // Update this code if this changes
         // should go from 1 -> kWarpSize in multiples of 2
@@ -553,11 +638,97 @@ struct BitonicSortStep<K, V, 1, Dir, Comp> {
     }
 };
 
+// Two-register (N == 2) specialization: sort both registers in lockstep,
+// then merge (skipping the discarded second register when KeepN == 1).
+template <typename K, typename V, bool Dir, typename Comp, int KeepN>
+struct BitonicSortStep<K, V, 2, Dir, Comp, KeepN> {
+    static inline __device__ void sort(K k[2], V v[2]) {
+        static_assert(
+                kWarpSize == 32 || kWarpSize == 64, "unexpected warp size");
+
+        warpBitonicMergeLE16Pair<K, V, 1, Dir, Comp, false>(
+                k[0], v[0], k[1], v[1]);
+        warpBitonicMergeLE16Pair<K, V, 2, Dir, Comp, false>(
+                k[0], v[0], k[1], v[1]);
+        warpBitonicMergeLE16Pair<K, V, 4, Dir, Comp, false>(
+                k[0], v[0], k[1], v[1]);
+        warpBitonicMergeLE16Pair<K, V, 8, Dir, Comp, false>(
+                k[0], v[0], k[1], v[1]);
+        warpBitonicMergeLE16Pair<K, V, 16, Dir, Comp, false>(
+                k[0], v[0], k[1], v[1]);
+        if constexpr (kWarpSize == 64) {
+            warpBitonicMergeLE16Pair<K, V, 32, Dir, Comp, false>(
+                    k[0], v[0], k[1], v[1]);
+        }
+
+        constexpr int kHalfWarp = kWarpSize / 2;
+        if constexpr (KeepN == 1) {
+            K otherK1 = shfl_xor(k[1], kWarpSize - 1);
+            V otherV1 = shfl_xor(v[1], kWarpSize - 1);
+            bool s0 = Dir ? Comp::gt(k[0], v[0], otherK1, otherV1)
+                          : Comp::lt(k[0], v[0], otherK1, otherV1);
+            assign(s0, k[0], otherK1);
+            assign(s0, v[0], otherV1);
+            warpBitonicMergeLE16<K, V, kHalfWarp, Dir, Comp, true>(k[0], v[0]);
+        } else {
+            K otherK0 = shfl_xor(k[0], kWarpSize - 1);
+            V otherV0 = shfl_xor(v[0], kWarpSize - 1);
+            K otherK1 = shfl_xor(k[1], kWarpSize - 1);
+            V otherV1 = shfl_xor(v[1], kWarpSize - 1);
+            bool s0 = Dir ? Comp::gt(k[0], v[0], otherK1, otherV1)
+                          : Comp::lt(k[0], v[0], otherK1, otherV1);
+            assign(s0, k[0], otherK1);
+            assign(s0, v[0], otherV1);
+            bool s1 = Dir ? Comp::lt(k[1], v[1], otherK0, otherV0)
+                          : Comp::gt(k[1], v[1], otherK0, otherV0);
+            assign(s1, k[1], otherK0);
+            assign(s1, v[1], otherV0);
+            warpBitonicMergeLE16Pair<K, V, kHalfWarp, Dir, Comp, true>(
+                    k[0], v[0], k[1], v[1]);
+        }
+    }
+};
+
+// Three-register (N == 3) specialization: pair the first two registers into
+// the lockstep 2-register sort so KeepN <= 2 can skip the discarded tail.
+template <typename K, typename V, bool Dir, typename Comp, int KeepN>
+struct BitonicSortStep<K, V, 3, Dir, Comp, KeepN> {
+    static inline __device__ void sort(K k[3], V v[3]) {
+        K aK[2] = {k[0], k[1]};
+        V aV[2] = {v[0], v[1]};
+        BitonicSortStep<K, V, 2, Dir, Comp, 2>::sort(aK, aV);
+
+        K bK[1] = {k[2]};
+        V bV[1] = {v[2]};
+        BitonicSortStep<K, V, 1, Dir, Comp, 1>::sort(bK, bV);
+
+        constexpr bool kFullMerge = (KeepN > 2);
+        warpMergeAnyRegisters<K, V, 2, 1, Dir, Comp, kFullMerge>(
+                aK, aV, bK, bV);
+
+        k[0] = aK[0];
+        v[0] = aV[0];
+        k[1] = aK[1];
+        v[1] = aV[1];
+        if constexpr (kFullMerge) {
+            k[2] = bK[0];
+            v[2] = bV[0];
+        }
+    }
+};
+
+/// Sort a list of kWarpSize * N elements in registers, keeping at least
+/// the top kWarpSize * KeepN elements sorted in k[0..KeepN-1].
+template <typename K, typename V, int N, int KeepN, bool Dir, typename Comp>
+inline __device__ void warpSortTopRegisters(K k[N], V v[N]) {
+    BitonicSortStep<K, V, N, Dir, Comp, KeepN>::sort(k, v);
+}
+
 /// Sort a list of kWarpSize * N elements in registers, where N is an
 /// arbitrary >= 1
 template <typename K, typename V, int N, bool Dir, typename Comp>
 inline __device__ void warpSortAnyRegisters(K k[N], V v[N]) {
-    BitonicSortStep<K, V, N, Dir, Comp>::sort(k, v);
+    BitonicSortStep<K, V, N, Dir, Comp, N>::sort(k, v);
 }
 
 } // namespace gpu
