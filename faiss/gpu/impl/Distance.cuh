@@ -285,6 +285,14 @@ void allPairwiseDistanceOnDevice(
                     outDistances,
                     GowerDistance(),
                     stream);
+        } else if (metric == faiss::MetricType::METRIC_NaNEuclidean) {
+            int dims = static_cast<int>(tVectorsDimInnermost.getSize(1));
+            runGeneralDistanceKernel(
+                    tVectorsDimInnermost,
+                    tQueriesDimInnermost,
+                    outDistances,
+                    NaNEuclideanDistance(dims),
+                    stream);
         } else {
             FAISS_THROW_FMT("unimplemented metric type %d", metric);
         }
@@ -450,6 +458,17 @@ void bfKnnOnDevice(
                     tQueriesDimInnermost,
                     k,
                     GowerDistance(),
+                    outDistances,
+                    outIndices);
+        } else if (metric == faiss::MetricType::METRIC_NaNEuclidean) {
+            int dims = static_cast<int>(tVectorsDimInnermost.getSize(1));
+            runGeneralDistance(
+                    resources,
+                    stream,
+                    tVectorsDimInnermost,
+                    tQueriesDimInnermost,
+                    k,
+                    NaNEuclideanDistance(dims),
                     outDistances,
                     outIndices);
         } else {

@@ -225,6 +225,99 @@ class TestAlternativeDistances(unittest.TestCase):
         np.testing.assert_array_equal(Inew, Iref)
         np.testing.assert_allclose(Dnew, Dref, rtol=1e-6)
 
+    def _check_nan_euclidean_knn(self, xq, xb, k, use_f16=False):
+        res = faiss.StandardGpuResources()
+        d = xb.shape[1]
+        max_f32 = np.finfo(np.float32).max
+
+        xb_ref = xb.astype(np.float16).astype(np.float32) if use_f16 else xb
+        xq_ref = xq.astype(np.float16).astype(np.float32) if use_f16 else xq
+        index_ref = faiss.IndexFlat(d, faiss.METRIC_NaNEuclidean)
+        index_ref.add(xb_ref)
+        Dref, Iref = index_ref.search(xq_ref, k)
+
+        cfg = faiss.GpuIndexFlatConfig()
+        cfg.useFloat16 = use_f16
+
+        if not use_f16:
+            idx_from_cpu = faiss.GpuIndexFlat(res, index_ref)
+            Dgpu, Igpu = idx_from_cpu.search(xq, k)
+            np.testing.assert_array_equal(Igpu, Iref)
+            np.testing.assert_array_equal(Dgpu[Iref == -1], max_f32)
+            np.testing.assert_allclose(Dgpu, Dref, rtol=1e-5, atol=1e-6)
+
+        idx_gpu = faiss.GpuIndexFlat(res, d, faiss.METRIC_NaNEuclidean, cfg)
+        idx_gpu.add(xb)
+        Dgpu, Igpu = idx_gpu.search(xq, k)
+        np.testing.assert_array_equal(Igpu, Iref)
+        np.testing.assert_array_equal(Dgpu[Iref == -1], max_f32)
+        rtol = 1e-3 if use_f16 else 1e-5
+        atol = 4e-3 if use_f16 else 1e-6
+        np.testing.assert_allclose(Dgpu, Dref, rtol=rtol, atol=atol)
+
+        if not use_f16:
+            Dknn, Iknn = faiss.knn_gpu(
+                res,
+                xq,
+                xb,
+                k,
+                metric=faiss.METRIC_NaNEuclidean,
+                use_cuvs=False,
+            )
+            np.testing.assert_array_equal(Iknn, Iref)
+            np.testing.assert_array_equal(Dknn[Iref == -1], max_f32)
+            np.testing.assert_allclose(Dknn, Dref, rtol=1e-5, atol=1e-6)
+
+    def test_nan_euclidean_underfull(self):
+        n = np.nan
+        xb = np.array(
+            [[n, 4.0, n], [1.0, 0.0, 1.0], [3.0, 8.0, 2.0]], dtype=np.float32
+        )
+        xq = np.array(
+            [[3.0, n, 2.0], [n, n, n], [n, 3.0, n]], dtype=np.float32
+        )
+        for k in (1, 3):
+            self._check_nan_euclidean_knn(xq, xb, k)
+
+    def test_nan_euclidean_tile_boundary(self):
+        rs = np.random.RandomState(101)
+        d, nb, nq = 33, 67, 35
+        xb = rs.randn(nb, d).astype(np.float32)
+        xq = rs.randn(nq, d).astype(np.float32)
+        xb[rs.rand(nb, d) < 0.3] = np.nan
+        xq[rs.rand(nq, d) < 0.3] = np.nan
+        xb[0, :] = np.nan
+        xq[0, :] = np.nan
+        xq[1, :-1] = np.nan
+        xb[1, :-1] = np.nan
+        self._check_nan_euclidean_knn(xq, xb, k=10)
+
+    def test_nan_euclidean_no_missing(self):
+        res = faiss.StandardGpuResources()
+        rs = np.random.RandomState(123)
+        d, nb, nq, k = 33, 200, 32, 10
+        xb = rs.randn(nb, d).astype(np.float32)
+        xq = rs.randn(nq, d).astype(np.float32)
+        Dl2, Il2 = faiss.knn_gpu(
+            res, xq, xb, k, metric=faiss.METRIC_L2, use_cuvs=False
+        )
+        Dnan, Inan = faiss.knn_gpu(
+            res, xq, xb, k, metric=faiss.METRIC_NaNEuclidean, use_cuvs=False
+        )
+        np.testing.assert_array_equal(Inan, Il2)
+        np.testing.assert_allclose(Dnan, Dl2, rtol=1e-5, atol=1e-5)
+
+    def test_nan_euclidean_float16(self):
+        rs = np.random.RandomState(202)
+        d, nb, nq = 33, 67, 16
+        xb = rs.randn(nb, d).astype(np.float32)
+        xq = rs.randn(nq, d).astype(np.float32)
+        xb[rs.rand(nb, d) < 0.3] = np.nan
+        xq[rs.rand(nq, d) < 0.3] = np.nan
+        xb[0, :] = np.nan
+        xq[0, :] = np.nan
+        self._check_nan_euclidean_knn(xq, xb, k=5, use_f16=True)
+
     def test_L1(self):
         self.do_test(faiss.METRIC_L1)
 
@@ -532,6 +625,47 @@ class TestAllPairwiseDistance(unittest.TestCase):
 
         print("Gower max diff:", np.abs(ref_d - out_d).max())
         np.testing.assert_allclose(ref_d, out_d, atol=1e-5)
+
+    def test_nan_euclidean_pairwise(self):
+        res = faiss.StandardGpuResources()
+        n = np.nan
+        xb_small = np.array(
+            [[n, 4.0, n], [1.0, 0.0, 1.0], [3.0, 8.0, 2.0]], dtype=np.float32
+        )
+        xq_small = np.array(
+            [[3.0, n, 2.0], [n, n, n], [n, 3.0, n]], dtype=np.float32
+        )
+        ref_small = faiss.pairwise_distances(
+            xq_small, xb_small, metric=faiss.METRIC_NaNEuclidean
+        )
+        gpu_small = faiss.pairwise_distance_gpu(
+            res, xq_small, xb_small, metric=faiss.METRIC_NaNEuclidean
+        )
+        np.testing.assert_array_equal(np.isnan(gpu_small), np.isnan(ref_small))
+        valid = ~np.isnan(ref_small)
+        np.testing.assert_allclose(
+            gpu_small[valid], ref_small[valid], rtol=1e-5, atol=1e-6
+        )
+
+        rs = np.random.RandomState(101)
+        d, nb, nq = 33, 67, 35
+        xb = rs.randn(nb, d).astype(np.float32)
+        xq = rs.randn(nq, d).astype(np.float32)
+        xb[rs.rand(nb, d) < 0.3] = np.nan
+        xq[rs.rand(nq, d) < 0.3] = np.nan
+        xb[0, :] = np.nan
+        xq[0, :] = np.nan
+        ref = faiss.pairwise_distances(
+            xq, xb, metric=faiss.METRIC_NaNEuclidean
+        )
+        gpu = faiss.pairwise_distance_gpu(
+            res, xq, xb, metric=faiss.METRIC_NaNEuclidean
+        )
+        np.testing.assert_array_equal(np.isnan(gpu), np.isnan(ref))
+        valid = ~np.isnan(ref)
+        np.testing.assert_allclose(
+            gpu[valid], ref[valid], rtol=1e-5, atol=1e-6
+        )
 
 
 def eval_codec(q, xb):

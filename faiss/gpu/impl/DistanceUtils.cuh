@@ -337,6 +337,47 @@ struct GowerDistance {
     int valid_dims;
 };
 
+struct NaNEuclideanDistance {
+    __host__ __device__ NaNEuclideanDistance()
+            : dims(0), dist(0), valid_dims(0) {}
+
+    __host__ __device__ NaNEuclideanDistance(int d)
+            : dims(d), dist(0), valid_dims(0) {}
+
+    static constexpr bool kDirection = false; // minimize
+    static constexpr float kIdentityData = 0;
+    static constexpr float kMaxDistance = std::numeric_limits<float>::max();
+
+    __host__ __device__ void handle(float a, float b) {
+        if (a != a || b != b) { // NaN check (NaN != NaN)
+            return;
+        }
+        float v = a - b;
+        dist += v * v;
+        valid_dims++;
+    }
+
+    __host__ __device__ float reduce() {
+        if (valid_dims == 0) {
+            return NAN;
+        }
+        return (float(dims) / float(valid_dims)) * dist;
+    }
+
+    __host__ __device__ void combine(const NaNEuclideanDistance& v) {
+        dist += v.dist;
+        valid_dims += v.valid_dims;
+    }
+
+    __host__ __device__ NaNEuclideanDistance zero() const {
+        return NaNEuclideanDistance(dims);
+    }
+
+    int dims;
+    float dist;
+    int valid_dims;
+};
+
 template <typename T, bool InnerContig>
 Tensor<T, 2, InnerContig> sliceCentroids(
         Tensor<T, 2, InnerContig>& centroids,
