@@ -371,13 +371,16 @@ void CuvsIVFPQ::search(
         const IDSelector* sel) {
     uint32_t numQueries = queries.getSize(0);
     uint32_t cols = queries.getSize(1);
-    idx_t k_ = std::min(static_cast<idx_t>(k), cuvs_index->size());
 
     // Device is already set in GpuIndex::search
     FAISS_ASSERT(cuvs_index);
     FAISS_ASSERT(numQueries > 0);
     FAISS_ASSERT(cols == dim_);
     FAISS_THROW_IF_NOT(nprobe > 0 && nprobe <= numLists_);
+
+    // cuVS cannot return more results than the nprobe largest lists hold
+    idx_t k_ = std::min(
+            static_cast<idx_t>(k), cuvs_index->accum_sorted_sizes()(nprobe));
 
     const raft::device_resources& raft_handle =
             resources_->getRaftHandleCurrentDevice();
@@ -455,6 +458,8 @@ void CuvsIVFPQ::search(
                     return max_val;
                 return out_dists[i];
             });
+
+    padCuvsResults(resources_, metric_, k_, outDistances, outIndices);
     raft_handle.sync_stream();
 }
 

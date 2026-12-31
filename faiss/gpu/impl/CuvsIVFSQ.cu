@@ -262,6 +262,8 @@ void CuvsIVFSQ::search(
                 }
                 return out_dists[i];
             });
+
+    padCuvsResults(resources_, metric_, k_, outDistances, outIndices);
     raft_handle.sync_stream();
 }
 

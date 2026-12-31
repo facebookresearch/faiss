@@ -82,6 +82,19 @@ void sanitizeCuvsIndices(
         size_t count,
         idx_t n);
 
+/// Finish a search that asked cuVS for kFound <= k results per query, stored as
+/// a contiguous (n, kFound) matrix at the start of the (n, k) outputs. Slots
+/// without a result get label -1 and the worst score of the metric, as in the
+/// other indexes. cuVS marks them with an infinite score or an idx_t max label;
+/// with an infinite score, the label can be any row, even a filtered out one.
+/// Queries with NaN are up to the caller.
+void padCuvsResults(
+        GpuResources* res,
+        MetricType metric,
+        idx_t kFound,
+        Tensor<float, 2, true>& outDistances,
+        Tensor<idx_t, 2, true>& outIndices);
+
 } // namespace gpu
 } // namespace faiss
 #pragma GCC visibility pop

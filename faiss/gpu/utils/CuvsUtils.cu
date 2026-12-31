@@ -30,10 +30,13 @@
 #include <raft/matrix/gather.cuh>
 
 #include <thrust/copy.h>
+#include <thrust/for_each.h>
 #include <thrust/gather.h>
 #include <thrust/iterator/counting_iterator.h>
 #include <thrust/reduce.h>
 #include <thrust/transform.h>
+
+#include <limits>
 
 namespace faiss {
 namespace gpu {
@@ -131,6 +134,50 @@ void sanitizeCuvsIndices(
             [n] __device__(uint32_t idx) -> idx_t {
                 return idx < static_cast<uint32_t>(n) ? static_cast<idx_t>(idx)
                                                       : idx_t{-1};
+            });
+}
+
+void padCuvsResults(
+        GpuResources* res,
+        MetricType metric,
+        idx_t kFound,
+        Tensor<float, 2, true>& outDistances,
+        Tensor<idx_t, 2, true>& outIndices) {
+    raft::device_resources& raft_handle = res->getRaftHandleCurrentDevice();
+    auto policy = raft_handle.get_thrust_policy();
+    idx_t n = outIndices.getSize(0);
+    idx_t k = outIndices.getSize(1);
+    float* distances = outDistances.data();
+    idx_t* indices = outIndices.data();
+
+    // Rows move when kFound < k, so read them from a copy
+    idx_t numCopied = kFound < k ? n * kFound : 0;
+    auto distancesCopy =
+            raft::make_device_vector<float, idx_t>(raft_handle, numCopied);
+    auto indicesCopy =
+            raft::make_device_vector<idx_t, idx_t>(raft_handle, numCopied);
+    thrust::copy_n(policy, distances, numCopied, distancesCopy.data_handle());
+    thrust::copy_n(policy, indices, numCopied, indicesCopy.data_handle());
+    const float* inDistances =
+            kFound < k ? distancesCopy.data_handle() : distances;
+    const idx_t* inIndices = kFound < k ? indicesCopy.data_handle() : indices;
+
+    float worst = is_similarity_metric(metric)
+            ? std::numeric_limits<float>::lowest()
+            : std::numeric_limits<float>::max();
+    idx_t noLabel = std::numeric_limits<idx_t>::max();
+
+    thrust::for_each_n(
+            policy,
+            thrust::make_counting_iterator<idx_t>(0),
+            n * k,
+            [=] __device__(idx_t i) {
+                idx_t col = i % k;
+                idx_t j = i / k * kFound + col;
+                bool found = col < kFound && inIndices[j] != noLabel &&
+                        isfinite(inDistances[j]);
+                distances[i] = found ? inDistances[j] : worst;
+                indices[i] = found ? inIndices[j] : idx_t(-1);
             });
 }
 
