@@ -73,7 +73,7 @@ $ conda install -c pytorch/label/nightly -c conda-forge faiss-cpu
 $ conda install -c pytorch/label/nightly -c nvidia -c conda-forge faiss-gpu
 
 # GPU(+CPU) version with NVIDIA cuVS (package built with CUDA 13.2)
-$ conda install -c pytorch -c rapidsai -c conda-forge -c nvidia pytorch/label/nightly::faiss-gpu-cuvs 'cuda-version=13.2'
+$ conda install -c pytorch -c rapidsai -c rapidsai-nightly -c conda-forge -c nvidia pytorch/label/nightly::faiss-gpu-cuvs 'cuda-version=13.2'
 
 # GPU(+CPU) version using AMD ROCm not yet available
 ```
@@ -118,7 +118,7 @@ The optional requirements are:
 - for AMD GPUs:
   - AMD ROCm (CI uses ROCm 10.1),
 - for using NVIDIA cuVS implementations:
-  - libcuvs=26.10
+  - libcuvs=27.02
 - for using Intel(R) SVS implementations:
   - libsvs-runtime (CI uses 0.5.1),
 - for `IndexIVFRaBitQSSD` (`FAISS_ENABLE_DISK_IVF`):
@@ -153,11 +153,11 @@ toolkit:
 conda install -c rapidsai -c conda-forge -c nvidia \
   cuda-nvcc=13.2 cuda-nvtx=13.2 cuda-cupti=13.2 cuda-cudart-dev=13.2 \
   libcublas-dev libcusolver-dev libcusparse-dev \
-  libcuvs=26.10 'cuda-version>=13.2,<14' 'libnvjitlink>=13.3,<14'
+  libcuvs=27.02 'cuda-version>=13.2,<14' 'libnvjitlink>=13.5,<14'
 ```
-libcuvs 26.10 needs libnvJitLink 13.3 or later, which the CUDA 13.2 packages do
+libcuvs 27.02 needs libnvJitLink 13.5 or later, which the CUDA 13.2 packages do
 not install, so it is listed explicitly.
-For more ways to install cuVS 26.10, refer to the [RAPIDS Installation Guide](https://docs.rapids.ai/install).
+For more ways to install cuVS 27.02, refer to the [RAPIDS Installation Guide](https://docs.rapids.ai/install).
 
 ### Building with Intel(R) SVS
 

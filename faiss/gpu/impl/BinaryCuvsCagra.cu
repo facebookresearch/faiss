@@ -135,15 +135,14 @@ void BinaryCuvsCagra::train(const Dataset& dataset) {
                 raft_handle,
                 cuvs::neighbors::cagra::build(
                         raft_handle, index_params_, datasetView),
-                cuvs::neighbors::
-                        device_padded_dataset_view<uint8_t, int64_t>{});
+                // Zero-row dataset, which updateDataset replaces.
+                CuvsIndex(raft_handle).dataset());
     };
     if (dataset.isCagraCompatible()) {
-        auto physical = raft::make_device_matrix_view<const uint8_t, int64_t>(
-                data, n, dataset.getRowStride());
-        auto view =
-                cuvs::neighbors::device_padded_dataset_view<uint8_t, int64_t>(
-                        physical, dataset.getDim());
+        auto view = cuvs::neighbors::make_device_padded_dataset_view(
+                raft_handle,
+                raft::make_device_strided_matrix_view<const uint8_t, int64_t>(
+                        data, n, dataset.getDim(), dataset.getRowStride()));
         cuvs_index = std::make_shared<CuvsIndex>(cuvs::neighbors::cagra::build(
                 raft_handle, index_params_, view));
     } else if (
@@ -160,11 +159,12 @@ void BinaryCuvsCagra::train(const Dataset& dataset) {
                 cuvs::neighbors::make_host_standard_dataset_view(physical));
         raft_handle.sync_stream();
     } else if (dataset.isDevice()) {
+        // A standard view has no row gaps, so NN-descent reads them as
+        // trailing zero bytes.
         auto physical = raft::make_device_matrix_view<const uint8_t, int64_t>(
                 data, n, dataset.getRowStride());
         cuvs_index = buildGraph(
-                cuvs::neighbors::device_standard_dataset_view<uint8_t, int64_t>(
-                        physical, dataset.getDim()));
+                cuvs::neighbors::make_device_standard_dataset_view(physical));
     } else {
         auto physical = raft::make_host_matrix_view<const uint8_t, int64_t>(
                 data, n, dataset.getDim());
@@ -203,12 +203,13 @@ void BinaryCuvsCagra::updateDataset(const Dataset& dataset) {
                     dataset.getDim(),
                     dataset.getRowStride()));
 #else
-    auto physical = raft::make_device_matrix_view<const uint8_t, int64_t>(
-            static_cast<const uint8_t*>(dataset.getData()),
-            dataset.getNumRows(),
-            dataset.getRowStride());
-    auto view = cuvs::neighbors::device_padded_dataset_view<uint8_t, int64_t>(
-            physical, dataset.getDim());
+    auto view = cuvs::neighbors::make_device_padded_dataset_view(
+            raft_handle,
+            raft::make_device_strided_matrix_view<const uint8_t, int64_t>(
+                    static_cast<const uint8_t*>(dataset.getData()),
+                    dataset.getNumRows(),
+                    dataset.getDim(),
+                    dataset.getRowStride()));
     *cuvs_index = cuvs::neighbors::cagra::update_dataset(
             raft_handle, std::move(*cuvs_index), view);
 #endif

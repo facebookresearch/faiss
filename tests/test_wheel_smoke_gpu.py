@@ -291,7 +291,7 @@ class TestCuvsCagra(unittest.TestCase):
 # wheel does not ship that file, so nothing else ties the two together.
 # Compared via SpecifierSet, never by string prefix: PEP 440 strips a
 # leading zero, so a series pinned as `26.06` installs as `26.6.0`.
-_RAPIDS_SERIES = SpecifierSet("==26.10.*")
+_RAPIDS_SERIES = SpecifierSet("==27.02.*")
 
 # RAPIDS >=26.08 wraps RMM in a per-release inline namespace
 # (rmm::_RMM_26_8::), so a neighbouring series renames every rmm:: symbol

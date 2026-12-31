@@ -32,6 +32,9 @@
 #include <raft/core/device_mdspan.hpp>
 #include <raft/core/device_resources.hpp>
 #include <raft/core/resource/thrust_policy.hpp>
+#ifndef USE_AMD_ROCM
+#include <raft/util/cudart_utils.hpp>
+#endif
 #include <utility>
 
 #include <thrust/copy.h>
@@ -40,6 +43,19 @@
 
 namespace faiss {
 namespace gpu {
+
+#ifndef USE_AMD_ROCM
+namespace {
+
+// Zero-row dataset of a graph-only index, which updateDataset replaces.
+template <typename data_t>
+cuvs::neighbors::device_padded_dataset_view<data_t, int64_t> emptyDatasetView(
+        const raft::resources& handle) {
+    return CuvsCagraIndex<data_t>(handle).dataset();
+}
+
+} // namespace
+#endif
 
 template <typename data_t>
 CuvsCagra<data_t>::CuvsCagra(
@@ -176,7 +192,12 @@ void CuvsCagra<data_t>::train(const Dataset& dataset) {
                 graph_build_algo_ == faiss::cagra_build_algo::NN_DESCENT,
                 "BBQ datasets require NN-descent graph construction");
         namespace bbq = cuvs::preprocessing::quantize::bbq;
-        auto quantizerView = [&](const BBQQuantizer& quantizer) {
+        using BBQView =
+                cuvs::neighbors::device_bbq_dataset_view<data_t, int64_t>;
+        // cuVS reads each quantizer's centroid norm from device memory.
+        auto centroidNorms =
+                raft::make_device_vector<float, int64_t>(raft_handle, 2);
+        auto bbqView = [&](const BBQQuantizer& quantizer, int64_t slot) {
             FAISS_THROW_IF_NOT_MSG(
                     quantizer.metric == metric_,
                     "BBQ corrections must match the CAGRA metric");
@@ -186,7 +207,12 @@ void CuvsCagra<data_t>::train(const Dataset& dataset) {
                 return raft::make_device_vector_view<const float, int64_t>(
                         data, n);
             };
-            return bbq::quantizer_view<data_t, int64_t>(
+            raft::copy(
+                    centroidNorms.data_handle() + slot,
+                    &quantizer.centroidNormSquared,
+                    1,
+                    raft_handle.get_stream());
+            typename BBQView::data_view_type encoding{
                     raft::make_device_matrix_view<const uint8_t, int64_t>(
                             quantizer.codes,
                             n,
@@ -196,27 +222,43 @@ void CuvsCagra<data_t>::train(const Dataset& dataset) {
                     floats(quantizer.additionalCorrections),
                     raft::make_device_vector_view<const int32_t, int64_t>(
                             quantizer.quantizedComponentSums, n),
+                    floats(quantizer.dequantDelta),
+                    floats(quantizer.dequantSumDelta),
+                    floats(quantizer.rowNorm)};
+            bbq::quantizer_view<const data_t> manifest{
                     raft::make_device_vector_view<const data_t, int64_t>(
                             static_cast<const data_t*>(quantizer.centroid),
                             dim_),
-                    floats(quantizer.dequantDelta),
-                    floats(quantizer.dequantSumDelta),
-                    floats(quantizer.rowNorm),
+                    raft::make_device_scalar_view<const float, int64_t>(
+                            centroidNorms.data_handle() + slot),
                     layout,
-                    metricFaissToCuvs(quantizer.metric, false),
-                    quantizer.centroidNormSquared);
+                    metricFaissToCuvs(quantizer.metric, false)};
+            return BBQView{encoding, manifest};
         };
-        cuvs::neighbors::device_bbq_dataset_view<data_t, int64_t> view;
-        view.add_quantizer(quantizerView(*dataset.getBBQQuantizer(false)));
-        if (const auto* secondary = dataset.getBBQQuantizer(true)) {
-            view.add_quantizer(quantizerView(*secondary));
+        // cuVS reads the narrower code layout on the document side and the
+        // wider one on the query side. Dataset accepts the two quantizers in
+        // either order.
+        const auto* document = dataset.getBBQQuantizer(false);
+        const auto* query = dataset.getBBQQuantizer(true);
+        auto bitWidth = [](const BBQQuantizer* quantizer) {
+            return bbq::get_bit_width(
+                    static_cast<bbq::bbq_code_layout>(quantizer->codeLayout));
+        };
+        if (query && bitWidth(query) < bitWidth(document)) {
+            std::swap(document, query);
+        }
+        auto documentView = bbqView(*document, 0);
+        std::optional<BBQView> queryView;
+        if (query) {
+            queryView.emplace(bbqView(*query, 1));
         }
         // BBQ builds a graph but has no CAGRA search kernels. Keep the graph
         // in the same empty padded index used for other graph-only builds.
         cuvs_index = std::make_shared<CuvsIndex>(
                 raft_handle,
-                cuvs::neighbors::cagra::build(raft_handle, index_params_, view),
-                cuvs::neighbors::device_padded_dataset_view<data_t, int64_t>{});
+                cuvs::neighbors::cagra::build(
+                        raft_handle, index_params_, documentView, queryView),
+                emptyDatasetView<data_t>(raft_handle));
         dataset_.emplace(dataset.view());
         n_ = n;
         return;
@@ -239,37 +281,31 @@ void CuvsCagra<data_t>::train(const Dataset& dataset) {
         rowStride = dim_;
         deviceInput = false;
     }
-    if (deviceInput) {
-        auto physical = raft::make_device_matrix_view<const data_t, int64_t>(
-                data, n, rowStride);
-        if (dataset.isCagraCompatible()) {
-            auto view = cuvs::neighbors::
-                    device_padded_dataset_view<data_t, int64_t>(
-                            physical, dataset.getDim());
-            cuvs_index =
-                    std::make_shared<CuvsIndex>(cuvs::neighbors::cagra::build(
-                            raft_handle, index_params_, view));
-        } else {
-            auto view = cuvs::neighbors::
-                    device_standard_dataset_view<data_t, int64_t>(
-                            physical, dataset.getDim());
-            cuvs_index = std::make_shared<CuvsIndex>(
-                    raft_handle,
-                    cuvs::neighbors::cagra::build(
-                            raft_handle, index_params_, view),
-                    cuvs::neighbors::
-                            device_padded_dataset_view<data_t, int64_t>{});
-        }
-    } else {
-        auto physical = raft::make_host_matrix_view<const data_t, int64_t>(
-                data, n, rowStride);
-        auto view =
-                cuvs::neighbors::host_standard_dataset_view<data_t, int64_t>(
-                        physical, dataset.getDim());
+    if (deviceInput && dataset.isCagraCompatible()) {
+        auto view = cuvs::neighbors::make_device_padded_dataset_view(
+                raft_handle,
+                raft::make_device_strided_matrix_view<const data_t, int64_t>(
+                        data, n, dim_, rowStride));
+        cuvs_index = std::make_shared<CuvsIndex>(cuvs::neighbors::cagra::build(
+                raft_handle, index_params_, view));
+    } else if (deviceInput) {
+        // A standard view has no row gaps, so NN-descent reads them as
+        // trailing zero columns.
+        auto view = cuvs::neighbors::make_device_standard_dataset_view(
+                raft::make_device_matrix_view<const data_t, int64_t>(
+                        data, n, rowStride));
         cuvs_index = std::make_shared<CuvsIndex>(
                 raft_handle,
                 cuvs::neighbors::cagra::build(raft_handle, index_params_, view),
-                cuvs::neighbors::device_padded_dataset_view<data_t, int64_t>{});
+                emptyDatasetView<data_t>(raft_handle));
+    } else {
+        auto view = cuvs::neighbors::make_host_standard_dataset_view(
+                raft::make_host_matrix_view<const data_t, int64_t>(
+                        data, n, rowStride));
+        cuvs_index = std::make_shared<CuvsIndex>(
+                raft_handle,
+                cuvs::neighbors::cagra::build(raft_handle, index_params_, view),
+                emptyDatasetView<data_t>(raft_handle));
     }
     if (!packed.empty()) {
         raft_handle.sync_stream();
@@ -305,12 +341,13 @@ void CuvsCagra<data_t>::updateDataset(const Dataset& dataset) {
                     dataset.getDim(),
                     dataset.getRowStride()));
 #else
-    auto view = cuvs::neighbors::device_padded_dataset_view<data_t, int64_t>(
-            raft::make_device_matrix_view<const data_t, int64_t>(
+    auto view = cuvs::neighbors::make_device_padded_dataset_view(
+            raft_handle,
+            raft::make_device_strided_matrix_view<const data_t, int64_t>(
                     static_cast<const data_t*>(dataset.getData()),
                     dataset.getNumRows(),
-                    dataset.getRowStride()),
-            dataset.getDim());
+                    dataset.getDim(),
+                    dataset.getRowStride()));
     *cuvs_index = cuvs::neighbors::cagra::update_dataset(
             raft_handle, std::move(*cuvs_index), view);
 #endif

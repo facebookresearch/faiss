@@ -23,6 +23,7 @@
 
 #include <cuda_fp16.h>
 #ifndef USE_AMD_ROCM
+#include <cuvs/core/dataset/bbq.hpp>
 #include <cuvs/preprocessing/quantize/bbq.hpp>
 #endif
 #include <faiss/IndexFlat.h>
@@ -1704,17 +1705,31 @@ auto makeBBQQuantizer(
     namespace bbq = cuvs::preprocessing::quantize::bbq;
     constexpr int dim = 64;
     const auto nativeLayout = static_cast<bbq::bbq_code_layout>(layout);
-    bbq::quantizer<T, int64_t> owner(
-            handle,
-            kRows,
-            dim,
-            nativeLayout,
-            metric == faiss::METRIC_L2
-                    ? cuvs::distance::DistanceType::L2Expanded
-                    : cuvs::distance::DistanceType::InnerProduct);
     const int bits = bbq::get_bit_width(nativeLayout);
     const int maximum = (1 << bits) - 1;
-    const int bytes = owner.encoded_row_length();
+    const int bytes = bbq::get_encoded_row_length(dim, nativeLayout);
+    using Owner = cuvs::device_bbq_dataset<T, int64_t>;
+    auto perRow = [&] {
+        return raft::make_device_vector<float, int64_t>(handle, kRows);
+    };
+    Owner owner(
+            typename Owner::data_type{
+                    raft::make_device_matrix<uint8_t, int64_t>(
+                            handle, kRows, bytes),
+                    perRow(),
+                    perRow(),
+                    perRow(),
+                    raft::make_device_vector<int32_t, int64_t>(handle, kRows),
+                    perRow(),
+                    perRow(),
+                    perRow()},
+            bbq::quantizer<T>(
+                    handle,
+                    dim,
+                    nativeLayout,
+                    metric == faiss::METRIC_L2
+                            ? cuvs::distance::DistanceType::L2Expanded
+                            : cuvs::distance::DistanceType::InnerProduct));
     std::vector<uint8_t> codes(kRows * bytes, 0);
     std::vector<float> zeros(kRows, 0), ones(kRows, 1), norms(kRows, 0);
     std::vector<float> deltas(kRows, 1.0f / maximum);
@@ -1748,35 +1763,41 @@ auto makeBBQQuantizer(
                         cudaMemcpyHostToDevice),
                 cudaSuccess);
     };
-    upload(owner.codes, codes);
-    upload(owner.lower_intervals, zeros);
-    upload(owner.upper_intervals, ones);
-    upload(owner.additional_corrections,
+    auto encoding = owner.data_view();
+    upload(encoding.codes, codes);
+    upload(encoding.lower_intervals, zeros);
+    upload(encoding.upper_intervals, ones);
+    upload(encoding.additional_corrections,
            metric == faiss::METRIC_L2 ? norms : zeros);
-    upload(owner.quantized_component_sums, sums);
-    upload(owner.centroid, centroid);
-    upload(owner.dequant_delta, deltas);
-    upload(owner.dequant_sum_delta, norms);
-    upload(owner.row_norm, norms);
+    upload(encoding.quantized_component_sums, sums);
+    auto quantizer = owner.manifest_view();
+    upload(quantizer.centroid, centroid);
+    upload(encoding.dequant_delta, deltas);
+    upload(encoding.dequant_sum_delta, norms);
+    upload(encoding.row_norm, norms);
     return owner;
 }
 
 template <typename T>
 faiss::gpu::BBQQuantizer describeBBQ(
-        const cuvs::preprocessing::quantize::bbq::quantizer<T, int64_t>& owner,
+        const cuvs::device_bbq_dataset<T, int64_t>& owner,
         faiss::MetricType metric) {
+    const auto encoding = owner.data_const_view();
+    const auto quantizer = owner.const_manifest_view();
     faiss::gpu::BBQQuantizer result;
-    result.codes = owner.codes.data_handle();
-    result.lowerIntervals = owner.lower_intervals.data_handle();
-    result.upperIntervals = owner.upper_intervals.data_handle();
-    result.additionalCorrections = owner.additional_corrections.data_handle();
+    result.codes = encoding.codes.data_handle();
+    result.lowerIntervals = encoding.lower_intervals.data_handle();
+    result.upperIntervals = encoding.upper_intervals.data_handle();
+    result.additionalCorrections =
+            encoding.additional_corrections.data_handle();
     result.quantizedComponentSums =
-            owner.quantized_component_sums.data_handle();
-    result.centroid = owner.centroid.data_handle();
-    result.dequantDelta = owner.dequant_delta.data_handle();
-    result.dequantSumDelta = owner.dequant_sum_delta.data_handle();
-    result.rowNorm = owner.row_norm.data_handle();
-    result.codeLayout = static_cast<faiss::gpu::BBQCodeLayout>(owner.layout);
+            encoding.quantized_component_sums.data_handle();
+    result.centroid = quantizer.centroid.data_handle();
+    result.dequantDelta = encoding.dequant_delta.data_handle();
+    result.dequantSumDelta = encoding.dequant_sum_delta.data_handle();
+    result.rowNorm = encoding.row_norm.data_handle();
+    result.codeLayout =
+            static_cast<faiss::gpu::BBQCodeLayout>(quantizer.layout);
     result.metric = metric;
     return result;
 }

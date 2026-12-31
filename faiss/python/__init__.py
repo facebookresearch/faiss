@@ -121,8 +121,8 @@ def _preload_gpu_libs():
         raise RuntimeError(
             "faiss-gpu-cuvs installed but the cuVS runtime wheels are "
             "missing — "
-            "pip install 'libcuvs-cu13==26.10.*' "
-            "'libraft-cu13==26.10.*' 'librmm-cu13==26.10.*' "
+            "pip install 'libcuvs-cu13==27.02.*' "
+            "'libraft-cu13==27.02.*' 'librmm-cu13==27.02.*' "
             "--extra-index-url https://pypi.nvidia.com"
         ) from e
 
