@@ -151,6 +151,19 @@ class TestRaBitQFastScan(unittest.TestCase):
 
                 np.testing.assert_(abs(err_fs - err_base) < 0.01)
 
+    def test_ivf_sa_decode_parallel(self):
+        # The parallel decoder is used for batches larger than 1000 codes.
+        ds = datasets.SyntheticDataset(64, 1000, 4096, 0)
+        index = self._create_index(ds.d, faiss.METRIC_L2, use_ivf=True)
+        index.train(ds.get_train())
+        codes = index.sa_encode(ds.get_database())
+
+        self.addCleanup(faiss.omp_set_num_threads, faiss.omp_get_max_threads())
+        faiss.omp_set_num_threads(1)
+        expected = index.sa_decode(codes)
+        faiss.omp_set_num_threads(4)
+        np.testing.assert_array_equal(index.sa_decode(codes), expected)
+
     def test_serialization(self):
         for use_ivf in [False, True]:
             for nb_bits in [1, 2, 4]:

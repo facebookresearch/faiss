@@ -814,37 +814,37 @@ void IndexIVFRaBitQFastScan::sa_decode(idx_t n, const uint8_t* bytes, float* x)
 
     size_t coarse_size = coarse_code_size();
     size_t total_code_size = code_size + coarse_size;
-    std::vector<float> centroid(d);
-    std::vector<float> residual(d);
     const size_t bit_pattern_size = (d + 7) / 8;
 
-#pragma omp parallel for if (n > 1000)
-    for (idx_t i = 0; i < n; i++) {
-        const uint8_t* code_i = bytes + i * total_code_size;
-        float* x_i = x + i * d;
+#pragma omp parallel if (n > 1000)
+    {
+        std::vector<float> centroid(d);
 
-        idx_t list_no = decode_listno(code_i);
+#pragma omp for
+        for (idx_t i = 0; i < n; i++) {
+            const uint8_t* code_i = bytes + i * total_code_size;
+            float* x_i = x + i * d;
 
-        if (list_no >= 0 && list_no < static_cast<idx_t>(nlist)) {
-            quantizer->reconstruct(list_no, centroid.data());
+            idx_t list_no = decode_listno(code_i);
 
-            const uint8_t* fastscan_code = code_i + coarse_size;
+            if (list_no >= 0 && list_no < static_cast<idx_t>(nlist)) {
+                quantizer->reconstruct(list_no, centroid.data());
 
-            const uint8_t* factors_ptr = fastscan_code + bit_pattern_size;
-            const auto& base_factors =
-                    *reinterpret_cast<const SignBitFactors*>(factors_ptr);
+                const uint8_t* fastscan_code = code_i + coarse_size;
 
-            decode_fastscan_to_residual(
-                    d,
-                    fastscan_code,
-                    residual.data(),
-                    base_factors.dp_multiplier);
+                const uint8_t* factors_ptr = fastscan_code + bit_pattern_size;
+                const auto& base_factors =
+                        *reinterpret_cast<const SignBitFactors*>(factors_ptr);
 
-            for (size_t j = 0; j < static_cast<size_t>(d); j++) {
-                x_i[j] = centroid[j] + residual[j];
+                decode_fastscan_to_residual(
+                        d, fastscan_code, x_i, base_factors.dp_multiplier);
+
+                for (size_t j = 0; j < static_cast<size_t>(d); j++) {
+                    x_i[j] += centroid[j];
+                }
+            } else {
+                memset(x_i, 0, sizeof(float) * d);
             }
-        } else {
-            memset(x_i, 0, sizeof(float) * d);
         }
     }
 }
