@@ -562,6 +562,23 @@ class TestRangeSearchMaxResults(unittest.TestCase):
     def test_IP(self):
         self.do_test(faiss.METRIC_INNER_PRODUCT)
 
+    def test_hamming_distance_overflow(self):
+        # 256 overflows a byte in the NEON reduction, 32768 overflows int16.
+        for bits in (256, 32768):
+            with self.subTest(bits=bits):
+                index = faiss.IndexBinaryFlat(bits)
+                query = np.zeros((1, index.code_size), dtype="uint8")
+                index.add(np.vstack([query, ~query]))
+
+                # Clipping must keep the exact match, not its complement.
+                radius, lims, distances, ids = range_search_max_results(
+                    index, [query], bits + 1, min_results=1, clip_to_min=True
+                )
+                self.assertEqual(radius, bits)
+                np.testing.assert_array_equal(lims, [0, 1])
+                np.testing.assert_array_equal(distances, [0])
+                np.testing.assert_array_equal(ids, [0])
+
     def test_binary(self):
         ds = datasets.SyntheticDataset(64, 1000, 1000, 200)
         tobinary = faiss.index_factory(ds.d, "LSHrt")
