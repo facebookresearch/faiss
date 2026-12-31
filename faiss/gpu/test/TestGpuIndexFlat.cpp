@@ -277,25 +277,26 @@ TEST(TestGpuIndexFlat, QueryEmpty) {
     config.useFloat16 = false;
     config.use_cuvs = false;
     int dim = 128;
-    faiss::gpu::GpuIndexFlatL2 gpuIndex(&res, dim, config);
-
-    // Querying an empty index should not blow up, and just return
-    // (FLT_MAX, -1)
     int numQuery = 10;
     int k = 50;
     std::vector<float> queries(numQuery * dim, 1.0f);
 
-    std::vector<float> dist(numQuery * k, 0);
-    std::vector<faiss::idx_t> ind(numQuery * k);
+    for (auto metric :
+         {faiss::METRIC_L2,
+          faiss::METRIC_INNER_PRODUCT,
+          faiss::METRIC_L1,
+          faiss::METRIC_Jaccard}) {
+        SCOPED_TRACE(metric);
+        faiss::gpu::GpuIndexFlat gpuIndex(&res, dim, metric, config);
+        std::vector<float> dist(numQuery * k);
+        std::vector<faiss::idx_t> ind(numQuery * k);
+        gpuIndex.search(numQuery, queries.data(), k, dist.data(), ind.data());
 
-    gpuIndex.search(numQuery, queries.data(), k, dist.data(), ind.data());
-
-    for (auto d : dist) {
-        EXPECT_EQ(d, std::numeric_limits<float>::max());
-    }
-
-    for (auto i : ind) {
-        EXPECT_EQ(i, -1);
+        const float worst = faiss::is_similarity_metric(metric)
+                ? std::numeric_limits<float>::lowest()
+                : std::numeric_limits<float>::max();
+        EXPECT_EQ(dist, std::vector<float>(numQuery * k, worst));
+        EXPECT_EQ(ind, std::vector<faiss::idx_t>(numQuery * k, -1));
     }
 }
 
