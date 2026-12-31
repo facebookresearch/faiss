@@ -57,7 +57,7 @@ jobs:
               - '**/CMakeLists.txt'
               - 'conda/faiss-gpu/**'
               - 'conda/faiss-gpu-cuvs/**'
-              - '.github/actions/build_cmake/action.yml'
+              - '.github/actions/build_cmake/**'
               - '.github/actions/build_conda/action.yml'
               - '.github/workflows/build-pull-request.yml'
             # The CPU-variant matrix (AVX/SVE/DD/SVS/conda/etc.) is pointless on
@@ -412,7 +412,8 @@ jobs:
         run: |
           $env:PATH = "$env:CONDA_PREFIX\Library\bin;$env:PATH"
           $tests = (Get-ChildItem tests/test_*.py).FullName
-          & (Join-Path $env:CONDA_PREFIX "python.exe") -m pytest $tests
+          & (Join-Path $env:CONDA_PREFIX "python.exe") .github/actions/build_cmake/run_pytest.py $tests
+          exit $LASTEXITCODE
   windows-x86_64-conda:
     name: Windows x86_64 (conda)
     needs: [linux-x86_64-cmake, changes]
