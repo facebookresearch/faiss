@@ -51,6 +51,8 @@ SVS_LVQ8x0: int
 SVS_LeanVec4x4: int
 SVS_LeanVec4x8: int
 SVS_LeanVec8x8: int
+SVS_LeanVecLVQ4PrimaryOnly: int
+SVS_LeanVecLVQ8PrimaryOnly: int
 SVS_count: int
 
 # I/O flag constants for reading/writing indexes

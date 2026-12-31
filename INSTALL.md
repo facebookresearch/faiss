@@ -120,7 +120,7 @@ The optional requirements are:
 - for using NVIDIA cuVS implementations:
   - libcuvs=26.10
 - for using Intel(R) SVS implementations:
-  - libsvs-runtime (CI uses 0.5.1),
+  - libsvs-runtime (CI uses 0.6.0),
 - for `IndexIVFRaBitQSSD` (`FAISS_ENABLE_DISK_IVF`):
   - libaio,
 - for the python bindings:
@@ -167,7 +167,7 @@ CMake does not fetch SVS: when `FAISS_ENABLE_SVS` is set to `ON`, it looks for a
 installed SVS runtime library (`find_package(svs_runtime)`). It can be installed
 via conda:
 ```
-conda install -c conda-forge libsvs-runtime=0.5.1
+conda install -c conda-forge libsvs-runtime=0.6.0
 ```
 
 ### Building with Metal (macOS on Apple Silicon)
