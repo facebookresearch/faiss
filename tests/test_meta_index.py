@@ -234,3 +234,58 @@ class Shards(unittest.TestCase):
 
         D2, I2 = sharded_index.search(ds.get_queries(), 10)
         self.assertFalse(np.all(I2 == Inew))
+
+
+class SplitVectors(unittest.TestCase):
+
+    def make_split_index(self, metric, xa, xb):
+        """IndexSplitVectors over two IndexFlat sub-indexes, and the
+        Cartesian product of their vectors"""
+        index = faiss.IndexSplitVectors(xa.shape[1] + xb.shape[1])
+        # keep the sub-indexes alive, IndexSplitVectors does not own them
+        index.referenced_objects = []
+        for x in xa, xb:
+            sub_index = faiss.IndexFlat(x.shape[1], metric)
+            sub_index.add(x)
+            index.add_sub_index(sub_index)
+            index.referenced_objects.append(sub_index)
+        # id a + b * len(xa) matches the IndexSplitVectors label encoding
+        product = np.array(
+            [np.hstack((va, vb)) for vb in xb for va in xa], dtype="float32"
+        )
+        return index, product
+
+    def test_split_vectors_metrics(self):
+        rs = np.random.RandomState(123)
+        xa = rs.rand(5, 4).astype("float32")
+        xb = rs.rand(5, 3).astype("float32")
+        xq = rs.rand(20, 7).astype("float32")
+        for metric in faiss.METRIC_L2, faiss.METRIC_L1, faiss.METRIC_Linf:
+            index, product = self.make_split_index(metric, xa, xb)
+            ref = faiss.IndexFlat(index.d, metric)
+            ref.add(product)
+            D, I = index.search(xq, 1)
+            Dref, Iref = ref.search(xq, 1)
+            np.testing.assert_allclose(D, Dref, rtol=1e-5, err_msg=metric)
+            if metric == faiss.METRIC_Linf:
+                # Linf has many ties, so check the distance to the returned
+                # vector rather than the id
+                Dfound = np.abs(product[I[:, 0]] - xq).max(axis=1)
+                np.testing.assert_allclose(D[:, 0], Dfound, rtol=1e-5)
+            else:
+                np.testing.assert_array_equal(I, Iref, err_msg=metric)
+
+    def test_split_vectors_unsupported_metrics(self):
+        rs = np.random.RandomState(123)
+        xa = rs.rand(5, 4).astype("float32")
+        xb = rs.rand(5, 3).astype("float32")
+        xq = rs.rand(2, 7).astype("float32")
+        for metric in (
+            faiss.METRIC_Jaccard,
+            faiss.METRIC_BrayCurtis,
+            faiss.METRIC_NaNEuclidean,
+            faiss.METRIC_GOWER,
+        ):
+            index, _ = self.make_split_index(metric, xa, xb)
+            with self.assertRaises(RuntimeError):
+                index.search(xq, 1)
