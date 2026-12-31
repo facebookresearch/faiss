@@ -122,7 +122,9 @@ The fine search accumulates the represented operands in FP32: on CUDA in
 16-wide contraction steps in order (the order of a BMM over list widths padded
 to multiples of 16), on CPU as FP32 products of the decoded operands. Query norms are omitted from returned scores, so
 owners searching the same row can compare scores. Candidate and routing norms
-use the representation of their matching dot operands.
+use the representation of their matching dot operands. With `implem >= 4`,
+CUDA `add` writes reduced candidates and their norms in one Triton pass; the
+FP32 squares are exact, and only their summation order differs from Torch.
 
 Bit-equal scores retain the lowest row ID. Non-finite scores, which only
 overflowing or NaN inputs produce, count as missing. Limited probing and reduced operands remain approximate.

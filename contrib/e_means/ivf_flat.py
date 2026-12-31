@@ -303,12 +303,18 @@ class IndexIVFFlat:
             self.vectors_norms = torch.empty(
                 n, device=x.device, dtype=torch.float32
             )
-            rows = max(1, (32 << 20) // max(1, d * x.element_size()))
-            for begin in range(0, n, rows):
-                end = min(begin + rows, n)
-                block = x[order[begin:end]].to(dt)
-                self.vectors_lowp[begin:end].copy_(block)
-                self.vectors_norms[begin:end] = self._sq_norms(block, "fine")
+            fused = False
+            if x.is_cuda:
+                from .ivf_kernels import gather_lowp
+
+                fused = gather_lowp(x, order, self.vectors_lowp, self.vectors_norms)
+            if not fused:
+                rows = max(1, (32 << 20) // max(1, d * x.element_size()))
+                for begin in range(0, n, rows):
+                    end = min(begin + rows, n)
+                    block = x[order[begin:end]].to(dt)
+                    self.vectors_lowp[begin:end].copy_(block)
+                    self.vectors_norms[begin:end] = self._sq_norms(block, "fine")
         else:
             self.vectors = x[order]
             self.vectors_norms = self._sq_norms(self.vectors, "fine")
