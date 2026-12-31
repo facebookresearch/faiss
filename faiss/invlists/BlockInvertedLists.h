@@ -68,7 +68,8 @@ struct BlockInvertedLists : InvertedLists {
             const idx_t* ids,
             const uint8_t* code) override;
 
-    // also pads new data with 0s
+    // also pads new data with 0s, and slots freed in the last block if there is
+    // a packer
     void resize(size_t list_no, size_t new_size) override;
 
     ~BlockInvertedLists() override;

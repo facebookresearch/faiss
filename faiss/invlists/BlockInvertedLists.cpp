@@ -8,6 +8,7 @@
 #include <faiss/index_io.h>
 #include <faiss/invlists/BlockInvertedLists.h>
 
+#include <algorithm>
 #include <memory>
 
 #include <faiss/impl/CodePacker.h>
@@ -118,6 +119,7 @@ const idx_t* BlockInvertedLists::get_ids(size_t list_no) const {
 }
 
 void BlockInvertedLists::resize(size_t list_no, size_t new_size) {
+    size_t prev_size = ids[list_no].size();
     ids[list_no].resize(new_size);
     size_t prev_nbytes = codes[list_no].size();
     size_t n_block = (new_size + n_per_block - 1) / n_per_block;
@@ -128,6 +130,16 @@ void BlockInvertedLists::resize(size_t list_no, size_t new_size) {
         memset(codes[list_no].data() + prev_nbytes,
                0,
                new_nbytes - prev_nbytes);
+    }
+    size_t end = std::min(prev_size, n_block * n_per_block);
+    if (packer && new_size < end) {
+        // A later add ORs new codes into the slots freed in the last block.
+        std::vector<uint8_t> zero_code(packer->code_size, 0);
+        uint8_t* last_block =
+                codes[list_no].data() + (n_block - 1) * block_size;
+        for (size_t i = new_size; i < end; i++) {
+            packer->pack_1(zero_code.data(), i % n_per_block, last_block);
+        }
     }
 }
 

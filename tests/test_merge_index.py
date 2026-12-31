@@ -212,6 +212,46 @@ class TestRemoveFastScan(unittest.TestCase):
             faiss.DirectMap.Hashtable,
         )
 
+    def do_remove_then_add(self, factory_key):
+        ds = SyntheticDataset(40, 1000, 160, 4)
+        xb, xq = ds.get_database(), ds.get_queries()
+        index = faiss.index_factory(ds.d, factory_key)
+        index.train(ds.get_train())
+        # clone_index does not support IndexIVFSQFastScan.
+        trained = faiss.serialize_index(index)
+
+        # Append new IDs or remove the oldest to reach each list size.
+        start = end = 0
+        for size in (25, 17, 29, 73, 41, 64, 32, 45, 0, 19):
+            if start + size > end:
+                ids = np.arange(end, start + size)
+                index.add_with_ids(xb[ids], ids)
+                end = start + size
+            else:
+                ids = np.arange(start, end - size)
+                self.assertEqual(index.remove_ids(ids), len(ids))
+                start = end - size
+
+            self.assertEqual(index.ntotal, size)
+            if size == 0:
+                self.assertEqual(index.invlists.list_size(0), 0)
+                continue
+            ref = faiss.deserialize_index(trained)
+            ref.add_with_ids(xb[start:end], np.arange(start, end))
+            D, I = index.search(xq, size)
+            Dref, Iref = ref.search(xq, size)
+            np.testing.assert_array_equal(np.sort(I), np.sort(Iref))
+            np.testing.assert_array_equal(
+                np.take_along_axis(D, I.argsort(), axis=1),
+                np.take_along_axis(Dref, Iref.argsort(), axis=1),
+            )
+
+    def test_remove_then_add_IVFPQFastScan(self):
+        self.do_remove_then_add("IVF1,PQ5x4fs")
+
+    def test_remove_then_add_IVFSQFastScan(self):
+        self.do_remove_then_add("IVF1,SQ4fs")
+
 
 class TestBlockInvertedLists(unittest.TestCase):
 
