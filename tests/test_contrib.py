@@ -623,6 +623,14 @@ class TestClustering(unittest.TestCase):
             clustering.kmeans(10, data, 2, verbose=False)
         self.assertEqual(out.getvalue(), "")
 
+    def test_python_kmeans_verbose(self):
+        ds = datasets.SyntheticDataset(32, 1000, 0, 0)
+        data = clustering.DatasetAssign(ds.get_train())
+        out = StringIO()
+        with redirect_stdout(out):
+            clustering.kmeans(10, data, 2, verbose=True)
+        self.assertIn("preproc", out.getvalue())
+
     def test_2level(self):
         "verify that 2-level clustering is not too sub-optimal"
         ds = datasets.SyntheticDataset(32, 10000, 0, 0)
@@ -661,9 +669,22 @@ class TestClustering(unittest.TestCase):
         index = faiss.index_factory(ds.d, "IVF16,Flat")
         out = StringIO()
         with redirect_stdout(out):
-            clustering.train_ivf_index_with_2level(index, ds.get_train())
+            clustering.train_ivf_index_with_2level(
+                index, ds.get_train(), verbose=False
+            )
         self.assertTrue(index.is_trained)
         self.assertEqual(out.getvalue(), "")
+
+    def test_ivf_train_2level_verbose(self):
+        ds = datasets.SyntheticDataset(32, 2000, 0, 0)
+        index = faiss.index_factory(ds.d, "IVF16,Flat")
+        out = StringIO()
+        with redirect_stdout(out):
+            clustering.train_ivf_index_with_2level(
+                index, ds.get_train(), verbose=True
+            )
+        self.assertTrue(index.is_trained)
+        self.assertIn("REBALANCE", out.getvalue())
 
     def test_balanced_clustering(self):
         ds = datasets.SyntheticDataset(32, 10000, 10000, 0)
