@@ -42,7 +42,6 @@
 namespace faiss {
 
 using storage_idx_t = HNSW::storage_idx_t;
-using NodeDistFarther = HNSW::NodeDistFarther;
 
 HNSWStats hnsw_stats;
 
@@ -603,13 +602,48 @@ void IndexHNSW::reconstruct(idx_t key, float* recons) const {
  * This section of functions were used during the development of HNSW support.
  * They may be useful in the future but are dormant for now, and thus are not
  * unit tested at the moment.
- * shrink_level_0_neighbors
  * search_level_0
  * init_level_0_from_knngraph
  * init_level_0_from_entry_points
  * reorder_links
  * link_singletons
  **************************************************************/
+
+namespace {
+
+/// Prune the (distance, id) candidates of node i with the HNSW heuristic and
+/// store the survivors in its level-0 neighbor slots. `dis` returns the
+/// metric's native values, so the comparator must follow hnsw.is_similarity.
+void set_pruned_level_0_neighbors(
+        HNSW& hnsw,
+        DistanceComputer& dis,
+        idx_t i,
+        const std::vector<HNSW::Node>& candidates,
+        size_t max_size) {
+    auto prune = [&]<class C>() {
+        std::priority_queue<HNSW::NodeDistFartherT<C>> input;
+        for (const auto& [d, id] : candidates) {
+            input.emplace(d, id);
+        }
+        std::vector<HNSW::NodeDistFartherT<C>> output;
+        HNSW::shrink_neighbor_list<C>(dis, input, output, max_size);
+
+        size_t begin, end;
+        hnsw.neighbor_range(i, 0, &begin, &end);
+        for (size_t j = begin; j < end; j++) {
+            hnsw.neighbors[j] =
+                    j - begin < output.size() ? output[j - begin].id : -1;
+        }
+    };
+    if (hnsw.is_similarity) {
+        prune.template operator()<HNSW::C_similarity>();
+    } else {
+        prune.template operator()<HNSW::C_distance>();
+    }
+}
+
+} // namespace
+
 void IndexHNSW::shrink_level_0_neighbors(int new_size) {
 #pragma omp parallel
     {
@@ -621,29 +655,15 @@ void IndexHNSW::shrink_level_0_neighbors(int new_size) {
             size_t begin, end;
             hnsw.neighbor_range(i, 0, &begin, &end);
 
-            std::priority_queue<NodeDistFarther> initial_list;
-
+            std::vector<HNSW::Node> candidates;
             for (size_t j = begin; j < end; j++) {
                 int v1 = hnsw.neighbors[j];
                 if (v1 < 0) {
                     break;
                 }
-                initial_list.emplace(dis->symmetric_dis(i, v1), v1);
-
-                // initial_list.emplace(qdis(v1), v1);
+                candidates.emplace_back(dis->symmetric_dis(i, v1), v1);
             }
-
-            std::vector<NodeDistFarther> shrunk_list;
-            HNSW::shrink_neighbor_list(
-                    *dis, initial_list, shrunk_list, new_size);
-
-            for (size_t j = begin; j < end; j++) {
-                if (j - begin < shrunk_list.size()) {
-                    hnsw.neighbors[j] = shrunk_list[j - begin].id;
-                } else {
-                    hnsw.neighbors[j] = -1;
-                }
-            }
+            set_pruned_level_0_neighbors(hnsw, *dis, i, candidates, new_size);
         }
     }
 }
@@ -747,8 +767,7 @@ void IndexHNSW::init_level_0_from_knngraph(
         storage->reconstruct(i, vec.data());
         qdis->set_query(vec.data());
 
-        std::priority_queue<NodeDistFarther> initial_list;
-
+        std::vector<HNSW::Node> candidates;
         for (int j = 0; j < k; j++) {
             int v1 = static_cast<int>(I[i * k + j]);
             if (v1 == i) {
@@ -757,22 +776,9 @@ void IndexHNSW::init_level_0_from_knngraph(
             if (v1 < 0) {
                 break;
             }
-            initial_list.emplace(D[i * k + j], v1);
+            candidates.emplace_back(D[i * k + j], v1);
         }
-
-        std::vector<NodeDistFarther> shrunk_list;
-        HNSW::shrink_neighbor_list(*qdis, initial_list, shrunk_list, dest_size);
-
-        size_t begin, end;
-        hnsw.neighbor_range(i, 0, &begin, &end);
-
-        for (size_t j = begin; j < end; j++) {
-            if (j - begin < shrunk_list.size()) {
-                hnsw.neighbors[j] = shrunk_list[j - begin].id;
-            } else {
-                hnsw.neighbors[j] = -1;
-            }
-        }
+        set_pruned_level_0_neighbors(hnsw, *qdis, i, candidates, dest_size);
     }
 }
 
