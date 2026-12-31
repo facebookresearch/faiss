@@ -30,6 +30,8 @@ struct IDSelector;
 struct RangeSearchResult;
 struct RangeSearchPartialResult;
 struct SIMDResultHandlerToFloat;
+template <typename T, typename TI>
+struct ResultHandlerUnordered;
 
 /** Pack codes for consumption by the SIMD kernels.
  *  The unused bytes are set to 0.
@@ -391,6 +393,26 @@ std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_knn_scanner(
         size_t k,
         float* distances,
         int64_t* ids,
+        const IDSelector* sel,
+        const FastScanDistancePostProcessing* context,
+        bool multi_bit);
+
+/// Per-SIMD IVF RaBitQ factory for a scanner that passes the results of a
+/// single query on to a ResultHandler.
+template <SIMDLevel SL>
+std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_single_query_scanner_impl(
+        bool is_max,
+        const IndexIVFRaBitQFastScan* index,
+        ResultHandlerUnordered<float, int64_t>& result_handler,
+        const IDSelector* sel,
+        const FastScanDistancePostProcessing* context,
+        bool multi_bit);
+
+/// Runtime dispatch wrapper for rabitq_ivf_make_single_query_scanner_impl.
+std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_single_query_scanner(
+        bool is_max,
+        const IndexIVFRaBitQFastScan* index,
+        ResultHandlerUnordered<float, int64_t>& result_handler,
         const IDSelector* sel,
         const FastScanDistancePostProcessing* context,
         bool multi_bit);

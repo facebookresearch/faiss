@@ -87,4 +87,29 @@ std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_knn_scanner_impl<
     }
 }
 
+// IVF RaBitQ scanner factory for a single query and any ResultHandler
+template <>
+std::unique_ptr<FastScanCodeScanner> rabitq_ivf_make_single_query_scanner_impl<
+        THE_LEVEL_TO_DISPATCH>(
+        bool is_max,
+        const IndexIVFRaBitQFastScan* index,
+        ResultHandlerUnordered<float, int64_t>& result_handler,
+        const IDSelector* sel,
+        const FastScanDistancePostProcessing* context,
+        bool multi_bit) {
+    if (is_max) {
+        using C = CMax<uint16_t, int64_t>;
+        using H = simd_result_handlers::
+                IVFRaBitQSingleQueryHandler<C, THE_LEVEL_TO_DISPATCH>;
+        return std::make_unique<ScannerMixIn<H>>(
+                index, result_handler, sel, context, multi_bit);
+    } else {
+        using C = CMin<uint16_t, int64_t>;
+        using H = simd_result_handlers::
+                IVFRaBitQSingleQueryHandler<C, THE_LEVEL_TO_DISPATCH>;
+        return std::make_unique<ScannerMixIn<H>>(
+                index, result_handler, sel, context, multi_bit);
+    }
+}
+
 } // namespace faiss
