@@ -16,6 +16,7 @@ set(FAISS_TEST_SRC
   test_approx_topk.cpp
   test_heap.cpp
   test_pq_code_distance.cpp
+  test_ivfpq_decode_gemm.cpp
   test_hnsw.cpp
   test_NSG_compressed_graph.cpp
   test_partitioning.cpp

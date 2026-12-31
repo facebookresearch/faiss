@@ -10,6 +10,8 @@
 #ifndef FAISS_INDEX_IVFPQ_H
 #define FAISS_INDEX_IVFPQ_H
 
+#include <memory>
+#include <mutex>
 #include <vector>
 
 #include <faiss/IndexIVF.h>
@@ -19,10 +21,45 @@
 
 namespace faiss {
 
+namespace pq_code_distance {
+struct Pq8DecodeGemmCodebooks;
+struct Pq8DecodeGemmWorkspace;
+struct Pq8DecodeGemmAccess;
+} // namespace pq_code_distance
+
+/** Batched online-decode + matrix-multiply scan mode for 8-bit IndexIVFPQ
+ * inner-product search.
+ *
+ * When enabled (BF16 or FP16), batched search groups query probes by inverted
+ * list, decodes each 8-bit PQ code once into BF16 or FP16, and computes inner
+ * products for all queries probing that list with a matrix-multiply kernel
+ * (Intel AMX-BF16 / AMX-FP16 when available, falling back automatically to
+ * AVX-512 or portable scalar execution). Lists probed by fewer than
+ * decode_gemm_min_queries queries fall back to shared-code lookup-table scan.
+ * Unsupported configurations (e.g. non-IP metric, nbits != 8, IDSelector,
+ * max_codes > 0, polysemous filtering, or iterable inverted lists)
+ * transparently fall back to the standard IndexIVF search path.
+ */
+enum class IVFPQDecodeGemmMode {
+    NONE = 0, ///< Default: standard per-query PQ lookup-table scan
+    BF16 = 1, ///< Decode 8-bit PQ codes to BF16 and score with BF16->FP32 GEMM
+    FP16 = 2, ///< Decode 8-bit PQ codes to FP16 and score with FP16->FP32 GEMM
+};
+
 struct IVFPQSearchParameters : IVFSearchParameters {
     size_t scan_table_threshold; ///< use table computation or on-the-fly?
     int polysemous_ht;           ///< Hamming thresh for polysemous filtering
-    IVFPQSearchParameters() : scan_table_threshold(0), polysemous_ht(0) {}
+    /// Optional batched PQ8 online-decode GEMM mode (default NONE).
+    IVFPQDecodeGemmMode decode_gemm_mode;
+    /// Minimum queries probing the same inverted list to trigger online-decode
+    /// GEMM; lists with fewer queries use lookup-table scan (default 4).
+    int decode_gemm_min_queries;
+
+    IVFPQSearchParameters()
+            : scan_table_threshold(0),
+              polysemous_ht(0),
+              decode_gemm_mode(IVFPQDecodeGemmMode::NONE),
+              decode_gemm_min_queries(4) {}
     ~IVFPQSearchParameters() {}
 };
 
@@ -45,6 +82,12 @@ struct IndexIVFPQ : IndexIVF {
     // search-time parameters
     size_t scan_table_threshold; ///< use table computation or on-the-fly?
     int polysemous_ht;           ///< Hamming thresh for polysemous filtering
+    /// Default batched PQ8 online-decode GEMM mode when no
+    /// IVFPQSearchParameters is passed (default NONE; not serialized).
+    IVFPQDecodeGemmMode decode_gemm_mode;
+    /// Default minimum queries per inverted list to trigger online-decode GEMM
+    /// (default 4; not serialized).
+    int decode_gemm_min_queries;
 
     /** Precompute table that speed up query preprocessing at some
      * memory cost (used only for by_residual with L2 metric)
@@ -100,6 +143,8 @@ struct IndexIVFPQ : IndexIVF {
     /// trains the product quantizer
     void train_encoder(idx_t n, const float* x, const idx_t* assign) override;
 
+    void reset() override;
+
     idx_t train_encoder_num_vectors() const override;
 
     void reconstruct_from_offset(int64_t list_no, int64_t offset, float* recons)
@@ -144,6 +189,30 @@ struct IndexIVFPQ : IndexIVF {
             const uint8_t* xcodes,
             float* x) const;
 
+    void search(
+            idx_t n,
+            const float* x,
+            idx_t k,
+            float* distances,
+            idx_t* labels,
+            const SearchParameters* params = nullptr) const override;
+
+    void search_preassigned(
+            idx_t n,
+            const float* x,
+            idx_t k,
+            const idx_t* assign,
+            const float* centroid_dis,
+            float* distances,
+            idx_t* labels,
+            bool store_pairs,
+            const IVFSearchParameters* params = nullptr,
+            IndexIVFStats* stats = nullptr) const override;
+
+    /// Drops the cached low-precision PQ codebooks used by decode_gemm_mode;
+    /// they are rebuilt automatically on the next decode-GEMM search.
+    void invalidate_decode_gemm_cache();
+
     InvertedListScanner* get_InvertedListScanner(
             bool store_pairs,
             const IDSelector* sel,
@@ -159,6 +228,36 @@ struct IndexIVFPQ : IndexIVF {
     void precompute_table();
 
     IndexIVFPQ();
+
+   private:
+    friend struct pq_code_distance::Pq8DecodeGemmAccess;
+
+    struct DecodeGemmCacheState {
+        std::shared_ptr<const pq_code_distance::Pq8DecodeGemmCodebooks>
+                codebooks;
+        std::shared_ptr<pq_code_distance::Pq8DecodeGemmWorkspace>
+                idle_workspace;
+        std::mutex mutex;
+
+        DecodeGemmCacheState() = default;
+        DecodeGemmCacheState(const DecodeGemmCacheState&) {}
+        DecodeGemmCacheState& operator=(const DecodeGemmCacheState& other) {
+            if (this != &other) {
+                std::lock_guard<std::mutex> lock(mutex);
+                codebooks.reset();
+                idle_workspace.reset();
+            }
+            return *this;
+        }
+    };
+    mutable DecodeGemmCacheState decode_gemm_cache_;
+
+    std::shared_ptr<const pq_code_distance::Pq8DecodeGemmCodebooks>
+    get_or_build_decode_gemm_codebooks() const;
+    std::shared_ptr<pq_code_distance::Pq8DecodeGemmWorkspace>
+    checkout_decode_gemm_workspace() const;
+    void checkin_decode_gemm_workspace(
+            std::shared_ptr<pq_code_distance::Pq8DecodeGemmWorkspace> ws) const;
 };
 
 // block size used in IndexIVFPQ::add_core_o
