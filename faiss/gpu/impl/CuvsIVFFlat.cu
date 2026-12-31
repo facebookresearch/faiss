@@ -187,6 +187,8 @@ void CuvsIVFFlat::search(
                     return max_val;
                 return out_dists[i];
             });
+
+    padCuvsResults(resources_, metric_, k_, outDistances, outIndices);
 }
 
 idx_t CuvsIVFFlat::addVectors(

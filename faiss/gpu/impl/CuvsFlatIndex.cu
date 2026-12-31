@@ -81,15 +81,6 @@ void CuvsFlatIndex::query(
         auto search = raft::make_device_matrix_view<const float, int64_t>(
                 input.data(), input.getSize(0), input.getSize(1));
 
-        auto inds = raft::make_device_matrix_view<idx_t, int64_t>(
-                outIndices.data(),
-                outIndices.getSize(0),
-                outIndices.getSize(1));
-        auto dists = raft::make_device_matrix_view<float, int64_t>(
-                outDistances.data(),
-                outDistances.getSize(0),
-                outDistances.getSize(1));
-
         auto distance = metricFaissToCuvs(metric, exactDistance);
 
         std::optional<raft::device_vector_view<const float, int64_t>>
@@ -99,6 +90,9 @@ void CuvsFlatIndex::query(
         cuvs::neighbors::brute_force::index idx(
                 handle, index, norms_view, distance, metricArg);
 
+        // Ask cuVS only for results that exist: beyond that, its filtered
+        // search can drop selected rows
+        idx_t k_ = std::min(idx_t(k), vectors_.getSize(0));
         std::optional<cuvs::core::bitset<uint32_t, int64_t>> bitset_cuvs;
         std::optional<
                 cuvs::neighbors::filtering::bitset_filter<uint32_t, int64_t>>
@@ -111,6 +105,7 @@ void CuvsFlatIndex::query(
             faiss::gpu::convert_to_bitset(
                     resources_, *sel, bitset_cuvs->view());
             bitset_filter_cuvs.emplace(bitset_cuvs->view());
+            k_ = std::min(k_, idx_t(bitset_cuvs->count(handle)));
         }
         const cuvs::neighbors::filtering::base_filter& filter_ref = sel
                 ? static_cast<const cuvs::neighbors::filtering::base_filter&>(
@@ -119,23 +114,40 @@ void CuvsFlatIndex::query(
                           none_filter);
         cuvs::neighbors::brute_force::search_params search_params_bf;
 
-        cuvs::neighbors::brute_force::search(
-                handle, search_params_bf, idx, search, inds, dists, filter_ref);
+        auto inds = raft::make_device_matrix_view<idx_t, int64_t>(
+                outIndices.data(), outIndices.getSize(0), k_);
+        auto dists = raft::make_device_matrix_view<float, int64_t>(
+                outDistances.data(), outDistances.getSize(0), k_);
 
-        if (metric == MetricType::METRIC_Lp) {
-            raft::linalg::unary_op(
+        if (k_ > 0) {
+            cuvs::neighbors::brute_force::search(
                     handle,
-                    raft::make_const_mdspan(dists),
+                    search_params_bf,
+                    idx,
+                    search,
+                    inds,
                     dists,
-                    [metricArg] __device__(const float& a) {
-                        return powf(a, metricArg);
-                    });
-        } else if (metric == MetricType::METRIC_JensenShannon) {
-            raft::linalg::unary_op(
-                    handle,
-                    raft::make_const_mdspan(dists),
-                    dists,
-                    [] __device__(const float& a) { return powf(a, 2); });
+                    filter_ref);
+
+            if (metric == MetricType::METRIC_Lp) {
+                raft::linalg::unary_op(
+                        handle,
+                        raft::make_const_mdspan(dists),
+                        dists,
+                        [metricArg] __device__(const float& a) {
+                            return powf(a, metricArg);
+                        });
+            } else if (metric == MetricType::METRIC_JensenShannon) {
+                raft::linalg::unary_op(
+                        handle,
+                        raft::make_const_mdspan(dists),
+                        dists,
+                        [] __device__(const float& a) { return powf(a, 2); });
+            }
+        }
+
+        if (k_ < k) {
+            padCuvsResults(resources_, metric, k_, outDistances, outIndices);
         }
     }
 }
@@ -160,13 +172,6 @@ void CuvsFlatIndex::query(
     auto search = raft::make_device_matrix_view<const half, int64_t>(
             vecs.data(), vecs.getSize(0), vecs.getSize(1));
 
-    auto inds = raft::make_device_matrix_view<idx_t, int64_t>(
-            outIndices.data(), outIndices.getSize(0), outIndices.getSize(1));
-    auto dists = raft::make_device_matrix_view<float, int64_t>(
-            outDistances.data(),
-            outDistances.getSize(0),
-            outDistances.getSize(1));
-
     auto distance = metricFaissToCuvs(metric, exactDistance);
 
     std::optional<raft::device_vector_view<const float, int64_t>> norms_view =
@@ -175,6 +180,9 @@ void CuvsFlatIndex::query(
     cuvs::neighbors::brute_force::index<half, float> idx(
             handle, index, norms_view, distance, metricArg);
 
+    // Ask cuVS only for results that exist: beyond that, its filtered
+    // search can drop selected rows
+    idx_t k_ = std::min(idx_t(k), vectorsHalf_.getSize(0));
     std::optional<cuvs::core::bitset<uint32_t, int64_t>> bitset_cuvs;
     std::optional<cuvs::neighbors::filtering::bitset_filter<uint32_t, int64_t>>
             bitset_filter_cuvs;
@@ -185,6 +193,7 @@ void CuvsFlatIndex::query(
                 handle, vectorsHalf_.getSize(0), false);
         faiss::gpu::convert_to_bitset(resources_, *sel, bitset_cuvs->view());
         bitset_filter_cuvs.emplace(bitset_cuvs->view());
+        k_ = std::min(k_, idx_t(bitset_cuvs->count(handle)));
     }
     const cuvs::neighbors::filtering::base_filter& filter_ref = sel
             ? static_cast<const cuvs::neighbors::filtering::base_filter&>(
@@ -193,23 +202,34 @@ void CuvsFlatIndex::query(
                       none_filter);
     cuvs::neighbors::brute_force::search_params search_params_bf;
 
-    cuvs::neighbors::brute_force::search(
-            handle, search_params_bf, idx, search, inds, dists, filter_ref);
+    auto inds = raft::make_device_matrix_view<idx_t, int64_t>(
+            outIndices.data(), outIndices.getSize(0), k_);
+    auto dists = raft::make_device_matrix_view<float, int64_t>(
+            outDistances.data(), outDistances.getSize(0), k_);
 
-    if (metric == MetricType::METRIC_Lp) {
-        raft::linalg::unary_op(
-                handle,
-                raft::make_const_mdspan(dists),
-                dists,
-                [metricArg] __device__(const float& a) {
-                    return powf(a, metricArg);
-                });
-    } else if (metric == MetricType::METRIC_JensenShannon) {
-        raft::linalg::unary_op(
-                handle,
-                raft::make_const_mdspan(dists),
-                dists,
-                [] __device__(const float& a) { return powf(a, 2); });
+    if (k_ > 0) {
+        cuvs::neighbors::brute_force::search(
+                handle, search_params_bf, idx, search, inds, dists, filter_ref);
+
+        if (metric == MetricType::METRIC_Lp) {
+            raft::linalg::unary_op(
+                    handle,
+                    raft::make_const_mdspan(dists),
+                    dists,
+                    [metricArg] __device__(const float& a) {
+                        return powf(a, metricArg);
+                    });
+        } else if (metric == MetricType::METRIC_JensenShannon) {
+            raft::linalg::unary_op(
+                    handle,
+                    raft::make_const_mdspan(dists),
+                    dists,
+                    [] __device__(const float& a) { return powf(a, 2); });
+        }
+    }
+
+    if (k_ < k) {
+        padCuvsResults(resources_, metric, k_, outDistances, outIndices);
     }
 }
 
