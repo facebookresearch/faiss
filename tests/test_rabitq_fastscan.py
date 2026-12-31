@@ -737,9 +737,44 @@ class TestMultiBitRaBitQFastScan(unittest.TestCase):
                     np.testing.assert_array_equal(I1, I3)
                     np.testing.assert_allclose(D1, D3, rtol=1e-5)
 
+    def do_test_large_bbs(self, metric, use_ivf):
+        # The block size is a storage detail, results must not depend on it.
+        ds = datasets.SyntheticDataset(32, 1000, 500, 20)
+
+        def search(bbs):
+            if use_ivf:
+                quantizer = faiss.IndexFlat(ds.d, metric)
+                index = faiss.IndexIVFRaBitQFastScan(
+                    quantizer, ds.d, 2, metric, bbs, True, 4
+                )
+            else:
+                index = faiss.IndexRaBitQFastScan(ds.d, metric, bbs, 4)
+            index.train(ds.get_train())
+            index.add(ds.get_database())
+            return index.search(ds.get_queries(), 10)
+
+        Dref, Iref = search(32)
+        for bbs in 64, 96:
+            D, I = search(bbs)
+            np.testing.assert_array_equal(I, Iref)
+            np.testing.assert_array_equal(D, Dref)
+
+    def test_large_bbs_L2(self):
+        self.do_test_large_bbs(faiss.METRIC_L2, use_ivf=False)
+
+    def test_large_bbs_IP(self):
+        self.do_test_large_bbs(faiss.METRIC_INNER_PRODUCT, use_ivf=False)
+
+    def test_large_bbs_ivf_L2(self):
+        self.do_test_large_bbs(faiss.METRIC_L2, use_ivf=True)
+
+    def test_large_bbs_ivf_IP(self):
+        self.do_test_large_bbs(faiss.METRIC_INNER_PRODUCT, use_ivf=True)
+
     def test_ivf_reconstruction(self):
-        d, nlist = 64, 8
-        ds = datasets.SyntheticDataset(d, 500, 100, 0)
+        # lists longer than one block
+        d, nlist = 64, 2
+        ds = datasets.SyntheticDataset(d, 500, 300, 0)
 
         for nb_bits in [1, 2, 4, 8]:
             for metric in [faiss.METRIC_L2, faiss.METRIC_INNER_PRODUCT]:
@@ -757,6 +792,10 @@ class TestMultiBitRaBitQFastScan(unittest.TestCase):
                     avg_error = np.mean(errors)
 
                     self.assertLess(avg_error, 15.0)
+                    np.testing.assert_array_equal(
+                        reconstructed,
+                        index.sa_decode(index.sa_encode(test_vectors)),
+                    )
 
     def test_encode_decode_roundtrip(self):
         d, nlist = 64, 8
