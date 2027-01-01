@@ -369,7 +369,7 @@ void search_knn_hamming_per_invlist(
     FAISS_THROW_IF_MSG(store_pairs, "store_pairs is not supported here");
 
     // reorder buckets
-    std::vector<int64_t> lims(n + 1);
+    std::vector<int64_t> lims(ivf->nlist + 1);
     int32_t* keys = new int32_t[n * nprobe];
     std::unique_ptr<int32_t[]> delete_keys(keys);
     for (size_t i = 0; i < n * static_cast<size_t>(nprobe); i++) {
