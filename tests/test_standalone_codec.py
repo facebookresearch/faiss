@@ -396,8 +396,14 @@ class TestIVFTransfer(unittest.TestCase):
     def test_PQ4fs(self):
         self.do_test("IVF4,PQ16x4fs")
 
+    def test_SQ4fs(self):
+        self.do_test("IVF4,SQ4fs")
+
     def test_RaBitQfs(self):
         self.do_test("IVF4,RaBitQfs")
+
+    def test_RaBitQfs_multibit(self):
+        self.do_test("IVF4,RaBitQfs4")
 
 
 class TestIDMap(unittest.TestCase):
