@@ -310,6 +310,23 @@ class TestBinaryIVF(unittest.TestCase):
         D2, I2 = index.search(self.xq, 10)
         compare_binary_result_lists(Dref, Iref, D2, I2)
 
+    def test_search_per_invlist_fewer_queries_than_lists(self):
+        d = self.xq.shape[1] * 8
+        nlist, nq = 1000, 100
+        xq = self.xq[:nq]
+
+        quantizer = faiss.IndexBinaryFlat(d)
+        index = faiss.IndexBinaryIVF(quantizer, d, nlist)
+        index.cp.min_points_per_centroid = 1  # quiet warning
+        index.train(self.xb)
+        index.add(self.xb)
+        index.nprobe = 32
+
+        Dref, Iref = index.search(xq, 10)
+        index.per_invlist_search = True
+        D2, I2 = index.search(xq, 10)
+        compare_binary_result_lists(Dref, Iref, D2, I2)
+
 
 @for_all_simd_levels
 class TestHNSW(unittest.TestCase):
