@@ -432,6 +432,8 @@ def _epoch_report(model, group):
 class _ReplicatedBalanced(_ReplicatedCentroids):
     """Communication inside the shared balanced row operation, not a trainer."""
 
+    _rows_split_across_processes = True  # refuses perfect_balance=True
+
     @staticmethod
     def _tensor(value):
         if isinstance(value, np.ndarray):
