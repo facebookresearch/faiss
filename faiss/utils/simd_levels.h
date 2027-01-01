@@ -28,8 +28,7 @@ enum class SIMDLevel {
     // riscv
     // RISC-V Vector Extension. The minimum ISA for this level is rv64gcv
     // plus Zvfhmin (FP16 vector conversion), which the QT_fp16 kernels
-    // require; RVV translation units are compiled with
-    // -march=rv64gcv_zvfhmin.
+    // require. The compiler target must support both extensions.
     RISCV_RVV,
 
     // Appended to preserve the numeric values of the existing public enum.
