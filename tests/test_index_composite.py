@@ -769,7 +769,7 @@ class TestSplitMerge(unittest.TestCase):
         self.do_test("IVF30,Flat", subset_type=4)
 
     # FastScan lists store blocks of 32 interleaved codes, and IVF2 gives
-    # lists of more than one block
+    # source lists of more than one block
     def test_PQfs_subset_type_0(self):
         self.do_test("IVF2,PQ16x4fs", subset_type=0)
 

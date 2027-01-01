@@ -52,10 +52,11 @@ struct BlockInvertedLists : InvertedLists {
     const uint8_t* get_codes(size_t list_no) const override;
     const idx_t* get_ids(size_t list_no) const override;
 
-    /// Unpacks one code to a new buffer, freed by release_codes. Release codes
-    /// before modifying the list.
+    /// Unpacks one code to a new buffer, freed by release_codes.
     const uint8_t* get_single_code(size_t list_no, size_t offset)
             const override;
+    /// Call it before modifying the list: it recognizes the result of get_codes
+    /// by comparing it with the current address of the list.
     void release_codes(size_t list_no, const uint8_t* codes) const override;
 
     /// remove ids from the InvertedLists
