@@ -768,6 +768,22 @@ class TestSplitMerge(unittest.TestCase):
     def test_Flat_subset_type_4(self):
         self.do_test("IVF30,Flat", subset_type=4)
 
+    # FastScan lists store blocks of interleaved codes
+    def test_PQfs_subset_type_0(self):
+        self.do_test("IVF4,PQ16x4fs", subset_type=0)
+
+    def test_PQfs_subset_type_1(self):
+        self.do_test("IVF4,PQ16x4fs", subset_type=1)
+
+    def test_PQfs_subset_type_2(self):
+        self.do_test("IVF4,PQ16x4fs", subset_type=2)
+
+    def test_PQfs_subset_type_3(self):
+        self.do_test("IVF4,PQ16x4fs", subset_type=3)
+
+    def test_RaBitQfs_subset_type_1(self):
+        self.do_test("IVF4,RaBitQfs", subset_type=1)
+
 
 class TestIndependentQuantizer(unittest.TestCase):
 

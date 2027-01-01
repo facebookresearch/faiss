@@ -374,10 +374,9 @@ class TestBitstring(unittest.TestCase):
 
 class TestIVFTransfer(unittest.TestCase):
 
-    def test_transfer(self):
-
+    def do_test(self, factory_string):
         ds = SyntheticDataset(32, 2000, 200, 100)
-        index = faiss.index_factory(ds.d, "IVF20,SQ8")
+        index = faiss.index_factory(ds.d, factory_string)
         index.train(ds.get_train())
         index.add(ds.get_database())
         Dref, Iref = index.search(ds.get_queries(), 10)
@@ -390,6 +389,15 @@ class TestIVFTransfer(unittest.TestCase):
 
         np.testing.assert_array_equal(Iref, Inew)
         np.testing.assert_array_equal(Dref, Dnew)
+
+    def test_SQ8(self):
+        self.do_test("IVF20,SQ8")
+
+    def test_PQ4fs(self):
+        self.do_test("IVF4,PQ16x4fs")
+
+    def test_RaBitQfs(self):
+        self.do_test("IVF4,RaBitQfs")
 
 
 class TestIDMap(unittest.TestCase):
