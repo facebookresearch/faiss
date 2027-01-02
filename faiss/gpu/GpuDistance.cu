@@ -23,6 +23,7 @@
 
 #include <faiss/gpu/GpuDistance.h>
 #include <faiss/gpu/GpuResources.h>
+#include <faiss/gpu/impl/IndexUtils.h>
 #include <faiss/gpu/utils/DeviceUtils.h>
 #include <faiss/impl/FaissAssert.h>
 #include <faiss/utils/Heap.h>
@@ -65,6 +66,9 @@ void bfKnnConvert(GpuResourcesProvider* prov, const GpuDistanceParams& args) {
             args.k > 0 || args.k == -1,
             "bfKnn: k must be > 0 for top-k reduction, "
             "or -1 for all pairwise distances");
+    if (args.k > 0) {
+        validateKSelect(args.k);
+    }
     FAISS_THROW_IF_NOT_MSG(args.dims > 0, "bfKnn: dims must be > 0");
     FAISS_THROW_IF_NOT_MSG(
             args.numVectors > 0, "bfKnn: numVectors must be > 0");
@@ -235,7 +239,9 @@ void bfKnn(GpuResourcesProvider* prov, const GpuDistanceParams& args) {
 
 #if defined USE_NVIDIA_CUVS
     // Note: For now, cuVS bfknn requires queries and vectors to be same layout
+    // and does not implement METRIC_BrayCurtis
     if (should_use_cuvs(args) && args.queriesRowMajor == args.vectorsRowMajor &&
+        args.metric != MetricType::METRIC_BrayCurtis &&
         args.outIndicesType == IndicesDataType::I64 &&
         args.vectorType == DistanceDataType::F32 && args.k > 0) {
         auto distance = metricFaissToCuvs(args.metric, false);
