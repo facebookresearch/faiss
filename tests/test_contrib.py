@@ -705,6 +705,26 @@ class TestBigBatchSearch(unittest.TestCase):
     def test_PQ(self):
         self.do_test("IVF64,PQ4np")
 
+    def test_SQ_IP(self):
+        self.do_test("IVF64,SQ8", metric=faiss.METRIC_INNER_PRODUCT)
+
+    def test_PQ_IP(self):
+        self.do_test("IVF64,PQ4np", metric=faiss.METRIC_INNER_PRODUCT)
+
+    def test_reject_legacy_IP_checkpoint(self):
+        index = faiss.index_factory(32, "IVF16,SQ8", faiss.METRIC_INNER_PRODUCT)
+        queries = np.zeros((2, 32), dtype="float32")
+        searcher = big_batch_search.BigBatchSearcher(index, queries, 1)
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "checkpoint")
+            # Legacy checkpoints had the same format for all scoring modes.
+            searcher.by_residual = False
+            searcher.write_checkpoint(path, {0})
+            self.assertEqual(searcher.read_checkpoint(path), {0})
+            searcher.by_residual = True
+            with self.assertRaisesRegex(ValueError, "checkpoint"):
+                searcher.read_checkpoint(path)
+
     def test_checkpoint(self):
         ds = datasets.SyntheticDataset(32, 2000, 400, 100)
         k = 10
