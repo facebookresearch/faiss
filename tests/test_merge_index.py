@@ -215,6 +215,36 @@ class TestRemoveFastScan(unittest.TestCase):
 
 class TestBlockInvertedLists(unittest.TestCase):
 
+    def do_test_single_codes(self, bil, codes):
+        n, code_size = codes.shape
+        for i in range(n):
+            bil.add_entry(0, 100 + i, faiss.swig_ptr(codes[i]))
+        self.assertEqual(bil.list_size(0), n)
+        for i in range(n):
+            self.assertEqual(bil.get_single_id(0, i), 100 + i)
+            ptr = bil.get_single_code(0, i)
+            code = faiss.rev_swig_ptr(ptr, code_size).copy()
+            bil.release_codes(0, ptr)
+            np.testing.assert_array_equal(code, codes[i])
+
+    def test_single_codes(self):
+        # CodePackerFlat has one code per block
+        n, code_size = 5, 4
+        codes = np.arange(n * code_size, dtype="uint8").reshape(n, -1)
+        packer = faiss.CodePackerFlat(code_size)
+        packer.thisown = False
+        bil = faiss.BlockInvertedLists(1, packer)
+        self.do_test_single_codes(bil, codes)
+
+    def test_single_codes_block_boundary(self):
+        # 65 codes: two full blocks of 32 and the first slot of a third one
+        index = faiss.index_factory(32, "IVF1,PQ16x4fs")
+        bil = faiss.downcast_InvertedLists(index.invlists)
+        self.assertEqual(bil.n_per_block, 32)
+        rs = np.random.RandomState(123)
+        codes = rs.randint(256, size=(65, index.code_size), dtype="uint8")
+        self.do_test_single_codes(bil, codes)
+
     def test_add_entries_without_packer(self):
         n_per_block = 32
         block_size = 64

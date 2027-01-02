@@ -78,6 +78,21 @@ size_t BlockInvertedLists::add_entries(
     return o;
 }
 
+size_t BlockInvertedLists::add_entry(
+        size_t list_no,
+        idx_t theid,
+        const uint8_t* code,
+        void* /*inverted_list_context*/) {
+    FAISS_THROW_IF_NOT(list_no < nlist);
+    FAISS_THROW_IF_NOT_MSG(packer, "missing code packer");
+    size_t o = ids[list_no].size();
+    resize(list_no, o + 1);
+    uint8_t* block = codes[list_no].data() + (o / n_per_block) * block_size;
+    packer->pack_1(code, o % n_per_block, block);
+    ids[list_no][o] = theid;
+    return o;
+}
+
 size_t BlockInvertedLists::list_size(size_t list_no) const {
     assert(list_no < nlist);
     return ids[list_no].size();
@@ -115,6 +130,27 @@ size_t BlockInvertedLists::remove_ids(const IDSelector& sel) {
 const idx_t* BlockInvertedLists::get_ids(size_t list_no) const {
     assert(list_no < nlist);
     return ids[list_no].data();
+}
+
+const uint8_t* BlockInvertedLists::get_single_code(
+        size_t list_no,
+        size_t offset) const {
+    FAISS_THROW_IF_NOT(list_no < nlist);
+    FAISS_THROW_IF_NOT(offset < ids[list_no].size());
+    FAISS_THROW_IF_NOT_MSG(packer, "missing code packer");
+    auto code = std::make_unique<uint8_t[]>(packer->code_size);
+    const uint8_t* block =
+            codes[list_no].data() + (offset / n_per_block) * block_size;
+    packer->unpack_1(block, offset % n_per_block, code.get());
+    return code.release();
+}
+
+void BlockInvertedLists::release_codes(size_t list_no, const uint8_t* codes_in)
+        const {
+    // get_codes returns the list itself, get_single_code a new buffer
+    if (codes_in != codes[list_no].get()) {
+        delete[] codes_in;
+    }
 }
 
 void BlockInvertedLists::resize(size_t list_no, size_t new_size) {

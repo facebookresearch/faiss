@@ -29,6 +29,9 @@ struct IDSelector;
  *
  * The writing function add_entries copies whole blocks when the list size is a
  * multiple of n_per_block, and otherwise unpacks and repacks via packer.
+ *
+ * The functions that handle a single code (get_single_code and add_entry) use
+ * flat codes of size packer->code_size instead, and require a packer.
  */
 struct BlockInvertedLists : InvertedLists {
     size_t n_per_block = 0; // nb of vectors stored per block
@@ -48,6 +51,14 @@ struct BlockInvertedLists : InvertedLists {
     size_t list_size(size_t list_no) const override;
     const uint8_t* get_codes(size_t list_no) const override;
     const idx_t* get_ids(size_t list_no) const override;
+
+    /// Unpacks one code to a new buffer, freed by release_codes.
+    const uint8_t* get_single_code(size_t list_no, size_t offset)
+            const override;
+    /// Call it before modifying the list: it recognizes the result of get_codes
+    /// by comparing it with the current address of the list.
+    void release_codes(size_t list_no, const uint8_t* codes) const override;
+
     /// remove ids from the InvertedLists
     size_t remove_ids(const IDSelector& sel);
 
@@ -59,6 +70,13 @@ struct BlockInvertedLists : InvertedLists {
             size_t n_entry,
             const idx_t* ids,
             const uint8_t* code) override;
+
+    /// Packs one flat code at the end of the list.
+    size_t add_entry(
+            size_t list_no,
+            idx_t theid,
+            const uint8_t* code,
+            void* inverted_list_context = nullptr) override;
 
     /// not implemented
     void update_entries(
