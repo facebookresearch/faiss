@@ -750,23 +750,56 @@ class TestBigBatchSearch(unittest.TestCase):
 
 class TestInvlistSort(unittest.TestCase):
 
-    def test_sort(self):
+    def do_test_sort(self, factory):
         """make sure that the search results do not change
         after sorting the inverted lists"""
         ds = datasets.SyntheticDataset(32, 2000, 200, 20)
-        index = faiss.index_factory(ds.d, "IVF50,SQ8")
+        index = faiss.index_factory(ds.d, factory)
         index.train(ds.get_train())
         index.add(ds.get_database())
         index.nprobe = 5
         Dref, Iref = index.search(ds.get_queries(), 5)
 
-        ivf_tools.sort_invlists_by_size(index)
+        # extract_index_ivf returns an IndexIVF that is not downcasted
+        ivf_tools.sort_invlists_by_size(faiss.extract_index_ivf(index))
         list_sizes = ivf_tools.get_invlist_sizes(index.invlists)
         assert np.all(list_sizes[1:] >= list_sizes[:-1])
 
         Dnew, Inew = index.search(ds.get_queries(), 5)
         np.testing.assert_equal(Dnew, Dref)
         np.testing.assert_equal(Inew, Iref)
+
+    def test_sort(self):
+        self.do_test_sort("IVF50,SQ8")
+
+    def test_sort_precomputed_table(self):
+        self.do_test_sort("IVF50,PQ4x4")
+
+    def test_sort_panorama(self):
+        self.do_test_sort("IVF50,FlatPanorama4")
+
+    def test_sort_spectral_hash(self):
+        self.do_test_sort("IVF50,PCA16,SH2m")
+
+    def test_sort_direct_map(self):
+        ds = datasets.SyntheticDataset(32, 2000, 200, 0)
+        index = faiss.index_factory(ds.d, "IVF50,Flat")
+        index.train(ds.get_train())
+        index.add(ds.get_database())
+        index.set_direct_map_type(faiss.DirectMap.Hashtable)
+        ivf_tools.sort_invlists_by_size(index)
+        recons = index.reconstruct_batch(np.arange(ds.nb))
+        np.testing.assert_equal(recons, ds.get_database())
+
+    def test_permute_fast_scan(self):
+        """not supported, so the index should not be modified"""
+        ds = datasets.SyntheticDataset(32, 2000, 0, 0)
+        index = faiss.index_factory(ds.d, "IVF50,PQ4x4fs")
+        index.train(ds.get_train())
+        centroids = index.quantizer.reconstruct_n()
+        with self.assertRaises(AssertionError):
+            ivf_tools.permute_invlists(index, np.arange(50)[::-1])
+        np.testing.assert_equal(index.quantizer.reconstruct_n(), centroids)
 
     def test_hnsw_permute(self):
         """
