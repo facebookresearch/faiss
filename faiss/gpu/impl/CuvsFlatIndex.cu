@@ -21,6 +21,7 @@
  * limitations under the License.
  */
 
+#include <faiss/gpu/impl/IndexUtils.h>
 #include <faiss/gpu/utils/CuvsFilterConvert.h>
 #include <faiss/gpu/utils/CuvsUtils.h>
 #include <faiss/gpu/impl/CuvsFlatIndex.cuh>
@@ -58,6 +59,23 @@ void CuvsFlatIndex::query(
         Tensor<idx_t, 2, true>& outIndices,
         bool exactDistance,
         const IDSelector* sel) {
+    if (metric == MetricType::METRIC_BrayCurtis) {
+        // cuVS does not implement this metric, use the Faiss kernel
+        FAISS_THROW_IF_MSG(
+                sel, "IDSelector is not supported with METRIC_BrayCurtis");
+        validateKSelect(k, false);
+        FlatIndex::query(
+                input,
+                k,
+                metric,
+                metricArg,
+                outDistances,
+                outIndices,
+                exactDistance,
+                sel);
+        return;
+    }
+
     if (useFloat16_) {
         // We need to convert the input to float16 for comparison to ourselves
         auto stream = resources_->getDefaultStreamCurrentDevice();
@@ -150,6 +168,23 @@ void CuvsFlatIndex::query(
         bool exactDistance,
         const IDSelector* sel) {
     FAISS_ASSERT(useFloat16_);
+
+    if (metric == MetricType::METRIC_BrayCurtis) {
+        // cuVS does not implement this metric, use the Faiss kernel
+        FAISS_THROW_IF_MSG(
+                sel, "IDSelector is not supported with METRIC_BrayCurtis");
+        validateKSelect(k, false);
+        FlatIndex::query(
+                vecs,
+                k,
+                metric,
+                metricArg,
+                outDistances,
+                outIndices,
+                exactDistance,
+                sel);
+        return;
+    }
 
     raft::device_resources& handle = resources_->getRaftHandleCurrentDevice();
 

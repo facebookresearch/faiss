@@ -29,6 +29,42 @@ class TestBfKnn(unittest.TestCase):
         _, I = index_gpu.search(ds.get_queries(), k)
         np.testing.assert_equal(I.shape, (ds.nq, k))
 
+    def test_braycurtis(self):
+        # not implemented by cuVS, computed by the Faiss kernels
+        metric = faiss.METRIC_BrayCurtis
+        rs = np.random.RandomState(123)
+        xb = rs.uniform(0.05, 1, (1000, 32)).astype("float32")
+        xq = rs.uniform(0.05, 1, (20, 32)).astype("float32")
+        Dref, Iref = faiss.knn(xq, xb, 12, metric=metric)
+
+        res = faiss.StandardGpuResources()
+        Dnew, Inew = faiss.knn_gpu(
+            res, xq, xb, 12, metric=metric, use_cuvs=True
+        )
+        np.testing.assert_allclose(Dref, Dnew, atol=1e-5)
+        np.testing.assert_array_equal(Iref, Inew)
+
+        # the Faiss kernels have a maximum k of 2048 and no filter
+        with self.assertRaisesRegex(RuntimeError, "up to 2048"):
+            faiss.knn_gpu(res, xq, xb, 2049, metric=metric, use_cuvs=True)
+
+        for use_float16 in False, True:
+            config = faiss.GpuIndexFlatConfig()
+            config.use_cuvs = True
+            config.useFloat16 = use_float16
+            index = faiss.GpuIndexFlat(res, 32, metric, config)
+            index.add(xb)
+            Dnew, Inew = index.search(xq, 12)
+            np.testing.assert_allclose(Dref, Dnew, atol=1e-3)
+            if not use_float16:
+                np.testing.assert_array_equal(Iref, Inew)
+
+            params = faiss.SearchParameters(sel=faiss.IDSelectorRange(0, 10))
+            with self.assertRaisesRegex(RuntimeError, "IDSelector"):
+                index.search(xq, 12, params=params)
+            with self.assertRaisesRegex(RuntimeError, "up to 2048"):
+                index.search(xq, 2049)
+
     def test_bfKnn(self):
 
         ds = SyntheticDataset(32, 0, 4321, 1234)
