@@ -157,15 +157,15 @@ class BigBatchSearcher:
         self.t_accu[3] += time.time() - t0
 
     def sizes_in_checkpoint(self):
-        sizes = (self.xq.shape, self.index.nprobe, self.index.nlist)
-        # Older residual IP heaps contain incompatible scores. Do not mix
-        # them with corrected scores when skipping completed lists.
-        if (
-            self.by_residual
-            and self.index.metric_type == faiss.METRIC_INNER_PRODUCT
-        ):
-            return sizes + ("residual_ip_v1",)
-        return sizes
+        return (
+            self.xq.shape,
+            self.index.nprobe,
+            self.index.nlist,
+            self.index.metric_type,
+            self.rh.k,
+            bool(self.by_residual),
+            bool(self.use_float16),
+        )
 
     def write_checkpoint(self, fname, completed):
         # write to temp file then move to final file

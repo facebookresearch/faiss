@@ -4,6 +4,7 @@
 # LICENSE file in the root directory of this source tree.
 
 import os
+import pickle
 import platform
 import shutil
 import tempfile
@@ -724,6 +725,45 @@ class TestBigBatchSearch(unittest.TestCase):
             searcher.by_residual = True
             with self.assertRaisesRegex(ValueError, "checkpoint"):
                 searcher.read_checkpoint(path)
+
+    def test_reject_incompatible_checkpoints(self):
+        l2_index = faiss.index_factory(32, "IVF16,SQ8", faiss.METRIC_L2)
+        ip_index = faiss.index_factory(
+            32, "IVF16,SQ8", faiss.METRIC_INNER_PRODUCT
+        )
+        queries = np.zeros((2, 32), dtype="float32")
+        base = big_batch_search.BigBatchSearcher(l2_index, queries, 1)
+        candidates = [
+            big_batch_search.BigBatchSearcher(ip_index, queries, 1),
+            big_batch_search.BigBatchSearcher(l2_index, queries, 2),
+            big_batch_search.BigBatchSearcher(
+                l2_index, queries, 1, use_float16=True
+            ),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "checkpoint")
+            base.write_checkpoint(path, {0})
+            self.assertEqual(base.read_checkpoint(path), {0})
+            for other in candidates:
+                with self.assertRaisesRegex(ValueError, "checkpoint"):
+                    other.read_checkpoint(path)
+            legacy_path = os.path.join(directory, "legacy")
+            with open(legacy_path, "wb") as f:
+                pickle.dump(
+                    {
+                        "sizes": (
+                            queries.shape,
+                            l2_index.nprobe,
+                            l2_index.nlist,
+                        ),
+                        "completed": {0},
+                        "rh": (base.rh.D, base.rh.I),
+                    },
+                    f,
+                    -1,
+                )
+            with self.assertRaisesRegex(ValueError, "checkpoint"):
+                base.read_checkpoint(legacy_path)
 
     def test_checkpoint(self):
         ds = datasets.SyntheticDataset(32, 2000, 400, 100)
