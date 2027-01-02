@@ -783,6 +783,39 @@ class TestIVFAQFastScan(unittest.TestCase):
         self.subtest_io("IVF16,RQ4x4fs_Nrq2x4")
         self.subtest_io("IVF16,RQ4x4fs_Nlsq2x4")
 
+    def subtest_train_with_nprobe(self, factory_str):
+        ds = datasets.SyntheticDataset(16, 1024, 256, 8)
+        index = faiss.index_factory(ds.d, factory_str)
+        index.nprobe = 2
+        self.assertTrue(index.by_residual)
+        index.train(ds.get_train())
+        self.assertTrue(index.is_trained)
+        self.assertEqual(index.nprobe, 2)
+        index.add(ds.get_database())
+
+        reference = faiss.index_factory(ds.d, factory_str)
+        reference.train(ds.get_train())
+        reference.nprobe = 2
+        reference.add(ds.get_database())
+        self.assertEqual(index.norm_scale, reference.norm_scale)
+        D, I = index.search(ds.get_queries(), 5)
+        Dref, Iref = reference.search(ds.get_queries(), 5)
+        np.testing.assert_array_equal(I, Iref)
+        np.testing.assert_allclose(D, Dref)
+        self.assertTrue(np.all(I >= 0))
+
+    def test_train_with_nprobe_rq(self):
+        self.subtest_train_with_nprobe("IVF8,RQ2x4fsr_Nlsq2x4")
+
+    def test_train_with_nprobe_lsq(self):
+        self.subtest_train_with_nprobe("IVF8,LSQ2x4fsr_Nlsq2x4")
+
+    def test_train_with_nprobe_prq(self):
+        self.subtest_train_with_nprobe("IVF8,PRQ2x2x4fsr_Nlsq2x4")
+
+    def test_train_with_nprobe_plsq(self):
+        self.subtest_train_with_nprobe("IVF8,PLSQ2x2x4fsr_Nlsq2x4")
+
 
 # add more tests programatically
 
